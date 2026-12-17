@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--
+    ==========================================================================================
+    FILE: laboratory.html   (ROOT LEVEL)
+    ------------------------------------------------------------------------------------------
+    PURPOSE:
+      This is the "Laboratory" hub page.
+      It is deliberately simple: it launches users into the Simulation Deck at:
+
+          simulations/index.html
+
+    WHY THIS EXISTS:
+      - Your welcome page (index.html) can point to laboratory.html
+      - laboratory.html stays stable forever (a single, reliable student link)
+      - You can reorganise simulations endlessly without changing the welcome page
+
+    YOU ONLY NEED TO CHANGE TWO THINGS IN FUTURE:
+      (1) If you rename the background image, update BG_IMAGE below
+      (2) If you move the simulations hub page, update SIM_INDEX below
+    ==========================================================================================
+  -->
+
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Laboratory - Physics Emporium</title>
+
+  <!--
+    ==========================================================================================
+    FONTS
+    ------------------------------------------------------------------------------------------
+    - Cinzel: "mystical institution" vibe (titles)
+    - Inter: clean modern readability (body)
+    - JetBrains Mono: subtle lab/console flavour (kicker labels)
+    ==========================================================================================
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ========================================================================================
+       1) SITE DESIGN TOKENS (think of these as “knobs”)
+       ----------------------------------------------------------------------------------------
+       If you ever want a warmer/cooler vibe, tweak the colours here.
+       ======================================================================================== */
+    :root{
+      --bg0:#050816;            /* very dark navy */
+      --bg1:#0b122c;            /* slightly lighter navy */
+      --text:#e6edf7;           /* main text */
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.34); /* glassy panel base */
+      --panel2:rgba(255,255,255,0.06);
+      --cyan:#22d3ee;           /* physics accent */
+      --violet:#a78bfa;         /* magic accent */
+      --amber:#fbbf24;          /* warm highlight */
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 20px;
+    }
+
+    /* ========================================================================================
+       2) RESET / BASE
+       ======================================================================================== */
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+
+      /* --------------------------------------------------------------------------------------
+         BACKGROUND LAYER STACK (IMPORTANT)
+         --------------------------------------------------------------------------------------
+         This is the cleanest “professional” way to use your Gemini image:
+
+         Layer A: A dark gradient (this makes text readable everywhere)
+         Layer B: Your background image (cinematic mood)
+         Layer C: a base colour fallback if the image fails to load
+
+         If the image feels too “loud”, increase the alpha values in the gradient
+         from 0.88/0.94 to e.g. 0.93/0.97.
+         -------------------------------------------------------------------------------------- */
+      background:
+        linear-gradient(rgba(6,10,24,0.42), rgba(11,18,44,0.52)),
+        url("assets/laboratory-bg.png") center / cover no-repeat,
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+
+    /* ========================================================================================
+       3) SUBTLE “BLUR” ATMOSPHERE LAYER (OPTIONAL BUT NICE)
+       ----------------------------------------------------------------------------------------
+       This gently blurs the background image so it becomes ambience, not distraction.
+       It does NOT blur your panels, because those are separate elements above it.
+       ======================================================================================== */
+    .bgBlur{
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      backdrop-filter: blur(3px);
+    }
+
+    /* ========================================================================================
+       4) SOFT GRID OVERLAY (ALMOST INVISIBLE)
+       ----------------------------------------------------------------------------------------
+       A faint grid suggests "lab/graph paper" without looking like a dev dashboard.
+       ======================================================================================== */
+    .gridOverlay{
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity: 0.10;
+      mix-blend-mode: overlay;
+    }
+
+    /* ========================================================================================
+       5) PAGE LAYOUT CONTAINER
+       ======================================================================================== */
+    .wrap{
+      min-height:100%;
+      display:grid;
+      place-items:center;
+      padding: 28px 18px;
+      position: relative;
+      z-index: 1; /* ensure everything sits above overlays */
+    }
+
+    /* ========================================================================================
+       6) MAIN “GLASS PANEL”
+       ======================================================================================== */
+    .panel{
+      width: min(980px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 16px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(167,139,250,0.12), transparent 55%),
+        rgba(0,0,0,0.26);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.76);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      font-family: Cinzel, serif;
+      font-size: clamp(24px, 3.1vw, 40px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.84);
+      line-height: 1.55;
+      max-width: 70ch;
+      font-size: 14.5px;
+    }
+
+    .body{
+      padding: 18px 22px 22px;
+      display:grid;
+      gap: 14px;
+    }
+
+    /* ========================================================================================
+       7) MAIN LAUNCH CARD (the big “Enter” button)
+       ======================================================================================== */
+    .launch{
+      position:relative;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 18px 18px;
+      cursor:pointer;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 16px;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Glowy, slow-moving “energy” behind the card content */
+    .launch .energy{
+      position:absolute;
+      inset:-40%;
+      opacity:0.22;
+      filter: blur(18px);
+      pointer-events:none;
+      animation: drift 12s linear infinite;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(34,211,238,0.40), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.28), transparent 65%),
+        radial-gradient(circle at 45% 85%, rgba(251,191,36,0.12), transparent 60%);
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .launch:hover{
+      transform: translateY(-3px) scale(1.01);
+      filter: brightness(1.04);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 25px 70px rgba(0,0,0,0.65),
+        0 0 60px rgba(34,211,238,0.20);
+    }
+    .launch:hover .energy{ opacity:0.48; filter: blur(12px); }
+
+    .launchLeft{
+      position:relative;
+      z-index:2;
+      display:grid;
+      gap: 6px;
+    }
+    .launchTitle{
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing:-0.01em;
+    }
+    .launchHint{
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height:1.45;
+      max-width: 70ch;
+    }
+
+    .launchRight{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      white-space:nowrap;
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    .arrow{
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      display:grid;
+      place-items:center;
+      background: rgba(0,0,0,0.25);
+    }
+
+    /* ========================================================================================
+       8) SECONDARY LINKS (small, tidy “pills”)
+       ======================================================================================== */
+    .row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      padding-top: 2px;
+    }
+
+    .smallLinks{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      color: rgba(230,237,247,0.88);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease;
+    }
+    .pill:hover{
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .note{
+      color: rgba(230,237,247,0.70);
+      font-size: 12.5px;
+      line-height:1.45;
+      max-width: 70ch;
+    }
+
+    /* ========================================================================================
+       9) MOBILE TIDY-UP
+       ======================================================================================== */
+    @media (max-width: 640px){
+      .launchRight{ display:none; } /* less visual clutter on phones */
+      .note{ max-width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <!--
+    ==========================================================================================
+    IMPORTANT:
+    These overlays must appear BEFORE the main content.
+    They are fixed-position and sit behind everything (z-index 0).
+    ==========================================================================================
+  -->
+  <div class="bgBlur"></div>
+  <div class="gridOverlay"></div>
+
+  <!--
+    ==========================================================================================
+    MAIN CONTENT
+    ==========================================================================================
+  -->
+  <div class="wrap">
+    <main class="panel" aria-label="The Laboratory">
+
+      <section class="header">
+        <div class="kicker">Mr Hassan’s Physics Emporium</div>
+        <h1>The Laboratory</h1>
+        <p class="sub">
+          Interactive simulations - built to make the invisible visible.
+          Anything unfinished is marked as under construction rather than leading you into a dead end.
+        </p>
+      </section>
+
+      <section class="body">
+        <!--
+          MAIN LAUNCH CARD
+          - We use a DIV with role="button" so it can be clicked AND used via keyboard.
+          - This improves accessibility and makes it feel polished.
+        -->
+        <div class="launch" id="btnLaunch" role="button" tabindex="0" aria-label="Open simulations directory">
+          <div class="energy"></div>
+
+          <div class="launchLeft">
+            <div class="launchTitle">Enter the Simulation Deck</div>
+            <div class="launchHint">
+              Waves, nuclear, electromagnetism, quantum, gravity, instruments - organised by topic.
+            </div>
+          </div>
+
+          <div class="launchRight">
+            <span>Open</span>
+            <span class="arrow">→</span>
+          </div>
+        </div>
+
+        <!--
+          SECONDARY LINKS
+          - Back to the welcome page
+          - A polite placeholder page
+        -->
+        <div class="row">
+          <div class="smallLinks">
+            <a class="pill" href="index.html">← Back to the Emporium</a>
+            <a class="pill" href="under-construction.html">What’s coming soon</a>
+          </div>
+
+          <div class="note">
+            Tip: share this page link with students - it’s the stable hub.
+          </div>
+        </div>
+
+        <!--
+          NOSCRIPT FALLBACK
+          - In case JavaScript is disabled, users still get a working link.
+        -->
+        <noscript>
+          <p class="note">
+            JavaScript is off - no problem. Open the simulations here:
+            <a href="simulations/index.html" style="color: var(--cyan); font-weight: 800;">simulations/index.html</a>
+          </p>
+        </noscript>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /*
+      ==========================================================================================
+      JAVASCRIPT (deliberately tiny)
+      ------------------------------------------------------------------------------------------
+      Goal:
+        - Make the big card clickable
+        - Add a small “energy discharge” feel (a quick micro-animation)
+        - Then navigate to the simulations hub
+
+      If you ever move the simulations hub page, change SIM_INDEX below.
+      ==========================================================================================
+    */
+
+    // The page we want to open when the user clicks "Enter the Simulation Deck"
+    const SIM_INDEX = "simulations/index.html";
+
+    // Grab the big clickable card
+    const btn = document.getElementById("btnLaunch");
+
+    // A tiny animation so clicks feel satisfying (not essential, but it adds polish)
+    function discharge(el){
+      el.animate(
+        [
+          { filter: "brightness(1)",    transform:"translateY(0px) scale(1)" },
+          { filter: "brightness(1.35)", transform:"translateY(-2px) scale(1.02)" },
+          { filter: "brightness(0.92)", transform:"translateY(1px) scale(0.99)" }
+        ],
+        { duration: 260, easing: "ease-out" }
+      );
+    }
+
+    // Navigate with a short delay so the animation “lands”
+    function go(){
+      discharge(btn);
+      setTimeout(() => { location.href = SIM_INDEX; }, 210);
+    }
+
+    // Mouse / touch click
+    btn.addEventListener("click", go);
+
+    // Keyboard access: Enter or Space should behave like a click
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        go();
+      }
+    });
+  </script>
+</body>
+</html>

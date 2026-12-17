@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Mr Hassan's Microwave Lab</title>
+<style>
+  :root { 
+    --glass: rgba(255, 255, 255, 0.1);
+    --panel: #1e293b;
+    --text: #e2e8f0;
+    --accent: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --brand: #1d4ed8; /* Woodhouse Blue-ish */
+  }
+  
+  body { 
+    font-family: 'Segoe UI', system-ui, sans-serif; 
+    margin: 0; padding: 0; 
+    background: #0f172a; color: var(--text); 
+    height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  /* --- Top Bar --- */
+  header {
+    height: 70px; background: white; border-bottom: 4px solid var(--brand);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+  }
+  
+  .logo-area { display: flex; align-items: center; gap: 15px; }
+  .logo-img { height: 55px; width: auto; }
+  
+  h1 { 
+    font-size: 1.4rem; margin: 0; color: #0f172a; font-weight: 800; 
+    text-transform: uppercase; letter-spacing: -0.5px;
+  }
+  .sub-title { font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* --- Main Layout --- */
+  .container { display: flex; flex: 1; overflow: hidden; }
+
+  /* --- Controls (Sidebar) --- */
+  .sidebar {
+    width: 340px; background: var(--panel); border-right: 1px solid #334155;
+    display: flex; flex-direction: column; padding: 15px; gap: 20px;
+    overflow-y: auto; flex-shrink: 0;
+  }
+
+  .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: 700; border-bottom: 1px solid #334155; padding-bottom: 5px; margin-bottom: 10px; }
+
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button {
+    background: #334155; border: none; color: white; padding: 12px; border-radius: 6px;
+    cursor: pointer; font-size: 0.85rem; text-align: left; transition: 0.2s;
+    border-left: 3px solid transparent;
+  }
+  button:hover { background: #475569; }
+  button.active { background: #3b82f6; color: white; font-weight: bold; border-left-color: var(--accent); }
+  button.toggle-view { background: #0f172a; color: var(--accent); border: 1px solid var(--accent); font-weight: bold; text-align: center; }
+
+  label { display: block; font-size: 0.85rem; margin-bottom: 12px; }
+  .range-wrap { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1; cursor: pointer; }
+  .val-display { font-family: monospace; color: var(--accent); width: 30px; text-align: right; }
+
+  .info-box {
+    background: rgba(0,0,0,0.2); border-left: 3px solid var(--accent); padding: 10px;
+    font-size: 0.8rem; color: #cbd5e1; line-height: 1.4; margin-bottom: 10px;
+  }
+
+  /* --- The Microwave View (Center) --- */
+  .stage {
+    flex: 1; position: relative;
+    background: #000;
+    display: flex; justify-content: center; align-items: center;
+    padding: 20px;
+  }
+
+  /* The Oven Chassis */
+  .oven-frame {
+    position: relative;
+    width: 100%; max-width: 800px;
+    aspect-ratio: 4/3;
+    background: #333;
+    border-radius: 12px;
+    box-shadow: 0 0 0 4px #444, 0 20px 50px rgba(0,0,0,0.6);
+    display: flex; overflow: hidden;
+  }
+
+  .oven-window { flex: 1; position: relative; background: #111; border-right: 4px solid #222; }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  /* Overlay UI inside the window */
+  .overlay-ui {
+    position: absolute; top: 15px; left: 15px;
+    background: rgba(0,0,0,0.8); padding: 6px 12px; border-radius: 4px;
+    pointer-events: none; color: var(--accent); font-size: 0.8rem; font-family: monospace;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  /* Control Panel (Right side of oven) */
+  .oven-controls {
+    width: 130px; background: #1e1e1e;
+    display: flex; flex-direction: column; align-items: center; padding: 20px 10px;
+    color: #475569;
+  }
+  .lcd { 
+    background: #0f172a; color: var(--success); font-family: 'Courier New', monospace;
+    width: 100%; padding: 10px 0; text-align: center; font-size: 1.4rem; margin-bottom: 20px;
+    border-radius: 4px; border: 1px solid #334155;
+    text-shadow: 0 0 5px var(--success);
+  }
+  
+  .score-box { margin-top: auto; width: 100%; text-align: center; padding: 10px 0; border-top: 1px solid #333; }
+  .score-val { font-size: 2.2rem; font-weight: bold; color: white; line-height: 1; margin-bottom: 5px; }
+  .score-lbl { font-size: 0.65rem; text-transform: uppercase; color: #888; letter-spacing: 1px; }
+
+  @media (max-width: 900px) {
+    .container { flex-direction: column-reverse; }
+    .sidebar { width: 100%; height: 45%; }
+    .oven-controls { width: 70px; }
+    .lcd { font-size: 1rem; }
+    header { height: 60px; padding: 0 10px; }
+    .logo-img { height: 40px; }
+    h1 { font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <img src="Woodhouse physics new transparent logo 2024.jpg" alt="Woodhouse Physics" class="logo-img" onerror="this.style.display='none'; document.getElementById('alt-logo').style.display='block'">
+    <div id="alt-logo" style="display:none; font-weight:bold; color:#1d4ed8; font-size:1.5rem;">WP</div>
+    
+    <div>
+      <div class="sub-title">A-Level Simulation</div>
+      <h1>Mr Hassan's Microwave Lab</h1>
+    </div>
+  </div>
+  
+  <button class="toggle-view" onclick="toggleHeat()">👁️ Toggle View</button>
+</header>
+
+<div class="container">
+  
+  <div class="sidebar">
+    
+    <div>
+      <div class="section-title">Quick Experiments</div>
+      <div class="btn-grid">
+        <button onclick="setPreset('stationary')" id="btn-stat">❄️ Stationary<br><span style="font-size:0.7em; font-weight:normal; opacity:0.7">Shows Cold Spots</span></button>
+        <button onclick="setPreset('turntable')" id="btn-turn" class="active">🍕 Turntable<br><span style="font-size:0.7em; font-weight:normal; opacity:0.7">Normal Cooking</span></button>
+        <button onclick="setPreset('interference')" id="btn-int">〰️ Interference<br><span style="font-size:0.7em; font-weight:normal; opacity:0.7">Two Wave Sources</span></button>
+        <button onclick="setPreset('stirrer')" id="btn-stir">🌀 Mode Stirrer<br><span style="font-size:0.7em; font-weight:normal; opacity:0.7">Moving Fan</span></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Physics Parameters</div>
+      <div class="info-box">
+        <strong>Nodes & Antinodes:</strong> The integers below count the number of half-wavelengths ($\lambda/2$) fitting in the box.
+      </div>
+      <label>
+        <div class="range-wrap"><span>↔️ Width ($m$)</span> <span id="val-m" class="val-display">3</span></div>
+        <input id="m" type="range" min="1" max="6" step="1" value="3">
+      </label>
+      <label>
+        <div class="range-wrap"><span>↕️ Depth ($n$)</span> <span id="val-n" class="val-display">2</span></div>
+        <input id="n" type="range" min="1" max="6" step="1" value="2">
+      </label>
+      <label>
+        <div class="range-wrap"><span>🔥 Conductivity</span> <span id="val-c" class="val-display">med</span></div>
+        <input id="cond" type="range" min="0" max="10" step="1" value="5" title="How fast heat flows in food">
+      </label>
+    </div>
+
+    <div>
+      <div class="section-title">Lab Tools</div>
+       <label style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); padding:8px; border-radius:4px;">
+        <span>Turntable Motor</span>
+        <input type="checkbox" id="check-turn" checked>
+      </label>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:10px">
+        <strong>Task:</strong> Set to Stationary. Use the mouse to find the distance between two hot spots. Is it $\approx 6cm$?
+      </p>
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <div class="oven-frame">
+      <div class="oven-window">
+        <div class="overlay-ui" id="overlay-text">MODE: COOKING (HEAT MAP)</div>
+        <canvas id="simCanvas"></canvas>
+      </div>
+      <div class="oven-controls">
+        <div class="lcd" id="timer">00:00</div>
+        
+        <div class="score-box">
+          <div class="score-val" id="score">--</div>
+          <div class="score-lbl">Uniformity Score</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/*
+  MR HASSAN'S MICROWAVE LAB v5.0
+  Feature: Thermal Diffusion Simulation for Realistic Turntable Physics
+*/
+
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+// --- Physics Constants ---
+const NX = 100; // Resolution X
+const NY = 75;  // Resolution Y
+const ASPECT = NY/NX;
+let PIZZA_R = 0.35; // Radius relative to cavity width
+
+// --- State Variables ---
+const state = {
+  m: 3, n: 2, p: 1, 
+  m2: 4, n2: 3, p2: 2,
+  z: 0.5,
+  mix: false,
+  stir: false,
+  turntable: true,
+  conductivity: 0.05, // Rate of heat spread
+  t: 0,
+  heatView: true,
+  
+  // Data Buffers
+  heatMap: new Float32Array(NX * NY),
+  tempMap: new Float32Array(NX * NY), // Buffer for diffusion math
+  fieldMap: new Float32Array(NX * NY),
+  
+  pizzaAngle: 0
+};
+
+// --- DOM Elements ---
+const ui = {
+  m: document.getElementById('m'),
+  n: document.getElementById('n'),
+  c: document.getElementById('cond'),
+  turn: document.getElementById('check-turn'),
+  score: document.getElementById('score'),
+  timer: document.getElementById('timer'),
+  overlay: document.getElementById('overlay-text'),
+  vals: { m: document.getElementById('val-m'), n: document.getElementById('val-n'), c: document.getElementById('val-c') }
+};
+
+// --- Interaction ---
+function updateSettings() {
+  state.m = parseInt(ui.m.value);
+  state.n = parseInt(ui.n.value);
+  state.turntable = ui.turn.checked;
+  
+  const cVal = parseInt(ui.c.value);
+  state.conductivity = cVal * 0.01; // Scale 0.0 to 0.1
+  
+  ui.vals.m.textContent = state.m;
+  ui.vals.n.textContent = state.n;
+  ui.vals.c.textContent = cVal === 0 ? "OFF" : (cVal < 4 ? "LOW" : (cVal > 7 ? "HIGH" : "MED"));
+  
+  // Reset heat only on major geometry changes to prevent confusion
+  // But allow 'playing' without constant resetting
+}
+
+['input', 'change'].forEach(e => {
+  ui.m.addEventListener(e, () => { state.heatMap.fill(0); updateSettings(); });
+  ui.n.addEventListener(e, () => { state.heatMap.fill(0); updateSettings(); });
+  ui.c.addEventListener(e, updateSettings);
+  ui.turn.addEventListener(e, updateSettings);
+});
+
+// Presets
+function setPreset(type) {
+  document.querySelectorAll('.btn-grid button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`btn-${type.substring(0,4)}`).classList.add('active');
+
+  state.heatMap.fill(0); 
+  state.t = 0;
+  
+  if (type === 'stationary') {
+    ui.m.value = 2; ui.n.value = 2; ui.turn.checked = false; ui.c.value = 2;
+    state.mix = false; state.stir = false;
+  } else if (type === 'turntable') {
+    ui.m.value = 3; ui.n.value = 2; ui.turn.checked = true; ui.c.value = 6;
+    state.mix = false; state.stir = false;
+  } else if (type === 'interference') {
+    ui.m.value = 3; ui.n.value = 2; ui.turn.checked = false; ui.c.value = 5;
+    state.mix = true; state.stir = false;
+  } else if (type === 'stirrer') {
+    ui.m.value = 3; ui.n.value = 2; ui.turn.checked = true; ui.c.value = 6;
+    state.mix = true; state.stir = true;
+  }
+  updateSettings();
+}
+
+window.toggleHeat = () => {
+  state.heatView = !state.heatView;
+  ui.overlay.textContent = state.heatView ? "MODE: COOKING (HEAT MAP)" : "MODE: ELECTRIC FIELD (WAVES)";
+  ui.overlay.style.color = state.heatView ? "var(--accent)" : "#6366f1";
+};
+
+// --- Physics Engine ---
+
+function getWave(m, n, p, x, y, z, t, phaseOffset = 0) {
+  // Standing wave equation: sin(k*x)sin(k*y)cos(wt)
+  // Modified to cos for cavity walls
+  return Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y) * Math.cos(5 * t + phaseOffset);
+}
+
+function physicsStep(dt) {
+  state.t += dt;
+  
+  // Update Timer
+  const totalSec = Math.floor(state.t);
+  ui.timer.textContent = `00:${totalSec.toString().padStart(2, '0')}`;
+
+  // Rotate Pizza
+  if (state.turntable) {
+    state.pizzaAngle += dt * 0.8; 
+  }
+
+  // 1. Compute Field & Add Heat
+  const stirrerPhase = state.stir ? state.t * 3 : 0;
+  
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const x = i/NX;
+      const y = j/NY;
+      
+      // Calculate Field
+      let E = getWave(state.m, state.n, state.p, x, y, state.z, state.t);
+      if (state.mix) {
+        E += 0.7 * getWave(state.m2, state.n2, state.p2, x, y, state.z, state.t, stirrerPhase + 1.5);
+      }
+      state.fieldMap[j*NX+i] = E;
+      
+      // Add Heat to PIZZA (Rotational Mapping)
+      // Map (x,y) to Pizza Coordinates
+      const cx = 0.5, cy = 0.5;
+      const dx = (x - cx); 
+      const dy = (y - cy) * ASPECT; // Correct for rectangular grid aspect
+      
+      // Is pixel inside physical pizza radius?
+      if (dx*dx + dy*dy < PIZZA_R*PIZZA_R) {
+        // Yes, heat is being absorbed here.
+        // But where does this heat go on the pizza surface?
+        // We must rotate the coordinate backwards to find the pizza index
+        const ang = -state.pizzaAngle;
+        const localX = dx * Math.cos(ang) - dy * Math.sin(ang);
+        const localY = dx * Math.sin(ang) + dy * Math.cos(ang);
+        
+        // Convert back to Array Index (0..1)
+        const lxNorm = localX + 0.5;
+        const lyNorm = (localY / ASPECT) + 0.5;
+        
+        const idxX = Math.floor(lxNorm * NX);
+        const idxY = Math.floor(lyNorm * NY);
+        
+        if(idxX >= 0 && idxX < NX && idxY >= 0 && idxY < NY) {
+          const pIdx = idxY * NX + idxX;
+          const power = E*E * dt * 2.0; // Heating rate
+          state.heatMap[pIdx] += power;
+        }
+      }
+    }
+  }
+
+  // 2. Thermal Diffusion (Conduction)
+  // Heat flows from hot pixels to cold pixels.
+  // This simulates cheese melting and blurring the rings.
+  if (state.conductivity > 0) {
+    // Copy to temp buffer
+    state.tempMap.set(state.heatMap);
+    
+    for(let j=1; j<NY-1; j++) {
+      for(let i=1; i<NX-1; i++) {
+        const idx = j*NX + i;
+        const val = state.tempMap[idx];
+        
+        // Simple Laplacian (Up, Down, Left, Right)
+        const nU = state.tempMap[(j-1)*NX + i];
+        const nD = state.tempMap[(j+1)*NX + i];
+        const nL = state.tempMap[j*NX + (i-1)];
+        const nR = state.tempMap[j*NX + (i+1)];
+        
+        const avg = (nU + nD + nL + nR) * 0.25;
+        // Move towards average
+        state.heatMap[idx] = val + (avg - val) * state.conductivity;
+      }
+    }
+  }
+}
+
+// --- Rendering ---
+function draw() {
+  const W = canvas.offsetWidth;
+  const H = canvas.offsetHeight;
+  canvas.width = W; canvas.height = H;
+  
+  // Background
+  ctx.fillStyle = "#111";
+  ctx.fillRect(0,0,W,H);
+  
+  // Dimensions
+  const pad = 20;
+  const boxW = W - 2*pad;
+  const boxH = boxW * ASPECT; 
+  const boxX = pad;
+  const boxY = (H - boxH)/2;
+  
+  ctx.fillStyle = "#222";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = "#444";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  
+  // --- PIZZA RENDER ---
+  const cx = boxX + boxW/2;
+  const cy = boxY + boxH/2;
+  const rPx = (PIZZA_R * boxW); 
+  
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(state.pizzaAngle);
+  
+  // Base
+  ctx.beginPath(); ctx.arc(0, 0, rPx, 0, Math.PI*2);
+  ctx.fillStyle = "#eab308"; ctx.fill(); // Crust
+  ctx.beginPath(); ctx.arc(0, 0, rPx*0.92, 0, Math.PI*2);
+  ctx.fillStyle = "#fef08a"; ctx.fill(); // Cheese base
+  
+  // Heat Overlay on Pizza
+  if (state.heatView) {
+    const pixelSize = boxW / NX;
+    // Iterate Heat Map
+    for(let j=0; j<NY; j+=1) {
+      for(let i=0; i<NX; i+=1) {
+        // Convert array index to local pixel coordinates relative to center
+        // (Since heatMap is stored in "Pizza Space", we draw it directly in the rotated context)
+        const lx = (i - NX/2) * pixelSize;
+        const ly = (j - NY/2) * (boxH/NY); 
+        
+        // Mask circle
+        if (lx*lx + ly*ly < rPx*rPx) {
+          const h = state.heatMap[j*NX+i];
+          if (h > 0.05) {
+            // Color Mapping: Transparent -> Red -> Yellow -> White
+            let r=255, g=0, b=0, a=0;
+            
+            // Normalize heat for display (cap at 2.0 arbitrary unit)
+            const nH = Math.min(2, h) / 2; 
+            
+            if (nH < 0.5) { // Red Zone
+              a = nH * 2; 
+              g = 50 * nH;
+            } else { // Yellow/White Zone
+              a = 0.8 + (nH-0.5)*0.2;
+              g = 100 + (nH-0.5)*300;
+              b = (nH-0.5)*200;
+            }
+            
+            ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+            ctx.fillRect(lx - pixelSize/2, ly - pixelSize/2, pixelSize+1, pixelSize+1);
+          }
+        }
+      }
+    }
+  }
+  
+  // Pepperoni (on top of heat to see contrast? No, heat usually on top. Let's put heat on top of pepperoni)
+  // Actually, heat map on top is better for physics visibility.
+  
+  ctx.restore();
+  
+  // --- ELECTRIC FIELD OVERLAY (If toggled) ---
+  if (!state.heatView) {
+    const pxW = boxW / NX;
+    const pxH = boxH / NY;
+    for(let j=0; j<NY; j+=2) { 
+      for(let i=0; i<NX; i+=2) {
+        const val = state.fieldMap[j*NX+i];
+        if (Math.abs(val) > 0.15) {
+             const alpha = Math.abs(val);
+             ctx.fillStyle = val > 0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(59, 130, 246, ${alpha})`;
+             ctx.fillRect(boxX + i*pxW, boxY + j*pxH, pxW*2, pxH*2);
+        }
+      }
+    }
+  }
+  
+  // --- SCORING ---
+  // Calculate uniformity of the pizza area only
+  let sum = 0, sumSq = 0, count = 0;
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+       const lx = (i - NX/2);
+       const ly = (j - NY/2) * ASPECT;
+       if ((lx*lx + ly*ly) < (NX*PIZZA_R)**2) {
+         const h = state.heatMap[j*NX+i];
+         sum += h;
+         sumSq += h*h;
+         count++;
+       }
+    }
+  }
+  
+  if (count > 0 && sum > 1) { // sum > 1 to avoid fresh start 0%
+    const mean = sum / count;
+    const variance = (sumSq / count) - (mean*mean);
+    const cv = Math.sqrt(Math.max(0, variance)) / mean;
+    // Score Formula
+    let s = Math.max(0, 100 - (cv * 100));
+    
+    // Color coding
+    let col = "var(--danger)";
+    if (s > 60) col = "var(--accent)";
+    if (s > 80) col = "var(--success)";
+    
+    ui.score.textContent = s.toFixed(0) + "%";
+    ui.score.style.color = col;
+  } else {
+    ui.score.textContent = "--";
+    ui.score.style.color = "#666";
+  }
+
+}
+
+// Loop
+let lastT = 0;
+function loop(ts) {
+  const dt = (ts - lastT)/1000;
+  lastT = ts;
+  if (dt < 0.1) {
+    physicsStep(dt);
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+// Init
+setPreset('turntable');
+updateSettings();
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

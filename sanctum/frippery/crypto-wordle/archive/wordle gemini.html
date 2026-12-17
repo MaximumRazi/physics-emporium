@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PhysWords - A Level Revision</title>
+    <style>
+        :root {
+            --correct: #538d4e;
+            --present: #b59f3b;
+            --absent: #3a3a3c;
+            --bg: #121213;
+            --tile-bg: #121213;
+            --tile-border: #3a3a3c;
+            --text: white;
+            --key-bg: #818384;
+            --overlay: rgba(0, 0, 0, 0.85);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: manipulation; /* Improves touch response */
+        }
+
+        h1 { margin: 10px 0; font-size: 1.5rem; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid #3a3a3c; padding-bottom: 10px; width: 90%; text-align: center; }
+
+        /* Game Board */
+        #game-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        #game-board {
+            display: grid;
+            grid-gap: 5px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .row { display: grid; grid-gap: 5px; }
+        
+        .tile {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border: 2px solid var(--tile-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            user-select: none;
+            box-sizing: border-box;
+            transition: transform 0.1s;
+        }
+        
+        @media (max-height: 700px) {
+            .tile { font-size: 1.4rem; }
+        }
+
+        /* Tile States */
+        .tile[data-state='filled'] { border-color: #565758; animation: pop 0.1s; }
+        .tile.correct { background-color: var(--correct); border-color: var(--correct); color: white; }
+        .tile.present { background-color: var(--present); border-color: var(--present); color: white; }
+        .tile.absent { background-color: var(--absent); border-color: var(--absent); color: white; }
+        
+        .tile.flip { animation: flip 0.6s ease-in; }
+        .row.shake { animation: shake 0.5s; }
+
+        /* Keyboard */
+        #keyboard {
+            width: 100%;
+            max-width: 500px;
+            padding: 0 8px 20px 8px;
+            box-sizing: border-box;
+        }
+
+        .kb-row { display: flex; width: 100%; margin: 0 auto 8px; touch-action: manipulation; }
+        
+        .key {
+            font-family: inherit;
+            font-weight: bold;
+            border: 0;
+            padding: 0;
+            margin: 0 3px 0 0;
+            height: 58px;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+            background-color: var(--key-bg);
+            color: var(--text);
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-transform: uppercase;
+            font-size: 1.2rem;
+            transition: background-color 0.3s;
+        }
+
+        .key:last-of-type { margin: 0; }
+        .key.big { flex: 1.5; font-size: 0.9rem; }
+        
+        .key.correct { background-color: var(--correct); }
+        .key.present { background-color: var(--present); }
+        .key.absent { background-color: var(--absent); opacity: 0.5; }
+
+        /* Modal / Hints */
+        #message-container {
+            position: absolute;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            pointer-events: none; /* Let clicks pass through */
+        }
+
+        .msg {
+            background-color: white;
+            color: black;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            opacity: 1;
+            transition: opacity 0.5s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        /* End Game Modal */
+        #end-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--overlay);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            border: 1px solid #3a3a3c;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+        }
+
+        .modal-word { font-size: 2.5rem; color: var(--correct); margin: 10px 0; font-weight: 800; letter-spacing: 2px; }
+        .modal-def { font-style: italic; color: #d7dadc; margin-bottom: 20px; font-size: 1.1rem; line-height: 1.5; }
+        .modal-topic { color: #818384; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+
+        button.primary {
+            background-color: var(--correct);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #3e6e39;
+        }
+        button.primary:active { transform: translateY(4px); box-shadow: none; }
+
+        /* Info Bar */
+        #info-bar { display: flex; justify-content: space-between; width: 100%; max-width: 500px; padding: 0 10px; color: #818384; font-size: 0.9rem; }
+
+        /* Animations */
+        @keyframes pop { 50% { transform: scale(1.1); } }
+        @keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+        @keyframes flip { 0% { transform: rotateX(0); background-color: var(--tile-bg); border-color: var(--tile-border); } 50% { transform: rotateX(90deg); background-color: var(--tile-bg); border-color: var(--tile-border); } 51% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+
+    </style>
+</head>
+<body>
+
+    <h1>PhysWords <span style="font-size:0.5em; color:#538d4e">A-Level</span></h1>
+    
+    <div id="info-bar">
+        <span id="topic-display">Guess to reveal topic...</span>
+        <span id="streak-display">Streak: 0</span>
+    </div>
+
+    <div id="message-container"></div>
+
+    <div id="game-container">
+        <div id="game-board"></div>
+    </div>
+
+    <div id="keyboard"></div>
+
+    <div id="end-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">PHYSICS MASTER!</h2>
+            <div id="modal-topic" class="modal-topic">TOPIC</div>
+            <div id="modal-word" class="modal-word">WORD</div>
+            <div id="modal-def" class="modal-def">Definition goes here.</div>
+            <button class="primary" onclick="setupGame()">NEXT QUESTION</button>
+        </div>
+    </div>
+
+    <script>
+        // Expanded List for A Level Physics
+        const MASTER_LIST = [
+            {w: "ACCELERATION", t: "Mechanics", d: "Rate of change of velocity."},
+            {w: "CAPACITANCE", t: "Fields", d: "Charge stored per unit potential difference."},
+            {w: "DIFFRACTION", t: "Waves", d: "Spreading of waves passing through a gap."},
+            {w: "BARYON", t: "Particles", d: "Hadron made of 3 quarks (e.g., proton)."},
+            {w: "ISOTOPE", t: "Nuclear", d: "Same protons, different neutrons."},
+            {w: "BRITTLE", t: "Materials", d: "Breaks without plastic deformation."},
+            {w: "ACTIVITY", t: "Nuclear", d: "Rate of decay of radioactive nuclei."},
+            {w: "PHOTON", t: "Quantum", d: "A quantum packet of electromagnetic energy."},
+            {w: "MESON", t: "Particles", d: "Hadron made of a quark and anti-quark."},
+            {w: "LEPTON", t: "Particles", d: "Fundamental particle not affected by strong force."},
+            {w: "HADRON", t: "Particles", d: "Particles subject to the strong nuclear force."},
+            {w: "RESONANCE", t: "Mechanics", d: "Maximum amplitude when driving freq = natural freq."},
+            {w: "DAMPING", t: "Mechanics", d: "Energy removal from an oscillating system."},
+            {w: "DOPPLER", t: "Waves", d: "Frequency shift due to relative motion."},
+            {w: "FLUX", t: "Fields", d: "Product of B-field and Area normal to it."},
+            {w: "KINETIC", t: "Energy", d: "Energy associated with motion."},
+            {w: "POTENTIAL", t: "Energy", d: "Stored energy due to position or state."},
+            {w: "SCALAR", t: "Mechanics", d: "Quantity with magnitude only."},
+            {w: "VECTOR", t: "Mechanics", d: "Quantity with magnitude and direction."},
+            {w: "TESLA", t: "Fields", d: "Unit of Magnetic Flux Density."},
+            {w: "WEBER", t: "Fields", d: "Unit of Magnetic Flux."},
+            {w: "FARAD", t: "Electricity", d: "Unit of Capacitance."},
+            {w: "COULOMB", t: "Electricity", d: "Unit of Charge."},
+            {w: "AMPERE", t: "Electricity", d: "Unit of Current."},
+            {w: "KELVIN", t: "Thermal", d: "SI Unit of Temperature."},
+            {w: "PASCAL", t: "Materials", d: "Unit of Pressure or Stress."},
+            {w: "STRESS", t: "Materials", d: "Force per unit cross-sectional area."},
+            {w: "STRAIN", t: "Materials", d: "Extension per unit original length."},
+            {w: "MODULUS", t: "Materials", d: "Stress divided by Strain (Stiffness)."},
+            {w: "FISSION", t: "Nuclear", d: "Splitting of large nucleus into smaller ones."},
+            {w: "FUSION", t: "Nuclear", d: "Joining of light nuclei to form heavier ones."},
+            {w: "QUARK", t: "Particles", d: "Fundamental constituent of hadrons."},
+            {w: "NEUTRINO", t: "Particles", d: "Lepton with almost zero mass and no charge."},
+            {w: "UPTHRUST", t: "Mechanics", d: "Upward force on a body in fluid."},
+            {w: "VISCOSITY", t: "Materials", d: "Resistance of a fluid to flow."},
+            {w: "COHERENT", t: "Waves", d: "Waves with constant phase difference."}
+        ];
+
+        let target = {};
+        let currentGuess = 0;
+        let entry = "";
+        let gameOver = false;
+        let isChecking = false;
+        let streak = 0;
+
+        function showMessage(text, duration = 2000) {
+            const container = document.getElementById('message-container');
+            const msg = document.createElement('div');
+            msg.className = 'msg';
+            msg.innerText = text;
+            container.appendChild(msg);
+            setTimeout(() => {
+                msg.style.opacity = '0';
+                setTimeout(() => container.removeChild(msg), 500);
+            }, duration);
+        }
+
+        function setupGame() {
+            // Filter list to avoid immediate repeats if possible
+            let pool = MASTER_LIST; 
+            target = pool[Math.floor(Math.random() * pool.length)];
+            
+            currentGuess = 0;
+            entry = "";
+            gameOver = false;
+            isChecking = false;
+            
+            document.getElementById('end-modal').style.display = 'none';
+            document.getElementById('topic-display').innerText = "Topic: Hidden";
+            document.getElementById('streak-display').innerText = "Streak: " + streak;
+            
+            // Setup Grid
+            const board = document.getElementById('game-board');
+            board.innerHTML = "";
+            
+            // Adjust tile size based on word length to fit screen
+            const boardSize = Math.min(window.innerWidth - 20, 400); 
+            const tileSize = (boardSize / target.w.length) - 6; 
+            
+            board.style.gridTemplateRows = `repeat(6, 1fr)`;
+            
+            for (let i = 0; i < 6; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.id = `row-${i}`;
+                row.style.gridTemplateColumns = `repeat(${target.w.length}, ${tileSize}px)`;
+                for (let j = 0; j < target.w.length; j++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.id = `tile-${i}-${j}`;
+                    // Dynamic font size for long words
+                    tile.style.fontSize = target.w.length > 8 ? '1.2rem' : '1.8rem';
+                    row.appendChild(tile);
+                }
+                board.appendChild(row);
+            }
+
+            setupKeyboard();
+        }
+
+        function setupKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            keyboard.innerHTML = '';
+            const rows = [
+                ['Q','W','E','R','T','Y','U','I','O','P'],
+                ['A','S','D','F','G','H','J','K','L'],
+                ['ENTER','Z','X','C','V','B','N','M','⌫']
+            ];
+
+            rows.forEach(rowKeys => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'kb-row';
+                rowKeys.forEach(key => {
+                    const btn = document.createElement('button');
+                    btn.className = 'key';
+                    btn.innerText = key;
+                    btn.setAttribute('data-key', key);
+                    if (key === 'ENTER' || key === '⌫') btn.classList.add('big');
+                    
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault(); // Prevent double firing on touch
+                        handleInput(key);
+                    });
+                    rowEl.appendChild(btn);
+                });
+                keyboard.appendChild(rowEl);
+            });
+        }
+
+        function handleInput(key) {
+            if (gameOver || isChecking) return;
+
+            if (key === 'ENTER') {
+                submitGuess();
+            } else if (key === '⌫' || key === 'BACKSPACE') {
+                if (entry.length > 0) {
+                    const tile = document.getElementById(`tile-${currentGuess}-${entry.length - 1}`);
+                    tile.innerText = "";
+                    tile.removeAttribute('data-state');
+                    tile.style.borderColor = "var(--tile-border)";
+                    entry = entry.slice(0, -1);
+                }
+            } else if (/^[A-Z]$/.test(key)) {
+                if (entry.length < target.w.length) {
+                    const tile = document.getElementById(`tile-${currentGuess}-${entry.length}`);
+                    tile.innerText = key;
+                    tile.setAttribute('data-state', 'filled');
+                    entry += key;
+                }
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            let key = e.key.toUpperCase();
+            if (key === 'BACKSPACE') key = '⌫';
+            handleInput(key);
+        });
+
+        // Add shake animation to row
+        function shakeRow() {
+            const row = document.getElementById(`row-${currentGuess}`);
+            row.classList.add('shake');
+            setTimeout(() => row.classList.remove('shake'), 500);
+        }
+
+        async function submitGuess() {
+            if (entry.length !== target.w.length) {
+                shakeRow();
+                showMessage("Not enough letters");
+                return;
+            }
+
+            isChecking = true;
+            
+            // Check dictionary only if not in master list
+            if (!MASTER_LIST.some(item => item.w === entry)) {
+                try {
+                    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${entry}`);
+                    if (!res.ok) {
+                        shakeRow();
+                        showMessage("Not in word list");
+                        isChecking = false;
+                        return;
+                    }
+                } catch(e) {
+                    // API Fail safe
+                }
+            }
+
+            // Reveal Animation Loop
+            let tArr = target.w.split('');
+            let gArr = entry.split('');
+            const row = currentGuess; // Capture current row index
+
+            // First pass: Find greens to ensure they don't get marked yellow
+            const result = new Array(target.w.length).fill('absent');
+            
+            // Check Greens
+            for (let i = 0; i < target.w.length; i++) {
+                if (gArr[i] === tArr[i]) {
+                    result[i] = 'correct';
+                    tArr[i] = null;
+                    gArr[i] = null;
+                }
+            }
+
+            // Check Yellows
+            for (let i = 0; i < target.w.length; i++) {
+                if (gArr[i] === null) continue; // Already handled
+                const index = tArr.indexOf(gArr[i]);
+                if (index !== -1) {
+                    result[i] = 'present';
+                    tArr[index] = null;
+                }
+            }
+
+            // Animate and update keyboard
+            for (let i = 0; i < target.w.length; i++) {
+                setTimeout(() => {
+                    const tile = document.getElementById(`tile-${row}-${i}`);
+                    tile.classList.add('flip');
+                    tile.classList.add(result[i]);
+                    
+                    // Update Keyboard
+                    const keyBtn = document.querySelector(`button[data-key="${entry[i]}"]`);
+                    if (keyBtn) {
+                        const oldClass = keyBtn.classList.contains('correct') ? 'correct' : 
+                                       keyBtn.classList.contains('present') ? 'present' : null;
+                        
+                        if (result[i] === 'correct') {
+                            keyBtn.className = 'key correct';
+                        } else if (result[i] === 'present' && oldClass !== 'correct') {
+                            keyBtn.className = 'key present';
+                        } else if (result[i] === 'absent' && !oldClass) {
+                            keyBtn.className = 'key absent';
+                        }
+                    }
+                }, i * 250); // Delay between flips
+            }
+
+            // Finalize Turn after animations
+            setTimeout(() => {
+                if (entry === target.w) {
+                    streak++;
+                    endGame(true);
+                } else if (currentGuess === 5) {
+                    streak = 0;
+                    endGame(false);
+                } else {
+                    currentGuess++;
+                    entry = "";
+                    isChecking = false;
+                    
+                    // Reveal topic on 3rd guess fail
+                    if (currentGuess === 2) {
+                        document.getElementById('topic-display').innerText = "Topic: " + target.t;
+                        showMessage("Hint: Topic Revealed!");
+                    }
+                }
+            }, target.w.length * 250 + 100);
+        }
+
+        function endGame(isWin) {
+            gameOver = true;
+            const modal = document.getElementById('end-modal');
+            const title = document.getElementById('modal-title');
+            
+            if (isWin) {
+                title.innerText = "PHYSICS EXPERT!";
+                title.style.color = "var(--correct)";
+            } else {
+                title.innerText = "GOOD TRY!";
+                title.style.color = "#d7dadc";
+            }
+
+            document.getElementById('modal-topic').innerText = target.t;
+            document.getElementById('modal-word').innerText = target.w;
+            document.getElementById('modal-def').innerText = target.d;
+            
+            modal.style.display = 'flex';
+        }
+
+        // Init
+        setupGame();
+
+    </script>
+</body>
+</html>

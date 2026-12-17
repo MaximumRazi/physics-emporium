@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Microwave Lab: World Beater</title>
+<style>
+  :root {
+    --bg: #02040a;
+    --panel: #0f172a;
+    --surface: #1e293b;
+    --text: #e2e8f0;
+    --accent: #3b82f6;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --border: rgba(255,255,255,0.1);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  
+  body {
+    margin: 0; font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* --- HEADER --- */
+  header {
+    height: 56px; background: #0b0f19; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+    flex-shrink: 0;
+  }
+
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  
+  .wp-logo { 
+    font-weight: 900; font-size: 24px; color: #fff; letter-spacing: -1px;
+    font-family: system-ui, sans-serif;
+    background: linear-gradient(135deg, #fff 50%, #94a3b8 50%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  h1 { 
+    font-size: 0.9rem; color: #64748b; margin: 0; font-weight: 600; 
+    text-transform: uppercase; letter-spacing: 1px; border-left: 1px solid #334155;
+    padding-left: 12px;
+  }
+
+  .view-btn {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #cbd5e1;
+    padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; transition: 0.2s;
+  }
+  .view-btn:hover { background: rgba(255,255,255,0.1); color: white; border-color: white; }
+
+  /* --- LAYOUT --- */
+  .layout { flex: 1; display: flex; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 300px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px; gap: 16px; overflow-y: auto;
+  }
+
+  .section {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+  }
+  .sec-title {
+    font-size: 0.7rem; color: #94a3b8; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 4px;
+  }
+
+  label { display: block; font-size: 0.8rem; margin-bottom: 6px; color: #cbd5e1; }
+  select, input[type=range] { width: 100%; margin-bottom: 8px; background: #020617; border: 1px solid #334155; color: white; padding: 8px; border-radius: 4px; outline: none; }
+  
+  .val-row { display: flex; justify-content: space-between; font-size: 0.75rem; font-family: monospace; color: var(--accent); }
+
+  .btn-power {
+    width: 100%; background: var(--success); color: #000; border: none; padding: 12px;
+    font-weight: 800; text-transform: uppercase; border-radius: 6px; cursor: pointer;
+    transition: all 0.1s; margin-bottom: 8px;
+  }
+  .btn-power:hover { filter: brightness(1.1); }
+  .btn-power.off { background: var(--danger); color: white; }
+  
+  .btn-reset { width: 100%; background: transparent; border: 1px solid #334155; color: #94a3b8; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 0.75rem; font-weight: 600; }
+  .btn-reset:hover { border-color: #cbd5e1; color: white; }
+
+  /* MAIN STAGE */
+  .stage {
+    flex: 1; background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+
+  .oven-frame {
+    width: min(800px, 95%); aspect-ratio: 1.5;
+    background: #0f172a; border-radius: 12px;
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,0.8);
+    border: 2px solid #334155; display: flex; overflow: hidden;
+  }
+
+  .viewport { flex: 1; position: relative; background: #000; cursor: crosshair; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* LCD INTERFACE */
+  .lcd-sidebar {
+    width: 140px; background: #0b0f19; border-left: 2px solid #1e293b;
+    display: flex; flex-direction: column; padding: 12px; gap: 12px;
+  }
+
+  .lcd-group {
+    background: #02040a; border: 1px solid #1e293b; border-radius: 6px; padding: 8px; text-align: center;
+  }
+  .lcd-label { font-size: 0.6rem; color: #475569; text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
+  
+  .lcd-val { font-family: 'Courier New', monospace; font-size: 1.3rem; color: var(--success); text-shadow: 0 0 10px rgba(34,197,94,0.3); font-weight: 700; }
+  .lcd-val.hot { color: #f59e0b; text-shadow: 0 0 10px rgba(245,158,11,0.4); }
+  .lcd-val.boil { color: #ef4444; text-shadow: 0 0 10px rgba(239,68,68,0.4); }
+
+  .state-pill {
+    font-size: 0.65rem; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+    background: #1e293b; color: #64748b; margin-top: 4px; display: inline-block;
+  }
+
+  /* TUTORIAL OVERLAY */
+  .overlay {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+    z-index: 2000; display: none; align-items: center; justify-content: center;
+  }
+  .card {
+    background: #0f172a; border: 1px solid var(--accent); width: 450px; padding: 24px;
+    border-radius: 12px; box-shadow: 0 0 50px rgba(0,0,0,0.8); text-align: center;
+  }
+  .card h2 { color: white; margin-top: 0; font-size: 1.2rem; }
+  .card p { color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; margin-bottom: 20px; }
+  .tut-btn {
+    background: var(--accent); color: white; border: none; padding: 10px 20px;
+    border-radius: 6px; font-weight: 700; cursor: pointer;
+  }
+  
+  .highlight {
+    position: relative; z-index: 2001; 
+    box-shadow: 0 0 0 4px var(--accent), 0 0 100px #000;
+    background: #0f172a;
+  }
+
+  @media (max-width: 800px) {
+    .layout { flex-direction: column-reverse; }
+    .sidebar { width: 100%; height: 45%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="wp-logo">WP</div>
+    <h1>Mr Hassan's <span style="color:var(--accent)">Microwave Lab</span></h1>
+  </div>
+  <button class="view-btn" onclick="toggleView()" id="btnView">👁️ View: Heat</button>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="section" id="step1">
+      <div class="sec-title">1. Controls</div>
+      <button id="btnPower" class="btn-power" onclick="togglePower()">START OVEN</button>
+      <button class="btn-reset" onclick="resetSim()">RESET ALL</button>
+    </div>
+
+    <div class="section" id="step2">
+      <div class="sec-title">2. Food Load</div>
+      <label>Item</label>
+      <select id="foodSelect" onchange="changeFood()">
+        <option value="toast">🍞 Cheese on Toast</option>
+        <option value="pizza">🍕 Pepperoni Pizza</option>
+        <option value="mallows">🍬 Marshmallows (Demo)</option>
+        <option value="soup">🥣 Tomato Soup</option>
+        <option value="choc">🍫 Chocolate Bar</option>
+      </select>
+    </div>
+
+    <div class="section" id="step3">
+      <div class="sec-title">3. Physics</div>
+      <label style="display:flex; justify-content:space-between; font-weight:600; color:white">
+        <span>Turntable</span>
+        <span id="turnStatus" style="color:var(--accent)">ON</span>
+      </label>
+      <input type="checkbox" id="turntable" checked onchange="updateUI()">
+      
+      <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border)">
+        <label><div class="val-row"><span>Width Mode (m)</span><span id="val-m">3</span></div>
+        <input type="range" id="m" min="1" max="6" value="3"></label>
+        <label><div class="val-row"><span>Depth Mode (n)</span><span id="val-n">2</span></div>
+        <input type="range" id="n" min="1" max="6" value="2"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="oven-frame">
+      <div class="viewport" id="viewport">
+        <canvas id="simCanvas"></canvas>
+      </div>
+      
+      <div class="lcd-sidebar">
+        
+        <div class="lcd-group">
+          <div class="lcd-label">Timer</div>
+          <div class="lcd-val" id="timer">00:00</div>
+        </div>
+
+        <div class="lcd-group" id="sensorPanel">
+          <div class="lcd-label">Sensor Temp</div>
+          <div class="lcd-val" id="lcdTemp">--</div>
+          <div class="state-pill" id="lcdState">AIR</div>
+        </div>
+
+        <div class="lcd-group" style="margin-top:auto">
+          <div class="lcd-label">Evenness</div>
+          <div class="lcd-val" id="score">0%</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this) closeTut()">
+  <div class="card" id="tutCard"></div>
+</div>
+
+<script>
+/**
+ * MR HASSAN'S MICROWAVE LAB v12: WORLD BEATER
+ * -------------------------------------------
+ * Architecture: 
+ * 1. Bitmask Optimization (Pre-calculated geometry)
+ * 2. TypedArray Physics (Float32 for Temps)
+ * 3. Bilinear Upscaling (Offscreen rendering)
+ * 4. Kaiju Resolution: 320x240 Grid
+ */
+
+// --- CONFIGURATION ---
+const NX = 320, NY = 240; 
+const ASPECT = NY/NX;
+const AMBIENT = 20;
+
+// Food Physics: [HeatingRate, DiffusionRate, CoolingRate]
+// Tuned for pedagogical clarity
+const FOODS = {
+  toast:   { heat: 25.0, diff: 25.0, cool: 0.008, shape: 'rect', w:0.45, h:0.3 },
+  pizza:   { heat: 35.0, diff: 80.0, cool: 0.010, shape: 'circle', r:0.35 },
+  soup:    { heat: 45.0, diff: 250.0, cool: 0.015, shape: 'circle', r:0.35 }, 
+  choc:    { heat: 28.0, diff: 45.0, cool: 0.008, shape: 'rect', w:0.55, h:0.18 },
+  mallows: { heat: 45.0, diff: 10.0, cool: 0.012, shape: 'cluster', r:0.36 }
+};
+
+const MALLOWS = [
+  [-0.18,-0.06],[-0.06,-0.11],[0.08,-0.09],[0.20,-0.02],
+  [-0.12, 0.08],[ 0.00, 0.10],[0.13, 0.10],[-0.03, 0.22],[0.12, 0.22]
+].map(([x,y]) => ({x,y, rr:0.08}));
+
+// --- ENGINE STATE ---
+const state = {
+  running: false,
+  t: 0,
+  angle: 0,
+  view: 'heat',
+  T: new Float32Array(NX*NY).fill(AMBIENT),
+  Tbuf: new Float32Array(NX*NY).fill(AMBIENT),
+  M: new Uint8Array(NX*NY).fill(0), // The Bitmask
+  probe: { x: -1, y: -1 } // Mouse Grid Coords
+};
+
+// Graphics Setup
+const bufferCanvas = document.createElement('canvas');
+bufferCanvas.width = NX; bufferCanvas.height = NY;
+const bCtx = bufferCanvas.getContext('2d');
+const imgData = bCtx.createImageData(NX, NY);
+
+const dom = {
+  canvas: document.getElementById('simCanvas'),
+  timer: document.getElementById('timer'),
+  temp: document.getElementById('lcdTemp'),
+  state: document.getElementById('lcdState'),
+  score: document.getElementById('score'),
+  btnPower: document.getElementById('btnPower'),
+  btnView: document.getElementById('btnView'),
+  food: document.getElementById('foodSelect'),
+  turn: document.getElementById('turntable'),
+  m: document.getElementById('m'),
+  n: document.getElementById('n')
+};
+const ctx = dom.canvas.getContext('2d', { alpha: false });
+
+// --- KAIJU GEOMETRY ENGINE ---
+// Calculates shape once, saves CPU for physics
+function generateMask() {
+  const type = dom.food.value;
+  const p = FOODS[type];
+  state.M.fill(0);
+  
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const lx = (i/(NX-1)) - 0.5;
+      const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+      let inside = false;
+
+      if(p.shape === 'circle') inside = (lx*lx + ly*ly) <= (p.r*p.r);
+      else if(p.shape === 'rect') inside = Math.abs(lx) <= p.w/2 && Math.abs(ly) <= p.h/2;
+      else if(p.shape === 'cluster') {
+        if((lx*lx + ly*ly) <= p.r*p.r) {
+          for(let c of MALLOWS) {
+            const dx = lx-c.x, dy = ly-c.y;
+            if(dx*dx + dy*dy <= c.rr*c.rr) inside = true;
+          }
+        }
+      }
+      if(inside) state.M[j*NX+i] = 1;
+    }
+  }
+}
+
+// --- PHYSICS LOOP ---
+function getField(x, y, t, m, n) {
+  return Math.sin(m * Math.PI * x) * Math.sin(n * Math.PI * y) * Math.cos(4 * t);
+}
+
+function updatePhysics(dt) {
+  const m = parseInt(dom.m.value);
+  const n = parseInt(dom.n.value);
+  const p = FOODS[dom.food.value];
+
+  if(state.running) {
+    state.t += dt;
+    if(dom.turn.checked) state.angle += dt * 0.5;
+  }
+
+  // Timer UI
+  const min = Math.floor(state.t/60).toString().padStart(2,'0');
+  const sec = Math.floor(state.t%60).toString().padStart(2,'0');
+  dom.timer.textContent = `${min}:${sec}`;
+
+  // Trig caching
+  const cos = Math.cos(state.angle), sin = Math.sin(state.angle);
+  let sumT=0, sumSqT=0, count=0;
+
+  // PASS 1: Heating (E^2) & Cooling
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const idx = j*NX + i;
+      
+      // Air Check
+      if(state.M[idx] === 0) {
+        state.T[idx] = AMBIENT;
+        continue;
+      }
+
+      // Reverse Rotation to find World Space (Oven) coords
+      const lx = (i/(NX-1)) - 0.5;
+      const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+      const wx = lx*cos - ly*sin;
+      const wy = lx*sin + ly*cos;
+      const u = wx + 0.5;
+      const v = (wy / ASPECT) + 0.5;
+
+      let heat = 0;
+      if(state.running && u>0 && u<1 && v>0 && v<1) {
+        const E = getField(u, v, state.t, m, n);
+        heat = p.heat * (E*E);
+      }
+
+      const cool = p.cool * (state.T[idx] - AMBIENT);
+      state.T[idx] += (heat - cool) * dt;
+
+      count++;
+      sumT += state.T[idx];
+      sumSqT += state.T[idx]**2;
+    }
+  }
+
+  // PASS 2: Diffusion (Stability Clamp)
+  const k = Math.min(p.diff * dt, 0.2);
+  if(k > 0) {
+    state.Tbuf.set(state.T);
+    for(let j=1; j<NY-1; j++) {
+      for(let i=1; i<NX-1; i++) {
+        const idx = j*NX + i;
+        if(state.M[idx] === 0) continue;
+
+        const n1 = state.Tbuf[idx-1];
+        const n2 = state.Tbuf[idx+1];
+        const n3 = state.Tbuf[idx-NX];
+        const n4 = state.Tbuf[idx+NX];
+        state.T[idx] += (n1 + n2 + n3 + n4 - 4*state.Tbuf[idx]) * k;
+      }
+    }
+  }
+
+  // Score
+  if(count > 0) {
+    const mean = sumT/count;
+    const variance = (sumSqT/count) - (mean*mean);
+    const sd = Math.sqrt(Math.max(0, variance));
+    dom.score.textContent = Math.max(0, 100 - (sd * 4)).toFixed(0) + "%";
+  }
+
+  // Probe LCD Update
+  if(state.probe.x >= 0) {
+    const pIdx = state.probe.y * NX + state.probe.x;
+    if(state.M[pIdx] === 1) {
+      const t = state.T[pIdx];
+      dom.temp.textContent = t.toFixed(0) + "°C";
+      
+      let cls = "lcd-val", txt = "RAW";
+      if(t > 95) { cls += " boil"; txt = "BOIL"; }
+      else if(t > 60) { cls += " hot"; txt = "HOT"; }
+      else if(t > 30) { cls += " temp"; txt = "WARM"; }
+      
+      dom.temp.className = cls;
+      dom.state.textContent = txt;
+      dom.state.style.color = getComputedStyle(dom.temp).color;
+    } else {
+      resetLCD();
+    }
+  } else {
+    resetLCD();
+  }
+}
+
+function resetLCD() {
+  dom.temp.textContent = "--";
+  dom.temp.className = "lcd-val";
+  dom.state.textContent = "AIR";
+  dom.state.style.color = "#64748b";
+}
+
+// --- RENDERER ---
+function getMagmaColor(t) {
+  let v = (t - 20) / 100; // Map 20-120C
+  if (v < 0) v = 0; if (v > 1) v = 1;
+  let r=0, g=0, b=0;
+
+  if (v < 0.2) { r = v*5*60; b = v*5*80; } // Black->Purple
+  else if (v < 0.4) { r = 60+(v-0.2)*5*195; b = 80-(v-0.2)*5*80; } // Purple->Red
+  else if (v < 0.6) { r = 255; g = (v-0.4)*5*128; } // Red->Orange
+  else if (v < 0.8) { r = 255; g = 128+(v-0.6)*5*127; } // Orange->Yellow
+  else { r = 255; g = 255; b = (v-0.8)*5*255; } // White
+  return [r,g,b];
+}
+
+function render() {
+  const pixels = imgData.data;
+  const heatView = state.view === 'heat';
+  const m = parseInt(dom.m.value), n = parseInt(dom.n.value);
+
+  for(let i=0; i<NX*NY; i++) {
+    const pid = i*4;
+    
+    if(state.M[i] === 0) { 
+      pixels[pid+3] = 0; // Air Transparent
+    } else {
+      if(heatView) {
+        const [r,g,b] = getMagmaColor(state.T[i]);
+        pixels[pid] = r; pixels[pid+1] = g; pixels[pid+2] = b; pixels[pid+3] = 255;
+      } else {
+        // Field View Calculation
+        const iy = Math.floor(i/NX), ix = i%NX;
+        const lx = (ix/(NX-1))-0.5;
+        const ly = ((iy/(NY-1))-0.5)*ASPECT;
+        const cos = Math.cos(state.angle), sin = Math.sin(state.angle);
+        const u = (lx*cos - ly*sin)+0.5;
+        const v = ((lx*sin + ly*cos)/ASPECT)+0.5;
+        let val = 0;
+        if(u>0 && u<1 && v>0 && v<1) val = Math.abs(getField(u,v,state.t,m,n));
+        pixels[pid] = 40+val*215; pixels[pid+1] = 40+val*215; pixels[pid+2] = 255; pixels[pid+3] = 255;
+      }
+    }
+  }
+  
+  bCtx.putImageData(imgData, 0, 0);
+  
+  // Draw
+  const w = dom.canvas.width; const h = dom.canvas.height;
+  ctx.fillStyle = "#02040a"; ctx.fillRect(0,0,w,h);
+  
+  // Grid
+  ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+  const step = w/10;
+  ctx.beginPath();
+  for(let i=0; i<w; i+=step) { ctx.moveTo(i,0); ctx.lineTo(i,h); }
+  ctx.stroke();
+
+  // Turntable
+  ctx.strokeStyle = "rgba(255,255,255,0.1)"; 
+  ctx.beginPath(); ctx.arc(w/2, h/2, h*0.4, 0, Math.PI*2); ctx.stroke();
+
+  // Draw Upscaled Food
+  ctx.save();
+  ctx.translate(w/2, h/2);
+  ctx.rotate(state.angle);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high'; // Bilinear scaling
+  const dh = w * ASPECT;
+  ctx.drawImage(bufferCanvas, -w/2, -dh/2, w, dh);
+  
+  // Outline
+  ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 2;
+  const p = FOODS[dom.food.value];
+  ctx.beginPath();
+  if(p.shape === 'circle') ctx.arc(0,0, p.r*w, 0, Math.PI*2);
+  else if(p.shape === 'rect') ctx.rect(-p.w/2*w, -p.h/2*w, p.w*w, p.h*w);
+  else if(p.shape === 'cluster') {
+    for(let c of MALLOWS) {
+      ctx.moveTo((c.x+c.rr)*w, c.y*w); ctx.arc(c.x*w, c.y*w, c.rr*w, 0, Math.PI*2);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// --- INTERACTION ---
+function togglePower() {
+  state.running = !state.running;
+  dom.btnPower.textContent = state.running ? "STOP OVEN" : "START OVEN";
+  dom.btnPower.className = state.running ? "btn-power off" : "btn-power";
+}
+
+function resetSim() {
+  state.running = false;
+  state.t = 0; state.angle = 0; state.T.fill(AMBIENT);
+  dom.btnPower.textContent = "START OVEN"; dom.btnPower.className = "btn-power";
+  resetLCD(); render();
+}
+
+function changeFood() { generateMask(); resetSim(); }
+
+function toggleView() {
+  state.view = (state.view === 'heat') ? 'field' : 'heat';
+  dom.btnView.textContent = state.view === 'heat' ? "👁️ View: Heat" : "👁️ View: Wave";
+}
+
+function updateUI() {
+  document.getElementById('turnStatus').textContent = dom.turn.checked ? "ON" : "OFF";
+}
+
+// Mouse
+dom.canvas.addEventListener('mousemove', e => {
+  const r = dom.canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const cx = mx - r.width/2, cy = my - r.height/2;
+  const cos = Math.cos(-state.angle), sin = Math.sin(-state.angle);
+  const rx = cx*cos - cy*sin, ry = cx*sin + cy*cos;
+  
+  const nx = (rx / r.width) + 0.5;
+  const ny = ((ry / r.width) / ASPECT) + 0.5;
+  state.probe.x = Math.floor(nx * NX);
+  state.probe.y = Math.floor(ny * NY);
+});
+dom.canvas.addEventListener('mouseleave', () => { state.probe.x = -1; });
+
+// Resize
+function resize() {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  dom.canvas.width = r.width; dom.canvas.height = r.height;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Inputs
+dom.m.addEventListener('input', () => document.getElementById('val-m').textContent = dom.m.value);
+dom.n.addEventListener('input', () => document.getElementById('val-n').textContent = dom.n.value);
+
+// --- TUTORIAL ---
+let step = 0;
+const ol = document.getElementById('overlay');
+const card = document.getElementById('tutCard');
+
+function startTutorial() { step=0; ol.style.display='flex'; nextTut(); }
+function closeTut() { 
+  ol.style.display='none'; 
+  document.querySelectorAll('.highlight').forEach(e=>e.classList.remove('highlight')); 
+}
+
+function nextTut() {
+  step++;
+  document.querySelectorAll('.highlight').forEach(e=>e.classList.remove('highlight')); 
+  
+  if(step === 1) {
+    card.innerHTML = `<h2>1. The Hypothesis</h2><p><strong>Uncheck Turntable</strong>. Select <strong>Marshmallows</strong>.</p><p>Without rotation, physics predicts fixed "Hot Spots" (Antinodes) and "Cold Spots" (Nodes).</p><button class="tut-btn" onclick="nextTut()">Next</button>`;
+    document.getElementById('step3').classList.add('highlight');
+  } else if(step === 2) {
+    card.innerHTML = `<h2>2. The Experiment</h2><p>Press <strong>START</strong>. Wait 15 seconds.</p><p>Hover over the food to see the sensor reading on the right LCD.</p><button class="tut-btn" onclick="nextTut()">Next</button>`;
+    document.getElementById('step1').classList.add('highlight');
+  } else if(step === 3) {
+    card.innerHTML = `<h2>3. The Solution</h2><p>Turn the <strong>Turntable ON</strong> and Reset.</p><p>Rotation averages the energy absorption, cooking the food evenly!</p><button class="tut-btn" onclick="closeTut()">Finish</button>`;
+    document.getElementById('step3').classList.add('highlight');
+  }
+}
+
+// Loop
+generateMask();
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min((t-lastT)/1000, 0.1);
+  lastT = t;
+  updatePhysics(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+startTutorial();
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

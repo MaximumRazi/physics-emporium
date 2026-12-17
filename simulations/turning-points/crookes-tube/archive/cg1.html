@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mr Hassan’s Emporium — Crookes’ Tube Laboratory</title>
+
+  <link rel="stylesheet" href="assets/emporium-ui.css">
+
+  <style>
+    :root{
+      --negPurple: #8A46FF;  /* vivid purple */
+      --posPink:   #FF2F9A;  /* vivid pink */
+    }
+
+    .topbar{
+      display:flex; align-items:flex-end; justify-content:space-between;
+      gap: 18px; margin-bottom: var(--sp-4);
+    }
+    .brand h1{ font-size: var(--fs-hero); margin-bottom: 6px; }
+    .brand .subtitle{
+      color: var(--muted);
+      font-family: var(--font-ui);
+      letter-spacing: var(--ls-ui);
+      font-size: var(--fs-small);
+    }
+    .top-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
+
+    .stack{ display:flex; flex-direction:column; gap: var(--sp-5); }
+
+    .lab{ padding: 18px; }
+
+    .canvas-wrap{
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(760px 360px at 24% 44%, rgba(138,70,255,0.10), transparent 72%),
+        radial-gradient(760px 360px at 78% 56%, rgba(255,47,154,0.08), transparent 72%),
+        linear-gradient(180deg, rgba(16,26,46,0.18), rgba(7,10,18,0.42));
+      box-shadow: var(--shadow-m);
+      position: relative;
+      overflow:hidden;
+    }
+    canvas{ display:block; width:100%; height:auto; }
+
+    .hud{
+      position:absolute; left:14px; right:14px; bottom:12px;
+      display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between;
+      pointer-events:none;
+    }
+    .pill{
+      pointer-events:none;
+      font-family: var(--font-ui);
+      font-size: var(--fs-tiny);
+      color: var(--ghost);
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(7,10,18,0.46);
+      backdrop-filter: blur(6px);
+    }
+
+    .below{
+      display:grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: var(--sp-5);
+      align-items:start;
+    }
+    @media (max-width: 980px){ .below{ grid-template-columns: 1fr; } }
+
+    .controls{ padding:18px; }
+    .controls h2{ margin-bottom: 10px; }
+
+    .control{ margin: 14px 0 12px 0; }
+    .control label{
+      display:flex; justify-content:space-between; gap:12px;
+      align-items:baseline;
+      font-family: var(--font-ui);
+      color: var(--muted);
+      font-size: var(--fs-small);
+      margin-bottom: 8px;
+    }
+    .control .value{
+      font-family: var(--font-mono);
+      color: var(--ink);
+      font-size: var(--fs-small);
+    }
+
+    input[type="range"]{ width:100%; accent-color: var(--accent); }
+    input[type="range"]:disabled{ opacity:0.45; cursor:not-allowed; }
+
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+
+    .note{
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: var(--fs-small);
+    }
+    .tiny{
+      font-size: var(--fs-tiny);
+      color: var(--faint);
+      font-family: var(--font-ui);
+    }
+
+    .stepbox{ padding:18px; }
+    .stepbox h2{ margin-bottom: 10px; }
+    .stepcard{
+      border: 1px solid var(--border);
+      border-radius: var(--radius-l);
+      padding: 14px 14px;
+      background: rgba(16,26,46,0.28);
+    }
+    .stepmeta{
+      display:flex; justify-content:space-between; align-items:baseline;
+      gap:12px; margin-bottom:8px; flex-wrap:wrap;
+    }
+    .stepnum{
+      font-family: var(--font-ui);
+      letter-spacing: var(--ls-ui);
+      color: var(--muted);
+      font-size: var(--fs-tiny);
+      text-transform: uppercase;
+    }
+    .steptitle{ font-size: 1.05rem; margin:0; }
+    .steptext{
+      color: var(--muted);
+      font-size: var(--fs-small);
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+    .tryline{
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(7,10,18,0.34);
+      color: var(--ink);
+      font-size: var(--fs-small);
+    }
+    .btnrow{ display:flex; gap:10px; margin-top:12px; }
+    .btnrow .emporium-btn{ flex:1; }
+
+    .key{ color: var(--ink); font-weight:700; }
+  </style>
+</head>
+
+<body data-room="sanctum">
+  <div class="emporium-wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Mr Hassan’s Crookes’ Tube Laboratory</h1>
+        <div class="subtitle">Cathode rays • fluorescence • magnetic deflection • the road to the electron</div>
+      </div>
+      <div class="top-actions">
+        <button class="emporium-btn" id="btnReset">Reset</button>
+        <button class="emporium-btn" id="btnFreeze">Freeze</button>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="emporium-panel lab glow-edge" aria-label="Crookes tube simulation panel">
+        <div class="canvas-wrap">
+          <canvas id="c" width="1200" height="520"></canvas>
+
+          <div class="hud" aria-hidden="true">
+            <div class="pill">Vacuum: <span class="key" id="vacTxt">High</span></div>
+            <div class="pill">B-field: <span class="key" id="bTxt">OFF</span></div>
+            <div class="pill">Paddle: <span class="key" id="wTxt">ON</span></div>
+            <div class="pill">Particles: <span class="key" id="pTxt">OFF</span></div>
+          </div>
+        </div>
+
+        <div class="note">
+          Realism: you don’t usually “see a beam line” — you infer it from the <span class="key">gas glow</span> and the <span class="key">fluorescent spot</span>.
+        </div>
+      </section>
+
+      <div class="below">
+        <section class="emporium-panel controls" aria-label="Controls">
+          <h2>Controls</h2>
+
+          <div class="control">
+            <label for="vacuum">
+              <span>Vacuum / pressure</span>
+              <span class="value" id="vacVal">High (very low pressure)</span>
+            </label>
+            <input id="vacuum" type="range" min="0" max="100" value="68">
+            <div class="tiny">For the most vivid “photo look”: mid vacuum + higher voltage.</div>
+          </div>
+
+          <div class="control">
+            <label for="voltage">
+              <span>Accelerating voltage</span>
+              <span class="value" id="vVal">8.0 kV</span>
+            </label>
+            <input id="voltage" type="range" min="1" max="12" value="8.0" step="0.1">
+            <div class="tiny">Higher voltage → brighter glows + a hotter fluorescent spot.</div>
+          </div>
+
+          <div class="emporium-rule"></div>
+
+          <div class="row">
+            <button class="emporium-toggle is-on" id="toggleB" type="button">B-field: ON</button>
+            <button class="emporium-toggle is-on" id="toggleWheel" type="button">Paddle wheel: ON</button>
+          </div>
+
+          <div class="control" style="margin-top:12px;">
+            <label for="bfield">
+              <span>Magnetic field strength</span>
+              <span class="value" id="bVal">0.0</span>
+            </label>
+            <input id="bfield" type="range" min="-10" max="10" value="0" step="0.1">
+            <div class="tiny">Flip sign to deflect the spot the other way.</div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="emporium-toggle is-on" id="toggleStriations" type="button">Striations: ON</button>
+            <button class="emporium-toggle" id="toggleParticles" type="button">Particles: OFF</button>
+          </div>
+        </section>
+
+        <section class="emporium-panel stepbox" aria-label="Step-by-step explanation">
+          <h2>Step-by-step (Turning Points)</h2>
+
+          <div class="stepcard">
+            <div class="stepmeta">
+              <div class="stepnum" id="stepNum">Step 1 of 6</div>
+              <h3 class="steptitle" id="stepTitle">Loading…</h3>
+            </div>
+
+            <div class="steptext" id="stepText"></div>
+            <div class="tryline" id="tryLine" style="display:none;"></div>
+
+            <div class="btnrow">
+              <button class="emporium-btn" id="prevStep" disabled>Previous</button>
+              <button class="emporium-btn" id="nextStep">Next</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1) Utilities + Step content
+       ========================================================================== */
+    const $ = (id) => document.getElementById(id);
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+    const STEPS = [
+      {
+        title: "The phenomenon (Crookes, 1870s)",
+        text: `
+          Apply a high voltage across a low-pressure gas. The gas glows.
+          <br><br>
+          Look for:
+          <br>
+          • <span class="key">purple negative glow</span> near the <span class="key">cathode (−)</span><br>
+          • <span class="key">pink positive column</span> stretching across much of the tube toward the <span class="key">anode (+)</span>
+        `,
+        try: "Try vacuum ~60–75 and voltage ~8–11 kV for the vivid “photo” look."
+      },
+      {
+        title: "Electrons + collisions",
+        text: `
+          Electrons leave the cathode and accelerate. When they collide with gas atoms, they can
+          cause <span class="key">excitation</span> or <span class="key">ionisation</span>.
+        `,
+        try: "Turn Particles ON for a stylised view (teaching overlay, not what you literally see)."
+      },
+      {
+        title: "Why the gas emits light",
+        text: `
+          Excited atoms drop back down and emit photons. That emitted light is the glow you see.
+          Different gases give different colours.
+        `,
+        try: "If vacuum is too high, collisions become rare and the glow fades."
+      },
+      {
+        title: "Negative glow sits by the cathode",
+        text: `
+          Close to the cathode, freshly accelerated electrons cause intense local collisions, giving a bright
+          <span class="key">negative glow</span> region.
+        `,
+        try: "Watch how the purple region strengthens as you increase voltage."
+      },
+      {
+        title: "Magnetic deflection (charged particles)",
+        text: `
+          Switch on the B-field: the spot shifts. A magnetic field exerts a force on moving charge,
+          supporting the idea of a charged stream.
+        `,
+        try: "Flip the sign of B and check the spot deflects the other way."
+      },
+      {
+        title: "Paddle wheel (momentum transfer)",
+        text: `
+          The paddle wheel rotates because the cathode-ray stream carries momentum. That supports a particle picture.
+          Later, Thomson measured <span class="key">e/m</span> and identified the electron.
+        `,
+        try: "Increase voltage: the wheel should respond more strongly (in the sim, it’s tied to beam power)."
+      }
+    ];
+
+    let stepIndex = 0;
+    function renderStep(){
+      const s = STEPS[stepIndex];
+      $("stepNum").textContent = `Step ${stepIndex + 1} of ${STEPS.length}`;
+      $("stepTitle").textContent = s.title;
+      $("stepText").innerHTML = s.text.trim();
+      if(s.try){
+        $("tryLine").style.display = "block";
+        $("tryLine").innerHTML = `<span class="key">What to try:</span> ${s.try}`;
+      }else{
+        $("tryLine").style.display = "none";
+      }
+      $("prevStep").disabled = (stepIndex === 0);
+      $("nextStep").disabled = (stepIndex === STEPS.length - 1);
+    }
+    $("prevStep").addEventListener("click", ()=>{ stepIndex = Math.max(0, stepIndex - 1); renderStep(); });
+    $("nextStep").addEventListener("click", ()=>{ stepIndex = Math.min(STEPS.length - 1, stepIndex + 1); renderStep(); });
+
+    /* ==========================================================================
+       2) State + UI
+       ========================================================================== */
+    const canvas = $("c");
+    const ctx = canvas.getContext("2d");
+
+    function fitCanvasToCSS(){
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if(canvas.width !== w || canvas.height !== h){
+        canvas.width = w; canvas.height = h;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let frozen = false;
+
+    const state = {
+      vacuum: 68,
+      voltage: 8.0,
+      bfield: 0.0,
+      bEnabled: true,
+      wheelEnabled: true,
+      striations: true,
+      particles: false,
+      t: 0
+    };
+
+    const wheel = { angle: 0, omega: 0 };
+
+    function vacuumLabel(v){
+      if(v >= 75) return "High (very low pressure)";
+      if(v >= 50) return "Medium";
+      if(v >= 25) return "Low";
+      return "Very low (quite gassy)";
+    }
+
+    function setToggle(btn, on, labelOn, labelOff){
+      btn.classList.toggle("is-on", on);
+      btn.textContent = on ? labelOn : labelOff;
+    }
+
+    function updateUI(){
+      $("vacVal").textContent = vacuumLabel(state.vacuum);
+      $("vVal").textContent = `${state.voltage.toFixed(1)} kV`;
+      $("bVal").textContent = `${state.bfield.toFixed(1)}`;
+
+      $("vacTxt").textContent = (state.vacuum >= 70) ? "High" : (state.vacuum >= 40 ? "Medium" : "Low");
+      $("bTxt").textContent = state.bEnabled ? state.bfield.toFixed(1) : "OFF";
+      $("wTxt").textContent = state.wheelEnabled ? "ON" : "OFF";
+      $("pTxt").textContent = state.particles ? "ON" : "OFF";
+
+      $("bfield").disabled = !state.bEnabled;
+
+      setToggle($("toggleB"), state.bEnabled, "B-field: ON", "B-field: OFF");
+      setToggle($("toggleWheel"), state.wheelEnabled, "Paddle wheel: ON", "Paddle wheel: OFF");
+      setToggle($("toggleStriations"), state.striations, "Striations: ON", "Striations: OFF");
+      setToggle($("toggleParticles"), state.particles, "Particles: ON", "Particles: OFF");
+    }
+
+    $("vacuum").addEventListener("input", (e)=>{ state.vacuum = +e.target.value; updateUI(); });
+    $("voltage").addEventListener("input", (e)=>{ state.voltage = +e.target.value; updateUI(); });
+    $("bfield").addEventListener("input", (e)=>{ state.bfield = +e.target.value; updateUI(); });
+
+    $("toggleB").addEventListener("click", ()=>{
+      state.bEnabled = !state.bEnabled;
+      if(!state.bEnabled) state.bfield = 0.0;
+      $("bfield").value = state.bfield;
+      updateUI();
+    });
+
+    $("toggleWheel").addEventListener("click", ()=>{
+      state.wheelEnabled = !state.wheelEnabled;
+      updateUI();
+    });
+
+    $("toggleStriations").addEventListener("click", ()=>{
+      state.striations = !state.striations;
+      updateUI();
+    });
+
+    $("toggleParticles").addEventListener("click", ()=>{
+      state.particles = !state.particles;
+      updateUI();
+    });
+
+    $("btnReset").addEventListener("click", ()=>{
+      Object.assign(state, {
+        vacuum: 68,
+        voltage: 8.0,
+        bfield: 0.0,
+        bEnabled: true,
+        wheelEnabled: true,
+        striations: true,
+        particles: false,
+        t: 0
+      });
+      $("vacuum").value = state.vacuum;
+      $("voltage").value = state.voltage;
+      $("bfield").value = state.bfield;
+      wheel.angle = 0; wheel.omega = 0;
+      particles.length = 0;
+      photons.length = 0;
+      updateUI();
+    });
+
+    $("btnFreeze").addEventListener("click", ()=>{
+      frozen = !frozen;
+      $("btnFreeze").textContent = frozen ? "Unfreeze" : "Freeze";
+    });
+
+    updateUI();
+    renderStep();
+
+    /* ==========================================================================
+       3) Geometry helpers
+       ========================================================================== */
+    function rectRounded(x,y,w,h,r){
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);
+      ctx.lineTo(x+w-r,y);
+      ctx.arcTo(x+w,y,x+w,y+r,r);
+      ctx.lineTo(x+w,y+h-r);
+      ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+      ctx.lineTo(x+r,y+h);
+      ctx.arcTo(x,y+h,x,y+h-r,r);
+      ctx.lineTo(x,y+r);
+      ctx.arcTo(x,y,x+r,y,r);
+      ctx.closePath();
+    }
+
+    function roundedCapsulePath(x,y,w,h,r){
+      ctx.moveTo(x+r, y);
+      ctx.lineTo(x+w-r, y);
+      ctx.arcTo(x+w, y, x+w, y+r, r);
+      ctx.lineTo(x+w, y+h-r);
+      ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+      ctx.lineTo(x+r, y+h);
+      ctx.arcTo(x, y+h, x, y+h-r, r);
+      ctx.lineTo(x, y+r);
+      ctx.arcTo(x, y, x+r, y, r);
+      ctx.closePath();
+    }
+
+    function drawGlassTube(tube){
+      const {x,y,w,h} = tube;
+      const r = h/2;
+
+      ctx.save();
+      ctx.beginPath(); roundedCapsulePath(x,y,w,h,r); ctx.clip();
+
+      ctx.fillStyle = "rgba(7,10,18,0.46)";
+      ctx.fillRect(x,y,w,h);
+
+      const sheen = ctx.createLinearGradient(x,y, x+w, y);
+      sheen.addColorStop(0.00, "rgba(234,240,255,0.045)");
+      sheen.addColorStop(0.25, "rgba(234,240,255,0.010)");
+      sheen.addColorStop(0.55, "rgba(234,240,255,0.030)");
+      sheen.addColorStop(1.00, "rgba(234,240,255,0.018)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(x,y,w,h);
+
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(234,240,255,0.14)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); roundedCapsulePath(x,y,w,h,r); ctx.stroke();
+
+      ctx.strokeStyle = "rgba(103,183,255,0.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); roundedCapsulePath(x+6,y+6,w-12,h-12,(h-12)/2); ctx.stroke();
+    }
+
+    function drawElectrodesAndLabels(tube, cathode, anode){
+      ctx.save();
+
+      ctx.fillStyle = "rgba(212,175,106,0.18)";
+      ctx.strokeStyle = "rgba(212,175,106,0.28)";
+      ctx.lineWidth = 1.5;
+      rectRounded(cathode.x, cathode.y - cathode.h/2, cathode.w, cathode.h, 6);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "rgba(212,175,106,0.12)";
+      ctx.strokeStyle = "rgba(212,175,106,0.22)";
+      rectRounded(anode.x, anode.y - anode.h/2, anode.w, anode.h, 6);
+      ctx.fill(); ctx.stroke();
+
+      ctx.font = `600 14px ${getComputedStyle(document.body).getPropertyValue("--font-ui")}`;
+      ctx.fillStyle = "rgba(234,240,255,0.78)";
+
+      ctx.textAlign = "left";
+      ctx.fillText("Cathode (−)", cathode.x - 6, tube.y + tube.h + 32);
+
+      ctx.textAlign = "right";
+      ctx.fillText("Anode (+)", anode.x + anode.w + 6, tube.y + tube.h + 32);
+
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       4) Glows: ORBS ONLY (no rectangle blocks)
+       ========================================================================== */
+    function vividOrb(cx, cy, outerR, rgb, aCore, aEdge){
+      ctx.globalCompositeOperation = "screen";
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, outerR);
+      g.addColorStop(0.00, `rgba(${rgb},${aCore})`);
+      g.addColorStop(0.18, `rgba(${rgb},${(aCore*0.55).toFixed(3)})`);
+      g.addColorStop(0.55, `rgba(${rgb},${aEdge})`);
+      g.addColorStop(1.00, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawNegativeGlow(cathode, pressure, voltage){
+      const p = clamp(pressure, 0, 1);
+      const v = clamp((voltage - 2) / 10, 0, 1);
+
+      const cx = cathode.x + 32;
+      const cy = cathode.y;
+
+      const outerR = 70 + 55*p;         // bigger + vivid without fog
+      const coreA  = 0.70 + 0.24*v;
+      const edgeA  = 0.10 + 0.18*p;
+
+      vividOrb(cx, cy, outerR, "138,70,255", coreA, edgeA);
+      vividOrb(cx+10, cy, 30 + 24*p, "200,120,255", 0.42 + 0.20*v, 0.05);
+    }
+
+    function drawPositiveColumnOrbs(tube, pressure, voltage){
+      // Big overlapping orbs along the tube axis -> continuous column with natural fade.
+      const p = clamp(pressure, 0, 1);
+      const v = clamp((voltage - 2) / 10, 0, 1);
+
+      // strongest at intermediate pressure
+      const peak = Math.exp(-Math.pow((p - 0.56)/0.23, 2));
+      const vis  = clamp(0.18 + 0.82*peak, 0, 1);
+
+      // Orb design
+      const yC = tube.y + tube.h*0.50;
+
+      const xStart = tube.x + tube.w*0.34;  // start column not too close to cathode
+      const xEnd   = tube.x + tube.w*0.92;  // build up towards anode end
+      const span   = xEnd - xStart;
+
+      // Bigger radii (this is what you asked for)
+      const baseR  = 160 + 70*vis;          // main orb radius
+      const smallR = 92 + 40*vis;           // extra texture
+
+      // More orbs = smoother column
+      const N = 8;
+
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+
+      for(let i=0;i<N;i++){
+        const t = i/(N-1);
+        // ease so it brightens slightly towards anode side
+        const ease = t*t*(3 - 2*t);
+
+        const x = xStart + t*span;
+        const wobble = Math.sin(state.t*0.6 + i*1.4) * (2.0 + 2.0*vis);
+        const y = yC + wobble;
+
+        // Fade along tube: strongest near anode, weaker towards cathode
+        const fade = 0.20 + 0.80*ease;
+
+        const aCore = (0.22 + 0.42*vis*v) * fade;
+        const aEdge = (0.04 + 0.10*vis)   * fade;
+
+        vividOrb(x, y, baseR, "255,47,154", aCore, aEdge);
+
+        // A smaller “hot spot” orb layered in (keeps it lively and vivid)
+        vividOrb(x + 16, y - 8, smallR, "255,120,200",
+          (0.10 + 0.20*vis*v) * fade,
+          (0.02 + 0.05*vis)   * fade
+        );
+      }
+
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawFluorescenceSpot(x,y, voltage){
+      const v = clamp((voltage - 2) / 10, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const g = ctx.createRadialGradient(x,y, 2, x,y, 52);
+      g.addColorStop(0.00, `rgba(124,255,178,${0.24 + 0.28*v})`);
+      g.addColorStop(0.45, `rgba(103,183,255,${0.08 + 0.14*v})`);
+      g.addColorStop(1.00, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x,y, 52, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawStriations(tube, x0, y0, x1, y1, pressure, voltage){
+      const p = pressure;
+      const peak = Math.exp(-Math.pow((p - 0.55)/0.20, 2));
+      const vis = 0.62 * peak;
+      if(vis < 0.03) return;
+
+      function yBeam(xx){
+        const t = (xx - x0) / (x1 - x0);
+        return y0 + (y1 - y0)*t;
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+
+      const spacing = clamp(46 - 1.8*voltage + 16*p, 18, 58);
+      const startX = x0 + 150;
+      const endX = tube.x + tube.w - 160;
+
+      for(let xx = startX; xx < endX; xx += spacing){
+        const yy = yBeam(xx);
+        const jitter = (Math.sin(xx*0.03 + state.t*0.7) * 1.6);
+        const bandY = yy + jitter;
+
+        const g = ctx.createRadialGradient(xx, bandY, 2, xx, bandY, 52);
+        g.addColorStop(0, `rgba(255,47,154,${0.08 + 0.20*vis})`);
+        g.addColorStop(0.50, `rgba(200,110,255,${0.03 + 0.08*vis})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(xx, bandY, 52, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.globalAlpha = 0.16 * vis;
+        ctx.fillStyle = "rgba(7,10,18,0.82)";
+        ctx.fillRect(xx + 6, tube.y + 18, 10, tube.h - 36);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    /* ==========================================================================
+       5) Paddle wheel (no weird stem)
+       ========================================================================== */
+    function drawPaddleWheel(x,y, angle, hit){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+
+      ctx.strokeStyle = "rgba(212,175,106,0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-18, 26);
+      ctx.lineTo( 18, 26);
+      ctx.stroke();
+
+      if(hit){
+        ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = "rgba(124,255,178,0.10)";
+        ctx.beginPath();
+        ctx.arc(0,0, 22, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      ctx.fillStyle = "rgba(234,240,255,0.08)";
+      ctx.strokeStyle = "rgba(234,240,255,0.16)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0,0, 10, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+
+      for(let i=0;i<6;i++){
+        ctx.save();
+        ctx.rotate(i*Math.PI/3);
+        ctx.fillStyle = "rgba(103,183,255,0.08)";
+        ctx.strokeStyle = "rgba(103,183,255,0.18)";
+        ctx.lineWidth = 1;
+        rectRounded(12, -6, 30, 12, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       6) Particle overlay (teaching overlay)
+       ========================================================================== */
+    const particles = [];
+    const photons   = [];
+
+    function spawnParticles(tube, cathode, anode, pressure, voltage){
+      const p = clamp(pressure, 0, 1);
+      const v = clamp((voltage - 1) / 11, 0, 1);
+
+      const ionRate = 0.03 + 0.14*p*v;
+      if(Math.random() < ionRate){
+        particles.push({
+          type: "ion",
+          x: cathode.x + 40 + Math.random()*180,
+          y: tube.y + 22 + Math.random()*(tube.h-44),
+          vx: - (0.35 + 0.35*v),
+          vy: (Math.random()-0.5)*0.16
+        });
+      }
+
+      const eRate = 0.10 + 0.25*v;
+      if(Math.random() < eRate){
+        particles.push({
+          type: "e",
+          x: cathode.x + 18,
+          y: cathode.y + (Math.random()-0.5)*20,
+          vx:  2.9 + 3.2*v,
+          vy: (Math.random()-0.5)*0.32
+        });
+      }
+    }
+
+    function stepParticles(tube, cathode, anode, pressure, voltage, B){
+      const p = clamp(pressure, 0, 1);
+
+      if(particles.length > 220) particles.splice(0, particles.length - 220);
+      if(photons.length > 140) photons.splice(0, photons.length - 140);
+
+      for(let i=particles.length-1;i>=0;i--){
+        const q = particles[i];
+
+        if(q.type === "ion"){
+          q.x += q.vx;
+          q.y += q.vy;
+
+          if(q.x <= cathode.x + 10){
+            if(Math.random() < 0.7){
+              photons.push({x: q.x, y: q.y, life: 1.0, rgb: "138,70,255"});
+            }
+            particles.splice(i,1);
+            continue;
+          }
+        } else {
+          const def = clamp(B, -10, 10) * 0.018;
+          q.vy += def;
+
+          q.x += q.vx;
+          q.y += q.vy;
+
+          const collChance = 0.010 + 0.060*p;
+          if(q.x > tube.x + 90 && q.x < tube.x + tube.w - 90 && Math.random() < collChance){
+            photons.push({x: q.x, y: q.y, life: 1.0, rgb: "255,47,154"});
+            q.vx *= 0.985;
+            q.vy += (Math.random()-0.5)*0.32;
+          }
+
+          if(q.x >= anode.x + 18 || q.y < tube.y+10 || q.y > tube.y+tube.h-10){
+            particles.splice(i,1);
+            continue;
+          }
+        }
+      }
+
+      for(let i=photons.length-1;i>=0;i--){
+        photons[i].life -= 0.06;
+        if(photons[i].life <= 0) photons.splice(i,1);
+      }
+    }
+
+    function drawParticles(){
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+
+      for(const q of particles){
+        ctx.beginPath();
+        if(q.type === "e"){
+          ctx.fillStyle = "rgba(120,230,255,0.55)";
+          ctx.arc(q.x, q.y, 1.6, 0, Math.PI*2);
+        } else {
+          ctx.fillStyle = "rgba(255,90,90,0.38)";
+          ctx.arc(q.x, q.y, 2.0, 0, Math.PI*2);
+        }
+        ctx.fill();
+      }
+
+      for(const ph of photons){
+        ctx.globalAlpha = ph.life;
+        const g = ctx.createRadialGradient(ph.x, ph.y, 0, ph.x, ph.y, 18);
+        g.addColorStop(0, `rgba(${ph.rgb},0.48)`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(ph.x, ph.y, 18, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    /* ==========================================================================
+       7) Main draw
+       ========================================================================== */
+    function drawTube(){
+      const W = canvas.getBoundingClientRect().width;
+      const H = canvas.getBoundingClientRect().height;
+
+      const tube = { x: 80, y: 120, w: W - 160, h: 240 };
+
+      const cathode = { x: tube.x + 55, y: tube.y + tube.h/2, w: 14, h: 110 };
+      const anode   = { x: tube.x + tube.w - 75, y: tube.y + tube.h/2, w: 14, h: 90 };
+
+      const wheelX = tube.x + tube.w*0.52;
+      const wheelY = tube.y + tube.h/2;
+
+      const pressure = 1 - state.vacuum/100;
+
+      const B = state.bEnabled ? state.bfield : 0.0;
+      const accel = state.voltage;
+
+      const deflectStrength = (B * 1.05) / Math.sqrt(accel + 0.35);
+      const maxDeflect = 96;
+      const deflect = clamp(deflectStrength * 20, -maxDeflect, maxDeflect);
+
+      const x0 = cathode.x + 18;
+      const y0 = cathode.y;
+      const x1 = tube.x + tube.w - 35;
+      const y1 = y0 + deflect;
+
+      if(state.wheelEnabled){
+        const tWheel = (wheelX - x0)/(x1 - x0);
+        const yAtWheel = y0 + (y1 - y0)*tWheel;
+        const hit = Math.abs(wheelY - yAtWheel) < 38;
+
+        const beamPower = (state.voltage/12) * (1 - 0.25*pressure);
+        const targetOmega = hit ? (0.26 + 0.72*beamPower) : 0;
+        wheel.omega += (targetOmega - wheel.omega) * 0.03;
+        wheel.omega *= 0.985;
+        wheel.angle += wheel.omega * 0.016;
+      } else {
+        wheel.omega *= 0.95;
+      }
+
+      ctx.clearRect(0,0,W,H);
+
+      drawGlassTube(tube);
+      drawElectrodesAndLabels(tube, cathode, anode);
+
+      ctx.save();
+      ctx.beginPath();
+      roundedCapsulePath(tube.x, tube.y, tube.w, tube.h, tube.h/2);
+      ctx.clip();
+
+      drawNegativeGlow(cathode, pressure, state.voltage);
+      drawPositiveColumnOrbs(tube, pressure, state.voltage);
+
+      if(state.striations){
+        drawStriations(tube, x0, y0, x1, y1, pressure, state.voltage);
+      }
+
+      if(state.particles){
+        spawnParticles(tube, cathode, anode, pressure, state.voltage);
+        stepParticles(tube, cathode, anode, pressure, state.voltage, B);
+        drawParticles();
+      }
+
+      ctx.restore();
+
+      drawFluorescenceSpot(x1, y1, state.voltage);
+
+      if(state.wheelEnabled){
+        const tWheel = (wheelX - x0)/(x1 - x0);
+        const yAtWheel = y0 + (y1 - y0)*tWheel;
+        const hit = Math.abs(wheelY - yAtWheel) < 38;
+        drawPaddleWheel(wheelX, wheelY, wheel.angle, hit);
+      }
+    }
+
+    /* ==========================================================================
+       8) Animation loop
+       ========================================================================== */
+    let last = performance.now();
+    function tick(now){
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      fitCanvasToCSS();
+      if(!frozen) state.t += dt;
+
+      drawTube();
+      requestAnimationFrame(tick);
+    }
+
+    updateUI();
+    renderStep();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

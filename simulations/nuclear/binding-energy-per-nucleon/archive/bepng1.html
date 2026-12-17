@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mr Hassan's Nuclear Physics Lab</title>
+
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#1e293b;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --accent:#38bdf8; /* Sky Blue */
+      --fusion:#4ade80; /* Green */
+      --iron:#fbbf24;   /* Amber */
+      --fission:#f87171; /* Red */
+      --border:rgba(255,255,255,0.1);
+      --radius:12px;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 95%;
+      padding: 20px 0;
+    }
+
+    header {
+      text-align: left;
+      border-left: 4px solid var(--accent);
+      padding-left: 20px;
+      margin-bottom: 30px;
+    }
+
+    h1 { margin: 0; font-size: 1.8rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+
+    /* Layout */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+    }
+
+    /* Graph Styling */
+    .graph-container {
+      position: relative;
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 15px;
+      cursor: crosshair;
+    }
+
+    .axis-label { font-size: 12px; fill: var(--muted); }
+    .curve-path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+    .data-point { transition: r 0.2s; cursor: pointer; }
+    .data-point:hover { r: 8; stroke: white; stroke-width: 2; }
+
+    /* Controls */
+    .controls-bar {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px;}
+    label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    
+    select, button {
+      background: #334155;
+      color: white;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button:hover { background: #475569; }
+    .btn-compare { background: var(--accent); color: #0f172a; font-weight: 700; border: none; }
+
+    /* Analysis Panel */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .stat-box {
+      background: rgba(0,0,0,0.2);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-val { font-family: monospace; font-size: 1.1rem; color: var(--accent); display: block; }
+    .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+
+    .formula {
+      font-family: "Times New Roman", serif;
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 10px 0;
+      font-style: italic;
+      text-align: center;
+    }
+
+    .highlight-fusion { color: var(--fusion); }
+    .highlight-fission { color: var(--fission); }
+    .highlight-iron { color: var(--iron); }
+
+    .tooltip {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--accent);
+      padding: 10px;
+      border-radius: 6px;
+      pointer-events: none;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 10;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Nuclear Binding Energy Explorer</h1>
+    <div class="subtitle">A-Level Physics: Nuclear Instability & Mass Defect (AQA/OCR/Edexcel)</div>
+  </header>
+
+  <div class="dashboard">
+    <main>
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label>Y-Axis Representation</label>
+            <select id="yAxisMode">
+              <option value="be">Binding Energy / Nucleon (MeV)</option>
+              <option value="mass">Mass Defect / Nucleon (u)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Quick Select Isotope</label>
+            <select id="isoSelect"></select>
+          </div>
+        </div>
+
+        <div class="graph-container" id="graphContainer">
+          <div id="tooltip" class="tooltip"></div>
+          <svg id="canvas" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid meet">
+            </svg>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">Current Nucleus</span>
+            <span id="curName" class="stat-val">Iron-56</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Binding Energy</span>
+            <span id="curTotalBE" class="stat-val">492.2 MeV</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <label>Teacher's Insight: The Stability Logic</label>
+        <p style="font-size:0.9rem; line-height:1.5;">
+          Energy is <strong>released</strong> when a system moves to a <strong>higher</strong> position on this graph. 
+          Moving from left $\rightarrow$ middle is <span class="highlight-fusion">Fusion</span>. 
+          Moving from right $\rightarrow$ middle is <span class="highlight-fission">Fission</span>. 
+          <br><br>
+          <span class="highlight-iron"><strong>Iron-56</strong></span> is the "Goldilocks" nucleus: it has already given up the maximum possible mass-energy. You can't fuse it or fission it to get more energy out.
+        </p>
+      </div>
+    </main>
+
+    <aside>
+      <div class="card">
+        <label>Mass Defect Calculator</label>
+        <div class="formula">$\Delta m = [Z m_p + (A-Z) m_n] - M_{nuc}$</div>
+        <div id="calcDisplay" style="font-size: 0.85rem;">
+          </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <label>Compare Benchmarks</label>
+        <div id="comparisonList">
+           <p class="subtitle">Click a point on the curve to see the specific mass-energy data for that isotope.</p>
+        </div>
+        <button class="btn-compare" style="width:100%; margin-top:10px;" onclick="resetComparison()">Clear Comparison</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/** * DATASET 
+ * beA = Binding Energy per Nucleon (MeV)
+ * Including the "Alpha spikes" for pedagogical accuracy
+ */
+const data = [
+  { s: "H", a: 1, z: 1, beA: 0 },
+  { s: "H", a: 2, z: 1, beA: 1.11 },
+  { s: "H", a: 3, z: 1, beA: 2.83 },
+  { s: "He", a: 3, z: 2, beA: 2.57 },
+  { s: "He", a: 4, z: 2, beA: 7.07 }, // High spike
+  { s: "Li", a: 6, z: 3, beA: 5.33 },
+  { s: "Li", a: 7, z: 3, beA: 5.60 },
+  { s: "Be", a: 9, z: 4, beA: 6.46 },
+  { s: "C", a: 12, z: 6, beA: 7.68 }, // High spike
+  { s: "O", a: 16, z: 8, beA: 7.98 }, // High spike
+  { s: "Ne", a: 20, z: 10, beA: 8.03 },
+  { s: "Mg", a: 24, z: 12, beA: 8.26 },
+  { s: "Fe", a: 56, z: 26, beA: 8.79 }, // Peak
+  { s: "Ni", a: 62, z: 28, beA: 8.795 }, // Actual highest
+  { s: "Kr", a: 92, z: 36, beA: 8.51 },
+  { s: "Xe", a: 136, z: 54, beA: 8.35 },
+  { s: "Au", a: 197, z: 79, beA: 7.91 },
+  { s: "U", a: 235, z: 92, beA: 7.59 },
+  { s: "U", a: 238, z: 92, beA: 7.57 }
+].sort((a,b) => a.a - b.a);
+
+const MP = 1.00728;
+const MN = 1.00867;
+const MEV_U = 931.5;
+
+const canvas = document.getElementById('canvas');
+const tooltip = document.getElementById('tooltip');
+const isoSelect = document.getElementById('isoSelect');
+const yAxisMode = document.getElementById('yAxisMode');
+
+let activeIso = data.find(d => d.a === 56);
+
+// Initialize
+function init() {
+  populateSelect();
+  render();
+  updateStats();
+  
+  yAxisMode.addEventListener('change', render);
+  isoSelect.addEventListener('change', (e) => {
+    activeIso = data.find(d => `${d.s}-${d.a}` === e.target.value);
+    render();
+    updateStats();
+  });
+}
+
+function populateSelect() {
+  data.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = `${d.s}-${d.a}`;
+    opt.textContent = `${d.s} (${d.a})`;
+    if(d.a === 56) opt.selected = true;
+    isoSelect.appendChild(opt);
+  });
+}
+
+function getCoords(a, val) {
+  const x = 50 + (a / 250) * 700;
+  const y = 400 - (val / 10) * 350;
+  return { x, y };
+}
+
+function render() {
+  const isMassMode = yAxisMode.value === 'mass';
+  canvas.innerHTML = '';
+  
+  // 1. Draw Axis
+  const xAxis = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  Object.assign(xAxis.attributes, { x1:50, y1:400, x2:780, y2:400, stroke:"#475569" });
+  // Add simplified grid/axes
+  canvas.innerHTML += `
+    <line x1="50" y1="50" x2="50" y2="400" stroke="#475569" />
+    <line x1="50" y1="400" x2="780" y2="400" stroke="#475569" />
+    <text x="400" y="440" class="axis-label" text-anchor="middle">Nucleon Number (A)</text>
+    <text x="20" y="225" class="axis-label" transform="rotate(-90, 20, 225)" text-anchor="middle">
+      ${isMassMode ? 'Mass Defect / Nucleon (u)' : 'B.E. / Nucleon (MeV)'}
+    </text>
+  `;
+
+  // 2. Draw Path
+  let pathD = "";
+  data.forEach((d, i) => {
+    const val = isMassMode ? (d.beA / MEV_U) : d.beA;
+    const {x, y} = getCoords(d.a, isMassMode ? val * 100 : val);
+    pathD += (i === 0 ? "M" : "L") + `${x},${y} `;
+  });
+  
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", pathD);
+  path.setAttribute("class", "curve-path");
+  canvas.appendChild(path);
+
+  // 3. Draw Points
+  data.forEach(d => {
+    const val = isMassMode ? (d.beA / MEV_U) : d.beA;
+    const {x, y} = getCoords(d.a, isMassMode ? val * 100 : val);
+    
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", x);
+    circle.setAttribute("cy", y);
+    circle.setAttribute("r", activeIso === d ? 6 : 4);
+    circle.setAttribute("fill", activeIso === d ? "var(--accent)" : "#1e293b");
+    circle.setAttribute("stroke", "var(--accent)");
+    circle.setAttribute("class", "data-point");
+    
+    circle.onmouseover = (e) => showTooltip(e, d);
+    circle.onmouseout = () => tooltip.style.display = 'none';
+    circle.onclick = () => {
+      activeIso = d;
+      isoSelect.value = `${d.s}-${d.a}`;
+      render();
+      updateStats();
+    };
+    
+    canvas.appendChild(circle);
+  });
+}
+
+function showTooltip(e, d) {
+  tooltip.style.display = 'block';
+  tooltip.style.left = (e.pageX + 10) + 'px';
+  tooltip.style.top = (e.pageY - 40) + 'px';
+  tooltip.innerHTML = `<strong>${d.s}-${d.a}</strong><br>${d.beA} MeV/nucleon`;
+}
+
+function updateStats() {
+  document.getElementById('curName').textContent = `${activeIso.s}-${activeIso.a}`;
+  const totalBE = (activeIso.beA * activeIso.a).toFixed(1);
+  document.getElementById('curTotalBE').textContent = `${totalBE} MeV`;
+  
+  const massDefect = (activeIso.beA * activeIso.a / MEV_U).toFixed(5);
+  const z = activeIso.z;
+  const n = activeIso.a - activeIso.z;
+  
+  document.getElementById('calcDisplay').innerHTML = `
+    <ul style="padding-left:15px; margin:10px 0;">
+      <li>Protons: ${z} × ${MP}u</li>
+      <li>Neutrons: ${n} × ${MN}u</li>
+      <li><strong>Total Constituent Mass:</strong> ${(z*MP + n*MN).toFixed(5)}u</li>
+      <li style="color:var(--fission)"><strong>Actual Nuclear Mass:</strong> ${(z*MP + n*MN - massDefect).toFixed(5)}u</li>
+    </ul>
+    <div style="background:rgba(255,255,255,0.05); padding:5px; border-radius:4px;">
+      $\Delta m = $ <strong>${massDefect} u</strong>
+    </div>
+  `;
+}
+
+function resetComparison() {
+  activeIso = data.find(d => d.a === 56);
+  isoSelect.value = "Fe-56";
+  render();
+  updateStats();
+}
+
+init();
+</script>
+</body>
+</html>

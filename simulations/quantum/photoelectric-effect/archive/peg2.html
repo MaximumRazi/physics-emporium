@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A-Level Physics: Photoelectric Effect Laboratory</title>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        /* --- CSS STYLING --- */
+        
+        /* 1. Variables for consistent coloring (Dark Mode Theme) */
+        :root {
+            --bg-color: #0f172a;        /* Dark Slate */
+            --panel-color: #1e293b;     /* Lighter Slate */
+            --text-primary: #f1f5f9;    /* White-ish */
+            --accent-cyan: #06b6d4;     /* Science Blue */
+            --accent-green: #22c55e;    /* Success Green */
+            --accent-red: #ef4444;      /* Danger Red */
+            --electron-color: #fbbf24;  /* Electric Yellow */
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1, h2, h3 { margin: 0 0 10px 0; letter-spacing: -0.5px; }
+        
+        /* Layout Grid */
+        .lab-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr; /* Simulation takes 2/3, Controls 1/3 */
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* 2. Simulation Panels */
+        .panel {
+            background-color: var(--panel-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+        }
+
+        /* The main simulation window */
+        .sim-window {
+            position: relative;
+            height: 400px;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid #475569;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* 3. Controls Styling */
+        .controls { display: flex; flex-direction: column; gap: 20px; }
+        
+        .control-group {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--accent-cyan);
+        }
+
+        /* Custom Range Sliders */
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--accent-cyan);
+        }
+
+        /* 4. Mode Switcher (Wave vs Photon) */
+        .mode-switch {
+            display: flex;
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            background: transparent;
+            color: #64748b;
+            border: none;
+            padding: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn.active {
+            background: var(--accent-cyan);
+            color: #000;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+        }
+
+        /* 5. Data & Graph Section */
+        .data-display {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid var(--accent-cyan);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .graph-container {
+            height: 250px;
+            background: #fff; /* White background for graph paper look */
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .lab-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header style="text-align:center; margin-bottom: 30px;">
+        <h1>The Photoelectric Effect</h1>
+        <p style="color: #94a3b8;">Interactive Demonstration for A-Level Physics</p>
+    </header>
+
+    <div class="lab-container">
+        
+        <div class="left-col">
+            <div class="panel">
+                <div class="mode-switch">
+                    <button class="mode-btn" id="btnWave" onclick="setMode('wave')">Classial Wave Model</button>
+                    <button class="mode-btn active" id="btnPhoton" onclick="setMode('photon')">Einstein's Photon Model</button>
+                </div>
+
+                <div class="sim-window">
+                    <canvas id="simCanvas"></canvas>
+                    <div id="status-overlay" style="position:absolute; top:10px; left:10px; color:white; font-size:12px; opacity:0.7;"></div>
+                </div>
+
+                <div style="font-size: 0.9rem; color: #cbd5e1;">
+                    <strong>Observation:</strong> 
+                    <span id="obsText">Adjust controls to see emission.</span>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top:20px;">
+                <h3 style="color:var(--accent-cyan)">Graph: $KE_{max}$ vs Frequency</h3>
+                <div class="graph-container">
+                    <canvas id="graphCanvas"></canvas>
+                </div>
+                <p style="font-size: 0.8rem; color: #64748b; text-align: center;">Gradient = Planck's Constant ($h$) &nbsp;|&nbsp; X-intercept = Threshold Frequency ($f_0$)</p>
+            </div>
+        </div>
+
+        <div class="right-col">
+            <div class="panel controls">
+                
+                <div class="control-group">
+                    <label>
+                        <span>Frequency ($f$)</span>
+                        <span id="lblFreq">0</span>
+                    </label>
+                    <input type="range" id="sldFreq" min="300" max="1000" value="600" oninput="updatePhysics()">
+                    <div style="font-size: 0.75rem; color: #94a3b8; margin-top:5px; display:flex; justify-content:space-between;">
+                        <span>UV</span><span>Visible</span><span>IR</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span>Intensity ($I$)</span>
+                        <span id="lblInt">50%</span>
+                    </label>
+                    <input type="range" id="sldInt" min="1" max="100" value="50" oninput="updatePhysics()">
+                    <small style="color:#64748b; font-size:0.75rem;">Wave: Amplitude | Photon: Quantity</small>
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        <span>Work Function ($\Phi$)</span>
+                        <span id="lblWf">2.0 eV</span>
+                    </label>
+                    <input type="range" id="sldWf" min="1.0" max="5.0" step="0.1" value="2.2" oninput="updatePhysics()">
+                    <small style="color:#64748b; font-size:0.75rem;">Energy debt required to escape metal.</small>
+                </div>
+
+                <div class="data-display">
+                    <div>Photon Energy ($hf$): <span id="valE" style="color:var(--accent-cyan)">0.00</span> eV</div>
+                    <div>Work Function ($\Phi$): <span id="valPhi" style="color:var(--accent-red)">0.00</span> eV</div>
+                    <div style="border-top: 1px solid #333; margin-top:5px; padding-top:5px;">
+                        <strong>Max KE: <span id="valKE" style="color:var(--accent-green)">0.00</span> eV</strong>
+                    </div>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <h4 style="margin-bottom:10px; font-size:0.9rem;">Energy Comparison</h4>
+                    <div style="display:flex; align-items:center; margin-bottom:5px;">
+                        <span style="width:30px; font-size:0.7rem;">Debt</span>
+                        <div id="barPhi" style="height:10px; background:var(--accent-red); width:50%; border-radius:4px; transition: width 0.2s;"></div>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <span style="width:30px; font-size:0.7rem;">Input</span>
+                        <div id="barE" style="height:10px; background:var(--accent-cyan); width:60%; border-radius:4px; transition: width 0.2s;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================================================================
+           TEACHER'S NOTE ON CODE STRUCTURE:
+           1. Constants & State: Define physics constants and current slider values.
+           2. Physics Engine: Calculate Energy and KE based on inputs.
+           3. Draw Loop: The `animate` function runs 60 times a second to draw the canvas.
+           4. Graphing: A separate function to draw the KE vs f graph.
+           ================================================================
+        */
+
+        // --- 1. CONSTANTS & SETUP ---
+        const h_eV = 4.1357e-15; // Planck's constant in eV*s
+        // We scale frequency input (300-1000) to represent TeraHertz (10^12 Hz) 
+        // strictly for visual scaling purposes in this simulation.
+        
+        // Canvas Setup
+        const simCanvas = document.getElementById('simCanvas');
+        const ctx = simCanvas.getContext('2d');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const gCtx = graphCanvas.getContext('2d');
+
+        // Simulation State
+        let state = {
+            mode: 'photon', // 'wave' or 'photon'
+            freq: 600,      // Slider value (abstracted THz)
+            intensity: 50,  // Slider value %
+            workFunc: 2.2,  // eV
+            energy: 0,      // Calculated hf
+            ke: 0,          // Calculated KE
+            isEjecting: false
+        };
+
+        // Particle Arrays
+        let photons = [];
+        let electrons = [];
+        let waveOffset = 0; // For animating sine wave
+
+        // Resize handling
+        function resize() {
+            simCanvas.width = simCanvas.offsetWidth;
+            simCanvas.height = simCanvas.offsetHeight;
+            graphCanvas.width = graphCanvas.offsetWidth;
+            graphCanvas.height = graphCanvas.offsetHeight;
+            updatePhysics(); // Redraw static elements
+        }
+        window.addEventListener('resize', resize);
+
+        // --- 2. PHYSICS ENGINE ---
+
+        function setMode(mode) {
+            state.mode = mode;
+            // Update UI buttons
+            document.getElementById('btnWave').className = mode === 'wave' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('btnPhoton').className = mode === 'photon' ? 'mode-btn active' : 'mode-btn';
+            
+            // Clear existing particles for clean switch
+            photons = [];
+            electrons = [];
+            updatePhysics();
+        }
+
+        function updatePhysics() {
+            // 1. Get Values
+            state.freq = parseInt(document.getElementById('sldFreq').value);
+            state.intensity = parseInt(document.getElementById('sldInt').value);
+            state.workFunc = parseFloat(document.getElementById('sldWf').value);
+
+            // 2. Calculate Energy (E = hf)
+            // Note: For this simulation, we treat freq slider 300-1000 roughly as Hz x 10^12 
+            // Scaled so 600 slider value approx = 2.5eV visually
+            const scaleFactor = 0.00414; 
+            state.energy = state.freq * scaleFactor;
+
+            // 3. Calculate Kinetic Energy (Einstein's Eq: KE = hf - Phi)
+            state.ke = Math.max(0, state.energy - state.workFunc);
+            state.isEjecting = state.energy > state.workFunc;
+
+            // 4. Update Text Displays
+            document.getElementById('lblFreq').innerText = state.freq + " THz";
+            document.getElementById('lblInt').innerText = state.intensity + "%";
+            document.getElementById('lblWf').innerText = state.workFunc.toFixed(2) + " eV";
+            
+            document.getElementById('valE').innerText = state.energy.toFixed(2);
+            document.getElementById('valPhi').innerText = state.workFunc.toFixed(2);
+            document.getElementById('valKE').innerText = state.ke.toFixed(2);
+
+            // 5. Update Comparison Bars
+            // Scale widths (arbitrary 100% = 5eV for visual fit)
+            document.getElementById('barPhi').style.width = (state.workFunc / 5 * 100) + "%";
+            document.getElementById('barE').style.width = (state.energy / 5 * 100) + "%";
+
+            // 6. Update Observation Text
+            const obs = document.getElementById('obsText');
+            if (state.mode === 'wave') {
+                obs.innerHTML = state.isEjecting 
+                    ? "Classical prediction: High energy should eventually eject electrons... but wave theory struggles with 'instant' emission." 
+                    : "Classical prediction: Energy accumulates over time.";
+            } else {
+                obs.innerHTML = state.isEjecting 
+                    ? `<span style='color:#22c55e'>Emission!</span> Photon energy (${state.energy.toFixed(2)}eV) > Work Function.` 
+                    : `<span style='color:#ef4444'>No Emission.</span> Photon energy is too low. Increasing intensity won't help!`;
+            }
+
+            // Redraw graph immediately
+            drawGraph();
+        }
+
+        // --- 3. HELPER FUNCTIONS ---
+
+        // Convert Frequency to Spectral Color
+        function freqToColor(f) {
+            // f is 300 (Red) to 1000 (UV/Violet)
+            if (f < 400) return `rgb(255, 50, 50)`; // IR/Red
+            if (f > 750) return `rgb(160, 32, 240)`; // Violet/UV
+            // Simple mapping for middle spectrum
+            const hue = 280 - ((f - 300) / 450) * 280;
+            return `hsl(${hue}, 100%, 60%)`;
+        }
+
+        // --- 4. ANIMATION & DRAWING ---
+
+        // Class for Electrons
+        class Electron {
+            constructor() {
+                this.x = 80; // Starts at metal plate surface
+                this.y = Math.random() * 200 + 100; // Random height on plate
+                // Velocity depends on KE. Scale factor for visual speed.
+                const speed = Math.sqrt(state.ke) * 3; 
+                this.vx = speed * (0.8 + Math.random() * 0.4); // Mostly forward
+                this.vy = (Math.random() - 0.5) * speed; // Some spread
+                this.life = 100;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+            }
+            draw(ctx) {
+                ctx.fillStyle = "var(--electron-color)";
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Class for Photons
+        class Photon {
+            constructor() {
+                this.x = 0;
+                this.y = Math.random() * 300 + 50;
+                this.speed = 8;
+                this.color = freqToColor(state.freq);
+                this.wavelen = 20 - (state.freq/100); // Visual wiggle length
+            }
+            update() {
+                this.x += this.speed;
+            }
+            draw(ctx) {
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                // Draw a little sine wiggle for the photon packet
+                for(let i=0; i<20; i++) {
+                    ctx.lineTo(this.x + i, this.y + Math.sin(i*0.8) * 5);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+            // 1. Draw Metal Plate (The Cathode)
+            const plateX = 80;
+            ctx.fillStyle = "#64748b"; // Slate 500
+            ctx.fillRect(plateX - 10, 50, 20, 300); // The Plate
+            ctx.fillStyle = "#94a3b8"; // Label
+            ctx.font = "12px Arial";
+            ctx.fillText("METAL (Cathode)", plateX - 35, 40);
+
+            // 2. Draw Emitter Logic
+            if (state.mode === 'wave') {
+                // WAVE MODE DRAWING
+                ctx.beginPath();
+                // Amplitude scales with Intensity
+                const amplitude = state.intensity / 2; 
+                ctx.strokeStyle = freqToColor(state.freq);
+                ctx.lineWidth = 2;
+                ctx.globalAlpha = 0.6;
+                
+                // Draw continuous sine waves
+                for (let y = 100; y < 300; y += 20) {
+                    ctx.beginPath();
+                    for (let x = 0; x < plateX; x++) {
+                        // Math.sin(frequency_factor + time_offset)
+                        let yPos = y + Math.sin(x * (state.freq/5000) - waveOffset) * amplitude;
+                        ctx.lineTo(x, yPos);
+                    }
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1.0;
+                waveOffset += 0.2; // Move wave
+
+                // In Classic Wave theory, electrons *should* eventually absorb enough energy.
+                // But for A-level, we usually show the failure: No instantaneous emission if freq is low.
+                // We will NOT spawn electrons in wave mode to illustrate the failure, 
+                // OR we could spawn them slowly to show the "accumulation" error. 
+                // Let's stick to the prompt's "Crisis": Wave = No instant emission.
+                
+            } else {
+                // PHOTON MODE DRAWING
+                
+                // Spawn Photons based on Intensity
+                // Probability of spawn per frame 0 to 0.3
+                if (Math.random() < (state.intensity / 300)) {
+                    photons.push(new Photon());
+                }
+
+                // Update Photons
+                for (let i = photons.length - 1; i >= 0; i--) {
+                    let p = photons[i];
+                    p.update();
+                    p.draw(ctx);
+
+                    // Collision with Plate
+                    if (p.x >= plateX) {
+                        // If Energy > Work Function, spawn Electron
+                        if (state.isEjecting) {
+                            electrons.push(new Electron());
+                        }
+                        photons.splice(i, 1); // Photon absorbed
+                    }
+                }
+            }
+
+            // 3. Update Electrons (Common to both if we added wave emission, but mainly for Photon result)
+            for (let i = electrons.length - 1; i >= 0; i--) {
+                let e = electrons[i];
+                e.update();
+                e.draw(ctx);
+                if (e.life <= 0 || e.x > simCanvas.width) electrons.splice(i, 1);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- 5. GRAPH DRAWING (KE vs Frequency) ---
+        function drawGraph() {
+            // Setup coordinates
+            const w = graphCanvas.width;
+            const h = graphCanvas.height;
+            const pad = 40;
+            
+            // Clear
+            gCtx.clearRect(0,0,w,h);
+            
+            // Draw Axes
+            gCtx.strokeStyle = "#000";
+            gCtx.lineWidth = 2;
+            gCtx.beginPath();
+            gCtx.moveTo(pad, h - pad); // Origin
+            gCtx.lineTo(w - pad, h - pad); // X axis
+            gCtx.moveTo(pad, h - pad);
+            gCtx.lineTo(pad, pad); // Y axis
+            gCtx.stroke();
+
+            // Labels
+            gCtx.fillStyle = "#000";
+            gCtx.font = "14px Arial";
+            gCtx.fillText("Frequency (f)", w/2, h - 10);
+            gCtx.save();
+            gCtx.translate(15, h/2);
+            gCtx.rotate(-Math.PI/2);
+            gCtx.fillText("KE Max", 0, 0);
+            gCtx.restore();
+
+            // Plot the Theoretical Line: KE = hf - Phi
+            // We need to map physics values to pixels
+            // X-axis: 0 to 1200 (freq scale)
+            // Y-axis: -Phi to +5eV
+            
+            const mapX = (f) => pad + (f / 1200) * (w - 2*pad);
+            const mapY = (e) => (h - pad) - ((e + 1) / 6) * (h - 2*pad); // Offset y range to show negative slightly
+
+            // Find Threshold Frequency (x-intercept)
+            // hf0 = Phi -> f0 = Phi / scaleFactor
+            const scaleFactor = 0.00414; 
+            const f0 = state.workFunc / scaleFactor;
+
+            // Draw Line
+            gCtx.strokeStyle = "var(--accent-cyan)";
+            gCtx.lineWidth = 2;
+            gCtx.beginPath();
+            // Start point (f=0, KE = -Phi)
+            // End point (f=1200)
+            const yStart = mapY(-state.workFunc); // theoretically intercept
+            const yEnd_Physics = (1200 * scaleFactor) - state.workFunc;
+            const yEnd = mapY(yEnd_Physics);
+
+            // Draw visible part of line (only where KE > 0 usually, but dashed for extrapolation)
+            gCtx.moveTo(mapX(f0), mapY(0)); // Start at threshold
+            gCtx.lineTo(mapX(1200), yEnd);
+            gCtx.stroke();
+
+            // Draw dashed extrapolation to Y-intercept (-Phi)
+            gCtx.setLineDash([5, 5]);
+            gCtx.strokeStyle = "#ccc";
+            gCtx.beginPath();
+            gCtx.moveTo(mapX(f0), mapY(0));
+            gCtx.lineTo(mapX(0), mapY(-state.workFunc));
+            gCtx.stroke();
+            gCtx.setLineDash([]);
+
+            // Plot Current State Dot
+            const currentX = mapX(state.freq);
+            const currentY = mapY(state.ke); // Graph clamps negative KE to 0 visual usually? 
+            // Actually, in the graph, if f < f0, KE is technically undefined or 0 physically.
+            // But to show "where we are on the line", let's plot the theoretical potential 
+            // OR just clamp it to the x-axis if below threshold.
+            
+            const plotY = state.energy > state.workFunc ? currentY : mapY(0);
+
+            // Draw Dot
+            gCtx.fillStyle = "var(--accent-red)";
+            gCtx.beginPath();
+            gCtx.arc(currentX, plotY, 6, 0, Math.PI*2);
+            gCtx.fill();
+
+            // Add text for Threshold Intercept
+            gCtx.fillStyle = "#666";
+            gCtx.fillText(`f₀`, mapX(f0) - 5, mapY(0) + 20);
+        }
+
+        // Initialize
+        resize();
+        updatePhysics();
+        animate();
+
+    </script>
+</body>
+</html>

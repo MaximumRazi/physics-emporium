@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--
+    ============================================================
+    Mr Hassan’s Not-So-Magical Physics Emporium — Landing Page
+    ============================================================
+
+    ✅ Single-file site (index.html only)
+    ✅ Runs locally (double-click) + works on Netlify
+    ✅ Background hero image + “orb hotspot” click
+    ✅ Collapses into TWO “charged” cards:
+         1) The Laboratory (simulations)
+         2) The Archive (teaching aids)
+
+
+    ------------------------------------------------------------
+    What you’ll edit most often:
+      (A) Hero image file path:
+          <img src="assets/wizard-banner.png" ...>
+
+      (B) Orb hotspot position:
+          --orb-x, --orb-y (percentages)
+          Use the “Adjust orb hotspot” button + arrow keys.
+
+      (C) The destination pages:
+          ROUTES.physics and ROUTES.magic (in the JS)
+          (For now they can point to placeholders.)
+    ------------------------------------------------------------
+  -->
+
+  <!-- 1) Standard HTML metadata -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <!-- 2) Tab title -->
+  <title>Mr Hassan’s Physics Emporium</title>
+
+  <!--
+    3) Fonts:
+       - Cinzel: “arcane / grimoire” feel (used sparingly for magic)
+       - Inter: clean modern UI body font
+       - JetBrains Mono: instrument/terminal feel for technical accents
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================
+       0) DESIGN TOKENS (CSS VARIABLES)
+       ==========================================================
+
+       Think of these as the “control panel knobs” for the entire page.
+       If you change them here, the style updates everywhere.
+
+       NOTE: CSS variables are accessible via:
+         var(--name)
+    */
+
+    :root{
+      /* ---------- Base page background colours ---------- */
+      --bg0:#050816;
+      --bg1:#0b122c;
+
+      /* ---------- Text colours ---------- */
+      --text:#e6edf7;
+      --muted:#94a3b8;
+
+      /* ---------- Border colour for panels/cards ---------- */
+      --border:rgba(255,255,255,0.14);
+
+      /* ---------- Accent colours (semantic, not random) ---------- */
+      --cyan:#22d3ee;   /* “science energy” */
+      --violet:#a78bfa; /* “mystic energy” */
+      --green:#34d399;  /* success */
+      --amber:#fbbf24;  /* warm magic */
+      --red:#fb7185;    /* warning */
+
+      /* ---------- Panel backgrounds (glass effect) ---------- */
+      --panel: rgba(255,255,255,0.06);
+      --panel2: rgba(255,255,255,0.09);
+
+      /* ---------- Shadow (big dramatic but soft) ---------- */
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+
+      /* ---------- Rounding ---------- */
+      --radius: 18px;
+
+      /* ======================================================
+         Orb Hotspot Tuning
+         ======================================================
+
+         These define where the invisible “orb button” sits,
+         in terms of the hero image container.
+
+         You will almost certainly tweak these once.
+
+         Values are percentages of the hero container:
+           --orb-x: left-right position
+           --orb-y: top-bottom position
+
+         Orb size controls click target size (diameter in pixels).
+      */
+      --orb-x: 62%;
+      --orb-y: 66%;
+      --orb-size: 140px;
+    }
+
+    /* ==========================================================
+       1) BASIC PAGE RESET / FOUNDATION
+       ========================================================== */
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+
+      /* Use our font stack: Inter for modern readability */
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+
+      /* Text colour */
+      color: var(--text);
+
+      /* Background: layered gradients. This keeps the vibe even if the hero
+         image is dark or the user is on a huge monitor. */
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.15), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.15), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+
+      /* Prevent page from scrolling; we’re making a “full screen scene” */
+      overflow:hidden;
+    }
+
+    /* ==========================================================
+       2) OPTIONAL BACKGROUND GRID OVERLAY
+       ==========================================================
+
+       This gives subtle structure and visual cohesion.
+       Not too “dev-y” because opacity is low and blend mode is overlay.
+
+       If you ever hate it: delete this class or set opacity: 0;
+    */
+    .gridOverlay{
+      position:fixed;
+      inset:0;                 /* shorthand for top:0 right:0 bottom:0 left:0 */
+      pointer-events:none;     /* overlay never blocks clicks */
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      opacity:0.12;
+      mix-blend-mode: overlay;
+    }
+
+    /* ==========================================================
+       3) STAGE + HERO CONTAINER
+       ==========================================================
+
+       The “stage” simply centres the hero.
+       The “hero” is the main framed area containing:
+         - your image
+         - title plaque
+         - orb hotspot
+         - the collapse overlay + cards
+    */
+
+    .stage{
+      position:fixed;
+      inset:0;
+      display:grid;
+      place-items:center;
+    }
+
+    .hero{
+      position:relative;
+
+      /* Responsive size:
+         - never wider than 1400px
+         - never taller than 760px
+         - but can shrink to fit the viewport */
+      width:min(1400px, 100vw);
+      height:min(760px, 100vh);
+
+      border-radius: 22px;
+      overflow:hidden; /* important so glow layers don’t leak outside */
+      border:1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+      background: rgba(0,0,0,0.35);
+    }
+
+    /* The hero image itself */
+    .hero img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+
+      /* tiny colour tweak, so it feels rich rather than flat */
+      filter: saturate(1.05) contrast(1.02);
+
+      /* slight scale to avoid edge artefacts */
+      transform: scale(1.01);
+    }
+
+    /* ==========================================================
+       4) TOP-LEFT TITLE PLAQUE
+       ==========================================================
+
+       This is your “branding” and sets context.
+       It’s deliberately compact so the image stays dominant.
+    */
+    .plaque{
+      position:absolute;
+      left: 18px;
+      top: 16px;
+      max-width: min(660px, 72vw);
+      padding: 14px 14px 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.42);
+      backdrop-filter: blur(12px);
+    }
+
+    .plaque .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      color: rgba(230,237,247,0.75);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .plaque h1{
+      margin: 8px 0 6px;
+      font-family: Cinzel, serif;
+      letter-spacing: 0.02em;
+      font-size: clamp(20px, 2.4vw, 34px);
+      line-height:1.1;
+    }
+
+    .plaque p{
+      margin:0;
+      color: rgba(230,237,247,0.80);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    /* ==========================================================
+       5) ORB HOTSPOT (THE CLICKABLE MAGIC)
+       ==========================================================
+
+       This is an invisible (but hover-revealed) circular button placed over
+       the orb in your image. Clicking it “collapses the superposition”.
+
+       It sits at (--orb-x, --orb-y).
+    */
+    .orbHotspot{
+      position:absolute;
+      left: var(--orb-x);
+      top: var(--orb-y);
+
+      width: var(--orb-size);
+      height: var(--orb-size);
+
+      transform: translate(-50%,-50%);
+      border-radius: 999px;
+      cursor: pointer;
+
+      /* Invisible border, but we keep it so hover states can “feel” real */
+      border: 1px solid rgba(255,255,255,0.00);
+
+      /* This background is the “energy glow hint” */
+      background:
+        radial-gradient(circle at 40% 35%, rgba(34,211,238,0.22), transparent 55%),
+        radial-gradient(circle at 55% 65%, rgba(167,139,250,0.18), transparent 60%);
+
+      /* 0 until you hover the hero (so it’s not immediately obvious) */
+      opacity: 0.0;
+
+      transition: opacity 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+    }
+
+    /* When user moves the mouse into the hero, we gently reveal the orb area */
+    .hero:hover .orbHotspot{
+      opacity: 0.22;
+    }
+
+    /* On hover directly, it “charges up” */
+    .orbHotspot:hover{
+      opacity: 0.55;
+      transform: translate(-50%,-50%) scale(1.03);
+      box-shadow:
+        0 0 0 10px rgba(34,211,238,0.10),
+        0 0 40px rgba(167,139,250,0.18);
+    }
+
+    /* Hint bubble below the orb (only on hover) */
+    .orbHint{
+      position:absolute;
+      left: var(--orb-x);
+      top: calc(var(--orb-y) + 90px);
+      transform: translate(-50%,0);
+
+      padding: 9px 12px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.40);
+      backdrop-filter: blur(10px);
+
+      font-size: 12.5px;
+      color: rgba(230,237,247,0.78);
+
+      display:flex;
+      gap:10px;
+      align-items:center;
+
+      user-select:none;
+
+      opacity: 0.0;
+      transition: opacity 0.25s ease;
+      pointer-events:none;
+      white-space:nowrap;
+    }
+
+    .hero:hover .orbHint{ opacity: 0.95; }
+
+    .sparkDot{
+      width:9px;height:9px;border-radius:50%;
+      background: var(--cyan);
+      box-shadow: 0 0 0 6px rgba(34,211,238,0.14), 0 0 18px rgba(34,211,238,0.22);
+    }
+
+    /* ==========================================================
+       6) COLLAPSE OVERLAY (THE “CHOOSE YOUR REALITY” MOMENT)
+       ==========================================================
+
+       When the hero has class "collapsed", we:
+         - dim the background slightly (veil)
+         - show the two cards (choiceRow)
+         - show the bottom controls row
+    */
+
+    /* This veil darkens the image + adds magical lighting */
+    .veil{
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(900px 480px at 60% 55%, rgba(34,211,238,0.18), transparent 60%),
+        radial-gradient(900px 480px at 40% 60%, rgba(167,139,250,0.14), transparent 60%),
+        rgba(0,0,0,0.55);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity 0.35s ease;
+    }
+
+    /* When collapsed, veil becomes active */
+    .collapsed .veil{
+      opacity:1;
+      pointer-events:auto;
+    }
+
+    /* Container that holds both cards */
+    .choiceRow{
+      position:absolute;
+      left:50%;
+      top: 58%;
+      transform: translate(-50%,-50%);
+      width: min(1020px, 92vw);
+
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+
+      opacity: 0;
+      pointer-events:none;
+
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    /* When collapsed, show the card row */
+    .collapsed .choiceRow{
+      opacity:1;
+      pointer-events:auto;
+      transform: translate(-50%,-50%) scale(1.0);
+    }
+
+    /* ==========================================================
+       7) THE “CHARGED ARTEFACT” CARDS
+       ==========================================================
+
+       Each card:
+         - has a soft glass panel look
+         - contains an animated energy field layer
+         - charges up on hover
+         - discharges on click (via JS animation)
+    */
+
+    .choice{
+      border-radius: 20px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 55px rgba(0,0,0,0.55);
+      padding: 18px 18px 16px;
+      cursor:pointer;
+
+      position:relative;
+      overflow:hidden;
+      min-height: 185px;
+
+      transition: transform 0.10s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* ENERGY FIELD LAYER (the sizzle) */
+    .energy-field{
+      position:absolute;
+      inset:-40%;
+      opacity:0.18;
+      filter: blur(18px);
+      animation: drift 12s linear infinite;
+      pointer-events:none;
+    }
+
+    /* Physics energy field = cyan/violet */
+    .choice.physics .energy-field{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(34,211,238,0.38), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.28), transparent 65%),
+        radial-gradient(circle at 45% 80%, rgba(52,211,153,0.18), transparent 60%);
+    }
+
+    /* Magic energy field = warm ember/gold */
+    .choice.magic .energy-field{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(251,191,36,0.42), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(245,158,11,0.30), transparent 65%),
+        radial-gradient(circle at 45% 80%, rgba(167,139,250,0.14), transparent 60%);
+    }
+
+    /* Drift rotates slowly = premium, not frantic */
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    /* Card content layout */
+    .choice h2{
+      margin: 10px 0 8px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      position:relative; /* keeps it above the energy layer */
+      z-index: 2;
+    }
+
+    .choice p{
+      margin:0;
+      color: rgba(230,237,247,0.82);
+      line-height: 1.45;
+      font-size: 13.8px;
+      max-width: 48ch;
+      position:relative;
+      z-index: 2;
+    }
+
+    /* Tiny glyph / sigil */
+    .glyphRow{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      position:relative;
+      z-index:2;
+    }
+
+    .glyph{
+      font-size: 18px;
+      opacity: 0.9;
+    }
+
+    .whisper{
+      font-family: JetBrains Mono, ui-monospace, monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(230,237,247,0.72);
+    }
+
+    /* Hover = charge-up */
+    .choice:hover{
+      transform: translateY(-4px) scale(1.02);
+      filter: brightness(1.04);
+    }
+
+    .choice:hover .energy-field{
+      opacity:0.46;
+      filter: blur(12px);
+    }
+
+    /* Different glow “aura” per card */
+    .choice.physics:hover{
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 25px 70px rgba(0,0,0,0.65),
+        0 0 60px rgba(34,211,238,0.25);
+    }
+
+    .choice.magic:hover{
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 25px 70px rgba(0,0,0,0.65),
+        0 0 60px rgba(251,191,36,0.35);
+    }
+
+    /* ==========================================================
+       8) BOTTOM ROW CONTROLS
+       ==========================================================
+
+       You wanted “no dev-looking stuff”.
+       These are intentionally understated and can be removed later.
+
+       Back button:
+         - allows user to return to the calm hero state
+
+       Adjust hotspot button:
+         - for you, while aligning the orb click region
+         - can be removed once aligned
+    */
+
+    .bottomRow{
+      position:absolute;
+      left:50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width:min(1020px, 92vw);
+
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+
+      opacity: 0.0;
+      transition: opacity 0.35s ease;
+    }
+
+    .collapsed .bottomRow{ opacity: 1.0; }
+
+    .miniBtn{
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.30);
+      backdrop-filter: blur(10px);
+      color: rgba(230,237,247,0.88);
+
+      padding: 10px 12px;
+      border-radius: 14px;
+
+      cursor:pointer;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+    }
+
+    .miniBtn:hover{ filter: brightness(1.05); }
+
+    .footnote{
+      color: rgba(230,237,247,0.70);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* ==========================================================
+       9) RESPONSIVE ADJUSTMENTS
+       ========================================================== */
+
+    @media (max-width: 900px){
+      /* Stack the cards vertically on smaller screens */
+      .choiceRow{
+        grid-template-columns: 1fr;
+        top: 60%;
+      }
+      /* Hide the orb hint on very small screens to avoid clutter */
+      .orbHint{ display:none; }
+    }
+
+  </style>
+  <style>
+  /* =========================================================
+     Subtle Ko-fi support note (welcome page only)
+     ========================================================= */
+
+  .support-note{
+    margin-top: 3rem;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.55);
+    text-align: center;
+  }
+
+  .support-note a{
+    color: rgba(160,200,255,0.85);
+    text-decoration: none;
+  }
+
+  .support-note a:hover{
+    text-decoration: underline;
+  }
+</style>
+
+</head>
+
+<body>
+  <!-- Subtle full-screen grid overlay -->
+  <div class="gridOverlay"></div>
+
+  <!--
+    STAGE
+    - centres the hero container
+    - keeps everything framed nicely on big monitors
+  -->
+  <div class="stage">
+    <div class="hero" id="hero">
+
+      <!--
+        HERO IMAGE
+        - This is your background scene.
+        - Make sure this file exists at this path.
+      -->
+      <img src="assets/wizard-banner.png" alt="Mr Hassan’s Not-So-Magical Physics Emporium">
+
+      <!--
+        TOP LEFT PLAQUE
+        - branding / intro
+        - kept compact so the image stays central
+      -->
+      <div class="plaque">
+        <div class="kicker">Mr Hassan’s Teaching Hub</div>
+        <h1>Not-So-Magical Physics Emporium</h1>
+        <p>
+          Choose a lens. Either <b>laboratory precision</b> or <b>grimoire-style guidance</b>.
+        </p>
+      </div>
+
+      <!--
+        ORB HOTSPOT
+        - invisible circular button placed over the orb
+        - uses CSS variables for positioning
+      -->
+      <div class="orbHotspot" id="orb" aria-label="Choose a path" title="Click the orb"></div>
+
+      <!-- Orb hint appears when the hero is hovered -->
+      <div class="orbHint">
+        <span class="sparkDot"></span>
+        Click the orb to collapse the superposition
+      </div>
+
+      <!--
+        VEIL
+        - dims the background image when in collapsed state
+      -->
+      <div class="veil"></div>
+
+      <!--
+        CHOICE ROW (the two cards)
+        NOTE: each card contains an ".energy-field" layer which is purely visual.
+      -->
+      <div class="choiceRow" role="navigation" aria-label="Choose destination">
+
+        <!-- =======================
+             PHYSICS / LABORATORY
+             ======================= -->
+        <div class="choice physics" id="goPhysics">
+          <!-- visual energy field -->
+          <div class="energy-field"></div>
+
+          <!-- glyph line: subtle flavour -->
+          <div class="glyphRow">
+            <div class="glyph">⚗️</div>
+            <div class="whisper">The Laboratory</div>
+          </div>
+
+          <h2>The Laboratory</h2>
+          <p>
+            Phenomena made visible. Controls, fields, waves, particles —
+            run the experiments.
+          </p>
+        </div>
+
+        <!-- =======================
+             MAGIC / ARCHIVE
+             ======================= -->
+        <div class="choice magic" id="goMagic">
+          <!-- visual energy field -->
+          <div class="energy-field"></div>
+
+          <div class="glyphRow">
+            <div class="glyph">📜</div>
+            <div class="whisper">The Archive</div>
+          </div>
+
+          <h2>The Sanctum Arcanum</h2>
+          <p>
+            Notes, misconceptions, worked examples, and guidance —
+            where understanding is forged.
+          </p>
+        </div>
+
+      </div>
+
+      <!--
+        BOTTOM ROW CONTROLS
+        - Back: un-collapse to calm state
+        - Adjust hotspot: for YOU (align orb). Remove later if you want.
+      -->
+      
+
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       JAVASCRIPT (Behaviour / Interactivity)
+       ==========================================================
+
+       What JS does here:
+         1) Clicking the orb toggles “collapsed” state on the hero
+         2) Clicking a card triggers a short “discharge” animation then navigates
+         3) Back button exits collapsed mode
+         4) Hotspot adjustment mode:
+              - click "Adjust orb hotspot"
+              - use arrow keys to move the hotspot
+              - hold Shift for larger steps
+
+       IMPORTANT:
+         This is deliberately minimal JS.
+         No frameworks.
+         No build tools.
+         It just works.
+    */
+
+    // ----------------------------------------------------------
+    // 1) Grab important DOM elements (things on the page)
+    // ----------------------------------------------------------
+    const hero = document.getElementById("hero");
+    const orb = document.getElementById("orb");
+
+    const goPhysics = document.getElementById("goPhysics");
+    const goMagic   = document.getElementById("goMagic");
+
+    const btnBack    = document.getElementById("btnBack");
+    const btnHotspot = document.getElementById("btnHotspot");
+
+    // ----------------------------------------------------------
+    // 2) Define where each card should navigate to
+    // ----------------------------------------------------------
+    // These pages don’t need to exist yet. You can create them later.
+    // For now they can point to simple placeholder pages.
+    const ROUTES = {
+      physics: "laboratory.html",
+      magic:   "/archive.html"
+    };
+
+    // ----------------------------------------------------------
+    // 3) Collapse / uncollapse behaviour
+    // ----------------------------------------------------------
+    function collapse(){
+      hero.classList.add("collapsed");
+    }
+
+    function uncollapse(){
+      hero.classList.remove("collapsed");
+    }
+
+    // Clicking orb collapses the scene
+    orb.addEventListener("click", collapse);
+
+    // Back button returns to calm state
+    btnBack.addEventListener("click", uncollapse);
+
+    // ----------------------------------------------------------
+    // 4) Discharge animation (small but very satisfying)
+    // ----------------------------------------------------------
+    function discharge(card){
+      // Uses the Web Animations API (built into modern browsers)
+      card.animate(
+        [
+          { filter: "brightness(1)",   transform:"translateY(0px) scale(1)" },
+          { filter: "brightness(1.4)", transform:"translateY(-2px) scale(1.04)" },
+          { filter: "brightness(0.92)",transform:"translateY(1px) scale(0.98)" }
+        ],
+        { duration: 280, easing: "ease-out" }
+      );
+    }
+
+    // Clicking each card discharges then navigates
+    goPhysics.addEventListener("click", () => {
+      discharge(goPhysics);
+      setTimeout(() => location.href = ROUTES.physics, 220);
+    });
+
+    goMagic.addEventListener("click", () => {
+      discharge(goMagic);
+      setTimeout(() => location.href = ROUTES.magic, 220);
+    });
+
+   
+    // ----------------------------------------------------------
+    // 6) Optional: click outside cards to close collapse
+    // ----------------------------------------------------------
+    // This makes it feel less “modal dialog” and more “scene”.
+    hero.addEventListener("click", (e) => {
+      if(!hero.classList.contains("collapsed")) return;
+
+      const clickedChoice = e.target.closest(".choice");
+      const clickedOrb = e.target === orb;
+      const clickedBottom = e.target.closest(".bottomRow");
+
+      // If the click was NOT on a card, NOT on the orb, and NOT on bottom buttons,
+      // we close the overlay.
+      if(!clickedChoice && !clickedOrb && !clickedBottom){
+        uncollapse();
+      }
+    });
+
+  </script>
+  <footer class="siteFooter">
+  <nav class="footerLinks">
+    <a href="about.html">About & disclaimer</a>
+    <span>·</span>
+    <a href="archive.html">Credits</a>
+    <span>·</span>
+    <a
+      href="https://ko-fi.com/https://ko-fi.com/physicsemporium"
+      target="_blank"
+      rel="noopener"
+      aria-label="Support the Physics Emporium on Ko-fi"
+    >
+      Ko-fi
+    </a>
+  </nav>
+</footer>
+
+</body>
+</html>

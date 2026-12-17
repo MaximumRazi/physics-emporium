@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mr Hassan’s Diffraction &amp; Interference Laboratory</title>
+
+  <!-- ===============================================================
+       MathJax (renders \( ... \))
+       - Your explainer tabs will use maths often; MathJax is ideal.
+       - Tip: If equations ever fail to render, it is usually because:
+           (a) the content was injected after MathJax typeset, so you must
+               re-run MathJax.typeset() (we do that in diffraction-ui.js)
+           (b) you used unescaped backslashes in HTML strings
+  =============================================================== -->
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(','\\)'], ['$', '$']] },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <!-- Emporium UI skin -->
+  <link rel="stylesheet" href="assets/ui.css" />
+</head>
+
+<body>
+<header>
+  <div class="titleRow">
+    <div>
+      <h1>Mr Hassan’s Diffraction &amp; Interference Laboratory</h1>
+      <div class="subtitle">
+        Single slit, 1–6 slits, and a diffraction grating —
+        designed to make the single-slit envelope feel obvious,
+        and to show white-light spectra cleanly.
+      </div>
+    </div>
+    
+  </div>
+
+  <!-- ===============================================================
+       Tabs
+       - “Simulation” stays on this page.
+       - Other tabs load content from /content/*.html (scalable pedagogy).
+  =============================================================== -->
+  <div class="tabs" id="tabs">
+    <div class="tabBtn active" data-tab="sim">Simulation</div>
+    <div class="tabBtn" data-tab="single">Single slit: what’s going on?</div>
+    <div class="tabBtn" data-tab="why">Why N slits sit inside the envelope</div>
+    <div class="tabBtn" data-tab="grating">Diffraction grating: orders & spectra</div>
+    <div class="tabBtn" data-tab="misconceptions">Misconceptions</div>
+    <div class="tabBtn" data-tab="exam">Exam-style questions</div>
+  </div>
+</header>
+
+<main>
+  <!-- =========================
+       SIMULATION PANEL
+  ========================== -->
+  <section class="tabPanel" id="tab-sim">
+    <div class="grid">
+      <div class="card">
+        <div class="cardHeader"><h2>Controls</h2></div>
+        <div class="cardBody">
+          <div class="controls">
+
+            <div class="row">
+              <label data-tip="&lt;b&gt;Predict&lt;/b&gt; hides the pattern so students must commit to a model first. Then you reveal it.">Teaching mode<span class="hint">Predict hides the pattern until you reveal it.</span></label>
+              <select id="teachMode">
+                <option value="show">Show pattern immediately</option>
+                <option value="predict">Predict first (hide pattern)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <label data-tip="Auto-zoom uses a 550 nm reference so changing &lt;b&gt;λ&lt;/b&gt; visibly moves fringes. Fixed is also great for demos.">Viewport mode<span class="hint">Fixed makes wavelength shifts visibly move orders.</span></label>
+              <select id="viewportMode">
+                <option value="auto">Auto-zoom (teaching-smart)</option>
+                <option value="fixed">Fixed width (see shifts)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <label data-tip="Presets are your ‘one-click demos’ for lessons: missing orders, Rayleigh resolution, clean grating spectra.">Teaching scenario<span class="hint">Useful “breaking point” demonstrations.</span></label>
+              <select id="presets">
+                <option value="">-- Load teaching scenario --</option>
+                <option value="missing-order">Missing orders (d/a ratio)</option>
+                <option value="rayleigh-limit">Just-resolved double slit</option>
+                <option value="wide-slit-paradox">Wide slit → geometric optics?</option>
+                <option value="grating-clean">Exam-standard grating (589 nm)</option>
+                <option value="white-light-grating">White light: grating spectrum</option>
+                <option value="white-light-double">White light: double slit</option>
+              </select>
+            </div>
+
+            <div class="row" id="rowLambda">
+              <label data-tip="In monochromatic mode: changing λ should move fringes/orders. In white mode the slider is disabled (white is not ‘one λ’).">Wavelength \(\lambda\) (nm)<span class="hint">Disabled in white-light mode.</span></label>
+              <input type="range" id="lambda" min="380" max="700" step="1" />
+              <div class="valueBox" id="lambdaVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="1–6 slits gives a continuous fringe pattern. Grating mode draws discrete orders (spots), which is what students expect from lab gratings.">Mode<span class="hint">1–6 slits shows fringes; grating shows discrete orders.</span></label>
+              <select id="mode">
+                <option value="multi">1–6 Slits</option>
+                <option value="grating">Diffraction Grating</option>
+              </select>
+            </div>
+
+            <div class="row" id="rowN">
+              <label data-tip="&lt;b&gt;N=1&lt;/b&gt; is the single-slit envelope. Increasing N makes fringes sharper and increases peak intensity.">Number of slits \(N\)<span class="hint">Set \(N=1\) for single slit.</span></label>
+              <input type="range" id="N" min="1" max="6" step="1" />
+              <div class="valueBox" id="NVal"></div>
+            </div>
+
+            <div class="row" id="rowLines" style="display:none;">
+              <label data-tip="If lines/mm is too high, then spacing d becomes smaller than λ and m=1 is physically impossible. The sim warns you in that case.">Grating (lines per mm)<span class="hint">Typical: 300–1200 lines/mm.</span></label>
+              <input type="range" id="linesPerMM" min="100" max="2000" step="10" />
+              <div class="valueBox" id="linesVal"></div>
+            </div>
+
+            <div class="row" id="rowOpenFrac" style="display:none;">
+              <label data-tip="Open fraction f = a_eff / d. This sets how strongly the single-slit envelope suppresses higher orders.">Grating open fraction \(f=a_\text{eff}/d\)<span class="hint">Try 0.25–0.6.</span></label>
+              <input type="range" id="openFrac" min="0.10" max="0.90" step="0.01" />
+              <div class="valueBox" id="openFracVal"></div>
+            </div>
+
+            <div class="row" id="rowSpot" style="display:none;">
+              <label data-tip="This is a teaching knob: it makes discrete grating orders readable. It corresponds to finite source size + screen blur.">Grating spot width (FWHM, mm)<span class="hint">Makes discrete orders visible.</span></label>
+              <input type="range" id="spotFwhm" min="0.8" max="8" step="0.1" />
+              <div class="valueBox" id="spotFwhmVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="White light uses RGB (blue nearer centre, red further out). Monochromatic uses a single λ and colours accordingly.">Light source<span class="hint">White light shows spectra.</span></label>
+              <select id="lightMode">
+                <option value="mono">Monochromatic (single \(\lambda\))</option>
+                <option value="white">White light (RGB blend)</option>
+              </select>
+            </div>
+
+            
+
+            <div class="row">
+              <label data-tip="Slit width a sets the envelope: first minimum when a sinθ = λ. Narrower a → wider pattern.">Slit width \(a\) (µm)<span class="hint">Envelope control.</span></label>
+              <input type="range" id="a" min="5" max="200" step="1" />
+              <div class="valueBox" id="aVal"></div>
+            </div>
+
+            <div class="row" id="rowD">
+              <label data-tip="Slit separation d sets fringe spacing: maxima when d sinθ = mλ. Larger d → closer fringes.">Slit separation \(d\) (µm)<span class="hint">Fringe spacing control.</span></label>
+              <input type="range" id="d" min="10" max="800" step="1" />
+              <div class="valueBox" id="dVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="Position on screen uses x = L tanθ. Larger L spreads the pattern out on the screen.">Screen distance \(L\) (m)<span class="hint">Use \(x=L\tan\theta\).</span></label>
+              <input type="range" id="L" min="0.5" max="5" step="0.01" />
+              <div class="valueBox" id="LVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="Adds a small blur to mimic imperfect optics and reduce ‘computer sharpness’. Grating blur is capped (spot width does most of the work).">Fuzziness (screen blur)<span class="hint">Adds realism.</span></label>
+              <input type="range" id="blur" min="0" max="12" step="0.1" />
+              <div class="valueBox" id="blurVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="Averages over a small wavelength range. Larger bandwidth smears fringes/orders.">Spectral bandwidth (nm)<span class="hint">Broadens slightly.</span></label>
+              <input type="range" id="band" min="0" max="20" step="0.2" />
+              <div class="valueBox" id="bandVal"></div>
+            </div>
+
+            <div class="row">
+              <label data-tip="Gaussian is fine for teaching. Lorentzian can look more like a diode spectrum (fatter tails).">Spectral profile<span class="hint">Gaussian vs Lorentzian weighting.</span></label>
+              <select id="specProfile">
+                <option value="gaussian">Gaussian</option>
+                <option value="lorentzian">Lorentzian (diode-like)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <label data-tip="Envelope = single slit. Interference = N-slit factor. Total = their product (what you actually see).">Plot overlays<span class="hint">Envelope, interference, total.</span></label>
+              <select id="overlay">
+                <option value="all">Envelope + Interference + Total</option>
+                <option value="total">Total only</option>
+                <option value="envelope">Envelope only</option>
+                <option value="interference">Interference only</option>
+              </select>
+            </div>
+
+            <div class="btnRow">
+              <button class="primary" id="resetBtn">Reset defaults</button>
+              <button class="warn" id="challengeBtn">Trap scenario</button>
+              <button class="danger" id="revealBtn" style="display:none;">Reveal pattern</button>
+            </div>
+
+            <div class="miniNote" style="margin-top:10px;">
+              If a grating shows only \(m=0\): check whether \(d&lt;\lambda\) (then \(m=1\) is impossible).
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardHeader"><h2>Screen + Explanation Plot</h2></div>
+        <div class="canvasWrap">
+          <canvas id="screen" width="980" height="260"></canvas>
+          <canvas id="plot" width="980" height="320"></canvas>
+
+          <div class="predictOverlay" id="predictionOverlay">
+            <h3>Predict first (then reveal)</h3>
+            <ul>
+              <li>Where is the first envelope minimum? \(a\sin\theta=\lambda\).</li>
+              <li>Where are orders? \(d\sin\theta=m\lambda\).</li>
+              <li>Is \(m=1\) even possible? (needs \(d\ge\lambda\)).</li>
+            </ul>
+            <div class="hintBox" id="predictHintBox"></div>
+          </div>
+
+          <div class="miniNote">
+            Grating mode: discrete orders are rendered as spots. Multi-slit mode: continuous fringes.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================
+       CONTENT PANEL (loaded via fetch)
+  ========================== -->
+  <section class="tabPanel" id="tab-content" style="display:none;">
+    <div class="card">
+      <div class="cardHeader"><h2>Explainer</h2></div>
+      <div id="contentHost" class="content">
+        <!-- Injected from /content/*.html -->
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">Mr Hassan’s Diffraction &amp; Interference Laboratory</div>
+</main>
+
+<!-- ===============================================================
+     JavaScript modules
+     - UI imports the engine.
+     - Note: Because this uses ES modules, you must serve it via HTTP
+       (Netlify, or a local server), not file://.
+=============================================================== -->
+<script type="module" src="js/diffraction-ui.js"></script>
+</body>
+</html>

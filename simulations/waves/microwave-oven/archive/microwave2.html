@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>3D cavity standing waves (microwave-style slice)</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 16px; line-height: 1.25; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 12px; }
+  canvas { width: 100%; height: 520px; border: 1px solid #ccc; border-radius: 12px; background: #fff; }
+  .panel { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
+  .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; align-items: end; }
+  label { font-size: 14px; display: grid; gap: 6px; }
+  input[type="range"] { width: 100%; }
+  select, input[type="checkbox"] { transform: translateY(2px); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .small { font-size: 13px; color: #444; }
+  @media (max-width: 900px) { .controls { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>3D cavity standing waves: 2D slice + time-averaged “heating”</h2>
+
+  <div class="panel">
+    <div class="controls">
+      <label>Display
+        <select id="view">
+          <option value="inst">Instantaneous field E (slice)</option>
+          <option value="heat">Time-averaged intensity ⟨E²⟩ (slice)</option>
+          <option value="both" selected>Both (E top, ⟨E²⟩ bottom)</option>
+        </select>
+      </label>
+
+      <label>z-slice (0→Lz): <span id="zval" class="mono"></span>
+        <input id="z" type="range" min="0" max="1" step="0.001" value="0.5" />
+      </label>
+
+      <label>Averaging τ (bigger → smoother): <span id="tauval" class="mono"></span>
+        <input id="tau" type="range" min="0.02" max="2.0" step="0.01" value="0.25" />
+      </label>
+
+      <label>Mode 1 (m,n,p): <span id="mnp1" class="mono"></span>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <input id="m1" type="range" min="0" max="8" step="1" value="3" />
+          <input id="n1" type="range" min="0" max="8" step="1" value="2" />
+          <input id="p1" type="range" min="0" max="8" step="1" value="1" />
+        </div>
+      </label>
+
+      <label>Mode 2 on?
+        <span class="small">Mix a second spatial pattern (more oven-like)</span>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="mixOn" type="checkbox" checked />
+          <span class="small">weight A₂: <span id="a2val" class="mono"></span></span>
+        </div>
+        <input id="a2" type="range" min="0" max="1" step="0.01" value="0.55" />
+      </label>
+
+      <label>Mode 2 (m,n,p): <span id="mnp2" class="mono"></span>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <input id="m2" type="range" min="0" max="8" step="1" value="4" />
+          <input id="n2" type="range" min="0" max="8" step="1" value="1" />
+          <input id="p2" type="range" min="0" max="8" step="1" value="2" />
+        </div>
+      </label>
+
+      <label>Relative phase φ₂ (radians): <span id="phival" class="mono"></span>
+        <input id="phi2" type="range" min="0" max="6.283" step="0.01" value="1.2" />
+      </label>
+
+      <label>Animation speed: <span id="speedval" class="mono"></span>
+        <input id="speed" type="range" min="0.25" max="4.0" step="0.01" value="1.0" />
+      </label>
+
+      <label>“Mode-stirrer” (slowly varying weights)
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="stir" type="checkbox" checked />
+          <span class="small">makes ⟨E²⟩ drift in time</span>
+        </div>
+      </label>
+    </div>
+
+    <p class="small" style="margin-top:10px">
+      Teaching hook: a single steady eigenmode has fixed spatial nodes, so the *time average* ⟨E²⟩ is fixed.
+      What changes an oven’s “hot map” is mixing multiple spatial modes and/or time-varying boundary conditions (stirrer), plus the food moving.
+    </p>
+  </div>
+
+  <canvas id="c"></canvas>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    c: $("c"), view: $("view"), z: $("z"), tau: $("tau"),
+    m1: $("m1"), n1: $("n1"), p1: $("p1"),
+    mixOn: $("mixOn"), a2: $("a2"),
+    m2: $("m2"), n2: $("n2"), p2: $("p2"),
+    phi2: $("phi2"), speed: $("speed"), stir: $("stir"),
+    zval: $("zval"), tauval: $("tauval"),
+    mnp1: $("mnp1"), mnp2: $("mnp2"),
+    a2val: $("a2val"), phival: $("phival"), speedval: $("speedval"),
+  };
+
+  const ctx = ui.c.getContext("2d");
+
+  function resizeCanvas() {
+    const rect = ui.c.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    ui.c.width = Math.floor(rect.width * dpr);
+    ui.c.height = Math.floor(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function syncLabels() {
+    ui.zval.textContent = Number(ui.z.value).toFixed(3);
+    ui.tauval.textContent = Number(ui.tau.value).toFixed(2) + " s (arb)";
+    ui.mnp1.textContent = `(${ui.m1.value},${ui.n1.value},${ui.p1.value})`;
+    ui.mnp2.textContent = `(${ui.m2.value},${ui.n2.value},${ui.p2.value})`;
+    ui.a2val.textContent = Number(ui.a2.value).toFixed(2);
+    ui.phival.textContent = Number(ui.phi2.value).toFixed(2);
+    ui.speedval.textContent = Number(ui.speed.value).toFixed(2) + "×";
+  }
+  ["input","change"].forEach(evt => {
+    Object.values(ui).forEach(el => el?.addEventListener?.(evt, syncLabels));
+  });
+  syncLabels();
+
+  // Cavity dimensions (arbitrary units; you can map these to cm later)
+  const Lx = 1.0, Ly = 1.0, Lz = 1.0;
+
+  // Grid for slice (keep moderate so it runs smoothly on student laptops)
+  const NX = 140, NY = 90;
+  const heat = new Float32Array(NX * NY);
+
+  // Simple colour map: negative -> blue-ish, positive -> red-ish, intensity -> brightness
+  function colourForValue(v, vmax) {
+    const a = Math.max(-1, Math.min(1, v / (vmax || 1e-9))); // -1..1
+    const t = 0.5 * (a + 1); // 0..1
+    // Blue -> white -> red
+    const r = Math.round(255 * t);
+    const g = Math.round(255 * (0.85 - 0.35 * Math.abs(a)));
+    const b = Math.round(255 * (1 - t));
+    return [r, g, b, 255];
+  }
+
+  function drawHeatmap(x0, y0, w, h, arr, isSigned) {
+    // Draw into an ImageData buffer for speed
+    const img = ctx.createImageData(NX, NY);
+
+    // find max for scaling
+    let maxv = 1e-9;
+    if (isSigned) {
+      for (let i = 0; i < arr.length; i++) maxv = Math.max(maxv, Math.abs(arr[i]));
+    } else {
+      for (let i = 0; i < arr.length; i++) maxv = Math.max(maxv, arr[i]);
+    }
+
+    for (let j = 0; j < NY; j++) {
+      for (let i = 0; i < NX; i++) {
+        const idx = i + NX * j;
+        const v = arr[idx];
+        const rgba = isSigned
+          ? colourForValue(v, maxv)
+          : (() => {
+              const t = Math.max(0, Math.min(1, v / maxv));
+              const c = Math.round(255 * (1 - 0.85 * t));
+              return [c, c, c, 255]; // darker = hotter
+            })();
+
+        const p = 4 * idx;
+        img.data[p+0] = rgba[0];
+        img.data[p+1] = rgba[1];
+        img.data[p+2] = rgba[2];
+        img.data[p+3] = rgba[3];
+      }
+    }
+
+    ctx.save();
+    ctx.translate(x0, y0);
+    // Nearest-neighbour scaling so it looks “pixel-map-ish” (good for teaching)
+    ctx.imageSmoothingEnabled = false;
+    // Put image then scale to rectangle
+    const tmp = document.createElement("canvas");
+    tmp.width = NX; tmp.height = NY;
+    tmp.getContext("2d").putImageData(img, 0, 0);
+    ctx.drawImage(tmp, 0, 0, w, h);
+    ctx.restore();
+  }
+
+  function drawFrameBox(x0, y0, w, h, title) {
+    ctx.save();
+    ctx.translate(x0, y0);
+    ctx.strokeStyle = "#ddd";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0, 0, w, h);
+    ctx.fillStyle = "#111";
+    ctx.font = "13px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(title, 10, 18);
+    ctx.restore();
+  }
+
+  // Mode shape helper
+  function modeShape(m, n, p, x, y, z) {
+    // If an index is 0, that direction is uniform (cos(0)=1)
+    const ax = (m === 0) ? 1 : Math.cos(m * Math.PI * x / Lx);
+    const ay = (n === 0) ? 1 : Math.cos(n * Math.PI * y / Ly);
+    const az = (p === 0) ? 1 : Math.cos(p * Math.PI * z / Lz);
+    return ax * ay * az;
+  }
+
+  // Animation loop
+  let t = 0;
+  let last = performance.now();
+  const E = new Float32Array(NX * NY);
+
+  function step(now) {
+    const dt = Math.min(0.03, (now - last) / 1000) * Number(ui.speed.value);
+    last = now;
+    t += dt;
+
+    const rect = ui.c.getBoundingClientRect();
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = 16;
+    const view = ui.view.value;
+
+    // layout
+    const showBoth = (view === "both");
+    const topH = showBoth ? (H - 3*pad) * 0.52 : (H - 2*pad);
+    const botH = showBoth ? (H - 3*pad) * 0.48 : 0;
+
+    const x0 = pad, w0 = W - 2*pad;
+    const z = Number(ui.z.value) * Lz;
+
+    // parameters
+    const m1 = Number(ui.m1.value), n1 = Number(ui.n1.value), p1 = Number(ui.p1.value);
+    const m2 = Number(ui.m2.value), n2 = Number(ui.n2.value), p2 = Number(ui.p2.value);
+    const A2base = Number(ui.a2.value);
+    const phi2 = Number(ui.phi2.value);
+    const tau = Number(ui.tau.value);
+
+    // "stirrer" — slowly vary A2 and phi2
+    const stirOn = ui.stir.checked && ui.mixOn.checked;
+    const A2 = ui.mixOn.checked ? (stirOn ? A2base * (0.65 + 0.35*Math.sin(0.7*t)) : A2base) : 0.0;
+    const phi2eff = stirOn ? (phi2 + 0.8*Math.sin(0.35*t)) : phi2;
+
+    // Frequency: you can make ω depend on (m,n,p) if you want, but it isn’t necessary for the key message.
+    const w1 = 2 * Math.PI * 3.0;
+    const w2 = 2 * Math.PI * 3.0; // keep same temporal ω; spatial mixing does the interesting part here
+
+    // averaging
+    const alpha = 1 - Math.exp(-dt / Math.max(1e-4, tau));
+
+    // compute slice fields
+    for (let j = 0; j < NY; j++) {
+      const y = (j / (NY - 1)) * Ly;
+      for (let i = 0; i < NX; i++) {
+        const x = (i / (NX - 1)) * Lx;
+        const idx = i + NX * j;
+
+        const s1 = modeShape(m1, n1, p1, x, y, z);
+        const s2 = modeShape(m2, n2, p2, x, y, z);
+
+        const e = (s1 * Math.cos(w1*t)) + (A2 * s2 * Math.cos(w2*t + phi2eff));
+        E[idx] = e;
+
+        const e2 = e*e;
+        heat[idx] = heat[idx] + alpha * (e2 - heat[idx]);
+      }
+    }
+
+    // Draw
+    if (view === "inst" || showBoth) {
+      const y0 = pad;
+      drawFrameBox(x0, y0, w0, topH, "Instantaneous E(x,y) at chosen z-slice (blue ↔ red)");
+      drawHeatmap(x0, y0, w0, topH, E, true);
+    }
+
+    if (view === "heat" || showBoth) {
+      const y0 = showBoth ? (2*pad + topH) : pad;
+      const h = showBoth ? botH : topH;
+      drawFrameBox(x0, y0, w0, h, "Time-averaged ⟨E²⟩ at z-slice (darker = hotter)");
+      drawHeatmap(x0, y0, w0, h, heat, false);
+    }
+
+    // Footer note
+    ctx.fillStyle = "#111";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    const note = ui.mixOn.checked
+      ? "Mixing spatial modes makes the heating map change. A steady single mode gives a fixed ⟨E²⟩ pattern."
+      : "Single mode: nodes/antinodes fixed in space, so ⟨E²⟩ is static (apart from smoothing).";
+    ctx.fillText(note, pad, H - 8);
+
+    requestAnimationFrame(step);
+  }
+
+  requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>

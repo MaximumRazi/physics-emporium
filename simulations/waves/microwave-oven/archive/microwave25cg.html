@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Microwave Lab — Godzilla v12</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --panel:#1e293b;
+    --text:#f1f5f9;
+    --accent:#3b82f6;
+    --border:rgba(255,255,255,0.12);
+    --muted:#94a3b8;
+    --good:#22c55e;
+    --warn:#f59e0b;
+    --bad:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    height:100vh;
+    overflow:hidden; /* no page scroll */
+    display:flex;
+    flex-direction:column;
+  }
+
+  header{
+    height:54px;
+    background:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 12px;
+    border-bottom:4px solid var(--accent);
+    flex:0 0 auto;
+  }
+  .logo-group{display:flex;align-items:center;gap:10px;min-width:0}
+  .wp-mark{
+    font-weight:950;
+    font-size:22px;
+    letter-spacing:-1px;
+    color:#0f172a;
+    border:1px solid rgba(2,6,23,0.15);
+    background:linear-gradient(180deg,#ffffff,#f1f5f9);
+    padding:6px 10px;
+    border-radius:10px;
+    flex-shrink:0;
+  }
+  h1{
+    margin:0;
+    font-size:0.92rem;
+    font-weight:900;
+    color:#334155;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    line-height:1.05;
+    white-space:nowrap;
+  }
+  .hdrBtns{display:flex;gap:8px;flex-shrink:0}
+  .hdrBtn{
+    background:white;
+    border:1px solid rgba(2,6,23,0.18);
+    color:#334155;
+    cursor:pointer;
+    font-weight:900;
+    padding:8px 10px;
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .hdrBtn:hover{border-color:rgba(2,6,23,0.35)}
+  .hdrBtn.active{border-color:rgba(59,130,246,0.55);background:rgba(59,130,246,0.10);color:#1d4ed8}
+
+  .layout{
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    overflow:hidden;
+  }
+
+  /* Sidebar */
+  .sidebar{
+    width:320px;
+    background:var(--panel);
+    border-right:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden; /* sidebar is fixed height */
+  }
+
+  .tabs{
+    display:flex;
+    border-bottom:1px solid var(--border);
+    flex:0 0 auto;
+  }
+  .tab{
+    flex:1;
+    padding:11px 10px;
+    text-align:center;
+    background:rgba(255,255,255,0.03);
+    cursor:pointer;
+    font-size:0.82rem;
+    font-weight:950;
+    color:#94a3b8;
+    border-bottom:2px solid transparent;
+  }
+  .tab.active{
+    color:#fff;
+    background:var(--panel);
+    border-bottom-color:var(--accent);
+  }
+
+  .panel-content{
+    padding:12px;
+    display:none;
+    flex:1 1 auto;
+    overflow:auto; /* internal scroll allowed */
+    gap:10px;
+  }
+  .panel-content.active{display:flex;flex-direction:column}
+
+  .control-group{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px;
+  }
+  .group-title{
+    font-size:0.70rem;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:950;
+    letter-spacing:0.08em;
+    margin:0 0 8px 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+  }
+  label{display:block;font-size:0.86rem;margin-bottom:6px;color:#cbd5e1}
+  select, input[type=range]{width:100%}
+  select{
+    padding:8px 10px;
+    border-radius:10px;
+    border:1px solid #475569;
+    background:#0f172a;
+    color:#fff;
+    font-weight:700;
+  }
+  .help-text{
+    font-size:0.78rem;
+    color:#a7b6d6;
+    line-height:1.35;
+    margin-top:6px;
+  }
+  .power-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .btn-power{
+    background:var(--good);color:#000;border:none;font-weight:950;
+    padding:11px;border-radius:10px;cursor:pointer;
+    text-transform:uppercase;letter-spacing:1px;
+  }
+  .btn-power.running{background:var(--bad);color:#fff}
+  .btn-neutral{
+    background:transparent;border:1px solid #475569;color:#cbd5e1;
+    padding:11px;border-radius:10px;cursor:pointer;font-weight:950;
+  }
+  .btn-neutral:hover{border-color:#fff;color:#fff}
+
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .toggle{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:rgba(255,255,255,0.03);
+    color:#cbd5e1;
+    font-size:0.84rem;
+    font-weight:850;
+  }
+  .toggle input{transform:scale(1.08)}
+  .range-row{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:0.78rem;
+    color:var(--accent);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    margin:6px 0 4px;
+  }
+
+  /* Q&A cards */
+  .qa-card{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    border-radius:12px;
+    padding:10px 10px 8px;
+    cursor:pointer;
+    transition:0.15s;
+  }
+  .qa-card:hover{background:rgba(255,255,255,0.06)}
+  .qa-q{
+    font-weight:900;
+    font-size:0.90rem;
+    color:#fff;
+    display:flex;
+    gap:8px;
+    align-items:flex-start;
+  }
+  .qa-icon{color:var(--accent);font-weight:950}
+  .qa-a{
+    margin-top:8px;
+    font-size:0.84rem;
+    color:#cbd5e1;
+    line-height:1.45;
+    display:none;
+    border-top:1px solid var(--border);
+    padding-top:8px;
+  }
+  .qa-card.open .qa-a{display:block}
+
+  /* Stage */
+  .stage{
+    flex:1;
+    background:#000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px;
+    min-width:0;
+    min-height:0;
+  }
+
+  .oven-case{
+    width:min(860px, 100%);
+    height:100%;
+    aspect-ratio:4/3;
+    background:#111;
+    border-radius:16px;
+    border:2px solid #333;
+    overflow:hidden;
+    box-shadow:0 22px 60px rgba(0,0,0,0.65);
+    display:flex;
+    max-height:calc(100vh - 54px - 20px);
+  }
+  .oven-window{flex:1;position:relative;cursor:crosshair;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+
+  .oven-interface{
+    width:156px;
+    background:#0f172a;
+    border-left:2px solid #333;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:10px;
+  }
+  .lcd{
+    background:#020617;
+    color:var(--good);
+    border:1px solid #1e293b;
+    border-radius:10px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    text-align:center;
+    font-weight:950;
+    font-size:1.18rem;
+    padding:9px 0;
+    text-shadow:0 0 6px rgba(34,197,94,0.55);
+  }
+  .data-block{
+    border:1px solid rgba(255,255,255,0.10);
+    background:rgba(255,255,255,0.03);
+    border-radius:12px;
+    padding:10px;
+  }
+  .data-label{
+    font-size:0.64rem;
+    color:#94a3b8;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    font-weight:950;
+    margin-bottom:4px;
+  }
+  .data-val{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-weight:950;
+    font-size:1.02rem;
+    color:#fff;
+    white-space:nowrap;
+  }
+  .thermo{
+    width:100%;
+    height:7px;
+    border-radius:999px;
+    background:#334155;
+    overflow:hidden;
+    margin-top:8px;
+  }
+  .thermo-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#3b82f6,#22c55e,#f59e0b,#ef4444,#fff);
+    transition:width 0.2s;
+  }
+  .miniNote{
+    font-size:0.72rem;
+    color:#94a3b8;
+    line-height:1.3;
+    margin-top:6px;
+  }
+
+  .probeRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .pill{
+    padding:6px 8px;
+    border-radius:999px;
+    font-weight:950;
+    font-size:0.74rem;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .pill.air{background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.30);color:#e2e8f0}
+  .pill.raw{background:rgba(148,163,184,0.16);border:1px solid rgba(148,163,184,0.30);color:#e2e8f0}
+  .pill.warm{background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.35);color:#dbeafe}
+  .pill.hot{background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.38);color:#ffedd5}
+  .pill.burnt{background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.40);color:#fee2e2}
+
+  /* Measure overlay label */
+  .measureLabel{
+    position:absolute;
+    left:10px; top:10px;
+    background:rgba(2,6,23,0.72);
+    border:1px solid rgba(255,255,255,0.14);
+    padding:8px 10px;
+    border-radius:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#e2e8f0;
+    font-size:0.78rem;
+    pointer-events:none;
+    white-space:pre;
+  }
+
+  @media (max-width: 880px){
+    .layout{flex-direction:column}
+    .sidebar{width:100%;flex:0 0 255px}
+    .oven-case{max-height:calc(100vh - 54px - 255px - 20px)}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-group">
+    <div class="wp-mark">WP</div>
+    <h1>Mr Hassan’s<br><span style="color:var(--accent)">Microwave Lab</span></h1>
+  </div>
+  <div class="hdrBtns">
+    <button class="hdrBtn" id="btnView">👁️ Heat</button>
+    <button class="hdrBtn" id="btnOverlay">📏 Nodes OFF</button>
+    <button class="hdrBtn" id="btnMeasure">📐 Measure OFF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+
+    <div class="tabs">
+      <div class="tab active" data-tab="controls">Controls</div>
+      <div class="tab" data-tab="qa">Student Q&amp;A</div>
+    </div>
+
+    <div id="panel-controls" class="panel-content active">
+
+      <div class="control-group">
+        <div class="group-title"><span>1. Experiment</span><span>simple</span></div>
+        <div class="power-row">
+          <button id="btnPower" class="btn-power">START</button>
+          <button id="btnPause" class="btn-neutral">PAUSE</button>
+        </div>
+        <button id="btnReset" class="btn-neutral" style="width:100%">↺ RESET</button>
+
+        <div class="help-text">
+          START turns the microwave on/off. PAUSE freezes time (so you can explain and measure).
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-title"><span>2. Food load</span><span>mask</span></div>
+        <select id="foodSelect">
+          <option value="toast">🧀 Cheese on Toast</option>
+          <option value="pizza">🍕 Pizza</option>
+          <option value="mallows">🍬 Marshmallows</option>
+          <option value="soup">🥣 Tomato Soup</option>
+          <option value="choc">🍫 Chocolate Bar</option>
+          <option value="lasagna">❄️ Frozen Lasagna</option>
+          <option value="potato">🥔 Baked Potato</option>
+          <option value="tea">☕ Cup of Tea</option>
+        </select>
+        <div class="help-text" id="foodDesc">
+          Solids keep distinct hot spots. Liquids spread heat quickly.
+        </div>
+
+        <div class="row2">
+          <div class="toggle" title="OFF = fixed hot/cold spots. ON = averages the pattern.">
+            <span>Turntable</span>
+            <input type="checkbox" id="turntable" checked>
+          </div>
+          <div class="toggle" title="Proxy for mode-mixing in real ovens. Keep OFF for the cleanest story.">
+            <span>Stirrer</span>
+            <input type="checkbox" id="stirrer">
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-title"><span>3. Standing wave</span><span>2450 MHz</span></div>
+
+        <div class="help-text" style="margin-top:0">
+          Frequency: <b>2450 MHz</b><br>
+          Wavelength (air): <b id="lambdaTxt">12.2 cm</b><br>
+          Antinode spacing: <b id="halfLambdaTxt">6.1 cm</b>
+        </div>
+
+        <div class="range-row"><span>Width mode (m)</span><span id="val-m">3</span></div>
+        <input type="range" id="m" min="1" max="7" value="3">
+        <div class="range-row"><span>Depth mode (n)</span><span id="val-n">2</span></div>
+        <input type="range" id="n" min="1" max="7" value="2">
+
+        <div class="help-text">
+          Metal walls force <b>E = 0</b> at the boundary → nodes at the walls → repeated pattern with spacing <b>λ/2</b>.
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="group-title"><span>4. Measurement</span><span>tool</span></div>
+        <div class="help-text">
+          Click <b>Measure ON</b>, then click two points inside the oven.
+          The distance is shown in <b>cm</b> using a simple cavity-size calibration.
+        </div>
+        <div class="help-text" style="opacity:0.9">
+          Assumed cavity width: <b id="cavityWtxt">30.0 cm</b> (teachable default).
+        </div>
+      </div>
+
+    </div>
+
+    <div id="panel-qa" class="panel-content">
+
+      <div class="help-text" style="margin-top:0">
+        Click a question to reveal the answer.
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> How do we *know* antinodes are always λ/2 apart?</div>
+        <div class="qa-a">
+          Because the wave in the metal box must satisfy two rules:<br><br>
+          <b>1) The walls force E = 0</b> (a node at each wall).<br>
+          <b>2) The field must be sinusoidal</b> in between, so the only solutions are
+          sin( mπx/L ) and sin( nπy/W ).<br><br>
+          A sine wave repeats its maxima every half-wavelength, so the hot spots (antinodes) are spaced <b>λ/2</b>.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> Real microwaves don’t have “m and n” knobs. Why do we?</div>
+        <div class="qa-a">
+          Correct. In a real oven, the size and frequency are fixed by the manufacturer.
+          Here you’re allowed to act like an <b>engineer</b>: changing <b>m</b> and <b>n</b> is a clean way to explore
+          different standing-wave patterns inside the same box.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> Why can the centre stay cold even with the turntable on?</div>
+        <div class="qa-a">
+          The turntable helps by moving the food through hot and cold regions.<br><br>
+          But the <b>exact centre of the turntable doesn’t move</b>. If that point lies near a node,
+          it will remain under-heated compared to the rest.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> Why does the heating follow E²?</div>
+        <div class="qa-a">
+          The microwaves push charges back and forth in the food. The energy transfer rate depends on how strongly the field drives that motion.
+          In this simplified model, the power absorbed is proportional to <b>E²</b>, so antinodes heat most.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> How do I measure λ using marshmallows?</div>
+        <div class="qa-a">
+          1) Choose <b>Marshmallows</b>.<br>
+          2) Turntable <b>OFF</b>.<br>
+          3) Run ~20 seconds.<br>
+          4) Use <b>Measure</b> between two melted spots.<br><br>
+          The melted-spot spacing is <b>λ/2</b>, so double it to estimate <b>λ</b>.
+        </div>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q"><span class="qa-icon">Q.</span> Why do liquids look more “even”?</div>
+        <div class="qa-a">
+          Liquids spread heat rapidly (conduction + convection). In the simulation that’s represented by a larger
+          <b>diffusion</b> rate, so hot spots smear out faster than in solids.
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <div class="oven-case">
+      <div class="oven-window" id="ovenWindow">
+        <canvas id="simCanvas"></canvas>
+        <div class="measureLabel" id="measureLabel" style="display:none"></div>
+      </div>
+
+      <div class="oven-interface">
+        <div class="lcd" id="timer">00:00</div>
+
+        <div class="data-block">
+          <div class="data-label">Avg temp</div>
+          <div class="data-val" id="tempDisplay">20°C</div>
+          <div class="thermo"><div class="thermo-fill" id="thermoFill"></div></div>
+          <div class="miniNote" id="noteLine">Ready.</div>
+        </div>
+
+        <div class="data-block" style="margin-top:auto;">
+          <div class="data-label">Probe</div>
+          <div class="probeRow">
+            <div class="data-val" id="probeTemp">—</div>
+            <div class="pill air" id="probeState">Hover</div>
+          </div>
+          <div class="miniNote" id="probeHint">Move cursor over the food.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * Godzilla v12
+ * - Adds Q&A tab, Pause, Measure tool, frequency display (2450 MHz)
+ * - Performance: persistent offscreen canvas + persistent ImageData + precomputed coord grids
+ */
+
+// =========================
+// Physical constants (teachable)
+// =========================
+const F_HZ = 2.45e9;                 // 2450 MHz
+const C = 3.0e8;                      // m/s (nice classroom value)
+const LAMBDA = C / F_HZ;              // ~0.1224 m
+const HALF_LAMBDA = LAMBDA / 2;
+
+// Simple cavity calibration (teachable default)
+const CAVITY_W_M = 0.300;             // 30 cm assumed cavity width
+
+// =========================
+// Sim resolution (smooth but fast)
+// =========================
+const NX = 260, NY = 195;             // balanced for speed and quality
+const ASPECT = NY / NX;
+const AMBIENT = 20;
+const OMEGA = 4.0;                    // angular frequency for animation (visual)
+
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function lerp3(c1,c2,t){
+  return [Math.round(lerp(c1[0],c2[0],t)), Math.round(lerp(c1[1],c2[1],t)), Math.round(lerp(c1[2],c2[2],t))];
+}
+
+// Temperature colour map
+const TEMP_STOPS = [
+  {T:20,  c:[ 12,  18,  40]},
+  {T:35,  c:[  0, 120, 255]},
+  {T:50,  c:[  0, 220, 120]},
+  {T:65,  c:[ 255, 240,   0]},
+  {T:80,  c:[ 255, 140,   0]},
+  {T:95,  c:[ 255,  40,  40]},
+  {T:115, c:[ 255, 255, 255]}
+];
+function tempToRGB(T){
+  if(T<=TEMP_STOPS[0].T) return TEMP_STOPS[0].c;
+  if(T>=TEMP_STOPS[TEMP_STOPS.length-1].T) return TEMP_STOPS[TEMP_STOPS.length-1].c;
+  for(let i=0;i<TEMP_STOPS.length-1;i++){
+    const a=TEMP_STOPS[i], b=TEMP_STOPS[i+1];
+    if(T>=a.T && T<=b.T){
+      const t=(T-a.T)/(b.T-a.T);
+      return lerp3(a.c,b.c,t);
+    }
+  }
+  return [255,255,255];
+}
+
+// Foods: heat/diff/cool + shape only (everything explainable)
+const FOODS = {
+  toast:   { heat: 11.0, diff: 2.6,  cool: 0.010, shape:'rect',   w:0.44, h:0.30, desc:"Solid: distinct hot spots stay put." },
+  pizza:   { heat: 15.5, diff: 6.6,  cool: 0.012, shape:'circle', r:0.35, desc:"Mixed: spreads a bit, but still patchy." },
+  mallows: { heat: 16.5, diff: 8.0,  cool: 0.012, shape:'cluster',r:0.36, desc:"Classic demo: reveals nodes/antinodes." },
+  soup:    { heat: 21.0, diff: 18.0, cool: 0.016, shape:'circle', r:0.35, desc:"Liquid: heat spreads quickly (convection-ish)." },
+  choc:    { heat: 13.5, diff: 4.2,  cool: 0.010, shape:'rect',   w:0.56, h:0.18, desc:"Solid bar: good for λ/2 spacing." },
+  lasagna: { heat: 9.0,  diff: 1.8,  cool: 0.008, shape:'rect',   w:0.46, h:0.28, desc:"Frozen-ish: heat spreads poorly." },
+  potato:  { heat: 12.5, diff: 4.8,  cool: 0.010, shape:'ellipse',w:0.30, h:0.44, desc:"Ellipse: shows geometry matters." },
+  tea:     { heat: 19.0, diff: 28.0, cool: 0.020, shape:'circle', r:0.14, desc:"Small liquid volume: averages very fast." }
+};
+const MALLOWS = [
+  [-0.18,-0.06],[-0.06,-0.11],[0.08,-0.09],[0.20,-0.02],
+  [-0.12, 0.08],[ 0.00, 0.10],[0.13, 0.10],[-0.03, 0.22],[0.12, 0.22]
+].map(([x,y])=>({x,y, rr:0.085}));
+
+// DOM
+const dom = {
+  canvas: document.getElementById('simCanvas'),
+  ovenWindow: document.getElementById('ovenWindow'),
+
+  tabs: [...document.querySelectorAll('.tab')],
+  panels: {
+    controls: document.getElementById('panel-controls'),
+    qa: document.getElementById('panel-qa')
+  },
+
+  btnPower: document.getElementById('btnPower'),
+  btnPause: document.getElementById('btnPause'),
+  btnReset: document.getElementById('btnReset'),
+  btnView: document.getElementById('btnView'),
+  btnOverlay: document.getElementById('btnOverlay'),
+  btnMeasure: document.getElementById('btnMeasure'),
+
+  food: document.getElementById('foodSelect'),
+  foodDesc: document.getElementById('foodDesc'),
+  turn: document.getElementById('turntable'),
+  stir: document.getElementById('stirrer'),
+  m: document.getElementById('m'),
+  n: document.getElementById('n'),
+  valM: document.getElementById('val-m'),
+  valN: document.getElementById('val-n'),
+
+  timer: document.getElementById('timer'),
+  tempDisplay: document.getElementById('tempDisplay'),
+  thermo: document.getElementById('thermoFill'),
+  noteLine: document.getElementById('noteLine'),
+
+  probeTemp: document.getElementById('probeTemp'),
+  probeState: document.getElementById('probeState'),
+  probeHint: document.getElementById('probeHint'),
+
+  lambdaTxt: document.getElementById('lambdaTxt'),
+  halfLambdaTxt: document.getElementById('halfLambdaTxt'),
+  cavityWtxt: document.getElementById('cavityWtxt'),
+
+  measureLabel: document.getElementById('measureLabel')
+};
+
+dom.lambdaTxt.textContent = (LAMBDA*100).toFixed(1) + " cm";
+dom.halfLambdaTxt.textContent = (HALF_LAMBDA*100).toFixed(1) + " cm";
+dom.cavityWtxt.textContent = (CAVITY_W_M*100).toFixed(1) + " cm";
+
+const ctx = dom.canvas.getContext('2d', { alpha:false });
+
+// Persistent offscreen canvas for fast drawImage
+const buf = document.createElement('canvas');
+buf.width = NX; buf.height = NY;
+const bctx = buf.getContext('2d', { alpha:true });
+const imgHeat = bctx.createImageData(NX, NY);
+const imgField = bctx.createImageData(NX, NY);
+
+// State
+const state = {
+  power:false,
+  paused:false,
+  t:0,
+  angle:0,
+  view:'heat',       // heat or field
+  overlay:false,     // show nodes/antinodes lines
+  foodKey: dom.food.value,
+
+  T: new Float32Array(NX*NY).fill(AMBIENT),
+  Tbuf: new Float32Array(NX*NY).fill(AMBIENT),
+  mask: new Uint8Array(NX*NY),
+
+  // Precomputed food-local coords for speed
+  lx: new Float32Array(NX*NY),
+  ly: new Float32Array(NX*NY),
+
+  // Probe
+  probeActive:false,
+  probeI:0,
+  probeJ:0,
+
+  // Measure tool
+  measureOn:false,
+  mStart:null, // {u,v}
+  mEnd:null,   // {u,v}
+  mHover:null  // {u,v}
+};
+
+// -------------------------
+// Geometry helpers
+// -------------------------
+function insideFoodLocal(lx, ly, key){
+  const p = FOODS[key];
+  if(p.shape==='circle') return (lx*lx + ly*ly) <= (p.r*p.r);
+  if(p.shape==='rect')   return (Math.abs(lx)<=p.w/2) && (Math.abs(ly)<=p.h/2);
+  if(p.shape==='ellipse'){
+    const a = p.w/2, b = p.h/2;
+    return (lx*lx)/(a*a) + (ly*ly)/(b*b) <= 1;
+  }
+  if(p.shape==='cluster'){
+    if((lx*lx + ly*ly) > (p.r*p.r)) return false;
+    for(const c of MALLOWS){
+      const dx=lx-c.x, dy=ly-c.y;
+      if(dx*dx + dy*dy <= c.rr*c.rr) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+function rebuildMaskAndCoords(){
+  const key = state.foodKey;
+  for(let j=0;j<NY;j++){
+    const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+    for(let i=0;i<NX;i++){
+      const idx=j*NX+i;
+      const lx = (i/(NX-1)) - 0.5;
+      state.lx[idx]=lx;
+      state.ly[idx]=ly;
+      const inside = insideFoodLocal(lx,ly,key);
+      state.mask[idx]=inside?1:0;
+      if(!inside) state.T[idx]=AMBIENT;
+    }
+  }
+  dom.foodDesc.textContent = FOODS[key].desc;
+}
+
+// local food -> cavity UV (rotate by angle)
+function foodLocalToCavityUV(lx, ly, ca, sa){
+  const dx = lx*ca - ly*sa;
+  const dy = lx*sa + ly*ca;
+  return { u: dx + 0.5, v: (dy/ASPECT) + 0.5 };
+}
+// cavity UV -> local food (inverse rotate)
+function cavityUVToFoodLocal(u, v, caInv, saInv){
+  const dx = (u-0.5);
+  const dy = (v-0.5)*ASPECT;
+  return { lx: dx*caInv - dy*saInv, ly: dx*saInv + dy*caInv };
+}
+
+// -------------------------
+// Field model (simple + explainable)
+// -------------------------
+function getField(u,v,t,m,n,stirOn){
+  const base = Math.sin(m*Math.PI*u) * Math.sin(n*Math.PI*v) * Math.cos(OMEGA*t);
+  if(!stirOn) return base;
+  // Gentle second mode = proxy for mode-mixing
+  const mm = Math.min(9, m+1), nn = Math.min(9, n+1);
+  const slow = 0.7*Math.sin(0.8*t);
+  const extra = 0.55 * Math.sin(mm*Math.PI*u + slow) * Math.sin(nn*Math.PI*v - slow) * Math.cos(OMEGA*t + 0.6);
+  return base + extra;
+}
+
+// -------------------------
+// Physics step (E^2 + diffusion + cooling)
+// -------------------------
+function updatePhysics(dt){
+  const m = parseInt(dom.m.value,10);
+  const n = parseInt(dom.n.value,10);
+  const p = FOODS[state.foodKey];
+  const stirOn = dom.stir.checked;
+
+  // only advance time/rotation if powered and not paused
+  if(state.power && !state.paused){
+    state.t += dt;
+    if(dom.turn.checked) state.angle += dt * 0.55;
+  }
+
+  // timer UI
+  const min = Math.floor(state.t/60);
+  const sec = Math.floor(state.t%60);
+  dom.timer.textContent = `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+
+  const ca = Math.cos(state.angle), sa = Math.sin(state.angle);
+
+  let sum=0, count=0;
+
+  // PASS 1: heating + cooling
+  for(let idx=0; idx<NX*NY; idx++){
+    if(!state.mask[idx]) continue;
+
+    const lx = state.lx[idx], ly = state.ly[idx];
+    const uv = foodLocalToCavityUV(lx,ly,ca,sa);
+    let heat=0;
+
+    if(state.power && !state.paused && uv.u>=0 && uv.u<=1 && uv.v>=0 && uv.v<=1){
+      const E = getField(uv.u, uv.v, state.t, m, n, stirOn);
+      heat = p.heat * (E*E);
+    }
+
+    const cooling = p.cool * (state.T[idx] - AMBIENT);
+    state.T[idx] += (heat - cooling) * dt;
+
+    sum += state.T[idx]; count++;
+  }
+
+  // PASS 2: diffusion (stable coefficient)
+  const k = Math.min(p.diff * dt, 0.22);
+  if(k>0){
+    state.Tbuf.set(state.T);
+    for(let j=1;j<NY-1;j++){
+      const row = j*NX;
+      for(let i=1;i<NX-1;i++){
+        const idx=row+i;
+        if(!state.mask[idx]) continue;
+        // 4-neighbour Laplacian
+        const lap = state.Tbuf[idx-1] + state.Tbuf[idx+1] + state.Tbuf[idx-NX] + state.Tbuf[idx+NX] - 4*state.Tbuf[idx];
+        state.T[idx] += lap * k;
+      }
+    }
+  }
+
+  // UI stats
+  const mean = (count>0)?(sum/count):AMBIENT;
+  dom.tempDisplay.textContent = `${mean.toFixed(0)}°C`;
+  dom.thermo.style.width = clamp((mean-AMBIENT)/90*100, 0, 100) + "%";
+
+  if(!state.power) dom.noteLine.textContent = "Power OFF: field present, heating off.";
+  else if(state.paused) dom.noteLine.textContent = "Paused: frozen in time (perfect for measuring).";
+  else dom.noteLine.textContent = dom.turn.checked ? "Turntable ON: averages over time." : "Turntable OFF: fixed hot/cold spots.";
+}
+
+// -------------------------
+// Rendering
+// -------------------------
+function drawNodesOverlay(w,h){
+  const m=parseInt(dom.m.value,10), n=parseInt(dom.n.value,10);
+
+  ctx.save();
+  ctx.strokeStyle="rgba(59,130,246,0.55)";
+  ctx.lineWidth=1;
+
+  // nodes (solid)
+  for(let k=0;k<=m;k++){
+    const x=(k/m)*w;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+  }
+  for(let l=0;l<=n;l++){
+    const y=(l/n)*h;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+
+  // antinodes (red dashed)
+  ctx.strokeStyle="rgba(239,68,68,0.45)";
+  ctx.setLineDash([6,6]);
+  for(let k=0;k<m;k++){
+    const x=((k+0.5)/m)*w;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+  }
+  for(let l=0;l<n;l++){
+    const y=((l+0.5)/n)*h;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawMeasure(w,h){
+  if(!state.measureOn) return;
+
+  const a = state.mStart;
+  const b = state.mEnd || state.mHover;
+
+  if(!a || !b) return;
+
+  const x1 = a.u*w, y1 = a.v*h;
+  const x2 = b.u*w, y2 = b.v*h;
+
+  ctx.save();
+  ctx.strokeStyle="rgba(245,158,11,0.95)";
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.stroke();
+
+  // endpoints
+  ctx.fillStyle="rgba(245,158,11,0.95)";
+  ctx.beginPath(); ctx.arc(x1,y1,5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x2,y2,5,0,Math.PI*2); ctx.fill();
+
+  ctx.restore();
+
+  // distance in cm using cavity calibration
+  const du = (b.u - a.u);
+  const dv = (b.v - a.v);
+  const dx_m = du * CAVITY_W_M;
+  const dy_m = dv * (CAVITY_W_M * ASPECT);
+  const dist_m = Math.sqrt(dx_m*dx_m + dy_m*dy_m);
+
+  const dist_cm = dist_m * 100;
+  const halfLambda_cm = HALF_LAMBDA * 100;
+
+  dom.measureLabel.style.display = "block";
+  dom.measureLabel.textContent =
+    `Measure tool\n` +
+    `Distance: ${dist_cm.toFixed(1)} cm\n` +
+    `As λ/2: ${(dist_cm/halfLambda_cm).toFixed(2)} × (λ/2)`;
+}
+
+function render(){
+  const rect = dom.ovenWindow.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+
+  const dpr = Math.max(1, window.devicePixelRatio||1);
+  const cw = Math.floor(W*dpr), ch = Math.floor(H*dpr);
+  if(dom.canvas.width!==cw || dom.canvas.height!==ch){
+    dom.canvas.width=cw; dom.canvas.height=ch;
+  }
+
+  // background
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.imageSmoothingEnabled=true;
+  ctx.fillStyle="#0b1220";
+  ctx.fillRect(0,0,cw,ch);
+
+  // subtle grid
+  ctx.strokeStyle="rgba(255,255,255,0.05)";
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  const step = Math.max(42*dpr, cw/10);
+  for(let x=0;x<=cw;x+=step){ ctx.moveTo(x,0); ctx.lineTo(x,ch); }
+  for(let y=0;y<=ch;y+=step){ ctx.moveTo(0,y); ctx.lineTo(cw,y); }
+  ctx.stroke();
+
+  // ring
+  ctx.strokeStyle="rgba(255,255,255,0.10)";
+  ctx.beginPath();
+  ctx.arc(cw/2, ch/2, Math.min(cw,ch)*0.38, 0, Math.PI*2);
+  ctx.stroke();
+
+  const m=parseInt(dom.m.value,10);
+  const n=parseInt(dom.n.value,10);
+  const stirOn = dom.stir.checked;
+
+  // Fill offscreen image data
+  if(state.view==='field'){
+    const data = imgField.data;
+    for(let j=0;j<NY;j++){
+      const v=j/(NY-1);
+      for(let i=0;i<NX;i++){
+        const u=i/(NX-1);
+        const E=getField(u,v,state.t,m,n,stirOn);
+        const a=clamp(Math.abs(E),0,1);
+
+        // sign-coded purple/blue field for visibility
+        const r = Math.round(lerp(18, 235, a) * (E>0?1:0.55));
+        const g = Math.round(lerp(12,  95, a));
+        const b = Math.round(lerp(22, 235, a) * (E<0?1:0.55));
+
+        const k=4*(j*NX+i);
+        data[k]=r; data[k+1]=g; data[k+2]=b; data[k+3]=255;
+      }
+    }
+    bctx.putImageData(imgField,0,0);
+    ctx.drawImage(buf, 0,0, cw,ch);
+  } else {
+    const data = imgHeat.data;
+    for(let idx=0; idx<NX*NY; idx++){
+      const k=4*idx;
+
+      if(!state.mask[idx]){
+        data[k]=10; data[k+1]=14; data[k+2]=24; data[k+3]=255;
+        continue;
+      }
+      const rgb=tempToRGB(state.T[idx]);
+      data[k]=rgb[0]; data[k+1]=rgb[1]; data[k+2]=rgb[2]; data[k+3]=255;
+    }
+    bctx.putImageData(imgHeat,0,0);
+
+    // draw heat image in rotating food frame (visual realism)
+    ctx.save();
+    ctx.translate(cw/2, ch/2);
+    ctx.rotate(state.angle);
+    const scale = Math.min(cw,ch) * 0.96;
+    ctx.drawImage(buf, -scale/2, -(scale*ASPECT)/2, scale, scale*ASPECT);
+
+    // outline food
+    const p = FOODS[state.foodKey];
+    ctx.strokeStyle="rgba(255,255,255,0.92)";
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    if(p.shape==='circle') ctx.arc(0,0,p.r*scale,0,Math.PI*2);
+    else if(p.shape==='rect') ctx.rect(-p.w/2*scale,-p.h/2*scale,p.w*scale,p.h*scale);
+    else if(p.shape==='ellipse') ctx.ellipse(0,0,(p.w/2)*scale,(p.h/2)*scale,0,0,Math.PI*2);
+    else if(p.shape==='cluster'){
+      for(const c of MALLOWS){
+        ctx.moveTo((c.x+c.rr)*scale,c.y*scale);
+        ctx.arc(c.x*scale,c.y*scale,c.rr*scale,0,Math.PI*2);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // overlay + measure drawn in screen coordinates
+  if(state.overlay){
+    ctx.save();
+    ctx.scale(dpr,dpr);
+    drawNodesOverlay(W,H);
+    ctx.restore();
+  }
+
+  // measure tool
+  ctx.save();
+  ctx.scale(dpr,dpr);
+  drawMeasure(W,H);
+  ctx.restore();
+
+  if(!state.measureOn){
+    dom.measureLabel.style.display = "none";
+  }
+}
+
+// -------------------------
+// Probe (short states)
+function stateFromTemp(T){
+  if(T < 30) return {txt:"Raw", cls:"raw"};
+  if(T < 50) return {txt:"Warm", cls:"warm"};
+  if(T < 80) return {txt:"Hot", cls:"hot"};
+  return {txt:"Burnt", cls:"burnt"};
+}
+
+function updateProbeFromUV(u,v){
+  // Convert cursor position to food-local and then to grid index
+  const caInv=Math.cos(-state.angle), saInv=Math.sin(-state.angle);
+  const fl = cavityUVToFoodLocal(u,v,caInv,saInv);
+  const inside = insideFoodLocal(fl.lx, fl.ly, state.foodKey);
+
+  if(!inside){
+    dom.probeTemp.textContent="—";
+    dom.probeState.textContent="Air";
+    dom.probeState.className="pill air";
+    dom.probeHint.textContent="Move cursor over the food.";
+    state.probeActive=false;
+    return;
+  }
+
+  const fx = fl.lx + 0.5;
+  const fy = (fl.ly/ASPECT) + 0.5;
+  const i = clamp(Math.floor(fx*NX),0,NX-1);
+  const j = clamp(Math.floor(fy*NY),0,NY-1);
+  const idx = j*NX+i;
+
+  if(!state.mask[idx]){
+    dom.probeTemp.textContent="—";
+    dom.probeState.textContent="Air";
+    dom.probeState.className="pill air";
+    dom.probeHint.textContent="Move cursor over the food.";
+    state.probeActive=false;
+    return;
+  }
+
+  const T = state.T[idx];
+  dom.probeTemp.textContent = `${T.toFixed(0)}°C`;
+  const s = stateFromTemp(T);
+  dom.probeState.textContent = s.txt;
+  dom.probeState.className = `pill ${s.cls}`;
+  dom.probeHint.textContent = dom.turn.checked
+    ? "Turntable ON: this point changes as food rotates."
+    : "Turntable OFF: hot/cold spots stay put.";
+
+  state.probeActive=true;
+  state.probeI=i; state.probeJ=j;
+}
+
+// -------------------------
+// UI + Controls
+// -------------------------
+function resetSim(){
+  state.power=false;
+  state.paused=false;
+  state.t=0;
+  state.angle=0;
+  state.T.fill(AMBIENT);
+  state.Tbuf.fill(AMBIENT);
+  rebuildMaskAndCoords();
+
+  dom.btnPower.textContent="START";
+  dom.btnPower.classList.remove("running");
+  dom.btnPause.textContent="PAUSE";
+  dom.noteLine.textContent="Ready.";
+}
+
+dom.btnPower.addEventListener('click', ()=>{
+  state.power = !state.power;
+  dom.btnPower.textContent = state.power ? "STOP" : "START";
+  dom.btnPower.classList.toggle("running", state.power);
+  if(!state.power) state.paused=false; // stopping clears pause
+});
+
+dom.btnPause.addEventListener('click', ()=>{
+  // pause only meaningful if power is on
+  if(!state.power) return;
+  state.paused = !state.paused;
+  dom.btnPause.textContent = state.paused ? "RESUME" : "PAUSE";
+});
+
+dom.btnReset.addEventListener('click', resetSim);
+
+dom.btnView.addEventListener('click', ()=>{
+  state.view = (state.view==='heat') ? 'field' : 'heat';
+  dom.btnView.textContent = (state.view==='heat') ? "👁️ Heat" : "👁️ Field";
+  dom.btnView.classList.toggle("active", state.view==='field');
+});
+
+dom.btnOverlay.addEventListener('click', ()=>{
+  state.overlay = !state.overlay;
+  dom.btnOverlay.textContent = state.overlay ? "📏 Nodes ON" : "📏 Nodes OFF";
+  dom.btnOverlay.classList.toggle("active", state.overlay);
+});
+
+dom.btnMeasure.addEventListener('click', ()=>{
+  state.measureOn = !state.measureOn;
+  state.mStart=null; state.mEnd=null; state.mHover=null;
+  dom.btnMeasure.textContent = state.measureOn ? "📐 Measure ON" : "📐 Measure OFF";
+  dom.btnMeasure.classList.toggle("active", state.measureOn);
+  dom.measureLabel.style.display = state.measureOn ? "block" : "none";
+});
+
+dom.food.addEventListener('change', ()=>{
+  state.foodKey = dom.food.value;
+  rebuildMaskAndCoords();
+  // keep time if you want; but pedagogically, reset gives cleaner story
+  state.t=0; state.angle=0;
+  state.T.fill(AMBIENT);
+});
+
+dom.m.addEventListener('input', ()=> dom.valM.textContent = dom.m.value);
+dom.n.addEventListener('input', ()=> dom.valN.textContent = dom.n.value);
+
+// Tabs
+dom.tabs.forEach(t=>{
+  t.addEventListener('click', ()=>{
+    dom.tabs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const which = t.dataset.tab;
+    dom.panels.controls.classList.toggle('active', which==='controls');
+    dom.panels.qa.classList.toggle('active', which==='qa');
+  });
+});
+
+// Q&A open/close
+document.querySelectorAll('.qa-card').forEach(card=>{
+  card.addEventListener('click', ()=> card.classList.toggle('open'));
+});
+
+// Mouse interactions (probe + measure)
+dom.canvas.addEventListener('mousemove', (e)=>{
+  const r = dom.canvas.getBoundingClientRect();
+  const u = clamp((e.clientX - r.left)/r.width, 0, 1);
+  const v = clamp((e.clientY - r.top)/r.height, 0, 1);
+
+  // probe always works
+  updateProbeFromUV(u,v);
+
+  // measure hover (only if started but not finished)
+  if(state.measureOn && state.mStart && !state.mEnd){
+    state.mHover = {u,v};
+  }
+});
+
+dom.canvas.addEventListener('mouseleave', ()=>{
+  dom.probeTemp.textContent="—";
+  dom.probeState.textContent="Hover";
+  dom.probeState.className="pill air";
+  dom.probeHint.textContent="Move cursor over the food.";
+  state.probeActive=false;
+
+  if(state.measureOn && state.mStart && !state.mEnd){
+    state.mHover = null;
+  }
+});
+
+dom.canvas.addEventListener('click', (e)=>{
+  if(!state.measureOn) return;
+
+  const r = dom.canvas.getBoundingClientRect();
+  const u = clamp((e.clientX - r.left)/r.width, 0, 1);
+  const v = clamp((e.clientY - r.top)/r.height, 0, 1);
+
+  if(!state.mStart){
+    state.mStart = {u,v};
+    state.mEnd = null;
+    state.mHover = {u,v};
+  } else if(!state.mEnd){
+    state.mEnd = {u,v};
+    state.mHover = null;
+  } else {
+    // third click starts a new measurement
+    state.mStart = {u,v};
+    state.mEnd = null;
+    state.mHover = {u,v};
+  }
+});
+
+// -------------------------
+// Main loop
+let last = performance.now();
+function loop(now){
+  const dt = Math.min((now-last)/1000, 0.040);
+  last = now;
+
+  updatePhysics(dt);
+  render();
+
+  requestAnimationFrame(loop);
+}
+
+// boot
+dom.valM.textContent = dom.m.value;
+dom.valN.textContent = dom.n.value;
+rebuildMaskAndCoords();
+resetSim();
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

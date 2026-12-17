@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- ============================================================
+       01) META / TITLE
+       ============================================================ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>About • Mr Hassan’s Physics Emporium</title>
+
+  <!-- ============================================================
+       02) FONTS (match the landing page vibe)
+       ============================================================ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       03) DESIGN TOKENS
+       ============================================================ */
+    :root{
+      --bg0:#050816;
+      --bg1:#0b122c;
+
+      --ink:#e6edf7;
+      --muted:#94a3b8;
+
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --green:#34d399;
+      --amber:#fbbf24;
+
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.48);
+      --panel2:rgba(255,255,255,0.06);
+
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 20px;
+    }
+
+    /* ============================================================
+       04) BASE RESET
+       ============================================================ */
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+
+      /* Background: your image + subtle aura layers */
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.12), transparent 55%),
+        radial-gradient(1000px 650px at 80% 15%, rgba(167,139,250,0.10), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,0.70), rgba(0,0,0,0.62)),
+        url("assets/laboratory-bg.png");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+
+      overflow-x:hidden;
+    }
+
+    /* ============================================================
+       05) OPTIONAL SUBTLE GRID (keeps the “lab” feel)
+       ============================================================ */
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    /* ============================================================
+       06) PAGE WRAP
+       ============================================================ */
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 44px 18px 80px;
+      position:relative;
+      z-index:2;
+    }
+
+    /* ============================================================
+       07) TOP NAV (simple, discreet)
+       ============================================================ */
+    .topNav{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 14px;
+    }
+
+    .navPill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.40);
+      font-size: 12px;
+      color: rgba(230,237,247,0.70);
+    }
+
+    .navPill a{
+      color: rgba(160,200,255,0.92);
+      text-decoration:none;
+    }
+    .navPill a:hover{ text-decoration:underline; }
+    .navPill .dot{ opacity:0.35; }
+
+    .navTitle{
+      font-family: Cinzel, serif;
+      letter-spacing: 0.03em;
+      font-size: 16px;
+      color: rgba(230,237,247,0.86);
+      opacity:0.95;
+    }
+
+    /* ============================================================
+       08) MAIN PANEL (arcane border + shimmer)
+       ============================================================ */
+    .panel{
+      position:relative;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,0.12);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    /* Rune border (subtle) */
+    .panel::before{
+      content:"";
+      position:absolute;
+      inset: 10px;
+      border-radius: calc(var(--radius) - 10px);
+      border:1px solid rgba(255,255,255,0.08);
+      pointer-events:none;
+
+      /* Faux “runes”: repeated tiny ticks using gradients */
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255,255,255,0.10) 0px,
+          rgba(255,255,255,0.10) 2px,
+          transparent 2px,
+          transparent 18px
+        );
+      mask:
+        linear-gradient(#000, #000) content-box,
+        linear-gradient(#000, #000);
+      -webkit-mask:
+        linear-gradient(#000, #000) content-box,
+        linear-gradient(#000, #000);
+      padding: 8px;
+
+      opacity:0.22;
+      mix-blend-mode: overlay;
+    }
+
+    /* Shimmer sweep */
+    .panel::after{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:
+        radial-gradient(circle at 30% 35%, rgba(34,211,238,0.18), transparent 55%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.14), transparent 62%);
+      filter: blur(22px);
+      opacity:0.18;
+      animation: drift 14s linear infinite;
+      pointer-events:none;
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    /* ============================================================
+       09) PANEL CONTENT
+       ============================================================ */
+    .content{
+      position:relative;
+      z-index:3;
+      padding: 26px 26px 18px;
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(230,237,247,0.70);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      font-family: Cinzel, serif;
+      letter-spacing: 0.02em;
+      font-size: clamp(26px, 3.1vw, 40px);
+      line-height: 1.1;
+    }
+
+    .subtitle{
+      margin: 0 0 16px;
+      color: rgba(230,237,247,0.80);
+      max-width: 70ch;
+      line-height: 1.55;
+      font-size: 14.5px;
+    }
+
+    h2{
+      margin: 26px 0 10px;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(160,200,255,0.92);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    p{
+      margin: 10px 0;
+      line-height: 1.7;
+      color: rgba(230,237,247,0.84);
+      max-width: 72ch;
+      font-size: 14.2px;
+    }
+
+    .muted{ color: rgba(148,163,184,0.92); }
+
+    /* ============================================================
+       10) “ARCANE SEAL” STAMP (little magical flourish)
+       ============================================================ */
+    .seal{
+      position:absolute;
+      right: 16px;
+      top: 16px;
+      width: 92px;
+      height: 92px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background:
+        radial-gradient(circle at 40% 35%, rgba(34,211,238,0.22), transparent 55%),
+        radial-gradient(circle at 55% 65%, rgba(167,139,250,0.18), transparent 60%),
+        rgba(0,0,0,0.32);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+      display:grid;
+      place-items:center;
+      opacity:0.92;
+    }
+
+    .seal .sigil{
+      font-family: Cinzel, serif;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      font-size: 14px;
+      color: rgba(230,237,247,0.78);
+      text-align:center;
+      line-height:1.05;
+    }
+
+    .seal .ring{
+      position:absolute;
+      inset: 10px;
+      border-radius:999px;
+      border:1px dashed rgba(255,255,255,0.18);
+      opacity:0.60;
+      animation: spin 10s linear infinite;
+    }
+
+    @keyframes spin{
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* ============================================================
+       11) SUPPORT BOX (Ko-fi) - “tip jar” aesthetic
+       ============================================================ */
+    .supportBox{
+      margin-top: 22px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      padding: 16px 16px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 14px;
+    }
+
+    .supportLeft{
+      min-width: 0;
+    }
+
+    .supportTitle{
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      margin: 0 0 6px;
+    }
+
+    .supportSmall{
+      margin:0;
+      color: rgba(148,163,184,0.95);
+      font-size: 13.2px;
+      line-height: 1.55;
+      max-width: 70ch;
+    }
+
+    .kofiBtn{
+      flex: 0 0 auto;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background:
+        radial-gradient(circle at 35% 35%, rgba(251,191,36,0.18), transparent 60%),
+        rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px);
+      color: rgba(230,237,247,0.88);
+      text-decoration:none;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      font-size: 12.5px;
+      white-space: nowrap;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .kofiBtn:hover{
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 18px 55px rgba(0,0,0,0.45), 0 0 40px rgba(251,191,36,0.14);
+    }
+
+    /* ============================================================
+       11b) CONTACT FORM (Netlify) - matches your theme
+       ============================================================ */
+    .formRow{
+      margin-top: 12px;
+      display:grid;
+      gap: 8px;
+    }
+
+    .label{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: rgba(230,237,247,0.70);
+    }
+
+    input[type="text"], input[type="email"], textarea{
+      width:100%;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--ink);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 14px;
+    }
+
+    textarea{
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.5;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="email"]::placeholder,
+    textarea::placeholder{
+      color: rgba(230,237,247,0.45);
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    textarea:focus{
+      border-color: rgba(34,211,238,0.42);
+      box-shadow: 0 0 0 3px rgba(34,211,238,0.14);
+    }
+
+    .sendBtn{
+      margin-top: 12px;
+      cursor:pointer;
+    }
+
+    .smallNote{
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: rgba(148,163,184,0.92);
+      line-height: 1.55;
+    }
+
+    /* ============================================================
+       12) FOOTER LINE
+       ============================================================ */
+    .pageFooter{
+      margin-top: 18px;
+      padding: 14px 2px 6px;
+      font-size: 12px;
+      color: rgba(148,163,184,0.82);
+    }
+
+    /* ============================================================
+       13) FLOATING MOTES (subtle “magic dust”)
+       ============================================================ */
+    .motes{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      opacity:0.55;
+    }
+
+    .mote{
+      position:absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.50);
+      box-shadow: 0 0 12px rgba(34,211,238,0.12);
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp{
+      from { transform: translateY(20px); opacity:0; }
+      15%  { opacity:0.75; }
+      70%  { opacity:0.55; }
+      to   { transform: translateY(-120vh); opacity:0; }
+    }
+
+    /* ============================================================
+       14) RESPONSIVE
+       ============================================================ */
+    @media (max-width: 720px){
+      .content{ padding: 22px 18px 16px; }
+      .seal{ display:none; }
+      .supportBox{ flex-direction: column; align-items:flex-start; }
+      .kofiBtn{ width: 100%; justify-content:center; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ============================================================
+       15) SUBTLE OVERLAYS
+       ============================================================ -->
+  <div class="gridOverlay"></div>
+  <div class="motes" aria-hidden="true" id="motes"></div>
+
+  <div class="wrap">
+    <!-- ============================================================
+         16) TOP NAV
+         ============================================================ -->
+    <div class="topNav">
+      <div class="navTitle">Physics Emporium</div>
+
+      <div class="navPill">
+        <a href="index.html">Home</a>
+        <span class="dot">·</span>
+        <a href="laboratory.html">Laboratory</a>
+        <span class="dot">·</span>
+        <a href="simulations/index.html">Simulations</a>
+        <span class="dot">·</span>
+        <a href="sanctum/index.html">Sanctum</a>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         17) MAIN PANEL
+         ============================================================ -->
+    <div class="panel">
+      <div class="seal" aria-hidden="true">
+        <div class="ring"></div>
+        <div class="sigil">ARCANE<br>SEAL</div>
+      </div>
+
+      <div class="content">
+        <div class="kicker">About / Disclaimer</div>
+        <h1>About the Emporium</h1>
+
+        <p class="subtitle">
+          A growing collection of interactive physics simulations and visual explanations -
+          designed to help students build intuition, not just memorise procedures.
+        </p>
+
+        <h2>What this is</h2>
+        <p>
+          The Emporium is built around a simple idea: physics becomes dramatically easier when you can
+          <em>see what the maths is saying</em>. Where possible, the simulations are designed so students can
+          change one thing at a time and watch the consequences unfold.
+        </p>
+
+        <h2>Who made this?</h2>
+        <p>
+          The site is created and maintained by a UK physics teacher, built independently, and reflects
+          one educator’s approach to making difficult ideas feel clear, honest, and intellectually satisfying.
+        </p>
+        <p class="muted">
+          This site is not affiliated with any exam board or institution.
+        </p>
+
+        <h2>Use and limitations</h2>
+        <p>
+          All simulations and explanations are provided for educational purposes only. Care is taken to be accurate,
+          but no guarantee is made that the material is error-free or appropriate for every syllabus, cohort, or context.
+        </p>
+        <p>
+          Users remain responsible for verifying results, interpretations, and conclusions - particularly where assessment,
+          practical work, or safety is concerned.
+        </p>
+
+        <h2>Copyright</h2>
+        <p>
+          Unless otherwise stated, all original content on this site - including simulations, text, and visual design -
+          is © the site author.
+        </p>
+        <p class="muted">
+          You are welcome to link to the site and use it with students. Redistribution or modification of the material
+          outside normal classroom use is not permitted without permission.
+        </p>
+
+        <h2>Support the project</h2>
+        <div class="supportBox">
+          <div class="supportLeft">
+            <p class="supportTitle">Enjoying the Emporium?</p>
+            <p class="supportSmall">
+              If something here helped you or your students, you’re welcome to leave a small tip -
+              think of it as keeping the lights on in the laboratory. Entirely optional.
+            </p>
+          </div>
+
+          <a class="kofiBtn" href="https://ko-fi.com/physicsemporium" target="_blank" rel="noopener">
+            ✨ Ko-fi tip jar
+          </a>
+        </div>
+
+        <!-- ============================================================
+             17b) CONTACT FORM (Netlify)
+             Notes:
+             - thanks.html must be in the SAME folder as about.html
+             - Netlify will notify via Site settings -> Forms -> Notifications
+             ============================================================ -->
+        <h2>Contact</h2>
+
+<p class="muted">
+  Found an issue, have a suggestion, or just want to get in touch?
+  Messages go directly to the Emporium inbox.
+</p>
+
+<form
+  action="https://formsubmit.co/mrhphysicsemporium@gmail.com"
+  method="POST"
+  style="margin-top:16px;max-width:520px"
+>
+
+  <!-- Anti-spam -->
+  <input type="text" name="_honey" style="display:none">
+
+  <!-- Disable captcha (recommended) -->
+  <input type="hidden" name="_captcha" value="false">
+
+  <!-- Where to send the user after submit -->
+  <input type="hidden" name="_next" value="https://physicsemporium.com/thanks.html">
+
+  <!-- Email subject -->
+  <input type="hidden" name="_subject" value="New message from Physics Emporium">
+
+  <label style="display:block;margin-bottom:10px">
+    <span class="muted">Name</span><br>
+    <input
+      type="text"
+      name="name"
+      required
+      style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--ink)"
+    >
+  </label>
+
+  <label style="display:block;margin-bottom:10px">
+    <span class="muted">Email</span><br>
+    <input
+      type="email"
+      name="email"
+      required
+      style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--ink)"
+    >
+  </label>
+
+  <label style="display:block;margin-bottom:14px">
+    <span class="muted">Message</span><br>
+    <textarea
+      name="message"
+      rows="5"
+      required
+      style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--ink)"
+    ></textarea>
+  </label>
+
+  <button
+    type="submit"
+    style="padding:10px 16px;border-radius:999px;border:1px solid var(--border);background:rgba(0,0,0,0.45);color:var(--ink);cursor:pointer"
+  >
+    Send message
+  </button>
+</form>
+
+          </div>
+        </div>
+
+        <div class="pageFooter">
+          © <span id="year"></span> Mr Hassan’s Physics Emporium
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 18) YEAR STAMP
+    // ============================================================
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // ============================================================
+    // 18b) Make the pill-styled "Send message" submit the form
+    // (So the button matches your Ko-fi pill styling)
+    // ============================================================
+    const sendBtn = document.getElementById("sendBtn");
+    sendBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const form = sendBtn.closest("form");
+      if(form) form.requestSubmit();
+    });
+
+    // ============================================================
+    // 19) FLOATING MOTES (tiny, low-key magical atmosphere)
+    //     No canvas, no libraries, Netlify-safe.
+    // ============================================================
+    const motes = document.getElementById("motes");
+    const N = 18;
+
+    for(let i=0;i<N;i++){
+      const d = document.createElement("div");
+      d.className = "mote";
+
+      const left = Math.random() * 100;
+      const delay = Math.random() * 10;
+      const dur = 10 + Math.random() * 14;
+      const size = 3 + Math.random() * 3;
+      const alpha = 0.20 + Math.random() * 0.45;
+
+      d.style.left = left + "vw";
+      d.style.bottom = (-10 - Math.random()*30) + "vh";
+      d.style.width = size + "px";
+      d.style.height = size + "px";
+      d.style.opacity = alpha;
+      d.style.animationDuration = dur + "s";
+      d.style.animationDelay = (-delay) + "s";
+
+      motes.appendChild(d);
+    }
+  </script>
+</body>
+</html>

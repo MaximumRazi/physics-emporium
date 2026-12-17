@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mr Hassan’s Gravity Lab — Irregular Bodies</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#121b2e;
+      --text:#e6eefc;
+      --muted:#9bb0d0;
+      --border:rgba(255,255,255,0.10);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 10%, #0e1a33, var(--bg));
+      color:var(--text);
+      overflow:hidden;
+    }
+
+    /* Critical: make the grid fill the viewport height */
+    .wrap{
+      height:100vh;
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:12px;
+      padding:12px;
+      align-items:stretch; /* ensure both columns stretch */
+    }
+
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+      overflow:auto;
+      min-height:0; /* important for grid overflow */
+    }
+    .panel h1{ font-size:16px; margin:0 0 8px 0; }
+    .sub{ color:var(--muted); font-size:12px; line-height:1.35; margin:0 0 12px 0; }
+
+    .group{
+      margin:10px 0 14px 0;
+      padding:10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background: rgba(0,0,0,0.18);
+    }
+    .group h2{ margin:0 0 8px 0; font-size:13px; color:#dbeafe; }
+
+    .row{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:8px;
+      align-items:center;
+      margin:8px 0;
+    }
+    label{ font-size:12px; color:var(--muted); }
+    input[type="range"]{ width:100%; }
+    .val{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size:12px;
+      color:#e2e8f0;
+      min-width:76px;
+      text-align:right;
+    }
+
+    .btnrow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    button{
+      appearance:none;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding:8px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:12px;
+    }
+    button:hover{ background: rgba(255,255,255,0.10); }
+
+    .toggles{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:8px;
+      margin-top:8px;
+    }
+    .chk{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background: rgba(0,0,0,0.18);
+      font-size:12px;
+      color:var(--muted);
+      user-select:none;
+    }
+    .chk input{ transform: translateY(1px); }
+
+    .hint{ margin-top:10px; font-size:12px; line-height:1.4; color:var(--muted); }
+    kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:11px;
+      padding:1px 6px;
+      border-radius:7px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,0.25);
+      color:#e2e8f0;
+    }
+
+    /* Critical: give stage a definite height */
+    .stage{
+      position:relative;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.12));
+      overflow:hidden;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+      min-height:0;
+      height: calc(100vh - 24px); /* viewport minus wrap padding */
+    }
+    canvas{
+      width:100%;
+      height:100%;
+      display:block;
+    }
+
+    .hud{
+      position:absolute;
+      top:10px;
+      right:10px;
+      background: rgba(0,0,0,0.40);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:12px;
+      color:var(--muted);
+      max-width:380px;
+      backdrop-filter: blur(6px);
+      white-space:pre-wrap;
+    }
+    .hud b{ color:#e2e8f0; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h1>Mr Hassan’s Gravity Lab</h1>
+      <p class="sub">
+        Drag the bodies. Change mass and shift the centre of mass (COM) inside each irregular shape.
+        Equipotentials and field lines update live.
+      </p>
+
+      <div class="group">
+        <h2>Global settings</h2>
+
+        <div class="row"><label for="gridRes">Grid resolution</label><div class="val" id="gridResVal">140</div></div>
+        <input id="gridRes" type="range" min="80" max="220" step="10" value="140" />
+
+        <div class="row"><label for="levels">Equipotential levels</label><div class="val" id="levelsVal">12</div></div>
+        <input id="levels" type="range" min="6" max="20" step="1" value="12" />
+
+        <div class="row"><label for="seeds">Field line seeds</label><div class="val" id="seedsVal">22</div></div>
+        <input id="seeds" type="range" min="10" max="50" step="1" value="22" />
+
+        <div class="row"><label for="soften">Softening length</label><div class="val" id="softenVal">12 px</div></div>
+        <input id="soften" type="range" min="4" max="40" step="1" value="12" />
+
+        <div class="toggles">
+          <label class="chk"><input id="showEquip" type="checkbox" checked /> Show equipotentials</label>
+          <label class="chk"><input id="showField" type="checkbox" checked /> Show field lines</label>
+          <label class="chk"><input id="showSamples" type="checkbox" /> Show mass samples</label>
+          <label class="chk"><input id="showCOM" type="checkbox" checked /> Show COM markers</label>
+        </div>
+
+        <div class="btnrow">
+          <button id="regen">Regenerate shapes</button>
+          <button id="resample">Resample mass points</button>
+          <button id="reset">Reset positions</button>
+        </div>
+
+        <div class="hint">Tip: hold <kbd>Shift</kbd> while dragging to snap horizontally/vertically.</div>
+      </div>
+
+      <div class="group">
+        <h2>Body A</h2>
+        <div class="row"><label for="mA">Mass A</label><div class="val" id="mAVal">5.0</div></div>
+        <input id="mA" type="range" min="0.5" max="20" step="0.1" value="5.0" />
+
+        <div class="row"><label for="comAx">COM offset A (x)</label><div class="val" id="comAxVal">0 px</div></div>
+        <input id="comAx" type="range" min="-80" max="80" step="1" value="0" />
+
+        <div class="row"><label for="comAy">COM offset A (y)</label><div class="val" id="comAyVal">0 px</div></div>
+        <input id="comAy" type="range" min="-80" max="80" step="1" value="0" />
+      </div>
+
+      <div class="group">
+        <h2>Body B</h2>
+        <div class="row"><label for="mB">Mass B</label><div class="val" id="mBVal">8.0</div></div>
+        <input id="mB" type="range" min="0.5" max="20" step="0.1" value="8.0" />
+
+        <div class="row"><label for="comBx">COM offset B (x)</label><div class="val" id="comBxVal">0 px</div></div>
+        <input id="comBx" type="range" min="-80" max="80" step="1" value="0" />
+
+        <div class="row"><label for="comBy">COM offset B (y)</label><div class="val" id="comByVal">0 px</div></div>
+        <input id="comBy" type="range" min="-80" max="80" step="1" value="0" />
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="c"></canvas>
+      <div class="hud" id="hud"><b>Loading…</b></div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   Gravity Lab (fixed rendering + error HUD)
+   ============================================================ */
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+
+const ui = {
+  gridRes: document.getElementById('gridRes'),
+  gridResVal: document.getElementById('gridResVal'),
+  levels: document.getElementById('levels'),
+  levelsVal: document.getElementById('levelsVal'),
+  seeds: document.getElementById('seeds'),
+  seedsVal: document.getElementById('seedsVal'),
+  soften: document.getElementById('soften'),
+  softenVal: document.getElementById('softenVal'),
+
+  showEquip: document.getElementById('showEquip'),
+  showField: document.getElementById('showField'),
+  showSamples: document.getElementById('showSamples'),
+  showCOM: document.getElementById('showCOM'),
+
+  mA: document.getElementById('mA'),
+  mAVal: document.getElementById('mAVal'),
+  comAx: document.getElementById('comAx'),
+  comAxVal: document.getElementById('comAxVal'),
+  comAy: document.getElementById('comAy'),
+  comAyVal: document.getElementById('comAyVal'),
+
+  mB: document.getElementById('mB'),
+  mBVal: document.getElementById('mBVal'),
+  comBx: document.getElementById('comBx'),
+  comBxVal: document.getElementById('comBxVal'),
+  comBy: document.getElementById('comBy'),
+  comByVal: document.getElementById('comByVal'),
+
+  regen: document.getElementById('regen'),
+  resample: document.getElementById('resample'),
+  reset: document.getElementById('reset'),
+};
+
+function bindRange(rangeEl, valueEl, fmtFn){
+  const update = () => { valueEl.textContent = fmtFn(rangeEl.value); dirty = true; };
+  rangeEl.addEventListener('input', update);
+  update();
+}
+
+let dirty = true;
+let grid = null;
+
+const TAU = Math.PI * 2;
+
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function hypot(x,y){ return Math.sqrt(x*x + y*y); }
+function rand(a=0,b=1){ return a + Math.random()*(b-a); }
+
+/* ---------- UI binds ---------- */
+bindRange(ui.gridRes, ui.gridResVal, v => `${v}`);
+bindRange(ui.levels, ui.levelsVal, v => `${v}`);
+bindRange(ui.seeds, ui.seedsVal, v => `${v}`);
+bindRange(ui.soften, ui.softenVal, v => `${v} px`);
+bindRange(ui.mA, ui.mAVal, v => (+v).toFixed(1));
+bindRange(ui.mB, ui.mBVal, v => (+v).toFixed(1));
+bindRange(ui.comAx, ui.comAxVal, v => `${v} px`);
+bindRange(ui.comAy, ui.comAyVal, v => `${v} px`);
+bindRange(ui.comBx, ui.comBxVal, v => `${v} px`);
+bindRange(ui.comBy, ui.comByVal, v => `${v} px`);
+
+[ui.showEquip, ui.showField, ui.showSamples, ui.showCOM].forEach(chk=>{
+  chk.addEventListener('change', ()=> dirty = true);
+});
+
+function resizeCanvas(){
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+  // guard: if layout hasn't resolved yet, skip
+  if (r.width < 10 || r.height < 10) return;
+
+  canvas.width  = Math.floor(r.width * dpr);
+  canvas.height = Math.floor(r.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); // draw in CSS pixels
+  dirty = true;
+}
+window.addEventListener('resize', ()=>{ resizeCanvas(); dirty = true; });
+
+/* ---------- geometry helpers ---------- */
+function pointInPoly(px, py, poly){
+  let inside = false;
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++){
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi>py)!==(yj>py)) &&
+                      (px < (xj-xi)*(py-yi)/(yj-yi + 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+function polyBounds(poly){
+  let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+  for (const p of poly){
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  return {minX, minY, maxX, maxY};
+}
+
+/* ---------- irregular polygon ---------- */
+function makeIrregularPoly(baseR=80, n=22, noiseAmp=0.35){
+  const pts = [];
+  const noise = [];
+  for (let i=0;i<n;i++) noise.push(rand(-noiseAmp, noiseAmp));
+  for (let k=0;k<2;k++){
+    for (let i=0;i<n;i++){
+      const prev = noise[(i-1+n)%n], curr = noise[i], next = noise[(i+1)%n];
+      noise[i] = (prev + 2*curr + next)/4;
+    }
+  }
+  for (let i=0;i<n;i++){
+    const a = (i/n)*TAU;
+    const r = baseR * (1 + noise[i]);
+    pts.push({x: r*Math.cos(a), y: r*Math.sin(a)});
+  }
+  return pts;
+}
+
+function makeBody(seed){
+  const baseR = rand(70, 105);
+  const n = Math.floor(rand(18, 28));
+  const poly = makeIrregularPoly(baseR, n, rand(0.22, 0.42));
+
+  const body = {
+    poly,
+    pos: {x: 0, y: 0},
+    mass: seed === 'A' ? 5 : 8,
+    comOffset: {x: 0, y: 0},
+    colour: seed === 'A' ? 'rgba(96,165,250,0.75)' : 'rgba(251,113,133,0.70)',
+    stroke: seed === 'A' ? 'rgba(147,197,253,0.95)' : 'rgba(253,164,175,0.95)',
+    samples: [],
+    sampleCount: 90,
+  };
+  resampleMassPoints(body);
+  return body;
+}
+
+function resampleMassPoints(body){
+  const b = polyBounds(body.poly);
+  const pts = [];
+  let tries = 0;
+  while (pts.length < body.sampleCount && tries < body.sampleCount*800){
+    tries++;
+    const x = rand(b.minX, b.maxX);
+    const y = rand(b.minY, b.maxY);
+    if (pointInPoly(x,y,body.poly)){
+      pts.push({x,y, w:1/body.sampleCount});
+    }
+  }
+  body.samples = pts;
+}
+
+/* ---------- bodies ---------- */
+const bodyA = makeBody('A');
+const bodyB = makeBody('B');
+
+function resetPositions(){
+  const r = canvas.getBoundingClientRect();
+  bodyA.pos.x = r.width*0.36;
+  bodyA.pos.y = r.height*0.52;
+  bodyB.pos.x = r.width*0.66;
+  bodyB.pos.y = r.height*0.52;
+  dirty = true;
+}
+
+/* ---------- gravity ---------- */
+function getSoftening(){ return +ui.soften.value; }
+
+function potentialAt(x, y){
+  const eps2 = getSoftening()**2;
+  let V = 0;
+
+  function addBody(body){
+    const M = body.mass;
+    for (const s of body.samples){
+      const sx = body.pos.x + s.x + body.comOffset.x;
+      const sy = body.pos.y + s.y + body.comOffset.y;
+      const dx = x - sx;
+      const dy = y - sy;
+      const r2 = dx*dx + dy*dy + eps2;
+      V += -(M * s.w) / Math.sqrt(r2);
+    }
+  }
+  addBody(bodyA);
+  addBody(bodyB);
+  return V;
+}
+
+function fieldAt(x, y){
+  const eps2 = getSoftening()**2;
+  let gx = 0, gy = 0;
+
+  function addBody(body){
+    const M = body.mass;
+    for (const s of body.samples){
+      const sx = body.pos.x + s.x + body.comOffset.x;
+      const sy = body.pos.y + s.y + body.comOffset.y;
+      const dx = x - sx;
+      const dy = y - sy;
+      const r2 = dx*dx + dy*dy + eps2;
+      const inv = 1 / Math.pow(r2, 1.5);
+      gx += -M * s.w * dx * inv;
+      gy += -M * s.w * dy * inv;
+    }
+  }
+  addBody(bodyA);
+  addBody(bodyB);
+  return {x: gx, y: gy};
+}
+
+/* ---------- grid build ---------- */
+function buildGrid(){
+  const r = canvas.getBoundingClientRect();
+  const W = r.width, H = r.height;
+
+  const nx = +ui.gridRes.value;
+  const ny = Math.max(40, Math.floor(nx * (H/W)));
+  const dx = W / (nx-1);
+  const dy = H / (ny-1);
+
+  const values = new Float32Array(nx*ny);
+  let vMin = Infinity, vMax = -Infinity;
+  let idx = 0;
+
+  for (let j=0;j<ny;j++){
+    const y = j*dy;
+    for (let i=0;i<nx;i++){
+      const x = i*dx;
+      const v = potentialAt(x,y);
+      values[idx++] = v;
+      if (v < vMin) vMin = v;
+      if (v > vMax) vMax = v;
+    }
+  }
+  grid = { W, H, nx, ny, dx, dy, values, vMin, vMax };
+}
+
+/* ---------- marching squares contours ---------- */
+function drawContours(){
+  if (!grid) return;
+  const { nx, ny, dx, dy, values, vMin, vMax } = grid;
+  const levels = +ui.levels.value;
+
+  const hi = Math.min(-0.02, vMax);
+  const lo = lerp(vMin, hi, 0.60);
+  const step = (hi - lo) / Math.max(1, (levels-1));
+
+  ctx.save();
+  ctx.lineWidth = 1.2;
+
+  function seg(a,b){ ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+
+  for (let L=0; L<levels; L++){
+    const iso = lo + step*L;
+    ctx.globalAlpha = 0.18 + 0.62*(L/(levels-1));
+    ctx.beginPath();
+
+    for (let j=0;j<ny-1;j++){
+      for (let i=0;i<nx-1;i++){
+        const i00 = j*nx + i;
+        const v00 = values[i00];
+        const v10 = values[i00+1];
+        const v01 = values[i00+nx];
+        const v11 = values[i00+nx+1];
+
+        let mask = 0;
+        if (v00 > iso) mask |= 1;
+        if (v10 > iso) mask |= 2;
+        if (v11 > iso) mask |= 4;
+        if (v01 > iso) mask |= 8;
+        if (mask === 0 || mask === 15) continue;
+
+        const x = i*dx;
+        const y = j*dy;
+
+        const tTop    = (iso - v00) / (v10 - v00 + 1e-12);
+        const tRight  = (iso - v10) / (v11 - v10 + 1e-12);
+        const tBottom = (iso - v01) / (v11 - v01 + 1e-12);
+        const tLeft   = (iso - v00) / (v01 - v00 + 1e-12);
+
+        const pTop    = {x: x + dx*clamp(tTop,0,1), y: y};
+        const pRight  = {x: x + dx, y: y + dy*clamp(tRight,0,1)};
+        const pBottom = {x: x + dx*clamp(tBottom,0,1), y: y + dy};
+        const pLeft   = {x: x, y: y + dy*clamp(tLeft,0,1)};
+
+        switch(mask){
+          case 1:  case 14: seg(pLeft, pTop); break;
+          case 2:  case 13: seg(pTop, pRight); break;
+          case 3:  case 12: seg(pLeft, pRight); break;
+          case 4:  case 11: seg(pRight, pBottom); break;
+          case 6:  case 9:  seg(pTop, pBottom); break;
+          case 7:  case 8:  seg(pLeft, pBottom); break;
+          case 5:
+            seg(pLeft, pTop); seg(pRight, pBottom);
+            break;
+          case 10:
+            seg(pTop, pRight); seg(pLeft, pBottom);
+            break;
+        }
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(148, 197, 255, 0.60)';
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/* ---------- field lines ---------- */
+function drawFieldLines(){
+  const r = canvas.getBoundingClientRect();
+  const W = r.width, H = r.height;
+  const nSeeds = +ui.seeds.value;
+
+  const seeds = [];
+  function addSeeds(body, radius){
+    for (let i=0;i<nSeeds;i++){
+      const a = (i/nSeeds)*TAU;
+      seeds.push({x: body.pos.x + radius*Math.cos(a), y: body.pos.y + radius*Math.sin(a)});
+    }
+  }
+  addSeeds(bodyA, 160);
+  addSeeds(bodyB, 160);
+
+  ctx.save();
+  ctx.lineWidth = 1.05;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+  ctx.globalAlpha = 0.95;
+
+  for (const s of seeds){
+    streamline(s.x, s.y, +1);
+    streamline(s.x, s.y, -1);
+  }
+
+  ctx.restore();
+
+  function tooClose(x,y,body){
+    const dx = x - (body.pos.x + body.comOffset.x);
+    const dy = y - (body.pos.y + body.comOffset.y);
+    return (dx*dx + dy*dy) < 34*34;
+  }
+
+  function streamline(x0,y0, dir){
+    const maxSteps = 260;
+    const step = 10;
+    let x = x0, y = y0;
+    if (x<0 || x>W || y<0 || y>H) return;
+
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+
+    for (let k=0;k<maxSteps;k++){
+      const g1 = fieldAt(x,y);
+      const mag1 = hypot(g1.x, g1.y) + 1e-12;
+      let vx = (g1.x/mag1) * dir;
+      let vy = (g1.y/mag1) * dir;
+
+      const mx = x + 0.5*step*vx;
+      const my = y + 0.5*step*vy;
+
+      const g2 = fieldAt(mx,my);
+      const mag2 = hypot(g2.x, g2.y) + 1e-12;
+      vx = (g2.x/mag2) * dir;
+      vy = (g2.y/mag2) * dir;
+
+      const nx = x + step*vx;
+      const ny = y + step*vy;
+
+      if (nx < -20 || nx > W+20 || ny < -20 || ny > H+20) break;
+      if (tooClose(nx,ny,bodyA) || tooClose(nx,ny,bodyB)) break;
+
+      ctx.lineTo(nx, ny);
+      x = nx; y = ny;
+    }
+    ctx.stroke();
+  }
+}
+
+/* ---------- draw bodies ---------- */
+function drawBody(body){
+  ctx.save();
+
+  ctx.beginPath();
+  for (let i=0;i<body.poly.length;i++){
+    const p = body.poly[i];
+    const x = body.pos.x + p.x;
+    const y = body.pos.y + p.y;
+    if (i===0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = body.colour;
+  ctx.fill();
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = body.stroke;
+  ctx.stroke();
+
+  if (ui.showSamples.checked){
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (const s of body.samples){
+      const x = body.pos.x + s.x + body.comOffset.x;
+      const y = body.pos.y + s.y + body.comOffset.y;
+      ctx.beginPath();
+      ctx.arc(x,y,1.6,0,TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (ui.showCOM.checked){
+    const cx = body.pos.x + body.comOffset.x;
+    const cy = body.pos.y + body.comOffset.y;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx-10, cy); ctx.lineTo(cx+10, cy);
+    ctx.moveTo(cx, cy-10); ctx.lineTo(cx, cy+10);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/* ---------- background ---------- */
+function drawBackground(W,H){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.globalAlpha = 0.25;
+  for (let i=0;i<110;i++){
+    const x = (i*97) % W;
+    const y = (i*173) % H;
+    ctx.fillStyle = 'rgba(226,232,240,0.25)';
+    ctx.fillRect(x,y,1,1);
+  }
+  ctx.restore();
+}
+
+/* ---------- render loop ---------- */
+function render(){
+  const r = canvas.getBoundingClientRect();
+  const W = r.width, H = r.height;
+
+  // sync sliders -> model
+  bodyA.mass = +ui.mA.value;
+  bodyB.mass = +ui.mB.value;
+  bodyA.comOffset.x = +ui.comAx.value;
+  bodyA.comOffset.y = +ui.comAy.value;
+  bodyB.comOffset.x = +ui.comBx.value;
+  bodyB.comOffset.y = +ui.comBy.value;
+
+  drawBackground(W,H);
+
+  // Always draw bodies so you never get a blank screen.
+  drawBody(bodyA);
+  drawBody(bodyB);
+
+  // Field overlays (optional)
+  if (dirty){
+    buildGrid();
+    dirty = false;
+  }
+  if (ui.showEquip.checked) drawContours();
+  if (ui.showField.checked) drawFieldLines();
+
+  // Draw bodies again on top (crisper edges)
+  drawBody(bodyA);
+  drawBody(bodyB);
+
+  hud.textContent =
+    `Drag bodies to update the field.
+Grid: ${grid ? grid.nx + "×" + grid.ny : "—"}
+V range: ${grid ? grid.vMin.toFixed(3) + " … " + grid.vMax.toFixed(3) : "—"}
+(If anything breaks, you’ll see the error here.)`;
+}
+
+/* ---------- drag ---------- */
+let dragging = null;
+let dragOff = {x:0,y:0};
+
+function mousePos(evt){
+  const r = canvas.getBoundingClientRect();
+  return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+}
+function hitBody(pos, body){
+  const dx = pos.x - body.pos.x;
+  const dy = pos.y - body.pos.y;
+  if (dx*dx + dy*dy > 150*150) return false;
+  const lx = pos.x - body.pos.x;
+  const ly = pos.y - body.pos.y;
+  return pointInPoly(lx, ly, body.poly);
+}
+
+canvas.addEventListener('mousedown', (e)=>{
+  const p = mousePos(e);
+  dragging = null;
+  if (hitBody(p, bodyA)) dragging = bodyA;
+  else if (hitBody(p, bodyB)) dragging = bodyB;
+  if (dragging){
+    dragOff.x = p.x - dragging.pos.x;
+    dragOff.y = p.y - dragging.pos.y;
+  }
+});
+
+window.addEventListener('mousemove', (e)=>{
+  if (!dragging) return;
+  const p = mousePos(e);
+  let nx = p.x - dragOff.x;
+  let ny = p.y - dragOff.y;
+
+  if (e.shiftKey){
+    const dx = Math.abs(nx - dragging.pos.x);
+    const dy = Math.abs(ny - dragging.pos.y);
+    if (dx > dy) ny = dragging.pos.y;
+    else nx = dragging.pos.x;
+  }
+
+  dragging.pos.x = nx;
+  dragging.pos.y = ny;
+  dirty = true;
+});
+
+window.addEventListener('mouseup', ()=> dragging = null);
+
+/* ---------- buttons ---------- */
+ui.reset.addEventListener('click', ()=> resetPositions());
+ui.resample.addEventListener('click', ()=>{
+  resampleMassPoints(bodyA);
+  resampleMassPoints(bodyB);
+  dirty = true;
+});
+ui.regen.addEventListener('click', ()=>{
+  bodyA.poly = makeIrregularPoly(rand(70,105), Math.floor(rand(18,28)), rand(0.22,0.42));
+  bodyB.poly = makeIrregularPoly(rand(70,105), Math.floor(rand(18,28)), rand(0.22,0.42));
+  resampleMassPoints(bodyA);
+  resampleMassPoints(bodyB);
+  dirty = true;
+});
+
+/* ---------- boot ---------- */
+function boot(){
+  resizeCanvas();
+  resetPositions();
+
+  // first render
+  try{
+    render();
+  }catch(err){
+    hud.textContent = "ERROR:\n" + (err && err.stack ? err.stack : String(err));
+  }
+
+  // animation loop
+  function tick(){
+    try{
+      render();
+    }catch(err){
+      hud.textContent = "ERROR:\n" + (err && err.stack ? err.stack : String(err));
+      // keep looping so you can recover after changes
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// delay boot one frame so layout is definitely resolved
+requestAnimationFrame(boot);
+</script>
+</body>
+</html>

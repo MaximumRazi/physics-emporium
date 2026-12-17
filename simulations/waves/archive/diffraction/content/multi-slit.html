@@ -1,0 +1,42 @@
+
+<div class="content">
+  <h3>Why multiple slits sit inside the single-slit envelope</h3>
+
+  <p>
+    For \(N\) slits, the intensity on the screen behaves like:
+  </p>
+
+  <div class="callout">
+    \[
+      I(\theta) \propto \underbrace{\left(\frac{\sin\alpha}{\alpha}\right)^2}_{\text{single-slit envelope}}
+      \times
+      \underbrace{\left(\frac{\sin(N\beta)}{\sin\beta}\right)^2}_{\text{N-slit interference}}
+    \]
+    where \(\alpha=\pi a\sin\theta/\lambda\) and \(\beta=\pi d\sin\theta/\lambda\).
+  </div>
+
+  <h3>Translation into English</h3>
+  <ul>
+    <li>\(a\) (slit width) sets the <b>overall envelope</b>.</li>
+    <li>\(d\) (slit separation) sets the <b>spacing of fringes</b>.</li>
+    <li>\(N\) sets how <b>sharp</b> and <b>bright</b> the fringes are.</li>
+  </ul>
+
+  <h3>Why do distant multiple slits “look like” the single-slit pattern?</h3>
+  <p>
+    Because the envelope multiplies everything. Even if the interference factor
+    would like to produce bright fringes, if the envelope is near zero there,
+    the total intensity is near zero.
+  </p>
+
+  <div class="qa">
+    <b>Classic A-level twist:</b> missing orders. If a bright fringe from \(d\sin\theta=m\lambda\)
+    lands exactly on an envelope minimum where \(a\sin\theta=p\lambda\), that order disappears.
+  </div>
+
+  <h3>How to show this quickly</h3>
+  <ul>
+    <li>Load the preset <b>Missing orders</b>.</li>
+    <li>Show the plot as <b>Envelope + Total</b> and point to the overlap.</li>
+  </ul>
+</div>

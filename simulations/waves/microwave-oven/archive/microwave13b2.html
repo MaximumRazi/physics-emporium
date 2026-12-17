@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Mr Hassan’s Microwave Lab</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:#111c33;
+    --text:#e6eefc;
+    --muted:#9fb0d0;
+    --accent:#fbbf24;
+    --good:#22c55e;
+    --warn:#f59e0b;
+    --bad:#ef4444;
+    --glass: rgba(255,255,255,0.06);
+    --stroke: rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 30% 20%, #16254a, var(--bg));
+    color:var(--text);
+    height:100vh; overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  header{
+    height:56px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px; background: rgba(0,0,0,0.35);
+    border-bottom:1px solid var(--stroke); backdrop-filter: blur(8px);
+  }
+  header h1{margin:0; font-size:16px; display:flex; gap:10px; align-items:center;}
+  .pill{font-size:12px; padding:2px 8px; border-radius:999px; background: var(--accent); color:#111; font-weight:700;}
+  .topBtns{display:flex; gap:10px; align-items:center;}
+  button.top{
+    border:1px solid var(--stroke);
+    background: var(--glass);
+    color: var(--text);
+    padding:8px 10px; border-radius:10px;
+    cursor:pointer;
+  }
+  button.top:hover{border-color: rgba(255,255,255,0.25)}
+  .container{flex:1; display:flex; overflow:hidden;}
+  .sidebar{
+    width:380px; flex-shrink:0; overflow:auto;
+    padding:14px;
+    background: linear-gradient(180deg, rgba(17,28,51,0.9), rgba(17,28,51,0.65));
+    border-right:1px solid var(--stroke);
+    backdrop-filter: blur(8px);
+  }
+  .section{padding:12px; border:1px solid var(--stroke); border-radius:14px; background: rgba(0,0,0,0.18); margin-bottom:12px;}
+  .title{font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:10px;}
+  label{display:block; font-size:14px; margin:10px 0 6px;}
+  select, input[type=range]{width:100%;}
+  select{
+    background: rgba(0,0,0,0.25);
+    color: var(--text);
+    border: 1px solid var(--stroke);
+    border-radius: 10px;
+    padding: 10px;
+    outline:none;
+  }
+  .row{
+    display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;
+  }
+  .val{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); font-size:13px;}
+  input[type=range]{accent-color: var(--accent);}
+  .toggles{display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
+  .toggle{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    border:1px solid var(--stroke); border-radius:12px; padding:10px;
+    background: rgba(0,0,0,0.15);
+  }
+  .info{
+    font-size:13px; color:#d1dcf5; line-height:1.45;
+  }
+  .info b{color:#fff}
+  .info code{
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 1px 6px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .stage{flex:1; display:flex; align-items:center; justify-content:center; padding:18px;}
+  .oven{
+    width:min(940px, 100%); aspect-ratio: 4/3;
+    border-radius:22px;
+    background: linear-gradient(180deg, #2b2b2b, #1b1b1b);
+    box-shadow: 0 30px 70px rgba(0,0,0,0.55), inset 0 0 0 10px #111;
+    display:flex; overflow:hidden;
+    border:1px solid rgba(255,255,255,0.12);
+  }
+  .window{
+    flex:1; position:relative; background:#070a10;
+    border-right:3px solid #0b0b0b;
+  }
+  canvas{width:100%; height:100%; display:block;}
+  .overlay{
+    position:absolute; left:12px; top:12px;
+    padding:8px 10px; border-radius:12px;
+    background: rgba(0,0,0,0.55);
+    border:1px solid rgba(255,255,255,0.12);
+    font-size:12px; color:rgba(255,255,255,0.85);
+    pointer-events:none;
+  }
+  .probe{
+    position:absolute; right:12px; top:12px;
+    padding:8px 10px; border-radius:12px;
+    background: rgba(0,0,0,0.55);
+    border:1px solid rgba(255,255,255,0.12);
+    font-size:12px; color:rgba(255,255,255,0.85);
+    pointer-events:none;
+    min-width: 280px;
+    text-align:right;
+  }
+  .panelR{
+    width:150px; background: linear-gradient(180deg, #0d1630, #0a1122);
+    display:flex; flex-direction:column; align-items:center;
+    padding:16px 10px; gap:14px;
+  }
+  .lcd{
+    width:100%;
+    text-align:center;
+    padding:10px 0;
+    border-radius:10px;
+    background: rgba(0,0,0,0.25);
+    border:1px solid rgba(255,255,255,0.14);
+    color: var(--good);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size:18px;
+    text-shadow: 0 0 10px rgba(34,197,94,0.35);
+  }
+  .meter{
+    margin-top:auto;
+    width:100%;
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:14px;
+    padding:10px;
+    background: rgba(0,0,0,0.18);
+    text-align:center;
+  }
+  .meter .big{font-size:30px; font-weight:900; line-height:1; margin-top:6px;}
+  .meter .lbl{font-size:11px; color: var(--muted); letter-spacing:0.12em; text-transform:uppercase;}
+  @media (max-width: 980px){
+    .container{flex-direction:column-reverse;}
+    .sidebar{width:100%; height:46%;}
+    .panelR{width:92px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>☢️ Mr Hassan’s Microwave Lab <span class="pill">A-Level</span></h1>
+  <div class="topBtns">
+    <button class="top" id="btnView">👁️ View: Heat</button>
+    <button class="top" id="btnReset">↺ Reset heat</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+
+    <div class="section">
+      <div class="title">1) Pick a food (shape matters!)</div>
+      <label>Food on turntable</label>
+      <select id="food">
+        <option value="pizza">🍕 Pizza (circle)</option>
+        <option value="toast">🧀 Cheese on toast (rectangle)</option>
+        <option value="choc">🍫 Chocolate (rectangle)</option>
+        <option value="mallows">🍬 Marshmallows (cluster)</option>
+        <option value="soup">🥣 Soup / Water (circle)</option>
+      </select>
+      <div class="info" style="margin-top:10px;">
+        Heat colour: <b>cold = blue</b> → <b>hot = red</b> (gradual).<br>
+        Heating rate ∝ <b>time-average of E²</b> inside the food.
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="title">2) The standing-wave “shape” (m, n)</div>
+      <div class="info" style="margin-bottom:10px;">
+        A “mode” is a standing-wave pattern that <b>fits</b> the metal box.<br><br>
+        <b>m</b> = number of <b>half-wavelengths</b> across width<br>
+        <b>n</b> = number of <b>half-wavelengths</b> across depth
+      </div>
+
+      <label>
+        <div class="row"><span>↔️ m (width)</span><span class="val" id="mVal"></span></div>
+        <input id="m" type="range" min="1" max="7" step="1" value="3">
+      </label>
+
+      <label>
+        <div class="row"><span>↕️ n (depth)</span><span class="val" id="nVal"></span></div>
+        <input id="n" type="range" min="1" max="7" step="1" value="2">
+      </label>
+
+      <label>
+        <div class="row"><span>Height slice z (a 3D reminder)</span><span class="val" id="zVal"></span></div>
+        <input id="z" type="range" min="0.1" max="0.9" step="0.05" value="0.5">
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="title">3) Magnetron vs modes (why hot spots move or don’t)</div>
+
+      <label>Drive type (magnetron “note”)</label>
+      <select id="drive">
+        <option value="single">Single frequency (hot spots stay put)</option>
+        <option value="twofreq">Two nearby frequencies (beats → hot spots slosh)</option>
+      </select>
+
+      <label>
+        <div class="row"><span>Δf (only for “two frequencies”)</span><span class="val" id="dfVal"></span></div>
+        <input id="df" type="range" min="0" max="2.5" step="0.01" value="0.65">
+      </label>
+
+      <label>Pattern mixing (same frequency)</label>
+      <select id="mix">
+        <option value="one">One mode only</option>
+        <option value="twomodes">Two modes, same frequency (overlap but do NOT move)</option>
+      </select>
+
+      <label>
+        <div class="row"><span>Second-mode strength</span><span class="val" id="mixAVal"></span></div>
+        <input id="mixA" type="range" min="0" max="1" step="0.01" value="0.55">
+      </label>
+
+      <div class="info" style="margin-top:10px;">
+        With one frequency, the field looks like <code>E(x,y,t)=Re{E(x,y)e^{-iωt}}</code><br>
+        so <b>average E²</b> is fixed. Moving hot spots need <b>two frequencies</b> (beats) or time-changing mixing.
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="title">4) Turntable (averaging)</div>
+
+      <div class="toggles" style="margin-bottom:8px;">
+        <div class="toggle">
+          <span>Turntable</span>
+          <input id="turn" type="checkbox" checked>
+        </div>
+        <div class="toggle">
+          <span>Mode stirrer</span>
+          <input id="stir" type="checkbox">
+        </div>
+      </div>
+
+      <label>
+        <div class="row"><span>Turntable speed</span><span class="val" id="turnSpVal"></span></div>
+        <input id="turnSp" type="range" min="0" max="2.5" step="0.01" value="0.55">
+      </label>
+
+      <div class="info" style="margin-top:10px;">
+        Turntables help most when the food is <b>not perfectly symmetric</b> (toast/chocolate are great examples).
+      </div>
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <div class="oven">
+      <div class="window">
+        <div class="overlay" id="overlayTxt">Top-down slice • Heat view (time-averaged E²)</div>
+        <div class="probe" id="probeTxt">Probe: move mouse over food</div>
+        <canvas id="c"></canvas>
+      </div>
+      <div class="panelR">
+        <div class="lcd" id="timer">00:00</div>
+
+        <div class="meter">
+          <div class="lbl">Uniformity</div>
+          <div class="big" id="score">0%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  Mr Hassan’s Microwave Lab (single-file)
+  ---------------------------------------------------------
+  Model:
+  - Field: E(x,y,t) ≈ sin(mπx) sin(nπy) cos(ωt)  (A-level standing-wave)
+  - Optional second mode at same ω: overlap but intensity doesn't "move"
+  - Optional second ω: beats -> intensity envelope can slosh (hot spots wander)
+  - Heating: exponential running average of E^2 inside the food
+  - Turntable: rotates food relative to field
+  - Heat colours: cold blue -> hot red (with strong contrast)
+*/
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+// UI
+const ui = {
+  food: document.getElementById("food"),
+  m: document.getElementById("m"),
+  n: document.getElementById("n"),
+  z: document.getElementById("z"),
+  drive: document.getElementById("drive"),
+  df: document.getElementById("df"),
+  mix: document.getElementById("mix"),
+  mixA: document.getElementById("mixA"),
+  turn: document.getElementById("turn"),
+  stir: document.getElementById("stir"),
+  turnSp: document.getElementById("turnSp"),
+
+  mVal: document.getElementById("mVal"),
+  nVal: document.getElementById("nVal"),
+  zVal: document.getElementById("zVal"),
+  dfVal: document.getElementById("dfVal"),
+  mixAVal: document.getElementById("mixAVal"),
+  turnSpVal: document.getElementById("turnSpVal"),
+
+  btnView: document.getElementById("btnView"),
+  btnReset: document.getElementById("btnReset"),
+  overlayTxt: document.getElementById("overlayTxt"),
+  probeTxt: document.getElementById("probeTxt"),
+  timer: document.getElementById("timer"),
+  score: document.getElementById("score"),
+};
+
+let view = "heat"; // "heat" or "field"
+
+// Simulation resolution
+const NX = 220;
+const NY = 165;
+const ASPECT = NY / NX;
+
+// Buffers
+const heat = new Float32Array(NX * NY);   // heat stored in FOOD frame (rotating)
+const field = new Float32Array(NX * NY);  // instantaneous field in cavity
+
+let img = null;
+const clamp01 = (x)=>Math.max(0, Math.min(1, x));
+
+const state = {
+  t: 0,
+  turnAngle: 0,
+  stirPhase: 0,
+  mouseX: null,
+  mouseY: null
+};
+
+// Food presets: absorption + diffusion + shape params
+const FOODS = {
+  pizza:   { absorption: 0.80, diffusion: 0.12, shape:"circle",   r:0.34 },
+  soup:    { absorption: 1.05, diffusion: 0.22, shape:"circle",   r:0.36 },
+  toast:   { absorption: 0.95, diffusion: 0.10, shape:"rect",     w:0.62, h:0.38, round:0.06 },
+  choc:    { absorption: 0.70, diffusion: 0.06, shape:"rect",     w:0.60, h:0.26, round:0.03 },
+  mallows: { absorption: 1.10, diffusion: 0.05, shape:"cluster",  r:0.33 }
+};
+
+// Fixed “marshmallow” cluster (deterministic)
+const MARSH = (() => {
+  // centres in food-local coordinates (dx, dy) within about radius 0.28
+  // (hand-picked so it looks like a blob of sweets)
+  return [
+    [-0.16,-0.06],[ -0.05,-0.11],[ 0.08,-0.08],[ 0.18,-0.02],
+    [-0.12, 0.08],[  0.00, 0.09],[ 0.12, 0.10],
+    [-0.03, 0.21],[  0.10, 0.22],
+    [-0.20, 0.20],[  0.22, 0.18]
+  ].map(([x,y])=>({x,y, rr:0.085})); // each small circle radius
+})();
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  img = ctx.createImageData(NX, NY);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function syncLabels() {
+  ui.mVal.textContent = ui.m.value;
+  ui.nVal.textContent = ui.n.value;
+  ui.zVal.textContent = Number(ui.z.value).toFixed(2);
+  ui.dfVal.textContent = Number(ui.df.value).toFixed(2) + " (arb)";
+  ui.mixAVal.textContent = Number(ui.mixA.value).toFixed(2);
+  ui.turnSpVal.textContent = Number(ui.turnSp.value).toFixed(2) + " rad/s";
+}
+["input","change"].forEach(evt=>{
+  Object.values(ui).forEach(el=>{
+    if (el && el.addEventListener) el.addEventListener(evt, syncLabels);
+  });
+});
+syncLabels();
+
+ui.btnView.addEventListener("click", ()=>{
+  view = (view === "heat") ? "field" : "heat";
+  ui.btnView.textContent = (view === "heat") ? "👁️ View: Heat" : "👁️ View: Field";
+  ui.overlayTxt.textContent = (view === "heat")
+    ? "Top-down slice • Heat view (time-averaged E²)"
+    : "Top-down slice • Field view (instantaneous E)";
+});
+ui.btnReset.addEventListener("click", ()=>{
+  heat.fill(0);
+  state.t = 0;
+  state.turnAngle = 0;
+});
+
+canvas.addEventListener("mousemove", (e)=>{
+  const r = canvas.getBoundingClientRect();
+  state.mouseX = (e.clientX - r.left) / r.width;
+  state.mouseY = (e.clientY - r.top) / r.height;
+});
+canvas.addEventListener("mouseleave", ()=>{
+  state.mouseX = null;
+  state.mouseY = null;
+});
+
+// Standing wave field model
+function standingField(m, n, x, y, z, omega, t, phase=0) {
+  const spatial = Math.sin(m * Math.PI * x) * Math.sin(n * Math.PI * y) * Math.sin(Math.PI * z);
+  return spatial * Math.cos(omega * t + phase);
+}
+
+// Transform cavity point to FOOD-local coordinates (reverse-rotated)
+// Returns dx, dy measured around food centre (0.5,0.5), with aspect correction built into dy.
+function cavityToFoodLocal(x, y, angle) {
+  const dx = x - 0.5;
+  const dy = (y - 0.5) * ASPECT;
+
+  const ca = Math.cos(-angle), sa = Math.sin(-angle);
+  const lx = dx*ca - dy*sa;
+  const ly = dx*sa + dy*ca;
+
+  return { lx, ly }; // centred, with corrected aspect
+}
+
+function foodLocalToGridIdx(lx, ly) {
+  // Convert food-local (centred) back to grid coords (x,y in [0,1])
+  const fx = lx + 0.5;
+  const fy = (ly / ASPECT) + 0.5;
+  const i = Math.floor(fx * NX);
+  const j = Math.floor(fy * NY);
+  if (i<0 || i>=NX || j<0 || j>=NY) return -1;
+  return j*NX+i;
+}
+
+// Shape masks in FOOD-local coordinates (lx, ly)
+function insideFoodShape(foodKey, lx, ly) {
+  const f = FOODS[foodKey];
+
+  if (f.shape === "circle") {
+    return (lx*lx + ly*ly) <= (f.r*f.r);
+  }
+
+  if (f.shape === "rect") {
+    // rectangle with optional rounded corners
+    const hw = f.w/2;
+    const hh = f.h/2;
+    const rx = Math.abs(lx);
+    const ry = Math.abs(ly);
+
+    if (f.round && f.round > 0) {
+      // rounded rectangle test (cheap)
+      const r = f.round;
+      const innerW = hw - r;
+      const innerH = hh - r;
+
+      if (rx <= innerW && ry <= hh) return true;
+      if (ry <= innerH && rx <= hw) return true;
+
+      // corner circle
+      const cx = rx - innerW;
+      const cy = ry - innerH;
+      return (cx*cx + cy*cy) <= (r*r);
+    } else {
+      return (rx <= hw && ry <= hh);
+    }
+  }
+
+  if (f.shape === "cluster") {
+    // big boundary + small circles
+    if ((lx*lx + ly*ly) > (f.r*f.r)) return false;
+    for (const c of MARSH) {
+      const dx = lx - c.x;
+      const dy = ly - c.y;
+      if ((dx*dx + dy*dy) <= (c.rr*c.rr)) return true;
+    }
+    return false;
+  }
+
+  return false;
+}
+
+function diffuseHeat(diffusion) {
+  if (diffusion <= 0) return;
+  const tmp = new Float32Array(heat.length);
+  const k = diffusion;
+
+  for (let j=0; j<NY; j++){
+    for (let i=0; i<NX; i++){
+      const idx = j*NX+i;
+      const h = heat[idx];
+      const left  = heat[j*NX + Math.max(0, i-1)];
+      const right = heat[j*NX + Math.min(NX-1, i+1)];
+      const up    = heat[Math.max(0, j-1)*NX + i];
+      const down  = heat[Math.min(NY-1, j+1)*NX + i];
+      const neighAvg = 0.25*(left+right+up+down);
+      tmp[idx] = (1-k)*h + k*neighAvg;
+    }
+  }
+  heat.set(tmp);
+}
+
+function computeUniformityScore(foodKey, angle) {
+  // CV over pixels inside the food mask (in cavity coords, but tested via food-local transform)
+  let sum=0, sumSq=0, n=0;
+  for (let j=0; j<NY; j++){
+    for (let i=0; i<NX; i++){
+      const x = i/(NX-1);
+      const y = j/(NY-1);
+      const {lx, ly} = cavityToFoodLocal(x,y, angle);
+      if (insideFoodShape(foodKey, lx, ly)) {
+        // read heat from rotating food frame
+        const idx = foodLocalToGridIdx(lx, ly);
+        if (idx !== -1) {
+          const h = heat[idx];
+          sum += h; sumSq += h*h; n++;
+        }
+      }
+    }
+  }
+  if (n===0 || sum<=0) return 0;
+  const mean = sum/n;
+  const varr = Math.max(0, (sumSq/n) - mean*mean);
+  const sd = Math.sqrt(varr);
+  const cv = sd/mean;
+  return Math.max(0, Math.min(100, 100 - cv*150));
+}
+
+function drawOverlayFrame(w, h, foodKey, angle) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  ctx.lineWidth = 2;
+
+  const pad = 18;
+  const boxW = w - 2*pad;
+  const boxH = boxW * ASPECT;
+  const x0 = pad;
+  const y0 = (h - boxH)/2;
+  ctx.strokeRect(x0, y0, boxW, boxH);
+
+  // Turntable ring (visual reference)
+  ctx.translate(x0 + boxW/2, y0 + boxH/2);
+  ctx.beginPath();
+  ctx.arc(0,0,0.36*boxW,0,Math.PI*2);
+  ctx.stroke();
+
+  // Food outline (drawn in screen coords by sampling points on boundary)
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+
+  // Outline by ray-marching angles (simple, robust for any shape)
+  ctx.beginPath();
+  const steps = 240;
+  let started = false;
+  for (let k=0; k<=steps; k++){
+    const th = (k/steps)*Math.PI*2;
+    // march outwards until we hit inside, then keep going until we exit -> boundary
+    let r = 0;
+    let lastIn = false;
+    let hit = null;
+
+    // max radius in food-local coords (safe)
+    const rMax = 0.7;
+
+    for (let s=0; s<140; s++){
+      r = (s/140)*rMax;
+      // boundary point in FOOD-local coords BEFORE rotation
+      const lx0 = r*Math.cos(th);
+      const ly0 = r*Math.sin(th);
+      // rotate forward by +angle to get how it appears in cavity view
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const lx = lx0*ca - ly0*sa;
+      const ly = lx0*sa + ly0*ca;
+
+      const inside = insideFoodShape(foodKey, lx0, ly0); // shape lives in food frame
+      if (inside && !lastIn) {
+        // entering
+        lastIn = true;
+      }
+      if (!inside && lastIn) {
+        // exiting => boundary near previous step
+        hit = {lx, ly};
+        break;
+      }
+    }
+
+    if (hit) {
+      const px = hit.lx * boxW;
+      const py = hit.ly * boxW; // use boxW so circle is consistent (ly already aspect-corrected)
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function colourMapHeat(v) {
+  // v in [0,1], cold blue -> hot red.
+  // Use gamma to increase contrast at low temperatures.
+  const gamma = 0.60;
+  const vv = Math.pow(clamp01(v), gamma);
+
+  const cold = [30, 90, 255];  // deep-ish blue
+  const hot  = [255, 40, 40];  // red
+
+  // Simple lerp gives purple mid-way (fine, still reads "warming up").
+  const r = cold[0] + (hot[0]-cold[0]) * vv;
+  const g = cold[1] + (hot[1]-cold[1]) * vv;
+  const b = cold[2] + (hot[2]-cold[2]) * vv;
+
+  // Slight boost for visibility
+  return [Math.min(255, r*1.02), Math.min(255, g*1.02), Math.min(255, b*1.02)];
+}
+
+function colourMapField(v) {
+  // v in [-1,1] -> blue to red
+  const a = Math.min(1, Math.abs(v));
+  const r = (v>0) ? 230 : 70;
+  const b = (v<0) ? 230 : 70;
+  const g = 90;
+  return [
+    10 + (r-10)*a,
+    10 + (g-10)*a,
+    10 + (b-10)*a
+  ];
+}
+
+// TEMP canvas reused (fast scaling)
+const tmpCanvas = document.createElement("canvas");
+tmpCanvas.width = NX;
+tmpCanvas.height = NY;
+const tctx = tmpCanvas.getContext("2d");
+
+// Main loop
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.03, (now - last)/1000);
+  last = now;
+
+  // Time
+  state.t += dt;
+  const sec = Math.floor(state.t);
+  ui.timer.textContent = `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+
+  // Parameters
+  const foodKey = ui.food.value;
+  const food = FOODS[foodKey];
+
+  const m = parseInt(ui.m.value,10);
+  const n = parseInt(ui.n.value,10);
+  const z = parseFloat(ui.z.value);
+
+  const driveType = ui.drive.value;
+  const df = parseFloat(ui.df.value);
+
+  const mixType = ui.mix.value;
+  const mixA = parseFloat(ui.mixA.value);
+
+  const turntableOn = ui.turn.checked;
+  const stir = ui.stir.checked;
+  const turnSpeed = parseFloat(ui.turnSp.value);
+
+  if (turntableOn) state.turnAngle += dt * turnSpeed;
+  if (stir) state.stirPhase += dt * 1.6;
+
+  // Frequencies (arbitrary visual numbers)
+  const f1 = 2.0;
+  const w1 = 2*Math.PI*f1;
+  const w2 = 2*Math.PI*(f1 + df);
+
+  // Choose a nearby second mode for mixing (kept simple)
+  const m2 = Math.max(1, Math.min(7, m + 1));
+  const n2 = Math.max(1, Math.min(7, n + 1));
+
+  // Heating time constant (longer makes the "gradually warming" effect nicer)
+  const tau = 0.75;
+  const alpha = 1 - Math.exp(-dt / tau);
+
+  // Update field and heat
+  for (let j=0; j<NY; j++){
+    for (let i=0; i<NX; i++){
+      const x = i/(NX-1);
+      const y = j/(NY-1);
+
+      // Base mode
+      let E = standingField(m, n, x, y, z, w1, state.t);
+
+      // Two modes at SAME frequency (static intensity pattern)
+      if (mixType === "twomodes") {
+        E += mixA * standingField(m2, n2, x, y, z, w1, state.t, 0.9);
+      }
+
+      // Mode stirrer: time-vary phase/weight of a second pattern (averaging)
+      if (stir) {
+        const a = 0.45 + 0.25*Math.sin(state.stirPhase);
+        E += a * standingField(m2, n2, x, y, z, w1, state.t, state.stirPhase);
+      }
+
+      // Two frequencies: beats (hot spots can move)
+      if (driveType === "twofreq") {
+        E += 0.75 * standingField(m, n, x, y, z, w2, state.t, 0.6);
+      }
+
+      field[j*NX+i] = E;
+
+      // Heating inside food only (mask via FOOD-local coords)
+      const {lx, ly} = cavityToFoodLocal(x,y, state.turnAngle);
+      if (insideFoodShape(foodKey, lx, ly)) {
+        const idx = foodLocalToGridIdx(lx, ly);
+        if (idx !== -1) {
+          const power = food.absorption * (E*E);
+          heat[idx] = heat[idx] + alpha*(power - heat[idx]);
+        }
+      }
+    }
+  }
+
+  // Diffuse
+  diffuseHeat(food.diffusion);
+
+  // Render
+  const w = canvas.getBoundingClientRect().width;
+  const h = canvas.getBoundingClientRect().height;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  const data = img.data;
+
+  // Normalise heat for colour mapping:
+  // Use a slowly-tracking max so the palette doesn't "jump" around.
+  // (Gives the impression of heating up over time, more naturally.)
+  if (!state.maxH) state.maxH = 1e-6;
+  let localMax = 1e-6;
+  for (let k=0; k<heat.length; k++) localMax = Math.max(localMax, heat[k]);
+  // slow tracking: maxH chases localMax
+  state.maxH = Math.max(state.maxH*0.985, localMax);
+
+  const maxH = Math.max(1e-6, state.maxH);
+
+  for (let j=0; j<NY; j++){
+    for (let i=0; i<NX; i++){
+      const x = i/(NX-1);
+      const y = j/(NY-1);
+      const p = (j*NX+i)*4;
+
+      // background
+      let R=6, G=8, B=14;
+
+      const {lx, ly} = cavityToFoodLocal(x,y, state.turnAngle);
+      const onFood = insideFoodShape(foodKey, lx, ly);
+
+      if (onFood) {
+        if (view === "heat") {
+          const idx = foodLocalToGridIdx(lx, ly);
+          const hv = (idx===-1)?0:heat[idx];
+          // scale so early heating still shows blue, later moves to red
+          const v = clamp01(hv / (0.90*maxH));
+          const col = colourMapHeat(v);
+          R=col[0]; G=col[1]; B=col[2];
+        } else {
+          const colF = colourMapField(field[j*NX+i]);
+          // Tint the food area slightly so it's easier to see
+          R = 0.25*200 + 0.75*colF[0];
+          G = 0.25*200 + 0.75*colF[1];
+          B = 0.25*200 + 0.75*colF[2];
+        }
+      } else if (view === "field") {
+        const colF = colourMapField(0.65*field[j*NX+i]);
+        R=colF[0]; G=colF[1]; B=colF[2];
+      }
+
+      data[p+0]=R; data[p+1]=G; data[p+2]=B; data[p+3]=255;
+    }
+  }
+
+  // Draw image scaled into cavity rectangle
+  const pad = 18;
+  const boxW = w - 2*pad;
+  const boxH = boxW * ASPECT;
+  const x0 = pad;
+  const y0 = (h - boxH)/2;
+
+  ctx.clearRect(0,0,w,h);
+  tctx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(tmpCanvas, x0, y0, boxW, boxH);
+
+  // overlays
+  drawOverlayFrame(w,h, foodKey, state.turnAngle);
+
+  // Probe
+  if (state.mouseX !== null) {
+    const mx = state.mouseX * w;
+    const my = state.mouseY * h;
+    const insideBox = (mx>=x0 && mx<=x0+boxW && my>=y0 && my<=y0+boxH);
+
+    if (insideBox) {
+      const cx = (mx-x0)/boxW;
+      const cy = (my-y0)/boxH;
+      const {lx, ly} = cavityToFoodLocal(cx,cy, state.turnAngle);
+      const onFood = insideFoodShape(foodKey, lx, ly);
+
+      if (!onFood) {
+        ui.probeTxt.textContent = "Probe • not on food";
+      } else if (view === "heat") {
+        const idx = foodLocalToGridIdx(lx, ly);
+        const hv = (idx===-1)?0:heat[idx];
+        const v = clamp01(hv / (0.90*maxH));
+        ui.probeTxt.textContent = `Probe • temperature (proxy) ~ ${(100*v).toFixed(0)}%`;
+      } else {
+        const ii = Math.floor(cx*(NX-1));
+        const jj = Math.floor(cy*(NY-1));
+        const e = field[jj*NX+ii];
+        ui.probeTxt.textContent = `Probe • E (instant) ~ ${e.toFixed(2)}`;
+      }
+    } else {
+      ui.probeTxt.textContent = "Probe: move mouse over food";
+    }
+  }
+
+  // Score
+  const score = computeUniformityScore(foodKey, state.turnAngle);
+  ui.score.textContent = `${score.toFixed(0)}%`;
+  ui.score.style.color = (score>80)? "var(--good)" : (score>55)? "var(--warn)" : "var(--bad)";
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

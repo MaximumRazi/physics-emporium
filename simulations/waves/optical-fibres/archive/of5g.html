@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiber Optic Signal & Refractive Index Simulation</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f4f9; color: #333; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #eef; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .control-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; }
+        input[type=range] { width: 100%; }
+        .value-display { font-family: monospace; color: #007bff; font-weight: bold; }
+        .physics-readout { grid-column: 1 / -1; background: #333; color: #fff; padding: 10px; border-radius: 4px; margin-top: 10px; font-family: monospace; }
+        canvas { border: 1px solid #ddd; width: 100%; height: 300px; margin-bottom: 20px; background: #fff; }
+        .legend { font-size: 0.9em; color: #666; margin-top: -15px; margin-bottom: 20px; text-align: center; }
+        .badge { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Step-Index Fiber Simulation</h2>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label>Core Index ($n_1$): <span id="n1-val" class="value-display">1.48</span></label>
+            <input type="range" id="n1" min="1.40" max="1.60" step="0.01" value="1.48">
+        </div>
+        <div class="control-group">
+            <label>Cladding Index ($n_2$): <span id="n2-val" class="value-display">1.45</span></label>
+            <input type="range" id="n2" min="1.30" max="1.55" step="0.01" value="1.45">
+        </div>
+        <div class="control-group">
+            <label>Fiber Length / Dispersion Effect</label>
+            <input type="range" id="dispersion" min="1" max="20" step="1" value="5">
+            <small>Increases Modal Dispersion (Pulse Broadening)</small>
+        </div>
+        
+        <div class="physics-readout" id="readout">
+            Calculating Critical Angle...
+        </div>
+    </div>
+
+    <h3>1. Refractive Index Profile</h3>
+    <canvas id="profileCanvas"></canvas>
+    <div class="legend">
+        This shows the cross-section of the fiber. The high step in the center is the Core.
+    </div>
+
+    <h3>2. Signal Transmission (10101010)</h3>
+    <canvas id="signalCanvas"></canvas>
+    <div class="legend">
+        <span class="badge" style="background:blue;"></span>Input (Digital)
+        &nbsp;&nbsp;&nbsp;
+        <span class="badge" style="background:orange;"></span>Output (Analog/Degraded)
+    </div>
+</div>
+
+<script>
+    const n1Slider = document.getElementById('n1');
+    const n2Slider = document.getElementById('n2');
+    const dispSlider = document.getElementById('dispersion');
+    const n1Display = document.getElementById('n1-val');
+    const n2Display = document.getElementById('n2-val');
+    const readout = document.getElementById('readout');
+
+    const profileCanvas = document.getElementById('profileCanvas');
+    const signalCanvas = document.getElementById('signalCanvas');
+    const ctxProfile = profileCanvas.getContext('2d');
+    const ctxSignal = signalCanvas.getContext('2d');
+
+    // Fix Canvas Resolution
+    function resizeCanvas(canvas) {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+    resizeCanvas(profileCanvas);
+    resizeCanvas(signalCanvas);
+
+    // Main Update Loop
+    function update() {
+        const n1 = parseFloat(n1Slider.value);
+        const n2 = parseFloat(n2Slider.value);
+        const dispersion = parseFloat(dispSlider.value);
+
+        n1Display.textContent = n1.toFixed(2);
+        n2Display.textContent = n2.toFixed(2);
+
+        // Physics Calculation: Critical Angle
+        let criticalAngleText = "";
+        let tirPossible = true;
+        
+        if (n2 >= n1) {
+            criticalAngleText = "NO TIR POSSIBLE (Cladding index >= Core index)";
+            tirPossible = false;
+        } else {
+            const thetaC_rad = Math.asin(n2 / n1);
+            const thetaC_deg = (thetaC_rad * 180 / Math.PI).toFixed(2);
+            criticalAngleText = `Critical Angle: ${thetaC_deg}°`;
+        }
+        readout.textContent = criticalAngleText;
+
+        drawProfile(n1, n2, tirPossible);
+        drawSignals(dispersion);
+    }
+
+    // --- Drawing the Refractive Index Profile ---
+    function drawProfile(n1, n2, tirPossible) {
+        const w = profileCanvas.width;
+        const h = profileCanvas.height;
+        ctxProfile.clearRect(0, 0, w, h);
+
+        // Scales
+        const scaleY = h / 2.0; // amplify differences visually
+        const midY = h * 0.8;   // Baseline
+
+        const coreRadius = w * 0.15;
+        const centerX = w / 2;
+
+        ctxProfile.beginPath();
+        ctxProfile.lineWidth = 3;
+        ctxProfile.strokeStyle = tirPossible ? "#6f42c1" : "#dc3545";
+
+        // Draw profile line left to right
+        ctxProfile.moveTo(0, midY - (n2 - 1.0) * scaleY); // Cladding Left
+        ctxProfile.lineTo(centerX - coreRadius, midY - (n2 - 1.0) * scaleY); // Cladding Left Edge
+        ctxProfile.lineTo(centerX - coreRadius, midY - (n1 - 1.0) * scaleY); // Core Step Up
+        ctxProfile.lineTo(centerX + coreRadius, midY - (n1 - 1.0) * scaleY); // Core Top
+        ctxProfile.lineTo(centerX + coreRadius, midY - (n2 - 1.0) * scaleY); // Core Step Down
+        ctxProfile.lineTo(w, midY - (n2 - 1.0) * scaleY); // Cladding Right
+        
+        ctxProfile.stroke();
+
+        // Fill Core
+        ctxProfile.fillStyle = "rgba(111, 66, 193, 0.1)";
+        ctxProfile.fillRect(centerX - coreRadius, midY - (n1 - 1.0) * scaleY, coreRadius*2, (n1 - n2) * scaleY);
+        
+        // Labels
+        ctxProfile.fillStyle = "#333";
+        ctxProfile.font = "14px Arial";
+        ctxProfile.fillText(`Cladding (n=${n2})`, 20, midY - (n2 - 1.0) * scaleY - 10);
+        ctxProfile.fillText(`Core (n=${n1})`, centerX - 30, midY - (n1 - 1.0) * scaleY - 10);
+        
+        // Grid lines
+        ctxProfile.strokeStyle = "#eee";
+        ctxProfile.beginPath();
+        ctxProfile.moveTo(0, midY); ctxProfile.lineTo(w, midY);
+        ctxProfile.stroke();
+    }
+
+    // --- Drawing the Signals (10101010) ---
+    function drawSignals(dispersion) {
+        const w = signalCanvas.width;
+        const h = signalCanvas.height;
+        ctxSignal.clearRect(0, 0, w, h);
+
+        const bits = [1, 0, 1, 0, 1, 0, 1, 0];
+        const bitWidth = w / (bits.length + 2);
+        const startX = bitWidth;
+        const baseline = h * 0.8;
+        const amplitude = h * 0.3;
+
+        // 1. Draw Perfect Input Signal (Blue Square Wave)
+        ctxSignal.strokeStyle = "blue";
+        ctxSignal.lineWidth = 2;
+        ctxSignal.beginPath();
+        ctxSignal.moveTo(0, baseline);
+        
+        for (let i = 0; i < bits.length; i++) {
+            const x = startX + i * bitWidth;
+            const y = bits[i] === 1 ? baseline - amplitude : baseline;
+            
+            // Square wave logic
+            ctxSignal.lineTo(x, bits[i] === 1 ? baseline - amplitude : baseline); // Rise/Fall
+            ctxSignal.lineTo(x + bitWidth, bits[i] === 1 ? baseline - amplitude : baseline); // Hold
+            if (i < bits.length - 1 && bits[i] !== bits[i+1]) {
+                ctxSignal.lineTo(x + bitWidth, bits[i+1] === 1 ? baseline - amplitude : baseline);
+            }
+        }
+        ctxSignal.stroke();
+
+        // 2. Draw Output Signal (Orange Smoothed Wave)
+        // We simulate dispersion by averaging neighbors (simple convolution)
+        ctxSignal.strokeStyle = "orange";
+        ctxSignal.lineWidth = 3;
+        ctxSignal.beginPath();
+
+        const samples = 400; // Resolution
+        for (let k = 0; k <= samples; k++) {
+            const t = k / samples * bits.length; // Time in bit units
+            const x = startX + (k / samples) * (bits.length * bitWidth);
+            
+            // Calculate signal value at time t based on gaussian spread of bits
+            let signalVal = 0;
+            for (let b = 0; b < bits.length; b++) {
+                if (bits[b] === 1) {
+                    const center = b + 0.5; // Center of the bit
+                    // Gaussian function for pulse spread
+                    // Higher dispersion slider = wider sigma
+                    const sigma = 0.2 + (dispersion * 0.05); 
+                    const dist = t - center;
+                    signalVal += Math.exp(-(dist * dist) / (2 * sigma * sigma));
+                }
+            }
+            
+            // Attenuation factor (loss of height)
+            signalVal = signalVal * (1 - (dispersion * 0.02)); 
+
+            const y = baseline - (signalVal * amplitude);
+            if (k === 0) ctxSignal.moveTo(x, y);
+            else ctxSignal.lineTo(x, y);
+        }
+        ctxSignal.stroke();
+    }
+
+    // Event Listeners
+    n1Slider.addEventListener('input', update);
+    n2Slider.addEventListener('input', update);
+    dispSlider.addEventListener('input', update);
+    window.addEventListener('resize', () => {
+        resizeCanvas(profileCanvas);
+        resizeCanvas(signalCanvas);
+        update();
+    });
+
+    // Init
+    update();
+</script>
+
+</body>
+</html>

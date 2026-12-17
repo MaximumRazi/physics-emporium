@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compact Fibre Dispersion Sim</title>
+    <style>
+        :root { --bg: #121212; --panel: #1e1e1e; --accent: #00e5ff; --warn: #ffab00; }
+        body { 
+            margin: 0; padding: 10px; background: var(--bg); color: #eee; 
+            font-family: 'Segoe UI', monospace; overflow: hidden; height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        
+        /* Compact Header */
+        header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 5px; border-bottom: 1px solid #333; margin-bottom: 5px; }
+        h1 { font-size: 1.2rem; margin: 0; color: var(--accent); }
+        .readout { font-size: 0.9rem; color: #aaa; }
+
+        /* Controls Layout */
+        .controls { 
+            display: flex; gap: 15px; background: var(--panel); padding: 8px; 
+            border-radius: 4px; margin-bottom: 5px; align-items: center; justify-content: center;
+        }
+        label { font-size: 0.8rem; color: #888; margin-right: 5px; }
+        select, button, input { background: #333; border: 1px solid #555; color: white; padding: 4px 8px; font-size: 0.9rem; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #444; border-color: var(--accent); }
+        button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+        /* Visualization Layout - TIGHT packing */
+        .main-stage { 
+            display: flex; flex-direction: column; gap: 5px; flex-grow: 1; 
+        }
+
+        .canvas-container { 
+            position: relative; background: #000; border: 1px solid #333; border-radius: 4px; 
+            overflow: hidden;
+        }
+        
+        /* Fibre Height fixed, Scope takes remaining */
+        #fiber-container { height: 180px; } 
+        #scope-container { flex-grow: 1; display: flex; flex-direction: column; }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* Legend Overlays */
+        .overlay-label { 
+            position: absolute; top: 5px; left: 5px; 
+            background: rgba(0,0,0,0.6); padding: 2px 6px; 
+            font-size: 0.8rem; pointer-events: none; border-radius: 3px;
+        }
+        .lbl-in { color: var(--accent); border-left: 3px solid var(--accent); }
+        .lbl-out { color: var(--warn); border-left: 3px solid var(--warn); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Fibre Optic Dispersion: Pulse Broadening</h1>
+    <div class="readout">Simulating Ray Arrival Times</div>
+</header>
+
+<div class="controls">
+    <div>
+        <label>Mode:</label>
+        <select id="simMode">
+            <option value="step">Step Index (High Dispersion)</option>
+            <option value="graded">Graded Index (Low Dispersion)</option>
+        </select>
+    </div>
+    <div>
+        <label>Fibre Length:</label>
+        <input type="range" id="lengthRange" min="1" max="50" value="25" style="width: 100px;">
+    </div>
+    <div>
+        <button id="btnPulse" onclick="fireBit(1)">Send '1'</button>
+        <button id="btnZero" onclick="fireBit(0)">Send '0'</button>
+        <button id="btnStream" onclick="toggleStream()">Auto Stream</button>
+        <button onclick="reset()">Reset</button>
+    </div>
+</div>
+
+<div class="main-stage">
+    <div class="canvas-container" id="fiber-container">
+        <canvas id="fiberCanvas"></canvas>
+        <div class="overlay-label" style="color:#ddd">Optical Path View</div>
+    </div>
+
+    <div class="canvas-container" id="scope-container">
+        <canvas id="scopeCanvas"></canvas>
+        <div class="overlay-label lbl-in" style="top: 10px;">INPUT (Digital)</div>
+        <div class="overlay-label lbl-out" style="top: 55%;">OUTPUT (Analog - Broadened)</div>
+    </div>
+</div>
+
+<script>
+    // --- SETUP ---
+    const fiberCanvas = document.getElementById('fiberCanvas');
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const ctxFiber = fiberCanvas.getContext('2d');
+    const ctxScope = scopeCanvas.getContext('2d');
+    
+    // Config
+    let config = {
+        n1: 1.50, // Core
+        n2: 1.48, // Clad
+        fiberLengthMultiplier: 25, // Controlled by slider
+        rayCount: 40, // How many rays per pulse to simulate density
+        speed: 8 // Pixels per frame
+    };
+
+    // State
+    let rays = [];
+    let bits = []; // History of bits sent {val: 1/0, time: t}
+    let outputSignal = []; // Array of signal strength at the receiver over time
+    let time = 0;
+    let streaming = false;
+    let streamTimer = 0;
+
+    // --- RESIZE HANDLING ---
+    function resize() {
+        [fiberCanvas, scopeCanvas].forEach(c => {
+            const rect = c.parentElement.getBoundingClientRect();
+            c.width = rect.width;
+            c.height = rect.height;
+        });
+        // Initialize output buffer to match screen width
+        if(outputSignal.length === 0) outputSignal = new Array(scopeCanvas.width).fill(0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- PHYSICS CLASSES ---
+
+    class Ray {
+        constructor(angle, type) {
+            this.x = 0;
+            this.y = 0; // Relative to center
+            this.angle = angle;
+            this.type = type; // 'axial', 'marginal', 'graded'
+            this.active = true;
+            this.distance = 0;
+            
+            // Color based on angle (Steep = Redder, Axial = Whiter)
+            const intensity = Math.abs(angle) / 0.4;
+            this.color = `hsl(${180 - (intensity*180)}, 100%, 70%)`; // Cyan to Red
+        }
+
+        update(dt) {
+            const step = config.speed;
+            
+            // Step Index Physics
+            if (document.getElementById('simMode').value === 'step') {
+                // x-velocity = v * cos(theta)
+                // Axial travels max x-distance per frame. Steep rays travel less X per frame.
+                const dx = step * Math.cos(this.angle); 
+                const dy = step * Math.sin(this.angle);
+                
+                this.x += dx;
+                this.y += dy;
+                this.distance += step; // Total optical path length
+
+                // Bounce (Total Internal Reflection)
+                const r = 40; // Core radius
+                if (this.y > r || this.y < -r) {
+                    this.angle = -this.angle;
+                    this.y = Math.sign(this.y) * r;
+                }
+            } 
+            // Graded Index Physics (Simplified)
+            else {
+                // Rays travel in Sine waves
+                // Outer rays travel FASTER in glass (lower index), compensating for longer path
+                const dx = step; 
+                this.x += dx;
+                
+                // Sinusoidal path
+                const freq = 0.02;
+                const amp = (this.angle / 0.3) * 40;
+                this.y = amp * Math.sin(this.x * freq);
+                
+                // In Graded, distance difference is minimal
+                // We simulate this by barely increasing distance vs axial
+                this.distance += step * (1 + Math.abs(this.angle)*0.01); 
+            }
+
+            // Check Arrival
+            const maxDist = fiberCanvas.width + (config.fiberLengthMultiplier * 20);
+            
+            // Visually wrap rays or just kill them? 
+            // We want them to travel "off screen" to simulate length, then register arrival.
+            // For visualization, we loop them on screen but track 'virtual' x distance?
+            // No, simpler: We calculate arrival time exactly when they leave visual canvas
+            // but we delay the 'arrival' logic based on the Slider.
+            
+            if (this.x > fiberCanvas.width) {
+                this.active = false;
+                registerArrival(this.angle, this.distance);
+            }
+        }
+
+        draw(ctx, h) {
+            const cy = h/2;
+            // Draw a trail
+            ctx.fillStyle = this.color;
+            ctx.fillRect(this.x, cy + this.y, 4, 4);
+        }
+    }
+
+    // --- LOGIC ---
+
+    function fireBit(val) {
+        const t = time;
+        bits.push({ val: val, start: t, end: t + 20 }); // Pulse width 20 frames
+
+        if (val === 1) {
+            // Spawn Rays
+            const count = config.rayCount;
+            const maxAngle = 0.35; // Numerical Aperture approx
+            
+            for(let i=0; i<count; i++) {
+                // Distribute angles from 0 (axial) to max (marginal)
+                const angle = -maxAngle + (Math.random() * maxAngle * 2);
+                rays.push(new Ray(angle, 'step'));
+            }
+        }
+    }
+
+    function registerArrival(angle, distance) {
+        // Physics: Time = Distance / Speed
+        // The delay is purely based on the slider (Simulated length)
+        // Longer fiber = Larger spread between Axial (short path) and Marginal (long path)
+        
+        const slider = parseFloat(document.getElementById('lengthRange').value);
+        
+        // Base delay (Travel time for axial)
+        const baseDelay = 100 + (slider * 5); 
+        
+        // Dispersion delay (Extra time for steep angles)
+        // In Step Index: t = L/c * (n1^2/n2 - n1) ... roughly proportional to angle^2
+        let dispersion = 0;
+        
+        if (document.getElementById('simMode').value === 'step') {
+            // Strong dispersion
+            dispersion = Math.abs(angle) * (slider * 40); 
+        } else {
+            // Graded index: Minimal dispersion
+            dispersion = Math.abs(angle) * (slider * 2); 
+        }
+
+        const arrivalTime = time + baseDelay + dispersion;
+        
+        // Add energy to the output signal array at that future time
+        // We use a simple bucket system
+        const index = Math.floor(arrivalTime);
+        if (!outputSignal[index]) outputSignal[index] = 0;
+        outputSignal[index] += 0.5; // Add intensity
+    }
+
+    function toggleStream() {
+        streaming = !streaming;
+        document.getElementById('btnStream').classList.toggle('active');
+    }
+
+    function reset() {
+        rays = [];
+        bits = [];
+        outputSignal = [];
+        time = 0;
+        // clear canvases
+        ctxFiber.clearRect(0,0,fiberCanvas.width, fiberCanvas.height);
+        ctxScope.clearRect(0,0,scopeCanvas.width, scopeCanvas.height);
+    }
+
+    // --- MAIN LOOP ---
+
+    function loop() {
+        // Stream Logic
+        if (streaming) {
+            streamTimer++;
+            if (streamTimer > 25) { // Every 25 frames
+                const bit = Math.random() > 0.5 ? 1 : 0;
+                fireBit(bit);
+                streamTimer = 0;
+            }
+        }
+
+        // Update Rays
+        ctxFiber.fillStyle = '#000';
+        ctxFiber.fillRect(0, 0, fiberCanvas.width, fiberCanvas.height);
+        
+        // Draw Core
+        const cy = fiberCanvas.height / 2;
+        ctxFiber.fillStyle = '#111';
+        ctxFiber.fillRect(0, cy - 45, fiberCanvas.width, 90); // Clad
+        ctxFiber.fillStyle = '#222';
+        ctxFiber.fillRect(0, cy - 40, fiberCanvas.width, 80); // Core
+        
+        // Draw Core Boundaries
+        ctxFiber.strokeStyle = '#444';
+        ctxFiber.beginPath();
+        ctxFiber.moveTo(0, cy-40); ctxFiber.lineTo(fiberCanvas.width, cy-40);
+        ctxFiber.moveTo(0, cy+40); ctxFiber.lineTo(fiberCanvas.width, cy+40);
+        ctxFiber.stroke();
+
+        rays = rays.filter(r => r.active);
+        rays.forEach(r => {
+            r.update();
+            r.draw(ctxFiber, fiberCanvas.height);
+        });
+
+        // --- SCOPE DRAWING ---
+        ctxScope.fillStyle = '#000';
+        ctxScope.fillRect(0, 0, scopeCanvas.width, scopeCanvas.height);
+        const w = scopeCanvas.width;
+        const h = scopeCanvas.height;
+        const h2 = h / 2; // Split screen
+
+        // Grid
+        ctxScope.strokeStyle = '#222';
+        ctxScope.beginPath();
+        ctxScope.moveTo(0, h2); ctxScope.lineTo(w, h2);
+        ctxScope.stroke();
+
+        // 1. Draw Input (Top Half) - Digital Square Wave
+        ctxScope.strokeStyle = '#00e5ff';
+        ctxScope.lineWidth = 2;
+        ctxScope.beginPath();
+        
+        // We draw from right to left based on 'time'
+        // View window = 500 frames?
+        const viewWindow = w; 
+        
+        for (let x = 0; x < w; x++) {
+            const t = time - (w - x); // Time at this pixel
+            let val = 0;
+            
+            // Is there a bit active at this time?
+            // Simple check of history
+            // Optimization: Iterate backward through bits
+            const activeBit = bits.find(b => t >= b.start && t < b.end);
+            if (activeBit && activeBit.val === 1) val = 1;
+
+            const y = (h2 * 0.8) - (val * 50); // High = up
+            if (x===0) ctxScope.moveTo(x, y);
+            else ctxScope.lineTo(x, y);
+        }
+        ctxScope.stroke();
+
+        // 2. Draw Output (Bottom Half) - Analog Broadened Signal
+        ctxScope.strokeStyle = '#ffab00';
+        ctxScope.beginPath();
+        
+        for (let x = 0; x < w; x++) {
+            const t = time - (w - x); // Time at this pixel
+            // Get value from physics calculation
+            // We need to smooth it slightly so it doesn't look like jagged noise
+            // Simple moving average of nearest neighbors
+            let rawVal = outputSignal[Math.floor(t)] || 0;
+            
+            // Artificial decay to clear buffer memory eventually? 
+            // No need, array just grows (could optimize but fine for sim)
+            
+            // Scale and Position
+            // Limit height
+            const intensity = Math.min(rawVal, 10) / 10; 
+            const y = h - 20 - (intensity * 60); 
+            
+            if (x===0) ctxScope.moveTo(x, y);
+            else ctxScope.lineTo(x, y);
+        }
+        ctxScope.stroke();
+
+        // Draw Threshold Line
+        ctxScope.strokeStyle = '#555';
+        ctxScope.setLineDash([5,5]);
+        ctxScope.beginPath();
+        ctxScope.moveTo(0, h - 50); ctxScope.lineTo(w, h - 50);
+        ctxScope.stroke();
+        ctxScope.setLineDash([]);
+
+        time++;
+        requestAnimationFrame(loop);
+    }
+    
+    // UI Bindings
+    document.getElementById('lengthRange').addEventListener('input', (e) => {
+        config.fiberLengthMultiplier = parseInt(e.target.value);
+    });
+
+    loop();
+
+</script>
+</body>
+</html>

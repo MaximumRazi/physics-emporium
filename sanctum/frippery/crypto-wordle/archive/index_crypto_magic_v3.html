@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Mr Hassan's Crypto‑Wordle Challenge</title>
+  <!-- Magical fonts (Google Fonts). Fallbacks are defined in CSS. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      /* Emporium palette */
+      --bg:#070a12;
+      --panel:rgba(15,20,38,0.82);
+      --tile-border:rgba(255,255,255,0.14);
+      --text:#eaf0ff;
+      --muted:#aab7df;
+      --shadow:rgba(0,0,0,0.45);
+
+      /* Wordle colours (keep familiar) */
+      --correct:#2f9e44;
+      --present:#caa120;
+      --absent:#3a3a3c;
+      --skipped:rgba(181,43,43,0.35);
+
+      /* Keys */
+      --key:rgba(255,255,255,0.18);
+    }
+
+    *{box-sizing:border-box;}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      /* Emporium background image (place in assets/crypto-wordle-bg.png) */
+      background: var(--bg) url("assets/crypto-wordle-bg.png") center/cover no-repeat fixed;
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:10px;
+      gap:10px;
+    }
+
+    /* Darken overlay so tiles remain readable on bright backgrounds */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      background: linear-gradient(to bottom, rgba(7,10,18,0.72), rgba(7,10,18,0.90));
+      pointer-events:none;
+    }
+
+    /* Ensure the app content sits above the overlay */
+    body > *{ position:relative; z-index:1; }
+
+    h1{
+      margin:0;
+      font-size:1.55rem;
+      letter-spacing:0.02em;
+      font-family:"Cinzel Decorative","Uncial Antiqua",serif;
+      text-shadow: 0 0 14px rgba(103,183,255,0.25);
+    }
+
+    /* Score bar */
+    #scorebar{
+      width:min(500px,100%);
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:8px;
+      padding:8px 10px;
+      display:flex;
+      gap:10px;
+      justify-content:space-between;
+      font-weight:700;
+      color:var(--muted);
+    }
+    .score-k{ text-transform:uppercase; letter-spacing:0.09em; font-size:0.72rem; }
+    .score-v{ color:var(--text); font-weight:900; }
+
+    /* Hint Panel */
+    #hint-layer{
+      width:min(500px,100%);
+      background:var(--panel);
+      padding:10px;
+      border-radius:8px;
+      text-align:center;
+      border:1px solid #333;
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+    .hint-text { color: #f0c048; font-weight: bold; font-style: italic; }
+    .unit-text { color: #48a9f0; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Buttons */
+    .controls{
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-bottom: 5px;
+    }
+    button{
+      padding:10px 14px;
+      border:none;
+      border-radius:6px;
+      font-weight:700;
+      cursor:pointer;
+      color: white;
+      font-size: 0.85rem;
+      transition: opacity 0.2s;
+    }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+    button:active{ transform:translateY(1px); }
+
+    #btn-unit { background: #1a73e8; }
+    #btn-cryptic { background: #b52b2b; } /* Red for expensive */
+    #btn-submit { background: var(--correct); font-size: 1rem; padding: 10px 20px;}
+    #btn-reset { background: #444; }
+    #btn-giveup { background: #7a1f2b; }
+
+    /* Game Board */
+    #game-board{
+      display:grid;
+      grid-gap:5px;
+      margin-bottom: 10px;
+    }
+    .row{ display:grid; grid-gap:5px; }
+    .tile{
+      width:48px; height:48px;
+      border:2px solid var(--tile-border);
+      display:flex; justify-content:center; align-items:center;
+      font-size:1.6rem; font-weight:bold;
+      text-transform:uppercase;
+    }
+    .tile.filled{ border-color:#888; }
+    .tile.correct{ background:var(--correct); border-color:var(--correct); }
+    .tile.present{ background:var(--present); border-color:var(--present); }
+    .tile.absent{ background:var(--absent); border-color:var(--absent); }
+    .tile.skipped{ background:var(--skipped); border-color:var(--skipped); font-size: 0.8rem; color: #aaa; }
+    
+    /* Animations */
+    .flip { animation: flip 0.5s ease forwards; }
+    @keyframes flip { 0%{transform:rotateX(0)} 50%{transform:rotateX(90deg)} 100%{transform:rotateX(0)} }
+    
+    /* Keyboard */
+    #keyboard{ display:flex; flex-direction:column; gap:6px; width:min(500px,100%); }
+    .keyrow{ display:flex; justify-content:center; gap:4px; }
+    .key{
+      flex:1; height:45px; border-radius:4px;
+      background:var(--key); color:white;
+      display:flex; justify-content:center; align-items:center;
+      font-weight:bold; cursor:pointer; font-size: 0.9rem;
+      user-select: none;
+    }
+    .key.wide{ flex:1.5; }
+    .key.correct{ background:var(--correct); }
+    .key.present{ background:var(--present); }
+    .key.absent{ background:var(--absent); }
+
+    /* Status Message */
+    #status { height: 20px; color: white; font-weight: bold; margin-bottom: 5px; }
+  
+/* ===================== Emporium Crypto‑Wordle: Magical opacity + breathing UI ===================== */
+/* (1) Make panels more opaque + readable */
+.game-shell,
+.panel,
+.card,
+#game,
+#game-container,
+.main,
+main,
+.container {
+  background: rgba(7, 10, 18, 0.88) !important;
+  border: 1px solid rgba(255,255,255,0.14) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,0.55) !important;
+  backdrop-filter: blur(10px) saturate(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+}
+
+/* (2) Softer glass layer behind the whole UI, so background never overwhelms */
+body::before{
+  content:"";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(1200px 900px at 50% 20%, rgba(103,183,255,0.14), rgba(0,0,0,0) 60%),
+              linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.55));
+  pointer-events: none;
+  z-index: 0;
+}
+body > *{ position: relative; z-index: 1; }
+
+/* (3) Subtle “breathing” shimmer */
+@keyframes emporiumBreath {
+  0%,100% { filter: drop-shadow(0 0 0 rgba(103,183,255,0)); transform: translateY(0); }
+  50%     { filter: drop-shadow(0 0 10px rgba(103,183,255,0.18)); transform: translateY(-0.5px); }
+}
+.game-shell, .panel, #game-container, main, .container {
+  animation: emporiumBreath 7.5s ease-in-out infinite;
+}
+
+/* (4) “Swirl & ripple” ambient layer on top of background but under UI */
+@keyframes slowSwirl {
+  0%   { transform: translate(-2%, -2%) rotate(0deg) scale(1.05); opacity: 0.55; }
+  50%  { transform: translate( 2%,  1%) rotate(180deg) scale(1.10); opacity: 0.65; }
+  100% { transform: translate(-2%, -2%) rotate(360deg) scale(1.05); opacity: 0.55; }
+}
+@keyframes softRipple {
+  0%   { background-position: 0% 0%,  50% 50%; }
+  50%  { background-position: 100% 0%, 48% 52%; }
+  100% { background-position: 0% 0%,  50% 50%; }
+}
+#emporium-ambient{
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+#emporium-ambient::before{
+  content:"";
+  position:absolute;
+  inset:-12%;
+  background:
+    radial-gradient(700px 500px at 20% 30%, rgba(124,255,178,0.10), rgba(0,0,0,0) 60%),
+    radial-gradient(650px 520px at 80% 70%, rgba(103,183,255,0.12), rgba(0,0,0,0) 62%),
+    conic-gradient(from 180deg at 50% 50%, rgba(103,183,255,0.06), rgba(124,255,178,0.04), rgba(255,204,102,0.03), rgba(103,183,255,0.06));
+  mix-blend-mode: screen;
+  filter: blur(26px) saturate(1.15);
+  animation: slowSwirl 18s linear infinite;
+  opacity: 0.6;
+}
+#emporium-ambient::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(103,183,255,0.10), rgba(0,0,0,0) 55%),
+    radial-gradient(circle at 70% 60%, rgba(124,255,178,0.08), rgba(0,0,0,0) 58%);
+  filter: blur(22px);
+  animation: softRipple 12s ease-in-out infinite;
+  opacity: 0.55;
+}
+
+/* (5) Buttons get a subtle magical glow on hover */
+button:hover, .btn:hover{
+  box-shadow: 0 0 0 1px rgba(103,183,255,0.22), 0 12px 30px rgba(103,183,255,0.10);
+}
+
+
+/* ===================== Modal (rules) ===================== */
+.modal[hidden]{ display:none !important; }
+.modal{ position: fixed; inset:0; display:flex; align-items:center; justify-content:center; padding: 18px; z-index: 50; }
+.modal-backdrop{ position:absolute; inset:0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); }
+.modal-card{
+  position: relative;
+  width: min(820px, 100%);
+  border-radius: 18px;
+  background: rgba(7,10,18,0.92);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 26px 70px rgba(0,0,0,0.65);
+  overflow: hidden;
+}
+.modal-head{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  background: linear-gradient(180deg, rgba(103,183,255,0.10), rgba(0,0,0,0));
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+.modal-sub{ margin: 6px 0 0; opacity: 0.85; }
+.modal-x{
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  font-size: 22px; line-height: 1;
+}
+.modal-body{ padding: 14px 18px 6px; }
+.rules{ margin: 0; padding-left: 20px; }
+.rules li{ margin: 10px 0; }
+.rules-note{
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(103,183,255,0.06);
+}
+.modal-foot{
+  padding: 14px 18px 18px;
+  display:flex; justify-content:flex-end;
+}
+
+
+/* ===================== OPAQUE PLAY AREA (requested) ===================== */
+#game-board{
+  padding: 12px 12px 10px;
+  border-radius: 16px;
+  background: rgba(7,10,18,0.94);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 18px 48px rgba(0,0,0,0.55);
+  backdrop-filter: blur(10px) saturate(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  margin-bottom: 12px;
+}
+
+/* Keep the topic box at least as opaque */
+#unit-display{
+  display: inline-block;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(7,10,18,0.94);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.50);
+}
+
+/* Keyboard also gets its own glass slab */
+#keyboard{
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  background: rgba(7,10,18,0.92);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 18px 44px rgba(0,0,0,0.50);
+  backdrop-filter: blur(10px) saturate(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+}
+
+/* Slightly reduce background visibility behind everything */
+body::before{
+  background: radial-gradient(1200px 900px at 50% 20%, rgba(103,183,255,0.10), rgba(0,0,0,0) 60%),
+              linear-gradient(180deg, rgba(0,0,0,0.42), rgba(0,0,0,0.62)) !important;
+}
+
+</style>
+</head>
+
+<body>
+  <div id=\"emporium-ambient\" aria-hidden=\"true\"></div>
+  <h1>Mr Hassan's Crypto‑Wordle Challenge</h1>
+
+  <!-- Score / progress (saved in localStorage) -->
+  <div id="scorebar">
+    <div><span class="score-k">Score</span> <span id="sb-score" class="score-v">0</span></div>
+    <div><span class="score-k">Games</span> <span id="sb-games" class="score-v">0</span></div>
+    <div><span class="score-k">Wins</span> <span id="sb-wins" class="score-v">0</span></div>
+    <div><span class="score-k">Streak</span> <span id="sb-streak" class="score-v">0</span></div>
+  </div>
+
+  <div id="hint-layer">
+    <div id="unit-display" class="unit-text">Topic: ???</div>
+    <div id="cryptic-display" class="hint-text">Cryptic Clue: ???</div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-unit" onclick="buyUnitHint()">Reveal topic (-1 life)</button>
+    <button id="btn-cryptic" onclick="buyCrypticHint()">Reveal cryptic (-2 lives)</button>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="game-board"></div>
+
+  <div class="controls">
+      <button id="btn-submit" onclick="submitGuess()">Submit</button>
+      <button id="btn-giveup" onclick="giveUp()">Give up</button>
+      <button id="btn-reset" onclick="initGame(true)">New game</button>
+  </div>
+
+  <div id="keyboard"></div>
+
+  <script src="words.js"></script>
+  <script>
+    const MAX_GUESSES = 6;
+    const SCORE_KEY = "mrhassan_crypto_wordle_stats_v1";
+    let target = {};
+    let currentGuess = 0; // Row index 0-5
+    let currentEntry = "";
+    let gameOver = false;
+    let board = document.getElementById("game-board");
+
+    // --------------------
+    // Scoring (saved in localStorage)
+    // --------------------
+    function loadStats(){
+      try{
+        const raw = localStorage.getItem(SCORE_KEY);
+        if(!raw) return {score:0,games:0,wins:0,streak:0};
+        const s = JSON.parse(raw);
+        return {
+          score:Number(s.score||0),
+          games:Number(s.games||0),
+          wins:Number(s.wins||0),
+          streak:Number(s.streak||0)
+        };
+      }catch{
+        return {score:0,games:0,wins:0,streak:0};
+      }
+    }
+
+    function saveStats(s){
+      localStorage.setItem(SCORE_KEY, JSON.stringify(s));
+      renderStats(s);
+    }
+
+    function renderStats(s){
+      document.getElementById("sb-score").innerText = s.score;
+      document.getElementById("sb-games").innerText = s.games;
+      document.getElementById("sb-wins").innerText  = s.wins;
+      document.getElementById("sb-streak").innerText = s.streak;
+    }
+
+    function computeWinPoints(){
+      // Reward fewer rows used (including hint-burn rows)
+      const guessesUsed = currentGuess + 1; // current row index is 0-based
+      const base = 50;
+      const bonus = Math.max(0, (MAX_GUESSES + 1 - guessesUsed) * 15);
+      return base + bonus;
+    }
+
+    // Init
+    function initGame(userClickedNew=false){
+        gameOver = false;
+        currentGuess = 0;
+        currentEntry = "";
+        target = MASTER_LIST[Math.floor(Math.random() * MASTER_LIST.length)];
+        
+        // Reset UI
+        document.getElementById("status").innerText = "";
+        document.getElementById("unit-display").innerText = "Topic: ???";
+        document.getElementById("cryptic-display").innerText = "Cryptic Clue: ???";
+        // Enable/disable the Cryptic button depending on whether this word has a clue yet
+        const hasCryptic = target.cryptic && !target.cryptic.toLowerCase().includes("not available");
+        document.getElementById("btn-cryptic").disabled = !hasCryptic;
+        document.getElementById("btn-cryptic").title = hasCryptic ? "Spend 2 lives to reveal the cryptic clue" : "No cryptic clue for this word yet";
+        if(!hasCryptic){
+          document.getElementById("cryptic-display").innerText = "Cryptic Clue: (not available for this word)";
+        }
+
+        document.getElementById("btn-unit").disabled = false;
+        // IMPORTANT: do NOT override the hasCryptic setting here.
+        document.getElementById("btn-submit").disabled = false;
+        document.getElementById("btn-giveup").disabled = false;
+        document.getElementById("btn-reset").disabled = false;
+        if(userClickedNew) showMessage("New round conjured.");
+
+        // Build Board
+        board.innerHTML = "";
+        board.style.gridTemplateRows = `repeat(${MAX_GUESSES}, 1fr)`;
+        
+        for(let r=0; r<MAX_GUESSES; r++){
+            let row = document.createElement("div");
+            row.className = "row";
+            row.style.gridTemplateColumns = `repeat(${target.w.length}, 1fr)`;
+            for(let c=0; c<target.w.length; c++){
+                let tile = document.createElement("div");
+                tile.className = "tile";
+                tile.id = `tile-${r}-${c}`;
+                row.appendChild(tile);
+            }
+            board.appendChild(row);
+        }
+
+        buildKeyboard();
+    }
+
+    // Buying Hints
+    function buyUnitHint(){
+        if(gameOver) return;
+        // Cost: 1 Life. 
+        // Logic: We need at least 1 row remaining AFTER the skipped row to play.
+        // So we can only buy if currentGuess < (MAX_GUESSES - 1)
+        if(currentGuess >= MAX_GUESSES - 1) {
+            showMessage("Not enough lives left!");
+            return;
+        }
+
+        // Reveal Info
+        document.getElementById("unit-display").innerText = "Topic: " + target.unit;
+        document.getElementById("btn-unit").disabled = true;
+
+        // Burn a row
+        burnRow(currentGuess, "UNIT HINT");
+        currentGuess++;
+    }
+
+    function buyCrypticHint(){
+        if(gameOver) return;
+        // If this word has no cryptic yet, the button should already be disabled, but guard anyway
+        if(!target.cryptic || target.cryptic.toLowerCase().includes("not available")){
+            showMessage("No cryptic clue for this word yet.");
+            return;
+        }
+        // Cost: 2 Lives.
+        if(currentGuess >= MAX_GUESSES - 2) {
+            showMessage("Not enough lives left!");
+            return;
+        }
+
+        // Reveal Info
+        document.getElementById("cryptic-display").innerText = target.cryptic;
+        document.getElementById("btn-cryptic").disabled = true;
+
+        // Burn 2 rows
+        burnRow(currentGuess, "CRYPTIC");
+        currentGuess++;
+        burnRow(currentGuess, "HINT");
+        currentGuess++;
+    }
+
+    function burnRow(rowIndex, msg){
+        // Fills a row with "SKIPPED" style to show penalty
+        for(let i=0; i<target.w.length; i++){
+            let tile = document.getElementById(`tile-${rowIndex}-${i}`);
+            tile.classList.add("skipped");
+            // Try to fit the message text across tiles if possible, else just X
+            if(i < msg.length) tile.innerText = msg[i];
+            else tile.innerText = "-";
+        }
+        currentEntry = ""; // Clear any typing
+        updateGrid();
+    }
+
+    // Input Handling
+    function handleKey(key){
+        if(gameOver) return;
+
+        if(key === "⌫" || key === "BACKSPACE"){
+            currentEntry = currentEntry.slice(0, -1);
+        } else if(key === "ENTER"){
+            submitGuess();
+            return;
+        } else if (currentEntry.length < target.w.length && /^[A-Z]$/.test(key)){
+            currentEntry += key;
+        }
+        updateGrid();
+    }
+
+    function updateGrid(){
+        // Only updates the visual letters of current row
+        if(gameOver) return;
+        for(let i=0; i<target.w.length; i++){
+            let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+            if(tile) {
+                tile.innerText = currentEntry[i] || "";
+                if(currentEntry[i]) tile.classList.add("filled");
+                else tile.classList.remove("filled");
+            }
+        }
+    }
+
+    function submitGuess(){
+        if(gameOver) return;
+        if(currentEntry.length !== target.w.length){
+            showMessage("Not enough letters");
+            return;
+        }
+
+        // Check Word
+        let guessArr = currentEntry.split("");
+        let targetArr = target.w.split("");
+        let letterCounts = {};
+
+        // Count target letters
+        targetArr.forEach(l => letterCounts[l] = (letterCounts[l]||0) + 1);
+
+        // 1. Mark Greens
+        guessArr.forEach((l, i) => {
+            let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+            setTimeout(() => {
+                tile.classList.add("flip");
+                
+                if(l === targetArr[i]){
+                    tile.classList.add("correct");
+                    updateKey(l, "correct");
+                    letterCounts[l]--;
+                    guessArr[i] = null; // Marked
+                    targetArr[i] = null; 
+                }
+            }, i * 150);
+        });
+
+        // 2. Mark Yellows/Grays
+        setTimeout(() => {
+            let originalGuess = currentEntry; // needed for keyboard reference
+            let tempArr = originalGuess.split("");
+
+            tempArr.forEach((l, i) => {
+                let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+                if(!tile.classList.contains("correct")){
+                    if(targetArr.includes(l) && letterCounts[l] > 0){
+                        tile.classList.add("present");
+                        updateKey(l, "present");
+                        letterCounts[l]--;
+                    } else {
+                        tile.classList.add("absent");
+                        updateKey(l, "absent");
+                    }
+                }
+            });
+
+            checkWinLoss();
+
+        }, target.w.length * 150 + 100);
+
+        // Move to next line
+        // Don't increment currentGuess here immediately, 
+        // we wait for animation visually but logically we lock input
+    }
+
+    function checkWinLoss(){
+        if(currentEntry === target.w){
+            const pts = computeWinPoints();
+            showMessage(`Correct! +${pts} points`);
+            endGame(true, pts);
+        } else {
+            currentGuess++;
+            currentEntry = "";
+            if(currentGuess >= MAX_GUESSES){
+                showMessage("Out of lives! Answer: " + target.w);
+                endGame(false, 0);
+            }
+        }
+    }
+
+    function endGame(won, points){
+        gameOver = true;
+
+        // Disable buttons
+        document.getElementById("btn-submit").disabled = true;
+        document.getElementById("btn-unit").disabled = true;
+        document.getElementById("btn-cryptic").disabled = true;
+        document.getElementById("btn-giveup").disabled = true;
+
+        // Update persistent stats
+        const s = loadStats();
+        s.games += 1;
+        if(won){
+          s.wins += 1;
+          s.streak += 1;
+          s.score += points;
+        } else {
+          s.streak = 0;
+        }
+        saveStats(s);
+    }
+
+    function giveUp(){
+      if(gameOver) return;
+      openGiveUp();
+    }
+
+    function confirmGiveUp(){
+      // reveal + count as loss
+      showMessage("Revealed: " + target.w);
+      endGame(false, 0);
+      closeGiveUp();
+    }
+function showMessage(msg){
+        let s = document.getElementById("status");
+        s.innerText = msg;
+        setTimeout(() => s.innerText = "", 2000);
+    }
+
+    // Keyboard Building
+    function buildKeyboard(){
+        const kb = document.getElementById("keyboard");
+        kb.innerHTML = "";
+        const keys = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫"];
+        
+        keys.forEach(rowStr => {
+            let r = document.createElement("div");
+            r.className = "keyrow";
+            rowStr.split("").forEach(char => {
+                let k = document.createElement("div");
+                k.className = char === "⌫" ? "key wide" : "key";
+                k.innerText = char;
+                k.id = "key-" + char;
+                k.onclick = () => handleKey(char);
+                r.appendChild(k);
+            });
+            kb.appendChild(r);
+        });
+    }
+
+    function updateKey(char, status){
+        let k = document.getElementById("key-" + char);
+        if(!k) return;
+        // Don't downgrade green
+        if(k.classList.contains("correct")) return;
+        if(k.classList.contains("present") && status === "absent") return;
+        
+        k.className = k.className.replace("correct", "").replace("present", "").replace("absent", ""); // reset
+        k.classList.add(status);
+    }
+
+    // Physical Keyboard Listener
+    document.addEventListener("keydown", (e) => {
+        if(e.key === "Enter") handleKey("ENTER");
+        else if(e.key === "Backspace") handleKey("⌫");
+        else if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+    });
+
+    // Start
+    renderStats(loadStats());
+    initGame(false);
+  
+    // ===================== Rules Modal =====================
+    const rulesModal = document.getElementById("rules-modal");
+    const btnRules = document.getElementById("btn-rules");
+    const rulesClose = document.getElementById("rules-close");
+    const rulesOk = document.getElementById("rules-ok");
+
+    function openRules(){
+      rulesModal.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+    function closeRules(){
+      rulesModal.hidden = true;
+      document.body.style.overflow = "";
+    }
+
+    if(btnRules){ btnRules.addEventListener("click", openRules); }
+    if(rulesClose){ rulesClose.addEventListener("click", closeRules); }
+    if(rulesOk){ rulesOk.addEventListener("click", closeRules); }
+
+    rulesModal.addEventListener("click", (e) => {
+      const t = e.target;
+      if(t && (t.classList.contains("modal-backdrop") || t.getAttribute("data-close")==="rules")){
+        closeRules();
+      }
+    });
+
+</script>
+
+  <!-- ===================== Rules Modal ===================== -->
+  <div id="rules-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="modal-backdrop" data-close="rules"></div>
+    <div class="modal-card" role="document">
+      <div class="modal-head">
+        <div>
+          <h2 id="rules-title">Mr Hassan’s Crypto‑Wordle Challenge — Rules</h2>
+          <p class="modal-sub">Cryptic crossword instincts + A‑level physics. No mercy.</p>
+        </div>
+        <button class="modal-x" id="rules-close" type="button" aria-label="Close rules">×</button>
+      </div>
+
+      <div class="modal-body">
+        <ol class="rules">
+          <li><b>Goal:</b> guess the hidden physics word in a limited number of attempts.</li>
+          <li><b>Grid feedback:</b> after each guess, tiles indicate whether letters are correct, misplaced, or absent.</li>
+          <li><b>Two kinds of mastery:</b> you’re meant to be good at <i>cryptics</i> <u>and</u> good at <i>physics</i>.</li>
+          <li><b>Cryptic hint:</b> if a word has a cryptic clue available, the <b>Cryptic</b> button lights up. If not, it stays disabled.</li>
+          <li><b>Lives & hints:</b> hints cost lives (as shown on the buttons). Spend wisely.</li>
+          <li><b>Give up:</b> reveals the answer (after confirmation) and counts as a loss — but saves your sanity.</li>
+          <li><b>House style:</b> letter conventions use <b>physics</b> meaning where relevant (e.g., c, g, h, n, p, W…). No standard cryptic shortcuts unless we’ve explicitly adopted them.</li>
+        </ol>
+        <div class="rules-note">
+          <b>Tip:</b> the best solves often come from the <i>surface</i> feeling normal, then physics snaps it shut.
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn" id="rules-ok" type="button">Back to the grid</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===================== Give‑Up Modal (classy, magical) ===================== -->
+  <div id="giveup-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="giveup-title" hidden>
+    <div class="modal-backdrop" data-close="giveup"></div>
+    <div class="modal-card" role="document">
+      <div class="modal-head">
+        <div>
+          <h2 id="giveup-title">Abandon the incantation?</h2>
+          <p class="modal-sub">You’ll reveal the answer and your streak will reset.</p>
+        </div>
+        <button class="modal-x" id="giveup-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="rules-note">
+          If you’re stuck, it’s better to retreat with dignity than to fling letters into the void.
+        </div>
+      </div>
+
+      <div class="modal-foot" style="justify-content: space-between; gap: 10px;">
+        <button class="btn" id="giveup-no" type="button">No, I want to keep trying</button>
+        <button class="btn" id="giveup-yes" type="button">Yes, I’m sure</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Mr Hassan’s Relativity Lab — Proper Time & Time Dilation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg0:#050816;
+      --bg1:#070b1c;
+      --card:#0b1028cc;
+      --ink:#eaf0ff;
+      --muted:#a9b4d6;
+      --accent:#7c3aed;
+      --accent2:#22c55e;
+      --danger:#ef4444;
+    }
+    body{ background: radial-gradient(1200px 700px at 20% 10%, #121a44 0%, var(--bg0) 55%, #02030b 100%); color:var(--ink); font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;}
+    .mono{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;}
+    .glass{ background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03)); border:1px solid rgba(255,255,255,0.10); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+    .grid-bg{
+      background-image:
+        radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 26px 26px;
+      background-position: 0 0;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, black 55%, transparent 80%);
+    }
+    .glow{ box-shadow: 0 0 35px rgba(124,58,237,0.25); }
+    .pill{ border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.05); }
+    .tab-btn[data-active="true"]{ background:rgba(124,58,237,0.25); border-color:rgba(124,58,237,0.55); }
+    .tab-panel{ display:none; }
+    .tab-panel[data-active="true"]{ display:block; }
+    input[type="range"]{ accent-color: var(--accent); }
+    .hint b{ color:#fff; font-weight:800; }
+    .kpi{
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+    /* small “spark” animation */
+    @keyframes pulse {
+      0%,100%{ opacity:0.7; transform:translateY(0); }
+      50%{ opacity:1; transform:translateY(-1px); }
+    }
+    .pulse{ animation:pulse 1.6s ease-in-out infinite; }
+  </style>
+</head>
+
+<body class="min-h-screen">
+  <div class="grid-bg fixed inset-0 pointer-events-none opacity-60"></div>
+
+  <header class="max-w-6xl mx-auto px-4 pt-8 pb-6">
+    <div class="glass glow rounded-3xl p-6 md:p-8">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 pill rounded-full px-3 py-1 text-xs text-[var(--muted)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--accent2)] pulse"></span>
+            Interactive special relativity — time dilation & proper time
+          </div>
+          <h1 class="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight">
+            Proper time without the “which <span class="mono">t</span> is which?” panic
+          </h1>
+          <p class="mt-2 text-[var(--muted)] max-w-3xl">
+            The left clock shows <b>coordinate time</b> <span class="mono">t</span> in the lab frame.
+            The right clock travels at speed <span class="mono">v</span> and shows its own <b>proper time</b> <span class="mono">τ</span>.
+            Move the slider and watch the relationship <span class="mono">t = γ τ</span> become obvious.
+          </p>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnReset" class="pill rounded-xl px-4 py-2 text-sm hover:bg-white/10 transition">Reset</button>
+          <button id="btnPause" class="pill rounded-xl px-4 py-2 text-sm hover:bg-white/10 transition">Pause</button>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button class="tab-btn pill rounded-xl px-4 py-2 text-sm border transition" data-tab="sim" data-active="true">
+          1) Two clocks simulation
+        </button>
+        <button class="tab-btn pill rounded-xl px-4 py-2 text-sm border transition" data-tab="light" data-active="false">
+          2) Light clock derivation
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pb-14">
+    <!-- =========================
+         TAB 1: SIMULATION
+    ========================== -->
+    <section id="tabSim" class="tab-panel" data-active="true">
+      <div class="grid md:grid-cols-5 gap-6">
+        <!-- Left: clocks -->
+        <div class="md:col-span-3 glass rounded-3xl p-5 md:p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-extrabold">Two clocks, two meanings of time</h2>
+              <p class="text-[var(--muted)] text-sm mt-1 max-w-xl">
+                The moving clock doesn’t “run slow in its own frame”.
+                It runs slow <b>according to the lab frame</b>.
+                That’s the whole point: different frames disagree about time intervals.
+              </p>
+            </div>
+
+            <div class="kpi rounded-2xl p-3 text-xs text-[var(--muted)]">
+              <div class="mono">γ = <span id="gammaRead">1.0000</span></div>
+              <div class="mono">v/c = <span id="betaRead">0.0000</span></div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid sm:grid-cols-2 gap-5">
+            <div class="rounded-3xl p-4 border border-white/10 bg-white/5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-bold">Lab clock</div>
+                  <div class="text-xs text-[var(--muted)]">Coordinate time <span class="mono">t</span></div>
+                </div>
+                <div class="mono text-xs text-[var(--muted)]">
+                  t = <span id="tRead">0.0</span> s
+                </div>
+              </div>
+              <canvas id="clockLab" width="320" height="320" class="w-full mt-3 rounded-2xl"></canvas>
+              <div class="mt-3 text-xs text-[var(--muted)] hint">
+                <b>Meaning:</b> this clock is at rest in the lab. Any event you time using this clock is measured in the lab frame.
+              </div>
+            </div>
+
+            <div class="rounded-3xl p-4 border border-white/10 bg-white/5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-bold">Moving clock</div>
+                  <div class="text-xs text-[var(--muted)]">Proper time <span class="mono">τ</span></div>
+                </div>
+                <div class="mono text-xs text-[var(--muted)]">
+                  τ = <span id="tauRead">0.0</span> s
+                </div>
+              </div>
+              <canvas id="clockMove" width="320" height="320" class="w-full mt-3 rounded-2xl"></canvas>
+              <div class="mt-3 text-xs text-[var(--muted)] hint">
+                <b>Meaning:</b> this clock travels with the object. The time between two ticks on this clock is the <b>proper time interval</b> for that clock.
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-3xl border border-white/10 bg-white/5 p-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div class="min-w-[260px]">
+                <div class="text-sm font-bold">Speed slider</div>
+                <div class="text-xs text-[var(--muted)]">
+                  We map the slider non-linearly so you can explore “near-c” behaviour without ever reaching <span class="mono">v = c</span>.
+                </div>
+              </div>
+
+              <div class="flex-1">
+                <input id="speed" type="range" min="0" max="1000" value="0" class="w-full">
+                <div class="flex justify-between text-xs text-[var(--muted)] mt-1">
+                  <span>0</span>
+                  <span class="mono">v/c → 1 (asymptote)</span>
+                </div>
+              </div>
+
+              <div class="kpi rounded-2xl p-3 text-xs text-[var(--muted)]">
+                <div class="mono">t = γτ</div>
+                <div class="mono">Δτ = Δt / γ</div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid md:grid-cols-3 gap-3 text-sm">
+              <div class="rounded-2xl p-3 bg-black/20 border border-white/10">
+                <div class="font-bold">Quick check</div>
+                <div class="text-[var(--muted)] text-sm mt-1">
+                  If the lab measures <span class="mono">Δt = 10 s</span> and <span class="mono">γ = 2</span>,
+                  what does the moving clock read?
+                  <div class="mt-2 mono text-xs">Answer: <span class="text-white">Δτ = 5 s</span></div>
+                </div>
+              </div>
+              <div class="rounded-2xl p-3 bg-black/20 border border-white/10">
+                <div class="font-bold">Proper time in one line</div>
+                <div class="text-[var(--muted)] text-sm mt-1">
+                  Proper time is the time measured by a clock that is present at <b>both</b> events.
+                  One clock, one place (in its own frame) — no synchronising drama.
+                </div>
+              </div>
+              <div class="rounded-2xl p-3 bg-black/20 border border-white/10">
+                <div class="font-bold">The trap students fall into</div>
+                <div class="text-[var(--muted)] text-sm mt-1">
+                  Saying “the moving clock runs slow” without specifying <b>who is judging</b>.
+                  Always add: “runs slow <b>according to the lab frame</b>”.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: pedagogy / prompts -->
+        <aside class="md:col-span-2 glass rounded-3xl p-5 md:p-6">
+          <h3 class="text-lg font-extrabold">Pedagogy: make the meaning of symbols non-negotiable</h3>
+          <div class="mt-3 space-y-3 text-sm text-[var(--muted)]">
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Rule of thumb</div>
+              If you see a single <span class="mono">t</span> in an equation, ask:
+              “Time according to which frame?”
+            </div>
+
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Anchor sentence (students can memorise)</div>
+              <span class="text-white">Coordinate time <span class="mono">t</span></span> is what the lab’s grid of clocks reads.
+              <span class="text-white">Proper time <span class="mono">τ</span></span> is what the travelling clock reads.
+            </div>
+
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Why proper time feels “special”</div>
+              Proper time is the smallest time interval between two events, because it’s measured in the frame where the events happen at the same place.
+            </div>
+
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Teacher move</div>
+              Ask: “Which clock is physically present at both events?”
+              If the answer is “the moving clock”, then the interval on that clock is <span class="mono">Δτ</span>.
+            </div>
+
+            <div class="rounded-2xl p-3 bg-black/30 border border-white/10">
+              <div class="font-bold text-white">Suggested mini-activity</div>
+              Set <span class="mono">v/c ≈ 0.866</span> (so <span class="mono">γ ≈ 2</span>).
+              Let the lab clock reach <span class="mono">t = 20 s</span>.
+              Pause. Ask: “What should <span class="mono">τ</span> be?”
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-2xl p-3 border border-white/10 bg-gradient-to-b from-white/10 to-white/5">
+            <div class="text-sm font-bold">Optional extension prompt</div>
+            <div class="text-sm text-[var(--muted)] mt-1">
+              If you like, we can add a third panel later showing <span class="mono">Δs² = c²Δτ² = c²Δt² − Δx²</span>
+              so students see why proper time is “geometry”, not “magic”.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================
+         TAB 2: LIGHT CLOCK DERIVATION
+    ========================== -->
+    <section id="tabLight" class="tab-panel" data-active="false">
+      <div class="grid md:grid-cols-5 gap-6">
+        <div class="md:col-span-3 glass rounded-3xl p-5 md:p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-extrabold">Derive time dilation with a light clock</h2>
+              <p class="text-[var(--muted)] text-sm mt-1 max-w-2xl">
+                The same clock seen from two frames: in the clock’s rest frame the light goes straight up and down.
+                In the lab frame it must follow a longer diagonal path — but light still travels at <span class="mono">c</span>.
+              </p>
+            </div>
+
+            <div class="kpi rounded-2xl p-3 text-xs text-[var(--muted)]">
+              <div class="mono">Δt = γ Δτ</div>
+              <div class="mono">γ = 1 / √(1 − v²/c²)</div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid lg:grid-cols-2 gap-5">
+            <div class="rounded-3xl p-4 border border-white/10 bg-white/5">
+              <div class="text-sm font-bold">Clock rest frame (proper time)</div>
+              <div class="text-xs text-[var(--muted)]">Light path is vertical</div>
+              <canvas id="lcRest" width="380" height="300" class="w-full mt-3 rounded-2xl"></canvas>
+              <div class="mt-3 text-xs text-[var(--muted)]">
+                One tick: light travels distance <span class="mono">2L</span> at speed <span class="mono">c</span>:
+                <span class="mono text-white">Δτ = 2L / c</span>
+              </div>
+            </div>
+
+            <div class="rounded-3xl p-4 border border-white/10 bg-white/5">
+              <div class="text-sm font-bold">Lab frame (coordinate time)</div>
+              <div class="text-xs text-[var(--muted)]">Light path is diagonal</div>
+              <canvas id="lcLab" width="380" height="300" class="w-full mt-3 rounded-2xl"></canvas>
+              <div class="mt-3 text-xs text-[var(--muted)]">
+                Half-tick triangle:
+                <span class="mono text-white"> (cΔt/2)² = L² + (vΔt/2)² </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-3xl border border-white/10 bg-white/5 p-4">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-sm font-bold">Same speed slider as the simulation</div>
+                <div class="text-xs text-[var(--muted)]">Watch the diagonal path steepen as <span class="mono">v</span> increases.</div>
+              </div>
+              <div class="kpi rounded-2xl p-3 text-xs text-[var(--muted)]">
+                <div class="mono">v/c = <span id="betaRead2">0.0000</span></div>
+                <div class="mono">γ = <span id="gammaRead2">1.0000</span></div>
+              </div>
+            </div>
+
+            <div class="mt-4 grid md:grid-cols-2 gap-3 text-sm text-[var(--muted)]">
+              <div class="rounded-2xl p-3 bg-black/25 border border-white/10">
+                <div class="font-bold text-white">Algebra (clean version)</div>
+                Start with <span class="mono">(cΔt/2)² = L² + (vΔt/2)²</span>.<br>
+                Rearrange → <span class="mono">c²Δt² = 4L² + v²Δt²</span><br>
+                → <span class="mono">(c² − v²)Δt² = 4L²</span><br>
+                But <span class="mono">Δτ = 2L/c</span> so <span class="mono">4L² = c²Δτ²</span><br>
+                Therefore <span class="mono text-white">Δt² = Δτ² / (1 − v²/c²)</span> → <span class="mono text-white">Δt = γΔτ</span>
+              </div>
+
+              <div class="rounded-2xl p-3 bg-black/25 border border-white/10">
+                <div class="font-bold text-white">The conceptual punchline</div>
+                The extra time in the lab frame is not because the clock “malfunctions”.
+                It’s because the <b>same physical tick</b> corresponds to a longer light path in the lab frame, while light’s speed stays <span class="mono">c</span>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="md:col-span-2 glass rounded-3xl p-5 md:p-6">
+          <h3 class="text-lg font-extrabold">How to stop the symbol-confusion early</h3>
+          <div class="mt-3 space-y-3 text-sm text-[var(--muted)]">
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Narration script (works well live)</div>
+              “This is one clock. It ticks once. In its own frame that tick takes <span class="mono">Δτ</span>.
+              In the lab frame that same tick takes <span class="mono">Δt</span>.
+              If I write <span class="mono">Δt = γΔτ</span>, I’m not changing clocks — I’m changing frames.”
+            </div>
+            <div class="rounded-2xl p-3 bg-white/5 border border-white/10">
+              <div class="font-bold text-white">Deliberate language choice</div>
+              Avoid “time slows down”. Prefer:
+              “<b>The lab measures a longer time interval</b> between ticks of the moving clock.”
+            </div>
+            <div class="rounded-2xl p-3 bg-black/30 border border-white/10">
+              <div class="font-bold text-white">Exam trap alert</div>
+              If the question says “time measured by the astronaut’s clock”, that’s screaming <span class="mono">Δτ</span> (proper time).
+              If it says “time measured by Earth”, that’s <span class="mono">Δt</span>.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1) Core SR maths utilities
+    // =========================================================
+
+    // Slider -> beta mapping:
+    // We want "near c" accessible but never reach 1.
+    // We'll use: beta = 1 - exp(-k * x) with x in [0,1], k ~ 4.5
+    // This feels "log-ish": small changes near the right end produce noticeable gamma growth.
+    function sliderToBeta(sliderValue){
+      const x = sliderValue / 1000;       // 0..1
+      const k = 4.5;
+      const beta = 1 - Math.exp(-k * x);  // approaches 1 asymptotically
+      return Math.min(beta, 0.999999);    // never hit 1
+    }
+
+    function gammaFromBeta(beta){
+      return 1 / Math.sqrt(1 - beta*beta);
+    }
+
+    // =========================================================
+    // 2) Analogue clock drawing (canvas)
+    // =========================================================
+    function drawClock(ctx, w, h, seconds, labelTop, labelBottom, accent){
+      ctx.clearRect(0,0,w,h);
+
+      // Background
+      const cx = w/2, cy = h/2;
+      const R = Math.min(w,h)*0.40;
+
+      // soft vignette
+      const grad = ctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.4);
+      grad.addColorStop(0, "rgba(255,255,255,0.06)");
+      grad.addColorStop(1, "rgba(0,0,0,0.40)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,w,h);
+
+      // clock face
+      ctx.beginPath();
+      ctx.arc(cx,cy,R,0,Math.PI*2);
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.stroke();
+
+      // ticks
+      for(let i=0;i<60;i++){
+        const ang = (i/60)*Math.PI*2 - Math.PI/2;
+        const isMajor = (i%5===0);
+        const r1 = R*(isMajor ? 0.82 : 0.88);
+        const r2 = R*0.96;
+        ctx.beginPath();
+        ctx.moveTo(cx + r1*Math.cos(ang), cy + r1*Math.sin(ang));
+        ctx.lineTo(cx + r2*Math.cos(ang), cy + r2*Math.sin(ang));
+        ctx.lineWidth = isMajor ? 3 : 1.5;
+        ctx.strokeStyle = isMajor ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.12)";
+        ctx.stroke();
+      }
+
+      // labels
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = `600 ${Math.max(12, w*0.045)}px Inter`;
+      ctx.textAlign = "center";
+      ctx.fillText(labelTop, cx, cy - R*0.45);
+
+      ctx.fillStyle = "rgba(169,180,214,0.95)";
+      ctx.font = `500 ${Math.max(11, w*0.040)}px "JetBrains Mono"`;
+      ctx.fillText(labelBottom, cx, cy + R*0.62);
+
+      // second hand
+      const sec = seconds % 60;
+      const angS = (sec/60)*Math.PI*2 - Math.PI/2;
+
+      // glow trail for the hand tip
+      const tipX = cx + (R*0.88)*Math.cos(angS);
+      const tipY = cy + (R*0.88)*Math.sin(angS);
+
+      // hand body
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.lineTo(tipX,tipY);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+
+      // centre cap
+      ctx.beginPath();
+      ctx.arc(cx,cy,6,0,Math.PI*2);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx,cy,3,0,Math.PI*2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+
+      // subtle glow at tip
+      ctx.beginPath();
+      ctx.arc(tipX,tipY,7,0,Math.PI*2);
+      ctx.fillStyle = accent.replace("1)", "0.18)").replace("0.95", "0.18");
+      ctx.fill();
+    }
+
+    // =========================================================
+    // 3) Light clock drawing (canvas)
+    // =========================================================
+    function drawLightClockRest(ctx,w,h,phase){
+      ctx.clearRect(0,0,w,h);
+      const cx = w*0.35;
+      const top = h*0.22, bot = h*0.78;
+      const L = bot-top;
+
+      // backdrop
+      ctx.fillStyle = "rgba(0,0,0,0.20)";
+      ctx.fillRect(0,0,w,h);
+
+      // mirrors
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx-50, top); ctx.lineTo(cx+50, top); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx-50, bot); ctx.lineTo(cx+50, bot); ctx.stroke();
+
+      // tube
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.beginPath();
+      ctx.roundRect(cx-70, top-10, 140, L+20, 18);
+      ctx.stroke();
+
+      // photon position (up & down)
+      // phase 0..1 => 0..2..0
+      const y = (phase < 0.5)
+        ? (bot - (phase/0.5)*L)
+        : (top + ((phase-0.5)/0.5)*L);
+
+      // path line
+      ctx.strokeStyle = "rgba(34,197,94,0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, top);
+      ctx.lineTo(cx, bot);
+      ctx.stroke();
+
+      // photon
+      ctx.beginPath();
+      ctx.arc(cx, y, 7, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(34,197,94,0.95)";
+      ctx.fill();
+
+      // annotations
+      ctx.fillStyle = "rgba(169,180,214,0.95)";
+      ctx.font = `500 ${Math.max(12, w*0.035)}px "JetBrains Mono"`;
+      ctx.fillText("distance L", cx+95, (top+bot)/2);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = `600 ${Math.max(12, w*0.035)}px Inter`;
+      ctx.fillText("Δτ tick: vertical path", w*0.62, h*0.18);
+    }
+
+    function drawLightClockLab(ctx,w,h,phase,beta){
+      ctx.clearRect(0,0,w,h);
+
+      const midY = h*0.50;
+      const L = h*0.26;
+
+      // backdrop
+      ctx.fillStyle = "rgba(0,0,0,0.20)";
+      ctx.fillRect(0,0,w,h);
+
+      // moving apparatus track
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w*0.10, midY);
+      ctx.lineTo(w*0.92, midY);
+      ctx.stroke();
+
+      // We want a simple depiction: the mirrors move right while photon bounces.
+      // Let the apparatus centre move with speed proportional to beta (visual only).
+      const vpx = beta * w*0.35; // pixels per "tick cycle"
+
+      // Convert phase 0..1 into forward motion for the apparatus.
+      const x0 = w*0.20 + vpx*(phase); // apparatus centre
+      const top = midY - L;
+      const bot = midY + L;
+
+      // mirrors (moving)
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x0-45, top); ctx.lineTo(x0+45, top); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0-45, bot); ctx.lineTo(x0+45, bot); ctx.stroke();
+
+      // tube
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.beginPath();
+      ctx.roundRect(x0-65, top-10, 130, 2*L+20, 18);
+      ctx.stroke();
+
+      // photon (diagonal up/down)
+      const y = (phase < 0.5)
+        ? (bot - (phase/0.5)*(2*L))
+        : (top + ((phase-0.5)/0.5)*(2*L));
+
+      // apparatus x at emission/arrival endpoints:
+      // during the same phase, mirror is moving; show a diagonal path relative to the screen.
+      // We'll approximate by shifting x slightly with y to produce a clear diagonal.
+      const xPhoton = x0 - (phase < 0.5 ? (vpx*0.22) : (vpx*0.22)) + (phase < 0.5 ? (phase/0.5)*(vpx*0.44) : ((phase-0.5)/0.5)*(vpx*0.44));
+
+      // draw diagonal path guide
+      ctx.strokeStyle = "rgba(124,58,237,0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x0 - vpx*0.22, bot);
+      ctx.lineTo(x0 + vpx*0.22, top);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x0 + vpx*0.22, top);
+      ctx.lineTo(x0 + vpx*0.66, bot);
+      ctx.stroke();
+
+      // photon
+      ctx.beginPath();
+      ctx.arc(xPhoton, y, 7, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(124,58,237,0.95)";
+      ctx.fill();
+
+      // annotations
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = `600 ${Math.max(12, w*0.035)}px Inter`;
+      ctx.fillText("Δt tick: diagonal path", w*0.58, h*0.18);
+      ctx.fillStyle = "rgba(169,180,214,0.95)";
+      ctx.font = `500 ${Math.max(12, w*0.035)}px "JetBrains Mono"`;
+      ctx.fillText("v", w*0.86, midY-10);
+      ctx.strokeStyle = "rgba(169,180,214,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(w*0.80, midY-6);
+      ctx.lineTo(w*0.90, midY-6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(w*0.90, midY-6);
+      ctx.lineTo(w*0.885, midY-12);
+      ctx.lineTo(w*0.885, midY);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(169,180,214,0.55)";
+      ctx.fill();
+    }
+
+    // =========================================================
+    // 4) App state & animation loop
+    // =========================================================
+    const el = {
+      speed: document.getElementById("speed"),
+      gammaRead: document.getElementById("gammaRead"),
+      betaRead: document.getElementById("betaRead"),
+      gammaRead2: document.getElementById("gammaRead2"),
+      betaRead2: document.getElementById("betaRead2"),
+      tRead: document.getElementById("tRead"),
+      tauRead: document.getElementById("tauRead"),
+      btnReset: document.getElementById("btnReset"),
+      btnPause: document.getElementById("btnPause"),
+      tabBtns: Array.from(document.querySelectorAll(".tab-btn")),
+      tabSim: document.getElementById("tabSim"),
+      tabLight: document.getElementById("tabLight"),
+      clockLab: document.getElementById("clockLab"),
+      clockMove: document.getElementById("clockMove"),
+      lcRest: document.getElementById("lcRest"),
+      lcLab: document.getElementById("lcLab"),
+    };
+
+    const ctxLab = el.clockLab.getContext("2d");
+    const ctxMove = el.clockMove.getContext("2d");
+    const ctxRest = el.lcRest.getContext("2d");
+    const ctxLcLab = el.lcLab.getContext("2d");
+
+    let paused = false;
+
+    // "Times" in seconds
+    let t = 0;    // coordinate time (lab)
+    let tau = 0;  // proper time (moving clock)
+
+    // animation timing
+    let last = performance.now();
+
+    function updateReadouts(beta, gamma){
+      el.betaRead.textContent = beta.toFixed(4);
+      el.gammaRead.textContent = gamma.toFixed(4);
+      el.betaRead2.textContent = beta.toFixed(4);
+      el.gammaRead2.textContent = gamma.toFixed(4);
+
+      el.tRead.textContent = t.toFixed(1);
+      el.tauRead.textContent = tau.toFixed(1);
+    }
+
+    function tick(now){
+      const dtReal = (now - last) / 1000;
+      last = now;
+
+      const beta = sliderToBeta(+el.speed.value);
+      const gamma = gammaFromBeta(beta);
+
+      if(!paused){
+        // Lab time flows at 1:1
+        t += dtReal;
+
+        // Moving clock proper time advances slower: dτ = dt / γ
+        tau += dtReal / gamma;
+      }
+
+      // analogue clocks: show seconds hand from their respective times
+      drawClock(
+        ctxLab,
+        el.clockLab.width,
+        el.clockLab.height,
+        t,
+        "LAB",
+        "t (coordinate time)",
+        "rgba(34,197,94,0.95)"
+      );
+
+      drawClock(
+        ctxMove,
+        el.clockMove.width,
+        el.clockMove.height,
+        tau,
+        "MOVING",
+        "τ (proper time)",
+        "rgba(124,58,237,0.95)"
+      );
+
+      // Light clock animations
+      const phase = (t % 2) / 2; // 0..1 loop every 2s (visual only)
+      drawLightClockRest(ctxRest, el.lcRest.width, el.lcRest.height, phase);
+      drawLightClockLab(ctxLcLab, el.lcLab.width, el.lcLab.height, phase, beta);
+
+      updateReadouts(beta, gamma);
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================
+    // 5) Controls: pause/reset/tabs
+    // =========================================================
+    el.btnPause.addEventListener("click", () => {
+      paused = !paused;
+      el.btnPause.textContent = paused ? "Resume" : "Pause";
+    });
+
+    el.btnReset.addEventListener("click", () => {
+      t = 0; tau = 0;
+      last = performance.now();
+      paused = false;
+      el.btnPause.textContent = "Pause";
+      el.speed.value = 0;
+    });
+
+    el.tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        el.tabBtns.forEach(b => b.dataset.active = "false");
+        btn.dataset.active = "true";
+
+        const simActive = (tab === "sim");
+        el.tabSim.dataset.active = simActive ? "true" : "false";
+        el.tabLight.dataset.active = simActive ? "false" : "true";
+      });
+    });
+
+    // Start loop
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

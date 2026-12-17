@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!--
+    ============================================================
+    Mr Hassan’s Not-So-Magical Physics Emporium - Landing Page
+    ============================================================
+  -->
+
+  <!-- 1) Standard HTML metadata -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <!-- 2) Tab title -->
+  <title>Mr Hassan’s Physics Emporium</title>
+
+  <!-- 3) Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================
+       0) DESIGN TOKENS (CSS VARIABLES)
+       ========================================================== */
+    :root{
+      --bg0:#050816;
+      --bg1:#0b122c;
+
+      --text:#e6edf7;
+      --muted:#94a3b8;
+
+      --border:rgba(255,255,255,0.14);
+
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --green:#34d399;
+      --amber:#fbbf24;
+      --red:#fb7185;
+
+      --panel: rgba(255,255,255,0.06);
+      --panel2: rgba(255,255,255,0.09);
+
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+
+      --radius: 18px;
+
+      /* Orb hotspot tuning */
+      --orb-x: 62%;
+      --orb-y: 66%;
+      --orb-size: 140px;
+    }
+
+    /* ==========================================================
+       1) BASIC RESET / FOUNDATION
+       ========================================================== */
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.15), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.15), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+
+      overflow:hidden;
+    }
+
+    /* ==========================================================
+       2) OPTIONAL BACKGROUND GRID OVERLAY
+       ========================================================== */
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      opacity:0.12;
+      mix-blend-mode: overlay;
+    }
+
+    /* ==========================================================
+       3) STAGE + HERO CONTAINER
+       ========================================================== */
+    .stage{
+      position:fixed;
+      inset:0;
+      display:grid;
+      place-items:center;
+      padding-bottom: 56px; /* gives footer breathing room */
+    }
+
+    .hero{
+      position:relative;
+      width:min(1400px, 100vw);
+      height:min(760px, 100vh);
+
+      border-radius: 22px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+      background: rgba(0,0,0,0.35);
+    }
+
+    .hero img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+      filter: saturate(1.05) contrast(1.02);
+      transform: scale(1.01);
+    }
+
+    /* ==========================================================
+       4) TOP-LEFT TITLE PLAQUE
+       ========================================================== */
+    .plaque{
+      position:absolute;
+      left: 18px;
+      top: 16px;
+      max-width: min(660px, 72vw);
+      padding: 14px 14px 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.42);
+      backdrop-filter: blur(12px);
+      z-index: 5;
+    }
+
+    .plaque .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      color: rgba(230,237,247,0.75);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .plaque h1{
+      margin: 8px 0 6px;
+      font-family: Cinzel, serif;
+      letter-spacing: 0.02em;
+      font-size: clamp(20px, 2.4vw, 34px);
+      line-height:1.1;
+    }
+
+    .plaque p{
+      margin:0;
+      color: rgba(230,237,247,0.80);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    /* ==========================================================
+       5) ORB HOTSPOT
+       ========================================================== */
+    .orbHotspot{
+      position:absolute;
+      left: var(--orb-x);
+      top: var(--orb-y);
+
+      width: var(--orb-size);
+      height: var(--orb-size);
+
+      transform: translate(-50%,-50%);
+      border-radius: 999px;
+      cursor: pointer;
+
+      border: 1px solid rgba(255,255,255,0.00);
+
+      background:
+        radial-gradient(circle at 40% 35%, rgba(34,211,238,0.22), transparent 55%),
+        radial-gradient(circle at 55% 65%, rgba(167,139,250,0.18), transparent 60%);
+
+      opacity: 0.0;
+      transition: opacity 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+      z-index: 4;
+    }
+
+    .hero:hover .orbHotspot{ opacity: 0.22; }
+
+    .orbHotspot:hover{
+      opacity: 0.55;
+      transform: translate(-50%,-50%) scale(1.03);
+      box-shadow:
+        0 0 0 10px rgba(34,211,238,0.10),
+        0 0 40px rgba(167,139,250,0.18);
+    }
+
+    .orbHint{
+      position:absolute;
+      left: var(--orb-x);
+      top: calc(var(--orb-y) + 90px);
+      transform: translate(-50%,0);
+
+      padding: 9px 12px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.40);
+      backdrop-filter: blur(10px);
+
+      font-size: 12.5px;
+      color: rgba(230,237,247,0.78);
+
+      display:flex;
+      gap:10px;
+      align-items:center;
+
+      user-select:none;
+
+      opacity: 0.0;
+      transition: opacity 0.25s ease;
+      pointer-events:none;
+      white-space:nowrap;
+      z-index: 4;
+    }
+
+    .hero:hover .orbHint{ opacity: 0.95; }
+
+    .sparkDot{
+      width:9px;height:9px;border-radius:50%;
+      background: var(--cyan);
+      box-shadow: 0 0 0 6px rgba(34,211,238,0.14), 0 0 18px rgba(34,211,238,0.22);
+    }
+
+    /* ==========================================================
+       6) COLLAPSE OVERLAY
+       ========================================================== */
+    .veil{
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(900px 480px at 60% 55%, rgba(34,211,238,0.18), transparent 60%),
+        radial-gradient(900px 480px at 40% 60%, rgba(167,139,250,0.14), transparent 60%),
+        rgba(0,0,0,0.55);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity 0.35s ease;
+      z-index: 2;
+    }
+
+    .collapsed .veil{
+      opacity:1;
+      pointer-events:auto;
+    }
+
+    .choiceRow{
+      position:absolute;
+      left:50%;
+      top: 58%;
+      transform: translate(-50%,-50%);
+      width: min(1020px, 92vw);
+
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+
+      opacity: 0;
+      pointer-events:none;
+
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 3;
+    }
+
+    .collapsed .choiceRow{
+      opacity:1;
+      pointer-events:auto;
+      transform: translate(-50%,-50%) scale(1.0);
+    }
+
+    /* ==========================================================
+       7) CHARGED ARTEFACT CARDS
+       ========================================================== */
+    .choice{
+      border-radius: 20px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 55px rgba(0,0,0,0.55);
+      padding: 18px 18px 16px;
+      cursor:pointer;
+
+      position:relative;
+      overflow:hidden;
+      min-height: 185px;
+
+      transition: transform 0.10s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .energy-field{
+      position:absolute;
+      inset:-40%;
+      opacity:0.18;
+      filter: blur(18px);
+      animation: drift 12s linear infinite;
+      pointer-events:none;
+    }
+
+    .choice.physics .energy-field{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(34,211,238,0.38), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.28), transparent 65%),
+        radial-gradient(circle at 45% 80%, rgba(52,211,153,0.18), transparent 60%);
+    }
+
+    .choice.magic .energy-field{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(251,191,36,0.42), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(245,158,11,0.30), transparent 65%),
+        radial-gradient(circle at 45% 80%, rgba(167,139,250,0.14), transparent 60%);
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .choice h2{
+      margin: 10px 0 8px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      position:relative;
+      z-index: 2;
+    }
+
+    .choice p{
+      margin:0;
+      color: rgba(230,237,247,0.82);
+      line-height: 1.45;
+      font-size: 13.8px;
+      max-width: 48ch;
+      position:relative;
+      z-index: 2;
+    }
+
+    .glyphRow{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      position:relative;
+      z-index:2;
+    }
+
+    .glyph{ font-size: 18px; opacity: 0.9; }
+
+    .whisper{
+      font-family: JetBrains Mono, ui-monospace, monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(230,237,247,0.72);
+    }
+
+    .choice:hover{
+      transform: translateY(-4px) scale(1.02);
+      filter: brightness(1.04);
+    }
+
+    .choice:hover .energy-field{
+      opacity:0.46;
+      filter: blur(12px);
+    }
+
+    .choice.physics:hover{
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 25px 70px rgba(0,0,0,0.65),
+        0 0 60px rgba(34,211,238,0.25);
+    }
+
+    .choice.magic:hover{
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.12),
+        0 25px 70px rgba(0,0,0,0.65),
+        0 0 60px rgba(251,191,36,0.35);
+    }
+
+    /* ==========================================================
+       8) RESPONSIVE
+       ========================================================== */
+    @media (max-width: 900px){
+      .choiceRow{
+        grid-template-columns: 1fr;
+        top: 60%;
+      }
+      .orbHint{ display:none; }
+    }
+
+    /* ==========================================================
+       9) FOOTER (ABOUT / KO-FI) - ALWAYS VISIBLE
+       ========================================================== */
+    .siteFooter{
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 12px;
+      display:flex;
+      justify-content:center;
+      z-index: 999; /* ensure it sits above the hero */
+      pointer-events:auto;
+    }
+
+    .footerLinks{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      background: rgba(0,0,0,0.36);
+      padding: 9px 14px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.40);
+      font-size: 12px;
+      color: rgba(230,237,247,0.62);
+    }
+
+    .footerLinks a{
+      color: rgba(160,200,255,0.88);
+      text-decoration:none;
+    }
+
+    .footerLinks a:hover{
+      text-decoration: underline;
+    }
+
+    .footerLinks span{
+      opacity:0.35;
+    }
+
+  </style>
+</head>
+
+<body>
+  <div class="gridOverlay"></div>
+
+  <div class="stage">
+    <div class="hero" id="hero">
+      <img src="assets/wizard-banner.png" alt="Mr Hassan’s Not-So-Magical Physics Emporium">
+
+      <div class="plaque">
+        <div class="kicker">Mr Hassan’s Teaching Hub</div>
+        <h1>Not-So-Magical Physics Emporium</h1>
+        <p>Choose a lens. Either <b>laboratory precision</b> or <b>grimoire-style guidance</b>.</p>
+      </div>
+
+      <div class="orbHotspot" id="orb" aria-label="Choose a path" title="Click the orb"></div>
+
+      <div class="orbHint">
+        <span class="sparkDot"></span>
+        Click the orb to collapse the superposition
+      </div>
+
+      <div class="veil"></div>
+
+      <div class="choiceRow" role="navigation" aria-label="Choose destination">
+        <div class="choice physics" id="goPhysics">
+          <div class="energy-field"></div>
+          <div class="glyphRow">
+            <div class="glyph">⚗️</div>
+            <div class="whisper">The Laboratory</div>
+          </div>
+          <h2>The Laboratory</h2>
+          <p>Phenomena made visible. Controls, fields, waves, particles - run the experiments.</p>
+        </div>
+
+        <div class="choice magic" id="goMagic">
+          <div class="energy-field"></div>
+          <div class="glyphRow">
+            <div class="glyph">📜</div>
+            <div class="whisper">The Archive</div>
+          </div>
+          <h2>The Sanctum Arcanum</h2>
+          <p>Notes, misconceptions, worked examples, and guidance - where understanding is forged.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER: About / Credits / Ko-fi (subtle, always visible) -->
+  <footer class="siteFooter">
+    <nav class="footerLinks" aria-label="Site footer links">
+      <a href="about.html">About & disclaimer</a>
+      <span>·</span>
+      <a href="archive.html">Credits</a>
+      <span>·</span>
+      <a href="https://ko-fi.com/physicsemporium" target="_blank" rel="noopener">
+        Ko-fi
+      </a>
+    </nav>
+  </footer>
+
+  <script>
+  /* ==========================================================
+     JAVASCRIPT (Behaviour / Interactivity)
+     ========================================================== */
+
+  const hero = document.getElementById("hero");
+  const orb = document.getElementById("orb");
+
+  const goPhysics = document.getElementById("goPhysics");
+  const goMagic   = document.getElementById("goMagic");
+
+  // ✅ UPDATED ROUTES (new site structure)
+  const ROUTES = {
+    physics: "simulations/index.html",  // The Laboratory (Simulation Deck)
+    magic:   "sanctum/index.html"       // The Sanctum Arcanum landing page
+  };
+
+  function collapse(){ hero.classList.add("collapsed"); }
+  function uncollapse(){ hero.classList.remove("collapsed"); }
+
+  orb.addEventListener("click", collapse);
+
+  function discharge(card){
+    card.animate(
+      [
+        { filter: "brightness(1)",    transform:"translateY(0px) scale(1)" },
+        { filter: "brightness(1.45)", transform:"translateY(-2px) scale(1.04)" },
+        { filter: "brightness(0.94)", transform:"translateY(1px) scale(0.985)" }
+      ],
+      { duration: 280, easing: "ease-out" }
+    );
+  }
+
+  goPhysics.addEventListener("click", () => {
+    discharge(goPhysics);
+    setTimeout(() => location.href = ROUTES.physics, 220);
+  });
+
+  goMagic.addEventListener("click", () => {
+    discharge(goMagic);
+    setTimeout(() => location.href = ROUTES.magic, 220);
+  });
+
+  hero.addEventListener("click", (e) => {
+    if(!hero.classList.contains("collapsed")) return;
+
+    const clickedChoice = e.target.closest(".choice");
+    const clickedOrb = e.target === orb;
+    if(!clickedChoice && !clickedOrb){
+      uncollapse();
+    }
+  });
+</script>
+
+<!-- GoatCounter Analytics -->
+  <script
+    data-goatcounter="https://physicsemporium.goatcounter.com/count"
+    async
+    src="//gc.zgo.at/count.js">
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Mr Hassan's Crypto-Wordle Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#070a12;
+      --panel:rgba(15,20,38,0.75); /* Made more opaque */
+      --tile-border:rgba(255,255,255,0.14);
+      --text:#eaf0ff;
+      --muted:#aab7df;
+      --shadow:rgba(0,0,0,0.45);
+      --correct:#2f9e44;
+      --present:#caa120;
+      --absent:#3a3a3c;
+      --skipped:rgba(181,43,43,0.35);
+      --key:rgba(255,255,255,0.18);
+    }
+
+    *{box-sizing:border-box;}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background: var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:10px;
+      gap:10px;
+    }
+
+    body > *{ position:relative; z-index:1; }
+
+    h1{
+      margin:0;
+      font-size:1.55rem;
+      letter-spacing:0.02em;
+      font-family:"Cinzel Decorative","Uncial Antiqua",serif;
+      text-shadow: 0 0 14px rgba(103,183,255,0.25);
+    }
+
+    #scorebar{
+      width:min(500px,100%);
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:8px;
+      padding:8px 10px;
+      display:flex;
+      gap:10px;
+      justify-content:space-between;
+      font-weight:700;
+      color:var(--muted);
+    }
+    .score-k{ text-transform:uppercase; letter-spacing:0.09em; font-size:0.72rem; }
+    .score-v{ color:var(--text); font-weight:900; }
+
+    #hint-layer{
+      width:min(500px,100%);
+      background:var(--panel);
+      padding:10px;
+      border-radius:8px;
+      text-align:center;
+      border:1px solid #333;
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+    }
+    .hint-text { color: #f0c048; font-weight: bold; font-style: italic; }
+    .unit-text { color: #48a9f0; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-bottom: 5px;
+    }
+    button{
+      padding:10px 14px;
+      border:none;
+      border-radius:6px;
+      font-weight:700;
+      cursor:pointer;
+      color: white;
+      font-size: 0.85rem;
+      transition: opacity 0.2s, box-shadow 0.2s;
+    }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+    button:active{ transform:translateY(1px); }
+    button:hover:not(:disabled){
+      box-shadow: 0 0 0 1px rgba(103,183,255,0.22), 0 12px 30px rgba(103,183,255,0.10);
+    }
+
+    #btn-unit { background: #1a73e8; }
+    #btn-cryptic { background: #b52b2b; }
+    #btn-submit { background: var(--correct); font-size: 1rem; padding: 10px 20px;}
+    #btn-reset, #btn-rules { background: #444; }
+    #btn-giveup { background: #7a1f2b; }
+
+    #game-board{
+      display:grid;
+      grid-gap:5px;
+      margin-bottom: 10px;
+    }
+    .row{ display:grid; grid-gap:5px; }
+    .tile{
+      width:48px; height:48px;
+      border:2px solid var(--tile-border);
+      display:flex; justify-content:center; align-items:center;
+      font-size:1.6rem; font-weight:bold;
+      text-transform:uppercase;
+      background: rgba(0,0,0,0.3);
+    }
+    .tile.filled{ border-color:#888; }
+    .tile.correct{ background:var(--correct); border-color:var(--correct); }
+    .tile.present{ background:var(--present); border-color:var(--present); }
+    .tile.absent{ background:var(--absent); border-color:var(--absent); }
+    .tile.skipped{ background:var(--skipped); border-color:var(--skipped); font-size: 0.8rem; color: #aaa; }
+    
+    .flip { animation: flip 0.5s ease forwards; }
+    @keyframes flip { 0%{transform:rotateX(0)} 50%{transform:rotateX(90deg)} 100%{transform:rotateX(0)} }
+    
+    #keyboard{ display:flex; flex-direction:column; gap:6px; width:min(500px,100%); }
+    .keyrow{ display:flex; justify-content:center; gap:4px; }
+    .key{
+      flex:1; height:45px; border-radius:4px;
+      background:var(--key); color:white;
+      display:flex; justify-content:center; align-items:center;
+      font-weight:bold; cursor:pointer; font-size: 0.9rem;
+      user-select: none;
+      transition: all 0.2s;
+    }
+    .key.wide{ flex:1.5; }
+    .key.correct{ background:var(--correct); }
+    .key.present{ background:var(--present); }
+    .key.absent{ background:var(--absent); opacity: 0.4; cursor: not-allowed; }
+
+    #status { height: 20px; color: white; font-weight: bold; margin-bottom: 5px; }
+
+    /* Modal styles */
+    .modal[hidden]{ display:none !important; }
+    .modal{ position: fixed; inset:0; display:flex; align-items:center; justify-content:center; padding: 18px; z-index: 50; }
+    .modal-backdrop{ position:absolute; inset:0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); }
+    .modal-card{
+      position: relative;
+      width: min(620px, 100%);
+      border-radius: 18px;
+      background: rgba(15,20,38,0.98);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 26px 70px rgba(0,0,0,0.65);
+      overflow: hidden;
+    }
+    .modal-head{
+      display:flex; align-items:flex-start; justify-content:space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      background: linear-gradient(180deg, rgba(103,183,255,0.10), rgba(0,0,0,0));
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+    }
+    .modal-head h2{ margin: 0; font-size: 1.3rem; }
+    .modal-sub{ margin: 6px 0 0; opacity: 0.85; font-size: 0.9rem; }
+    .modal-x{
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      font-size: 22px; line-height: 1;
+      cursor: pointer;
+    }
+    .modal-body{ padding: 14px 18px 6px; max-height: 60vh; overflow-y: auto; }
+    .rules{ margin: 0; padding-left: 20px; }
+    .rules li{ margin: 10px 0; }
+    .rules-note{
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(103,183,255,0.06);
+    }
+    .modal-foot{
+      padding: 14px 18px 18px;
+      display:flex; justify-content:flex-end;
+    }
+  
+/* ===================== v2: Make the play area properly opaque ===================== */
+#game-board, #keyboard{
+  background: var(--panel);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 18px 48px rgba(0,0,0,0.55);
+}
+#keyboard{ padding: 10px 10px 12px; }
+
+.tile{
+  background: rgba(15,20,38,0.98);
+}
+
+/* Keys that are absent should be truly inactive */
+.key.absent{
+  pointer-events: none;
+}
+
+</style>
+</head>
+
+<body>
+  <h1>Mr Hassan's Crypto-Wordle Challenge</h1>
+
+  <div id="scorebar">
+    <div><span class="score-k">Score</span> <span id="sb-score" class="score-v">0</span></div>
+    <div><span class="score-k">Games</span> <span id="sb-games" class="score-v">0</span></div>
+    <div><span class="score-k">Wins</span> <span id="sb-wins" class="score-v">0</span></div>
+    <div><span class="score-k">Streak</span> <span id="sb-streak" class="score-v">0</span></div>
+  </div>
+
+  <div id="hint-layer">
+    <div id="unit-display" class="unit-text">Topic: ???</div>
+    <div id="cryptic-display" class="hint-text">Cryptic Clue: ???</div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-rules" onclick="openRules()">Rules</button>
+    <button id="btn-unit" onclick="buyUnitHint()">Reveal topic (-1 life)</button>
+    <button id="btn-cryptic" onclick="buyCrypticHint()">Reveal cryptic (-2 lives)</button>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="game-board"></div>
+
+  <div class="controls">
+      <button id="btn-submit" onclick="submitGuess()">Submit</button>
+      <button id="btn-giveup" onclick="giveUp()">Give up</button>
+      <button id="btn-reset" onclick="initGame(true)">New game</button>
+  </div>
+
+  <div id="keyboard"></div>
+
+  <script>
+    // Word list
+    const MASTER_LIST = [
+      { w: "MOMENT", unit: "3.4 Mechanics", cryptic: "Wait a second for the twist..." },
+      { w: "TENSION", unit: "3.4 Mechanics", cryptic: "Cable anxiety" },
+      { w: "BARYON", unit: "3.2 Particles", cryptic: "Pub over there contains a heavy weight." },
+      { w: "LASER", unit: "3.3 Waves", cryptic: "One who avoids work provides coherence" },
+      { w: "SCALAR", unit: "3.1 Measurements", cryptic: "Lacking direction, climb like a fish." },
+      { w: "FIELD", unit: "3.7 Fields", cryptic: "Lush, green and filled with potential" },
+      { w: "CURRENT", unit: "3.5 Electricity", cryptic: "The zeitgeist travels!" },
+      { w: "CHARGE", unit: "3.5 Electricity", cryptic: "It's the current cost!" },
+      { w: "ORBIT", unit: "3.7 Fields", cryptic: "Eye circuit" },
+      { w: "GRAVITY", unit: "3.7 Fields", cryptic: "Forcing to be serious" },
+      { w: "PERIOD", unit: "3.3 Waves", cryptic: "Time to stop." },
+      { w: "LENZ", unit: "3.8 Electromagnetism", cryptic: "Lawgiver when lens drops speed for atomic number" },
+    ];
+
+    const MAX_GUESSES = 6;
+    const SCORE_KEY = "mrhassan_crypto_wordle_stats_v1";
+    let target = {};
+    let currentGuess = 0;
+    let currentEntry = "";
+    let gameOver = false;
+    let usedLetters = new Set();
+    let keyState = {}; // char -> 'correct'|'present'|'absent'
+
+    let board = document.getElementById("game-board");
+
+    function loadStats(){
+      try{
+        const raw = localStorage.getItem(SCORE_KEY);
+        if(!raw) return {score:0,games:0,wins:0,streak:0};
+        const s = JSON.parse(raw);
+        return {
+          score:Number(s.score||0),
+          games:Number(s.games||0),
+          wins:Number(s.wins||0),
+          streak:Number(s.streak||0)
+        };
+      }catch{
+        return {score:0,games:0,wins:0,streak:0};
+      }
+    }
+
+    function saveStats(s){
+      localStorage.setItem(SCORE_KEY, JSON.stringify(s));
+      renderStats(s);
+    }
+
+    function renderStats(s){
+      document.getElementById("sb-score").innerText = s.score;
+      document.getElementById("sb-games").innerText = s.games;
+      document.getElementById("sb-wins").innerText  = s.wins;
+      document.getElementById("sb-streak").innerText = s.streak;
+    }
+
+    function computeWinPoints(){
+      const guessesUsed = currentGuess + 1;
+      const base = 50;
+      const bonus = Math.max(0, (MAX_GUESSES + 1 - guessesUsed) * 15);
+      return base + bonus;
+    }
+
+    function initGame(userClickedNew=false){
+        gameOver = false;
+        currentGuess = 0;
+        currentEntry = "";
+        usedLetters.clear();
+        keyState = {};
+        target = MASTER_LIST[Math.floor(Math.random() * MASTER_LIST.length)];
+        
+        document.getElementById("status").innerText = "";
+        document.getElementById("unit-display").innerText = "Topic: ???";
+        document.getElementById("cryptic-display").innerText = "Cryptic Clue: ???";
+        
+        const hasCryptic = target.cryptic && !target.cryptic.toLowerCase().includes("not available");
+        document.getElementById("btn-cryptic").disabled = !hasCryptic;
+        if(!hasCryptic){
+          document.getElementById("cryptic-display").innerText = "Cryptic Clue: (not available)";
+        }
+
+        document.getElementById("btn-unit").disabled = false;
+        document.getElementById("btn-submit").disabled = false;
+        document.getElementById("btn-giveup").disabled = false;
+        document.getElementById("btn-reset").disabled = false;
+        if(userClickedNew) showMessage("New round conjured.");
+
+        board.innerHTML = "";
+        board.style.gridTemplateRows = `repeat(${MAX_GUESSES}, 1fr)`;
+        
+        for(let r=0; r<MAX_GUESSES; r++){
+            let row = document.createElement("div");
+            row.className = "row";
+            row.style.gridTemplateColumns = `repeat(${target.w.length}, 1fr)`;
+            for(let c=0; c<target.w.length; c++){
+                let tile = document.createElement("div");
+                tile.className = "tile";
+                tile.id = `tile-${r}-${c}`;
+                row.appendChild(tile);
+            }
+            board.appendChild(row);
+        }
+
+        buildKeyboard();
+    }
+
+    function buyUnitHint(){
+        if(gameOver) return;
+        if(currentGuess >= MAX_GUESSES - 1) {
+            showMessage("Not enough lives left!");
+            return;
+        }
+        document.getElementById("unit-display").innerText = "Topic: " + target.unit;
+        document.getElementById("btn-unit").disabled = true;
+        burnRow(currentGuess, "UNIT HINT");
+        currentGuess++;
+    }
+
+    function buyCrypticHint(){
+        if(gameOver) return;
+        if(!target.cryptic || target.cryptic.toLowerCase().includes("not available")){
+            showMessage("No cryptic clue for this word yet.");
+            return;
+        }
+        if(currentGuess >= MAX_GUESSES - 2) {
+            showMessage("Not enough lives left!");
+            return;
+        }
+        document.getElementById("cryptic-display").innerText = target.cryptic;
+        document.getElementById("btn-cryptic").disabled = true;
+        burnRow(currentGuess, "CRYPTIC");
+        currentGuess++;
+        burnRow(currentGuess, "HINT");
+        currentGuess++;
+    }
+
+    function burnRow(rowIndex, msg){
+        for(let i=0; i<target.w.length; i++){
+            let tile = document.getElementById(`tile-${rowIndex}-${i}`);
+            tile.classList.add("skipped");
+            if(i < msg.length) tile.innerText = msg[i];
+            else tile.innerText = "-";
+        }
+        currentEntry = "";
+        updateGrid();
+    }
+
+    function handleKey(key){
+        if(gameOver) return;
+
+        if(key === "⌫" || key === "BACKSPACE"){
+            currentEntry = currentEntry.slice(0, -1);
+        } else if(key === "ENTER"){
+            submitGuess();
+            return;
+        } else if (currentEntry.length < target.w.length && /^[A-Z]$/.test(key)){
+            // Check if letter is disabled (absent)
+            if(!usedLetters.has(key)){
+                currentEntry += key;
+            }
+        }
+        updateGrid();
+    }
+
+    function updateGrid(){
+        if(gameOver) return;
+        for(let i=0; i<target.w.length; i++){
+            let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+            if(tile) {
+                tile.innerText = currentEntry[i] || "";
+                if(currentEntry[i]) tile.classList.add("filled");
+                else tile.classList.remove("filled");
+            }
+        }
+    }
+
+    function submitGuess(){
+        if(gameOver) return;
+        if(currentEntry.length !== target.w.length){
+            showMessage("Not enough letters");
+            return;
+        }
+
+        let guessArr = currentEntry.split("");
+        let targetArr = target.w.split("");
+        let letterCounts = {};
+
+        targetArr.forEach(l => letterCounts[l] = (letterCounts[l]||0) + 1);
+
+        guessArr.forEach((l, i) => {
+            let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+            setTimeout(() => {
+                tile.classList.add("flip");
+                
+                if(l === targetArr[i]){
+                    tile.classList.add("correct");
+                    updateKey(l, "correct");
+                    letterCounts[l]--;
+                    guessArr[i] = null;
+                    targetArr[i] = null; 
+                }
+            }, i * 150);
+        });
+
+        setTimeout(() => {
+            let originalGuess = currentEntry;
+            let tempArr = originalGuess.split("");
+
+            tempArr.forEach((l, i) => {
+                let tile = document.getElementById(`tile-${currentGuess}-${i}`);
+                if(!tile.classList.contains("correct")){
+                    if(targetArr.includes(l) && letterCounts[l] > 0){
+                        tile.classList.add("present");
+                        updateKey(l, "present");
+                        letterCounts[l]--;
+                    } else {
+                        tile.classList.add("absent");
+                        updateKey(l, "absent");
+                        usedLetters.add(l);
+                    }
+                }
+            });
+
+            checkWinLoss();
+
+        }, target.w.length * 150 + 100);
+    }
+
+    function checkWinLoss(){
+        if(currentEntry === target.w){
+            const pts = computeWinPoints();
+            showMessage(`Correct! +${pts} points`);
+            endGame(true, pts);
+        } else {
+            currentGuess++;
+            currentEntry = "";
+            if(currentGuess >= MAX_GUESSES){
+                showMessage("Out of lives! Answer: " + target.w);
+                endGame(false, 0);
+            }
+        }
+    }
+
+    function endGame(won, points){
+        gameOver = true;
+        document.getElementById("btn-submit").disabled = true;
+        document.getElementById("btn-unit").disabled = true;
+        document.getElementById("btn-cryptic").disabled = true;
+        document.getElementById("btn-giveup").disabled = true;
+
+        const s = loadStats();
+        s.games += 1;
+        if(won){
+          s.wins += 1;
+          s.streak += 1;
+          s.score += points;
+        } else {
+          s.streak = 0;
+        }
+        saveStats(s);
+    }
+
+    function giveUp(){
+      if(gameOver) return;
+      openGiveUp();
+    }
+
+    function confirmGiveUp(){
+      showMessage("Revealed: " + target.w);
+      endGame(false, 0);
+      closeGiveUp();
+    }
+
+    function showMessage(msg){
+        let s = document.getElementById("status");
+        s.innerText = msg;
+        setTimeout(() => s.innerText = "", 2500);
+    }
+
+    function buildKeyboard(){
+        const kb = document.getElementById("keyboard");
+        kb.innerHTML = "";
+        const keys = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM⌫"];
+        
+        keys.forEach(rowStr => {
+            let r = document.createElement("div");
+            r.className = "keyrow";
+            rowStr.split("").forEach(char => {
+                let k = document.createElement("div");
+                k.className = char === "⌫" ? "key wide" : "key";
+                k.innerText = char;
+                k.id = "key-" + char;
+                k.onclick = () => handleKey(char);
+                r.appendChild(k);
+            });
+            kb.appendChild(r);
+        });
+    }
+
+    function updateKey(char, status){
+        let k = document.getElementById("key-" + char);
+        if(!k) return;
+
+        // Preserve best-known status (correct > present > absent)
+        const rank = {absent:1, present:2, correct:3};
+        const prev = keyState[char] || null;
+        if(prev && rank[prev] >= rank[status]) return;
+        keyState[char] = status;
+
+        k.classList.remove("correct", "present", "absent");
+        k.classList.add(status);
+
+        if(status === "absent"){
+          k.setAttribute("aria-disabled","true");
+          k.title = "Not in the word";
+        }
+    }
+
+    document.addEventListener("keydown", (e) => {
+        if(e.key === "Enter") handleKey("ENTER");
+        else if(e.key === "Backspace") handleKey("⌫");
+        else if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
+    });
+
+    // Rules modal
+    function openRules(){
+      document.getElementById("rules-modal").hidden = false;
+    }
+    function closeRules(){
+      document.getElementById("rules-modal").hidden = true;
+    }
+
+    
+
+    // Give-up modal helpers
+    function openGiveUp(){
+      document.getElementById("giveup-modal").hidden = false;
+    }
+    function closeGiveUp(){
+      document.getElementById("giveup-modal").hidden = true;
+    }
+
+renderStats(loadStats());
+    initGame(false);
+  </script>
+
+  <div id="rules-modal" class="modal" hidden>
+    <div class="modal-backdrop" onclick="closeRules()"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>Mr Hassan's Crypto-Wordle Rules</h2>
+          <p class="modal-sub">Cryptic crossword instincts + A-level physics. No mercy.</p>
+        </div>
+        <button class="modal-x" onclick="closeRules()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <ol class="rules">
+          <li><b>Goal:</b> guess the hidden physics word in 6 attempts.</li>
+          <li><b>Grid feedback:</b> tiles show correct (green), misplaced (yellow), or absent (grey) letters.</li>
+          <li><b>Two kinds of mastery:</b> you must be good at <i>cryptics</i> AND <i>physics</i>.</li>
+          <li><b>Cryptic hint:</b> costs 2 lives. Only available if the word has a clue.</li>
+          <li><b>Topic hint:</b> costs 1 life. Shows the physics topic.</li>
+          <li><b>Used letters:</b> grey letters become unusable on the keyboard.</li>
+          <li><b>Scoring:</b> win quickly to earn more points. Lose and your streak resets.</li>
+        </ol>
+        <div class="rules-note">
+          <b>Tip:</b> The best clues feel natural on the surface, then physics snaps them shut.
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button onclick="closeRules()">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Give‑up modal (magical, not a browser confirm) -->
+  <div id="giveup-modal" class="modal" hidden>
+    <div class="modal-backdrop" onclick="closeGiveUp()"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>Abandon the incantation?</h2>
+          <p class="modal-sub">You’ll reveal the answer and your streak will reset.</p>
+        </div>
+        <button class="modal-x" onclick="closeGiveUp()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="rules-note">
+          If you’re stuck, retreat with dignity. The Sanctum will still be here tomorrow.
+        </div>
+      </div>
+
+      <div class="modal-foot" style="justify-content:space-between; gap:10px;">
+        <button onclick="closeGiveUp()" style="background:#444;">No, I want to keep trying</button>
+        <button onclick="confirmGiveUp()" style="background:#b52b2b;">Yes, I’m sure</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mr Hassan’s Micrometer Lab</title>
+
+  <!-- Gemini font stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@400;700&family=Space+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       Mr Hassan’s Micrometer Lab
+       - Our wording + zero-error functionality
+       - Gemini fonts + colouring (obsidian / gold / mana)
+       - Publish quality (no meta messages)
+    ============================================================ */
+
+    :root{
+      --void-deep: #0f0518;
+      --void-mid: #1a0b2e;
+      --obsidian: rgba(20, 10, 30, 0.85);
+
+      --gold: #deb887;
+      --gold-dim: #8b7355;
+
+      --mana: #b19cd9;
+      --mana-glow: #9370db;
+
+      --text: #e0d8ea;
+      --text-muted: #9f90b0;
+
+      --danger: #ff6b6b;
+      --success: #69f0ae;
+
+      --border: 1px solid rgba(222, 184, 135, 0.2);
+      --radius: 12px;
+
+      --font-heading: 'Cinzel', serif;
+      --font-body: 'Lato', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--text);
+      background-color: var(--void-deep);
+      background-image:
+        radial-gradient(circle at 15% 50%, rgba(75, 0, 130, 0.15), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(218, 165, 32, 0.08), transparent 25%),
+        radial-gradient(circle at 55% 85%, rgba(177, 156, 217, 0.10), transparent 30%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .wrap {
+      width: min(1060px, 100%);
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px){ .wrap{ grid-template-columns: 1fr; } }
+
+    /* Panels */
+    .panel {
+      background: var(--obsidian);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      position: relative;
+    }
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0.7;
+    }
+
+    header {
+      padding: 16px 20px;
+      border-bottom: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .title { display:flex; flex-direction:column; gap:2px; }
+    .title h1 {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 20px;
+      letter-spacing: 1px;
+      text-shadow: 0 0 10px rgba(222, 184, 135, 0.3);
+    }
+    .title p {
+      margin: 2px 0 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-style: italic;
+      line-height: 1.3;
+    }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 10px; }
+    .tabbtn {
+      appearance: none;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-dim);
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font-heading);
+      font-size: 12px;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      user-select:none;
+    }
+    .tabbtn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 8px rgba(222, 184, 135, 0.2);
+    }
+    .tabbtn.active {
+      background: rgba(222, 184, 135, 0.1);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 12px rgba(222, 184, 135, 0.15);
+      text-shadow: 0 0 5px var(--gold);
+    }
+
+    .content { padding: 20px; }
+
+    /* Canvas frame */
+    .micframe {
+      border: 1px solid var(--gold-dim);
+      border-radius: 4px;
+      background: #000;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+      position: relative;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: radial-gradient(circle at center, #1a1a1a, #000);
+    }
+    .bar {
+      padding: 8px 12px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--gold-dim);
+      background: rgba(20, 10, 30, 0.9);
+      font-family: var(--font-mono);
+      letter-spacing: 0.2px;
+    }
+
+    /* Under-scale area */
+    .under-scale {
+      margin-top: 15px;
+      display: grid;
+      gap: 15px;
+      padding: 15px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 4px;
+    }
+
+    .io {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 700px) { .io { grid-template-columns: 1fr; } }
+
+    /* Form styling */
+    label {
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      font-size:12px;
+      color: var(--gold-dim);
+      font-family: var(--font-heading);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    /* Range slider styling (Gemini look) */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+      margin: 6px 0 0 0;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px; width: 16px;
+      border-radius: 50%;
+      background: var(--gold);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--gold);
+      margin-top: -6px;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%; height: 4px;
+      background: var(--gold-dim);
+      border-radius: 2px;
+    }
+
+    input[type="number"], select {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      padding: 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      width: 100%;
+      outline: none;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(222, 184, 135, 0.2);
+    }
+    select { cursor:pointer; }
+
+    .btn {
+      background: transparent;
+      border: 1px solid var(--mana);
+      color: var(--mana);
+      padding: 8px 16px;
+      font-family: var(--font-heading);
+      cursor: pointer;
+      transition: 0.3s;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      user-select:none;
+    }
+    .btn:hover {
+      background: rgba(177, 156, 217, 0.1);
+      box-shadow: 0 0 10px rgba(177, 156, 217, 0.3);
+      text-shadow: 0 0 5px var(--mana);
+    }
+    .btn.primary {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .btn.primary:hover {
+      background: rgba(222, 184, 135, 0.1);
+      box-shadow: 0 0 10px rgba(222, 184, 135, 0.3);
+      text-shadow: 0 0 5px var(--gold);
+    }
+    .btn.muted {
+      border-color: rgba(159,144,176,0.7);
+      color: rgba(159,144,176,0.9);
+    }
+    .btn.muted:hover{
+      background: rgba(159,144,176,0.08);
+      box-shadow: 0 0 10px rgba(159,144,176,0.18);
+      text-shadow:none;
+    }
+
+    .reading-display{
+      font-family: var(--font-mono);
+      color: var(--gold);
+      font-size: 20px;
+      text-align: right;
+      text-shadow: 0 0 10px rgba(222, 184, 135, 0.35);
+      display:flex;
+      justify-content:flex-end;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    .reading-block{
+      display:flex;
+      flex-direction:column;
+      align-items:flex-end;
+      gap:5px;
+    }
+    .label2{
+      display:block;
+      font-family: var(--font-heading);
+      font-size: 10px;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .value2{
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--gold);
+    }
+
+    .breakdown {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 10px;
+      line-height: 1.6;
+      border-right: 2px solid var(--gold-dim);
+      padding-right: 10px;
+    }
+    .breakdown b{ color: var(--text); }
+
+    .card {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+    .card h3 {
+      font-family: var(--font-heading);
+      color: var(--mana);
+      font-size: 14px;
+      margin: 0 0 10px 0;
+      border-bottom: 1px solid rgba(177, 156, 217, 0.2);
+      padding-bottom: 5px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .hint-list {
+      margin: 0; padding-left: 20px;
+      font-size: 13px; color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .hint-list li { margin-bottom: 6px; }
+    .hint-list strong { color: var(--text); }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text);
+      background: rgba(0,0,0,0.25);
+    }
+    .status.ok { border-color: var(--success); color: var(--success); background: rgba(105, 240, 174, 0.06); }
+    .status.bad { border-color: var(--danger); color: var(--danger); background: rgba(255, 107, 107, 0.06); }
+
+    .kbd {
+      font-family: var(--font-mono);
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 0.85em;
+    }
+
+    .flex-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .flex-col { display: flex; flex-direction: column; gap: 8px; }
+
+    .two-col {
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items:end;
+      margin-top: 8px;
+    }
+    @media (max-width: 700px){ .two-col{ grid-template-columns: 1fr; } }
+
+    .note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      font-style: italic;
+      margin: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- ===================== MAIN PANEL ===================== -->
+    <section class="panel">
+      <header>
+        <div class="title">
+          <h1>Mr Hassan’s Micrometer Lab</h1>
+          <p>Read the sleeve. Read the thimble. Combine them. Then correct for zero error.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Micrometer tabs">
+          <button class="tabbtn active" id="tab-learn" type="button">Study</button>
+          <button class="tabbtn" id="tab-challenge" type="button">Trial</button>
+        </div>
+      </header>
+
+      <div class="content">
+
+        <!-- ===================== LEARN ===================== -->
+        <div id="view-learn">
+          <div class="micframe">
+            <div class="bar">
+              <span>APPARATUS: METRIC MICROMETER</span>
+              <span style="color:var(--gold);">PITCH: 0.5 mm • 50 DIVISIONS → 0.01 mm</span>
+            </div>
+            <canvas id="canvasLearn" width="900" height="260"></canvas>
+          </div>
+
+          <div class="under-scale">
+            <div class="io">
+              <div class="flex-col">
+                <label for="sliderLearn">Adjust micrometer opening (0.00 to 25.00 mm)</label>
+                <input type="range" id="sliderLearn" min="0" max="2500" value="1250">
+              </div>
+
+              <div>
+                <div class="reading-display">
+                  <div class="reading-block">
+                    <span class="label2">Observed reading</span>
+                    <span class="value2" id="displayLearnObserved">—</span>
+                  </div>
+                  <div class="reading-block">
+                    <span class="label2">Corrected reading</span>
+                    <span class="value2" id="displayLearnCorrected">—</span>
+                  </div>
+                </div>
+
+                <div class="breakdown" id="breakdownLearn">
+                  Sleeve: —<br>
+                  Thimble: —<br>
+                  Observed: —<br>
+                  Zero error: —<br>
+                  Corrected: —
+                </div>
+              </div>
+            </div>
+
+            <!-- Zero error controls (Learn) -->
+            <div class="two-col">
+              <div class="flex-col">
+                <label for="zeroPresetLearn">Zero error preset</label>
+                <select id="zeroPresetLearn">
+                  <option value="0">No zero error</option>
+                  <option value="0.02">+0.02 mm</option>
+                  <option value="-0.03">−0.03 mm</option>
+                  <option value="custom">Custom…</option>
+                </select>
+              </div>
+              <div class="flex-col">
+                <label for="zeroCustomLearn">Custom zero error (mm)</label>
+                <input type="number" id="zeroCustomLearn" step="0.01" value="0.00" disabled>
+              </div>
+            </div>
+
+            <p class="note">Correction rule (AQA): <b>corrected = observed − zero error</b></p>
+          </div>
+
+          <div class="flex-row" style="margin-top:20px; align-items: stretch;">
+            <div class="card" style="flex: 2;">
+              <h3>Routine</h3>
+              <ol class="hint-list">
+                <li><strong>Sleeve first:</strong> last visible <strong>whole mm</strong>, then check if the <span class="kbd">0.5</span> mark is visible.</li>
+                <li><strong>Thimble second:</strong> the division that lines up with the <strong>datum line</strong>.</li>
+                <li><strong>Add:</strong> sleeve + thimble = observed reading.</li>
+                <li><strong>Correct:</strong> corrected = observed − zero error.</li>
+              </ol>
+            </div>
+
+            <div class="card" style="flex: 1;">
+              <h3>Practical precautions</h3>
+              <ul class="hint-list">
+                <li>Use the <strong>ratchet/thimble</strong> to apply constant pressure (avoid deforming the object).</li>
+                <li>Measure <strong>at right angles</strong> to the wire.</li>
+                <li>Take readings at <strong>several points</strong> along the wire and <strong>rotate</strong> it.</li>
+                <li>Check and correct for <strong>zero error</strong> before/after.</li>
+                <li>Keep the faces <strong>clean</strong>; avoid kinked/flattened regions.</li>
+                <li>Read <strong>square-on</strong> to reduce parallax.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== CHALLENGE ===================== -->
+        <div id="view-challenge" style="display:none;">
+          <div class="micframe">
+            <div class="bar">
+              <span>MODE: EXAMINATION</span>
+              <span style="color:var(--danger);">OBSERVED READING SHOWN</span>
+            </div>
+            <canvas id="canvasChallenge" width="900" height="260"></canvas>
+          </div>
+
+          <div class="under-scale">
+            <div class="io">
+              <div class="flex-col">
+                <div class="flex-row">
+                  <button class="btn" id="btnNew" type="button">New trial</button>
+                  <button class="btn muted" id="btnReveal" type="button">Reveal breakdown</button>
+                </div>
+
+                <!-- Zero error controls (Challenge) -->
+                <div class="two-col">
+                  <div class="flex-col">
+                    <label for="zeroPresetCh">Zero error preset</label>
+                    <select id="zeroPresetCh">
+                      <option value="0">No zero error</option>
+                      <option value="0.02">+0.02 mm</option>
+                      <option value="-0.03">−0.03 mm</option>
+                      <option value="custom">Custom…</option>
+                    </select>
+                  </div>
+                  <div class="flex-col">
+                    <label for="zeroCustomCh">Custom zero error (mm)</label>
+                    <input type="number" id="zeroCustomCh" step="0.01" value="0.00" disabled>
+                  </div>
+                </div>
+
+                <label for="userGuess" style="margin-top:6px;">Your corrected reading (mm)</label>
+                <div class="flex-row" style="gap:0;">
+                  <input type="number" id="userGuess" placeholder="e.g. 12.54" step="0.01" style="border-radius:4px 0 0 4px;">
+                  <button class="btn primary" id="btnCheck" type="button" style="border-radius:0 4px 4px 0; margin-left:-1px;">Submit</button>
+                </div>
+
+                <p class="note">Use: <b>corrected = observed − zero error</b></p>
+              </div>
+
+              <div>
+                <div id="feedbackMsg" class="status">Enter your corrected reading and submit.</div>
+                <div class="breakdown" id="breakdownChallenge" style="display:none;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================== SIDE PANEL ===================== -->
+    <aside class="panel">
+      <header>
+        <div class="title">
+          <h1>Guidance</h1>
+          <p>Clear scales, clear method, clean correction.</p>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="card">
+          <h3>Sign convention (zero error)</h3>
+          <ul class="hint-list">
+            <li>If the micrometer reads <strong>+0.02 mm</strong> when fully closed, the zero error is <strong>+0.02 mm</strong>.</li>
+            <li>Corrected reading = observed − (+0.02) → subtract 0.02 mm.</li>
+            <li>If it reads <strong>−0.03 mm</strong> when closed, corrected = observed − (−0.03) → add 0.03 mm.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Common errors</h3>
+          <ul class="hint-list">
+            <li><strong>The half-mm trap:</strong> missing the 0.5 mm sleeve mark (answer exactly 0.50 mm out).</li>
+            <li><strong>Sign slip:</strong> subtracting a negative incorrectly.</li>
+            <li><strong>Rounding too early:</strong> keep 2 d.p. throughout.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-color: rgba(222,184,135,0.35);">
+          <h3>Technique sentences that score</h3>
+          <ul class="hint-list">
+            <li>“Use the ratchet to apply a constant force and avoid compressing the wire.”</li>
+            <li>“Measure in several places and average to reduce random uncertainty.”</li>
+            <li>“Correct for zero error to reduce systematic error.”</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    /* ============================================================
+       1) Drawing logic (readable, high contrast)
+    ============================================================ */
+    function drawMicrometer(ctx, valueMM) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      const cy = h / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle grid for depth (kept very faint)
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle = "rgba(222,184,135,0.06)";
+      ctx.lineWidth = 1;
+      for(let x=0; x<w; x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+      for(let y=0; y<h; y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+      ctx.restore();
+
+      const sleeveH = 70;
+      const thimbleH = 120;
+      const scaleStart = 60;
+      const pxPerMM = 22;
+      const zeroOffset = 130;
+
+      const thimbleEdgeX = scaleStart + zeroOffset + (valueMM * pxPerMM);
+
+      // Sleeve (brass / gold)
+      const gradSleeve = ctx.createLinearGradient(0, cy - sleeveH, 0, cy + sleeveH);
+      gradSleeve.addColorStop(0, '#5c4d35');
+      gradSleeve.addColorStop(0.5, '#b89f78');
+      gradSleeve.addColorStop(1, '#5c4d35');
+
+      ctx.fillStyle = gradSleeve;
+      ctx.fillRect(scaleStart, cy - sleeveH/2, thimbleEdgeX - scaleStart, sleeveH);
+
+      // Sleeve border
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(scaleStart, cy - sleeveH/2, thimbleEdgeX - scaleStart, sleeveH);
+
+      // Datum line
+      ctx.strokeStyle = "rgba(0,0,0,0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(scaleStart, cy);
+      ctx.lineTo(thimbleEdgeX, cy);
+      ctx.stroke();
+
+      // Sleeve ticks (high contrast)
+      ctx.strokeStyle = "rgba(0,0,0,0.80)";
+      ctx.lineWidth = 1.6;
+      ctx.fillStyle = "rgba(0,0,0,0.85)";
+      ctx.font = "14px 'Space Mono'";
+      ctx.textAlign = "center";
+
+      for (let i = 0; i <= 25; i++) {
+        const xPos = scaleStart + zeroOffset + (i * pxPerMM);
+        if (xPos > thimbleEdgeX) break;
+
+        // whole mm tick
+        ctx.beginPath();
+        ctx.moveTo(xPos, cy);
+        ctx.lineTo(xPos, cy - 16);
+        ctx.stroke();
+
+        // label every 5
+        if (i % 5 === 0) ctx.fillText(i, xPos, cy - 22);
+
+        // half mm tick
+        const halfX = xPos + (0.5 * pxPerMM);
+        if (halfX <= thimbleEdgeX) {
+          ctx.beginPath();
+          ctx.moveTo(halfX, cy);
+          ctx.lineTo(halfX, cy + 16);
+          ctx.stroke();
+        }
+      }
+
+      // Sleeve edge highlight
+      ctx.strokeStyle = "rgba(222,184,135,0.95)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(thimbleEdgeX, cy - sleeveH/2);
+      ctx.lineTo(thimbleEdgeX, cy + sleeveH/2);
+      ctx.stroke();
+
+      // Thimble (steel)
+      const thW = 200;
+      const gradThimble = ctx.createLinearGradient(0, cy - thimbleH, 0, cy + thimbleH);
+      gradThimble.addColorStop(0, '#2c3e50');
+      gradThimble.addColorStop(0.5, '#7f8c8d');
+      gradThimble.addColorStop(1, '#2c3e50');
+
+      ctx.fillStyle = gradThimble;
+      ctx.fillRect(thimbleEdgeX, cy - thimbleH/2, thW, thimbleH);
+
+      // Thimble bevel
+      ctx.fillStyle = "rgba(200,200,200,0.55)";
+      ctx.fillRect(thimbleEdgeX, cy - thimbleH/2, 6, thimbleH);
+
+      // Thimble border
+      ctx.strokeStyle = "rgba(0,0,0,0.60)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(thimbleEdgeX, cy - thimbleH/2, thW, thimbleH);
+
+      // Thimble datum
+      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(thimbleEdgeX, cy);
+      ctx.lineTo(thimbleEdgeX + thW, cy);
+      ctx.stroke();
+
+      // Thimble scale
+      const pitch = 0.5;
+      const remainder = valueMM % pitch;
+      const centerTickValue = remainder / 0.01;
+      const tickSpacing = 12;
+
+      ctx.textAlign = "left";
+      ctx.font = "12px 'Space Mono'";
+      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1.2;
+
+      for (let i = -6; i <= 6; i++) {
+        let tickVal = Math.round(centerTickValue + i);
+
+        let displayVal = tickVal;
+        if (displayVal < 0) displayVal += 50;
+        if (displayVal >= 50) displayVal -= 50;
+
+        const yPos = cy + (i * tickSpacing);
+
+        ctx.beginPath();
+        ctx.moveTo(thimbleEdgeX + 7, yPos);
+
+        const isFive = (displayVal % 5 === 0);
+        const len = isFive ? 26 : 16;
+        ctx.lineTo(thimbleEdgeX + 7 + len, yPos);
+        ctx.stroke();
+
+        if (isFive) ctx.fillText(displayVal, thimbleEdgeX + 40, yPos + 4);
+      }
+    }
+
+    /* ============================================================
+       2) Reading + zero error helpers
+    ============================================================ */
+    function toFixed2(x){ return (Math.round(x*100)/100).toFixed(2); }
+
+    function breakdownObserved(value){
+      const sleeve = Math.floor(value * 2) / 2;                 // rounds down to nearest 0.5
+      const thimble = Math.round((value - sleeve) * 100) / 100; // 0.01 steps
+      const observed = Math.round((sleeve + thimble) * 100) / 100;
+      return { sleeve, thimble, observed };
+    }
+
+    function correctedReading(observed, zeroErr){
+      // AQA: corrected = observed − zero error
+      return Math.round((observed - zeroErr) * 100) / 100;
+    }
+
+    function getZeroError(presetEl, customEl){
+      const v = presetEl.value;
+      if (v === "custom") {
+        const n = Number(customEl.value);
+        return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+      }
+      return Math.round(Number(v) * 100) / 100;
+    }
+
+    function handleZeroPreset(presetEl, customEl){
+      const isCustom = (presetEl.value === "custom");
+      customEl.disabled = !isCustom;
+      if (!isCustom) customEl.value = "0.00";
+    }
+
+    function fmtZero(z){
+      return (z >= 0) ? `+${toFixed2(z)} mm` : `${toFixed2(z)} mm`;
+    }
+
+    /* ============================================================
+       3) Learn wiring
+    ============================================================ */
+    const sliderLearn = document.getElementById("sliderLearn");
+    const ctxLearn = document.getElementById("canvasLearn").getContext("2d");
+
+    const zeroPresetLearn = document.getElementById("zeroPresetLearn");
+    const zeroCustomLearn = document.getElementById("zeroCustomLearn");
+
+    const displayLearnObserved = document.getElementById("displayLearnObserved");
+    const displayLearnCorrected = document.getElementById("displayLearnCorrected");
+    const breakdownLearn = document.getElementById("breakdownLearn");
+
+    function updateLearn(){
+      const val = Number(sliderLearn.value) / 100;
+      drawMicrometer(ctxLearn, val);
+
+      const ob = breakdownObserved(val);
+      const z = getZeroError(zeroPresetLearn, zeroCustomLearn);
+      const corr = correctedReading(ob.observed, z);
+
+      displayLearnObserved.textContent = `${toFixed2(ob.observed)} mm`;
+      displayLearnCorrected.textContent = `${toFixed2(corr)} mm`;
+
+      breakdownLearn.innerHTML =
+        `Sleeve: ${ob.sleeve.toFixed(1)} mm<br>` +
+        `Thimble: + ${toFixed2(ob.thimble)} mm<br>` +
+        `Observed: ${toFixed2(ob.observed)} mm<br>` +
+        `Zero error: ${fmtZero(z)}<br>` +
+        `Corrected: <b>${toFixed2(corr)} mm</b>`;
+    }
+
+    sliderLearn.addEventListener("input", updateLearn);
+    zeroPresetLearn.addEventListener("change", () => { handleZeroPreset(zeroPresetLearn, zeroCustomLearn); updateLearn(); });
+    zeroCustomLearn.addEventListener("input", updateLearn);
+
+    /* ============================================================
+       4) Challenge wiring
+    ============================================================ */
+    let currentChallengeObserved = 0;
+
+    const ctxCh = document.getElementById("canvasChallenge").getContext("2d");
+
+    const zeroPresetCh = document.getElementById("zeroPresetCh");
+    const zeroCustomCh = document.getElementById("zeroCustomCh");
+
+    const userGuess = document.getElementById("userGuess");
+    const feedback = document.getElementById("feedbackMsg");
+    const breakdownCh = document.getElementById("breakdownChallenge");
+
+    const btnNew = document.getElementById("btnNew");
+    const btnReveal = document.getElementById("btnReveal");
+    const btnCheck = document.getElementById("btnCheck");
+
+    function newChallenge(){
+      const raw = Math.random() * 25;
+      currentChallengeObserved = Math.round(raw * 100) / 100;
+
+      drawMicrometer(ctxCh, currentChallengeObserved);
+      breakdownCh.style.display = "none";
+      feedback.className = "status";
+      feedback.textContent = "Enter your corrected reading and submit.";
+      userGuess.value = "";
+      userGuess.focus();
+    }
+
+    function revealChallenge(){
+      const ob = breakdownObserved(currentChallengeObserved);
+      const z = getZeroError(zeroPresetCh, zeroCustomCh);
+      const corr = correctedReading(ob.observed, z);
+
+      breakdownCh.style.display = "block";
+      breakdownCh.innerHTML =
+        `Sleeve: ${ob.sleeve.toFixed(1)} mm<br>` +
+        `Thimble: + ${toFixed2(ob.thimble)} mm<br>` +
+        `Observed: ${toFixed2(ob.observed)} mm<br>` +
+        `Zero error: ${fmtZero(z)}<br>` +
+        `Corrected: <b>${toFixed2(corr)} mm</b>`;
+    }
+
+    function checkChallenge(){
+      const guess = Number(userGuess.value);
+      if (!Number.isFinite(guess)){
+        feedback.className = "status bad";
+        feedback.textContent = "Please enter a valid number in mm.";
+        return;
+      }
+
+      const ob = breakdownObserved(currentChallengeObserved);
+      const z = getZeroError(zeroPresetCh, zeroCustomCh);
+      const corr = correctedReading(ob.observed, z);
+
+      const tol = 0.01 + 1e-9;
+      if (Math.abs(guess - corr) <= tol){
+        feedback.className = "status ok";
+        feedback.innerHTML = `✅ Correct. Corrected reading: <b>${toFixed2(corr)} mm</b>.`;
+      } else {
+        feedback.className = "status bad";
+        feedback.textContent = "❌ Not quite.";
+      }
+    }
+
+    btnNew.addEventListener("click", newChallenge);
+    btnReveal.addEventListener("click", revealChallenge);
+    btnCheck.addEventListener("click", () => { checkChallenge(); revealChallenge(); });
+
+    zeroPresetCh.addEventListener("change", () => { handleZeroPreset(zeroPresetCh, zeroCustomCh); });
+    zeroCustomCh.addEventListener("input", () => { /* correction used for marking updates automatically */ });
+
+    userGuess.addEventListener("keydown", (e) => {
+      if (e.key === "Enter"){ checkChallenge(); revealChallenge(); }
+    });
+
+    /* ============================================================
+       5) Tabs
+    ============================================================ */
+    const tabLearn = document.getElementById("tab-learn");
+    const tabChallenge = document.getElementById("tab-challenge");
+    const viewLearn = document.getElementById("view-learn");
+    const viewChallenge = document.getElementById("view-challenge");
+
+    function setTab(which){
+      const learnOn = (which === "learn");
+      tabLearn.classList.toggle("active", learnOn);
+      tabChallenge.classList.toggle("active", !learnOn);
+      viewLearn.style.display = learnOn ? "block" : "none";
+      viewChallenge.style.display = learnOn ? "none" : "block";
+    }
+
+    tabLearn.addEventListener("click", () => setTab("learn"));
+    tabChallenge.addEventListener("click", () => setTab("challenge"));
+
+    /* ============================================================
+       6) Initialise
+    ============================================================ */
+    handleZeroPreset(zeroPresetLearn, zeroCustomLearn);
+    handleZeroPreset(zeroPresetCh, zeroCustomCh);
+    updateLearn();
+    newChallenge();
+  </script>
+</body>
+</html>

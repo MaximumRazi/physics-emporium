@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dynamic Pulse Broadening Sim</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #111; 
+            color: #eee; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 20px; 
+        }
+        
+        h2 { color: #00d2ff; margin-bottom: 10px; }
+
+        .controls {
+            background: #222;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        button#startBtn {
+            background: #00c853; /* Green */
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 4px #009624;
+        }
+        button#startBtn:active {
+            box-shadow: 0 2px #009624;
+            transform: translateY(2px);
+        }
+        button#startBtn:disabled {
+            background: #555;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .param-group { display: flex; flex-direction: column; }
+        label { font-size: 0.85rem; color: #aaa; margin-bottom: 5px; }
+        input[type=range] { width: 150px; }
+
+        .byte-selector {
+            font-family: monospace;
+            font-size: 1.2rem;
+            letter-spacing: 5px;
+            background: #000;
+            padding: 5px 10px;
+            border: 1px solid #555;
+            color: #00d2ff;
+            cursor: pointer;
+        }
+
+        /* Container for the visuals */
+        .stage {
+            width: 900px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        canvas { display: block; width: 100%; background: #000; }
+        
+        #fiberCanvas { height: 160px; margin-bottom: 5px; border-bottom: 1px solid #333; }
+        #scopeCanvas { height: 200px; }
+
+        .labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-size: 0.8rem;
+            color: #777;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Fiber Optic Pulse Broadening</h2>
+
+    <div class="controls">
+        <div class="param-group">
+            <label>Signal (Click to Randomize)</label>
+            <div class="byte-selector" id="byteDisplay" onclick="randomizeByte()">10100000</div>
+        </div>
+        
+        <div class="param-group">
+            <label>Fiber Length (Dispersion)</label>
+            <input type="range" id="lengthSlider" min="10" max="100" value="50">
+        </div>
+
+        <button id="startBtn" onclick="startTransmission()">START TRANSMISSION</button>
+    </div>
+
+    <div class="stage">
+        <div class="labels">
+            <span>TRANSMITTER</span>
+            <span>FIBER OPTIC CABLE (Core n=1.50)</span>
+            <span>RECEIVER</span>
+        </div>
+        
+        <canvas id="fiberCanvas"></canvas>
+        
+        <canvas id="scopeCanvas"></canvas>
+        
+        <div class="labels" style="margin-top:5px;">
+            <span style="color: #00d2ff;">■ Input Signal (Digital)</span>
+            <span style="color: #ff9100;">■ Output Signal (Analog)</span>
+        </div>
+    </div>
+
+<script>
+    // --- SETUP ---
+    const fiberCvs = document.getElementById('fiberCanvas');
+    const scopeCvs = document.getElementById('scopeCanvas');
+    const ctxFiber = fiberCvs.getContext('2d');
+    const ctxScope = scopeCvs.getContext('2d');
+    const btn = document.getElementById('startBtn');
+    const byteDisp = document.getElementById('byteDisplay');
+
+    // Simulation State
+    let byte = [1,0,1,0,0,0,0,0];
+    let rays = [];
+    let isRunning = false;
+    let animationFrameId;
+    
+    // The "Receiver" collects energy over time
+    let receivedSignal = []; // Array of {t, intensity}
+    let time = 0;
+
+    // Fix Canvas Resolution
+    function resize() {
+        [fiberCvs, scopeCvs].forEach(c => {
+            c.width = c.offsetWidth;
+            c.height = c.offsetHeight;
+        });
+        drawStaticScope(); // Draw the grid/input initially
+    }
+    window.addEventListener('resize', resize);
+    
+    // --- USER ACTIONS ---
+    function randomizeByte() {
+        if(isRunning) return;
+        byte = [];
+        for(let i=0; i<8; i++) byte.push(Math.random()>0.5 ? 1 : 0);
+        byteDisp.innerText = byte.join("");
+        drawStaticScope();
+    }
+
+    function startTransmission() {
+        if (isRunning) return;
+        isRunning = true;
+        btn.disabled = true;
+        btn.innerText = "TRANSMITTING...";
+        
+        rays = [];
+        receivedSignal = new Array(scopeCvs.width).fill(0);
+        time = 0;
+        
+        spawnRays();
+        animate();
+    }
+
+    // --- PHYSICS ENGINE ---
+    
+    // We treat the canvas width as "Time". 
+    // The Input signal is drawn statically. 
+    // The Output signal fills up as rays hit the right wall.
+    
+    function spawnRays() {
+        const bitWidth = 60; // How wide one 'bit' is in pixels/time
+        const fiberLen = parseInt(document.getElementById('lengthSlider').value);
+        
+        // Dispersion Factor: Higher slider = steeper bounce angles allowed
+        // This is a "teaching hack": increasing length in this visualizer
+        // actually increases the angle spread to simulate the time delay effect visually.
+        const maxAngle = 0.05 + (fiberLen / 300); 
+
+        byte.forEach((bit, index) => {
+            if (bit === 1) {
+                // Spawn a cluster of rays for this '1'
+                const startX = -(index * bitWidth) - 50; // Start off-screen left, staggered
+                
+                // 1. Axial Ray (Straight, Fast)
+                rays.push({
+                    x: startX,
+                    y: 0, 
+                    angle: 0,
+                    speed: 4.0, // Base speed
+                    color: '#fff',
+                    bitIndex: index
+                });
+
+                // 2. Marginal Rays (Zig-Zag, Slow)
+                // We spawn a few to show the "fill"
+                for(let i=0; i<6; i++) {
+                    const angle = (Math.random() * maxAngle * 2) - maxAngle;
+                    // If angle is 0, skip (we already have axial)
+                    if(Math.abs(angle) < 0.01) continue;
+                    
+                    // Effective horizontal speed is slower due to bouncing
+                    // v_x = v * cos(theta). 
+                    // To exaggerate for students, we punish the speed more:
+                    const speedPenalty = Math.cos(angle * 15); // Exaggerated physics
+                    
+                    rays.push({
+                        x: startX,
+                        y: 0,
+                        angle: angle,
+                        speed: 4.0 * speedPenalty,
+                        color: `rgba(255, 145, 0, 0.7)`, // Orangeish
+                        bitIndex: index
+                    });
+                }
+            }
+        });
+        
+        // Sort so we process right-most first (optional)
+    }
+
+    function animate() {
+        if (!isRunning) return;
+
+        // 1. Clear Fiber Canvas (Leave trails? No, clear for motion)
+        const w = fiberCvs.width;
+        const h = fiberCvs.height;
+        const cy = h/2;
+        
+        ctxFiber.fillStyle = '#000';
+        ctxFiber.fillRect(0, 0, w, h);
+        
+        // Draw Core
+        ctxFiber.fillStyle = '#111';
+        ctxFiber.fillRect(0, cy-40, w, 80);
+        ctxFiber.strokeStyle = '#333';
+        ctxFiber.beginPath();
+        ctxFiber.moveTo(0, cy-40); ctxFiber.lineTo(w, cy-40);
+        ctxFiber.moveTo(0, cy+40); ctxFiber.lineTo(w, cy+40);
+        ctxFiber.stroke();
+
+        // 2. Update & Draw Rays
+        let raysStillMoving = false;
+        
+        rays.forEach(r => {
+            // Move
+            r.x += r.speed;
+            r.y += Math.tan(r.angle) * r.speed * 20; // y-move exaggerated for visual bounce
+
+            // Bounce Logic
+            if (r.y > 35 || r.y < -35) {
+                r.angle = -r.angle;
+                r.y = Math.sign(r.y) * 35;
+            }
+
+            // Draw
+            if (r.x < w && r.x > -50) {
+                raysStillMoving = true;
+                ctxFiber.fillStyle = r.color;
+                ctxFiber.beginPath();
+                ctxFiber.arc(r.x, cy + r.y, 2, 0, Math.PI*2);
+                ctxFiber.fill();
+            }
+
+            // Receiver Logic (Hitting the right wall)
+            if (r.x >= w && r.x < w + r.speed + 1) { // Just crossed the line
+                registerArrival(time);
+            }
+        });
+
+        // 3. Update Scope Graph
+        drawScope();
+
+        time++;
+
+        // Stop condition: No rays left on screen or waiting to enter
+        // Simple check: if max time passed
+        if (!raysStillMoving && time > 1500) {
+            isRunning = false;
+            btn.disabled = false;
+            btn.innerText = "START TRANSMISSION";
+            return;
+        }
+
+        animationFrameId = requestAnimationFrame(animate);
+    }
+
+    function registerArrival(currentTime) {
+        // We map the "currentTime" of arrival to an x-position on the graph
+        // This builds the waveform dynamically
+        // Use a gaussian spread for every ray hit to simulate energy
+        
+        // Scope width represents time.
+        // We need to shift the graph so it fits.
+        // Let's say 1 pixel = 1 time unit roughly
+        
+        const center = currentTime * 0.5; // Scale time to graph width
+        
+        // Add energy to the array around this center point (Gaussian splatter)
+        const width = 15;
+        for (let i = Math.floor(center - width); i < Math.floor(center + width); i++) {
+            if (i >= 0 && i < receivedSignal.length) {
+                const dist = i - center;
+                const energy = Math.exp(-(dist*dist)/(width)); 
+                receivedSignal[i] += energy * 2.5; // Accumulate intensity
+            }
+        }
+    }
+
+    function drawStaticScope() {
+        // Draws the background and the BLUE INPUT signal
+        const w = scopeCvs.width;
+        const h = scopeCvs.height;
+        const h2 = h - 20;
+        
+        ctxScope.clearRect(0, 0, w, h);
+        
+        // Grid
+        ctxScope.strokeStyle = '#222';
+        ctxScope.beginPath();
+        for(let x=0; x<w; x+=60) { ctxScope.moveTo(x, 0); ctxScope.lineTo(x, h); }
+        ctxScope.stroke();
+
+        // Draw INPUT Signal (Blue blocks)
+        // We need to align this with where the rays *started*.
+        // In the sim, rays spawned at intervals.
+        // We need to guess the "ideal" arrival time for the graph alignment.
+        // Let's just draw the ideal square wave pattern scaled to the graph.
+        
+        ctxScope.fillStyle = "rgba(0, 210, 255, 0.2)";
+        ctxScope.strokeStyle = "#00d2ff";
+        
+        // The time scaling in registerArrival was 'currentTime * 0.5'
+        // We need to match that scale.
+        const startOffset = 50; // Delay for travel
+        const bitWidthGraph = 30; // 60 (phys) * 0.5 (scale) roughly...
+        
+        // Actually, let's reverse engineer:
+        // Axial ray speed = 4. 
+        // Distance to travel = width of canvas (let's say 800).
+        // Time = 200 frames.
+        // Graph x = Time * 0.5 = 100 px.
+        
+        let cursorX = 100; // Starting position of graph drawing
+        const bitW = 60 * 0.5 * (4/4); // Ratio adjustment
+        
+        byte.forEach(b => {
+            if(b === 1) {
+                ctxScope.fillRect(cursorX, 20, bitW, h2);
+                ctxScope.strokeRect(cursorX, 20, bitW, h2);
+            }
+            cursorX += bitW;
+        });
+    }
+
+    function drawScope() {
+        // Redraw static parts first
+        drawStaticScope();
+
+        // Draw OUTPUT Signal (Orange Line)
+        const w = scopeCvs.width;
+        const h = scopeCvs.height;
+        
+        ctxScope.strokeStyle = "#ff9100";
+        ctxScope.lineWidth = 2;
+        ctxScope.shadowBlur = 5;
+        ctxScope.shadowColor = "#ff9100";
+        ctxScope.beginPath();
+        
+        for (let x = 0; x < w; x++) {
+            // receivedSignal contains "Intensity"
+            // Map intensity to Y height
+            // Invert Y (0 is top)
+            const val = Math.min(receivedSignal[x], h - 20);
+            const y = h - val;
+            
+            if (x===0) ctxScope.moveTo(x, y);
+            else ctxScope.lineTo(x, y);
+        }
+        ctxScope.stroke();
+        ctxScope.shadowBlur = 0;
+    }
+
+    // Init
+    resize();
+    randomizeByte();
+
+</script>
+</body>
+</html>

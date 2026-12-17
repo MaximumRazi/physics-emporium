@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quantum - Simulation Deck</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       1) DESIGN TOKENS - colder, uncertain, phasey
+       ============================================================ */
+    :root{
+      --bg0:#03030a;
+      --bg1:#0b0f2b;
+
+      --text:#e8ebff;
+      --muted:rgba(232,235,255,0.70);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.42);
+      --shadow: 0 22px 60px rgba(0,0,0,0.65);
+
+      --psi:#7dd3fc;
+      --violet:#c084fc;
+      --green:#6ee7b7;
+
+      --clickDelay: 280ms;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(125,211,252,0.14), transparent 55%),
+        radial-gradient(900px 600px at 80% 20%, rgba(192,132,252,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* ============================================================
+       2) BACKGROUND - interference haze
+       ============================================================ */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(800px 420px at 30% 15%, rgba(125,211,252,0.18), transparent 60%),
+        radial-gradient(800px 420px at 70% 25%, rgba(192,132,252,0.14), transparent 60%),
+        linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.10)),
+        url("assets/quantum-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.08) contrast(1.1);
+    }
+
+    .noise{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      opacity:0.08;
+      background-image:
+        repeating-radial-gradient(circle at 50% 50%,
+          rgba(255,255,255,0.10) 0 1px,
+          transparent 1px 6px);
+      mix-blend-mode: overlay;
+    }
+
+    /* ============================================================
+       3) PANEL LAYOUT
+       ============================================================ */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(125,211,252,0.18), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(192,132,252,0.14), transparent 55%),
+        rgba(0,0,0,0.24);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      text-shadow: 0 0 28px rgba(125,211,252,0.25);
+    }
+
+    .sub{
+      margin:0;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 85ch;
+      font-size: 14.5px;
+    }
+
+    /* ============================================================
+       4) TOOLBAR
+       ============================================================ */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+
+    .pills{ display:flex; gap:10px; flex-wrap:wrap; }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: var(--text);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .searchWrap{ display:flex; gap:10px; align-items:center; }
+    .searchLabel{
+      font-family: JetBrains Mono, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: var(--muted);
+    }
+
+    input{
+      padding: 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+    }
+
+    /* ============================================================
+       5) CARDS - superposition
+       ============================================================ */
+    .body{ padding: 18px 22px 14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3,1fr);
+      gap:14px;
+    }
+    @media (max-width:900px){ .grid{ grid-template-columns: repeat(2,1fr);} }
+    @media (max-width:600px){ .grid{ grid-template-columns: 1fr;} }
+
+    .card{
+      position:relative;
+      padding:16px;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      cursor:pointer;
+      overflow:hidden;
+      animation: superpose 6s ease-in-out infinite;
+    }
+
+    @keyframes superpose{
+      0%,100%{ transform: translate(0,0); opacity:0.94; }
+      50%{ transform: translate(0.8px,-0.6px); opacity:1; }
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(125,211,252,0.28), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(192,132,252,0.22), transparent 65%);
+      filter: blur(22px);
+      opacity:0.18;
+    }
+
+    .cardTitle{ font-weight:900; font-size:16.5px; }
+    .cardDesc{ color:var(--muted); font-size:13.5px; margin-top:8px; }
+
+    .badge{
+      font-family: JetBrains Mono, monospace;
+      font-size:11px;
+      letter-spacing:0.12em;
+      padding:6px 8px;
+      border-radius:999px;
+      border:1px dashed rgba(255,255,255,0.35);
+      opacity:0.65;
+    }
+
+    /* ============================================================
+       6) COLLAPSE EFFECT
+       ============================================================ */
+    .collapse{
+      animation: collapse 520ms ease-out forwards !important;
+    }
+
+    @keyframes collapse{
+      0%{ filter: blur(0.6px); transform: scale(1.02); }
+      35%{ filter: blur(0); transform: scale(0.98); }
+      100%{ transform: scale(1); }
+    }
+
+    .ripple{
+      position:absolute;
+      border-radius:50%;
+      pointer-events:none;
+      border:1px solid rgba(255,255,255,0.5);
+      animation: ripple 700ms ease-out forwards;
+    }
+
+    @keyframes ripple{
+      from{ transform: scale(0.1); opacity:0.9; }
+      to{ transform: scale(12); opacity:0; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bgArt"></div>
+  <div class="noise"></div>
+
+  <div class="wrap">
+    <main class="panel">
+
+      <section class="header">
+        <div class="kicker">Simulation Deck • Quantum</div>
+        <h1>The Quantum Cabinet</h1>
+        <p class="sub">
+          States evolve smoothly - until they don’t.  
+          Interaction is everything. Measurement is irreversible.
+        </p>
+      </section>
+
+      <section class="toolbar">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Simulation Deck</a>
+          <a class="pill" href="../../laboratory.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+        </div>
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input placeholder="e.g. photoelectric, wavefunction…" />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid">
+
+          <div class="card" data-target="photoelectric-effect/photoelectric-effect.html">
+            <div class="badge">Live</div>
+            <div class="cardTitle">Photoelectric effect</div>
+            <div class="cardDesc">
+              When energy arrives in indivisible packets, intensity alone is powerless.
+            </div>
+          </div>
+
+          <div class="card" data-target="../../under-construction.html">
+            <div class="badge">Coming soon</div>
+            <div class="cardTitle">Wave–particle duality</div>
+            <div class="cardDesc">
+              Not a paradox - a limitation of classical categories.
+            </div>
+          </div>
+
+          <div class="card" data-target="../../under-construction.html">
+            <div class="badge">Coming soon</div>
+            <div class="cardTitle">Tunnelling</div>
+            <div class="cardDesc">
+              Forbidden classically. Inevitable quantum mechanically.
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll(".card").forEach(card=>{
+      card.addEventListener("click",e=>{
+        // collapse
+        card.classList.add("collapse");
+
+        // interference ripple
+        const r = document.createElement("span");
+        r.className="ripple";
+        r.style.left=e.offsetX+"px";
+        r.style.top=e.offsetY+"px";
+        card.appendChild(r);
+
+        setTimeout(()=>{
+          location.href = card.dataset.target;
+        }, 280);
+      });
+    });
+  </script>
+</body>
+</html>

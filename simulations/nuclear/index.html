@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nuclear - Simulation Deck</title>
+
+  <!-- =============================================================================
+       0) FONTS
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS
+       ============================================================================= */
+    :root{
+      --bg0:#03070f;
+      --bg1:#061a12;
+
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.42);
+      --shadow: 0 20px 55px rgba(0,0,0,0.58);
+
+      /* Nuclear palette */
+      --rad:#6dff4b;     /* radioactive green */
+      --rad2:#b6ff3c;    /* lime edge highlight */
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 680px at 18% 12%, rgba(109,255,75,0.12), transparent 55%),
+        radial-gradient(900px 650px at 80% 18%, rgba(251,191,36,0.06), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK
+       ============================================================================= */
+
+    /* 2.1) Background image + subtle overlays */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(109,255,75,0.12), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(251,191,36,0.06), transparent 62%),
+
+        /* keep it light so you can actually see the image */
+        linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.06)),
+
+        url("assets/nuclear-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.05) contrast(1.07);
+      opacity: 1;
+    }
+
+    /* 2.2) Grid overlay */
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.09;
+      mix-blend-mode: overlay;
+    }
+
+    /* 2.3) Dust motes (more “laboratory air” than fairy dust) */
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.18;
+      background-image:
+        radial-gradient(circle at 12% 22%, rgba(255,255,255,0.28) 0 1px, transparent 2px),
+        radial-gradient(circle at 32% 74%, rgba(109,255,75,0.16) 0 1px, transparent 2px),
+        radial-gradient(circle at 78% 34%, rgba(251,191,36,0.10) 0 1px, transparent 2px),
+        radial-gradient(circle at 88% 82%, rgba(255,255,255,0.18) 0 1px, transparent 2px),
+        radial-gradient(circle at 58% 16%, rgba(109,255,75,0.14) 0 1px, transparent 2px);
+      animation: motesDrift 16s linear infinite;
+      filter: blur(0.25px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-24px); }
+    }
+
+    /* 2.4) Subtle “radiation shimmer” overlay (continuous, very faint) */
+    .shimmer{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.08;
+      mix-blend-mode: screen;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(109,255,75,0.25) 0 1px, transparent 3px),
+        radial-gradient(circle at 60% 65%, rgba(109,255,75,0.18) 0 1px, transparent 3px),
+        radial-gradient(circle at 80% 20%, rgba(109,255,75,0.16) 0 1px, transparent 3px);
+      background-size: 280px 280px;
+      animation: shimmerDrift 22s linear infinite;
+      filter: blur(0.35px);
+    }
+    @keyframes shimmerDrift{
+      from{ transform: translate3d(0,0,0); }
+      to  { transform: translate3d(-140px,-90px,0); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(109,255,75,0.14), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(251,191,36,0.08), transparent 55%),
+        rgba(0,0,0,0.24);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(109,255,75,0.12);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 82ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .toolbar::before{
+      content:"";
+      position:absolute;
+      inset:-60px -30px auto -30px;
+      height:140px;
+      background:
+        radial-gradient(520px 90px at 25% 60%, rgba(109,255,75,0.10), transparent 65%),
+        radial-gradient(520px 90px at 75% 60%, rgba(251,191,36,0.08), transparent 65%);
+      filter: blur(10px);
+      opacity:0.95;
+      pointer-events:none;
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      position:relative;
+      z-index:2;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position:relative;
+      overflow:hidden; /* needed for click effects */
+      user-select:none;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(109,255,75,0.85);
+      text-shadow: 0 0 10px rgba(109,255,75,0.22);
+      margin-right: 2px;
+    }
+
+    .pill::after{
+      content:"";
+      position:absolute;
+      top:-40%;
+      left:-30%;
+      width:55%;
+      height:180%;
+      transform: rotate(18deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+      opacity:0;
+      transition: opacity 0.18s ease;
+      pointer-events:none;
+    }
+
+    .pill:hover{
+      filter: brightness(1.09);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(109,255,75,0.16), 0 18px 45px rgba(0,0,0,0.45);
+    }
+    .pill:hover::after{ opacity: 1; animation: shimmer 0.9s ease; }
+    @keyframes shimmer{
+      from{ transform: translateX(-40%) rotate(18deg); }
+      to{ transform: translateX(220%) rotate(18deg); }
+    }
+
+    .searchWrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex: 1 1 320px;
+      justify-content:flex-end;
+      position:relative;
+      z-index:2;
+    }
+
+    .searchLabel{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: rgba(230,237,247,0.70);
+      white-space:nowrap;
+    }
+
+    input[type="text"]{
+      width: min(420px, 100%);
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+    }
+    input[type="text"]::placeholder{ color: rgba(230,237,247,0.45); }
+    input[type="text"]:focus{
+      border-color: rgba(109,255,75,0.30);
+      box-shadow: 0 0 0 3px rgba(109,255,75,0.11);
+    }
+
+    /* =============================================================================
+       5) CARDS GRID
+       ============================================================================= */
+    .body{ padding: 18px 22px 14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 950px){ .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px){
+      .grid{ grid-template-columns: 1fr; }
+      .searchWrap{ justify-content:flex-start; }
+    }
+
+    .card{
+      position:relative;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden; /* required for click effects */
+      cursor:pointer;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 136px;
+    }
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.16;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(109,255,75,0.42), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(251,191,36,0.16), transparent 65%);
+      animation: drift 16s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace; /* ✅ fixed */
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.maint{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 68ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    .card.isMaint{ opacity: 0.86; }
+
+    /* =============================================================================
+       6) RADIOACTIVE CLICK EFFECT
+       ============================================================================= */
+
+    /* 6A) Pulse ring */
+    .radPulse{
+      position:absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      pointer-events:none;
+      transform: translate(-50%, -50%) scale(0.16);
+      opacity: 0;
+      z-index: 10;
+      mix-blend-mode: screen;
+
+      background:
+        radial-gradient(circle,
+          rgba(255,255,255,0.14) 0%,
+          rgba(109,255,75,0.12) 24%,
+          rgba(109,255,75,0.00) 58%),
+
+        radial-gradient(circle,
+          rgba(255,255,255,0.00) 54%,
+          rgba(182,255,60,0.42) 58%,
+          rgba(255,255,255,0.00) 66%),
+
+        radial-gradient(circle,
+          rgba(109,255,75,0.00) 60%,
+          rgba(109,255,75,0.30) 63%,
+          rgba(109,255,75,0.00) 72%);
+
+      filter: blur(0.35px);
+      animation: radPulse 650ms ease-out forwards;
+    }
+
+    .radPulse.isSecond{
+      animation-duration: 860ms;
+      filter: blur(0.50px);
+      opacity: 0;
+    }
+
+    @keyframes radPulse{
+      0%   { opacity: 0;   transform: translate(-50%,-50%) scale(0.12); }
+      16%  { opacity: 0.95; }
+      60%  { opacity: 0.30; }
+      100% { opacity: 0;   transform: translate(-50%,-50%) scale(14.0); }
+    }
+
+    /* 6B) Ion specks */
+    .ion{
+      position:absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      pointer-events:none;
+      z-index: 11;
+      opacity: 0.0;
+      background: rgba(109,255,75,0.85);
+      box-shadow: 0 0 14px rgba(109,255,75,0.22);
+      mix-blend-mode: screen;
+      animation: ionDrift 520ms ease-out forwards;
+    }
+
+    @keyframes ionDrift{
+      0%   { opacity: 0; transform: translate(-50%,-50%) scale(0.7); }
+      15%  { opacity: 0.9; }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25); }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- =============================================================================
+       7) BACKGROUND LAYERS
+       ============================================================================= -->
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+  <div class="shimmer"></div>
+
+  <!-- =============================================================================
+       8) MAIN CONTENT
+       ============================================================================= -->
+  <div class="wrap">
+    <main class="panel" aria-label="Nuclear Topic Hub">
+
+      <section class="header">
+        <div class="kicker">Simulation Deck • Nuclear</div>
+        <h1>Nuclear Laboratory</h1>
+        <p class="sub">
+          Nuclear physics is where intuition must be trained. These simulations are built to make the “why”
+          visible - not just the final equation.
+        </p>
+      </section>
+
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Simulation Deck</a>
+          <a class="pill" href="../../laboratory.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+        </div>
+
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input id="searchBox" type="text" placeholder="e.g. binding energy, closest approach, fission…" />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid" id="simGrid">
+
+          <!-- BINDING ENERGY PER NUCLEON -->
+          <div class="card" data-title="binding-energy-per-nucleon" data-tags="binding energy per nucleon mass defect stability iron fusion fission">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Binding energy per nucleon</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Why the “positive binding energy” convention points to iron as the stability peak.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- CLOSEST APPROACH -->
+          <div class="card" data-title="closest-approach" data-tags="closest approach rutherford scattering coulomb repulsion alpha nucleus turning point">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Closest approach</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Coulomb repulsion and turning points - connect the model directly to scattering evidence.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- SEGRE PLOT -->
+          <div class="card" data-title="segre-plot" data-tags="segre plot chart of nuclides nz stability isotopes beta decay valley of stability">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Segrè plot</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              A map of nuclides (N vs Z): stable valley, decay routes, and the logic of isotopes.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- RADIOACTIVITY -->
+          <div class="card" data-title="radioactivity" data-tags="radioactivity decay alpha beta gamma half life activity absorption geiger count rate">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Radioactivity</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Make randomness feel physical: decay is in the source, detection is separate.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- FISSION REACTOR (maintenance) -->
+          <div class="card isMaint" data-title="fission-reactor" data-tags="fission reactor chain reaction control rods moderation criticality">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Fission reactor</div>
+              <div class="badge maint">Under maintenance</div>
+            </div>
+            <div class="cardDesc">
+              This one’s being stabilised - when it returns, it will be publish-grade and properly safe.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /* =============================================================================
+       9) JAVASCRIPT
+       - Routing
+       - Search filtering
+       - Radioactive selection effect + delayed navigation
+       ============================================================================= */
+
+    // 9.1) Paths relative to /simulations/nuclear/index.html
+    const PLACEHOLDER_PAGE = "../../under-construction.html";
+
+    // 9.2) Card routes
+    const ROUTES = {
+      "binding-energy-per-nucleon": "binding-energy-per-nucleon/binding-energy-per-nucleon.html",
+      "closest-approach": "closest-approach/index.html",
+      "segre-plot": "segre-plot/index.html",
+      "radioactivity": "radioactivity/index.html",
+      "fission-reactor": PLACEHOLDER_PAGE
+    };
+
+    // 9.3) Helpers
+    const grid = document.getElementById("simGrid");
+    const cards = Array.from(grid.querySelectorAll(".card"));
+    const searchBox = document.getElementById("searchBox");
+    function norm(s){ return (s || "").toLowerCase().trim(); }
+
+    /* ---------------------------------------------------------------------------
+       9.4) RADIOACTIVE PULSE + ION SPECKS, THEN NAVIGATE
+       --------------------------------------------------------------------------- */
+    function radioactiveThenGo(el, e, href){
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // A) Pulse ring 1
+      const p1 = document.createElement("span");
+      p1.className = "radPulse";
+      p1.style.left = x + "px";
+      p1.style.top  = y + "px";
+      el.appendChild(p1);
+
+      // B) Pulse ring 2 (delayed)
+      const p2 = document.createElement("span");
+      p2.className = "radPulse isSecond";
+      p2.style.left = x + "px";
+      p2.style.top  = y + "px";
+      p2.style.animationDelay = "90ms";
+      el.appendChild(p2);
+
+      // C) Ion specks (a few tiny drifting dots)
+      const speckCount = 7;
+      for(let i=0;i<speckCount;i++){
+        const ion = document.createElement("span");
+        ion.className = "ion";
+        ion.style.left = x + "px";
+        ion.style.top  = y + "px";
+
+        // Random drift vector (subtle)
+        const dx = (Math.random()*120 - 60).toFixed(0) + "px";
+        const dy = (Math.random()*110 - 70).toFixed(0) + "px";
+        ion.style.setProperty("--dx", dx);
+        ion.style.setProperty("--dy", dy);
+
+        // Slight random delay to make it feel “alive”
+        ion.style.animationDelay = (Math.random()*120).toFixed(0) + "ms";
+        el.appendChild(ion);
+
+        // Remove later
+        setTimeout(() => ion.remove(), 900);
+      }
+
+      // D) Navigate after a short delay so you actually see the effect
+      setTimeout(() => { location.href = href; }, 220);
+
+      // E) Cleanup pulse elements
+      setTimeout(() => { p1.remove(); p2.remove(); }, 1200);
+    }
+
+    /* ---------------------------------------------------------------------------
+       9.5) CARD NAVIGATION
+       --------------------------------------------------------------------------- */
+    cards.forEach(card => {
+      const key = norm(card.dataset.title);
+      const target = ROUTES[key] || PLACEHOLDER_PAGE;
+
+      card.addEventListener("click", (e) => {
+        radioactiveThenGo(card, e, target);
+      });
+
+      // Keyboard activation should be instant for accessibility
+      card.setAttribute("role","button");
+      card.setAttribute("tabindex","0");
+      card.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          location.href = target;
+        }
+      });
+    });
+
+    /* ---------------------------------------------------------------------------
+       9.6) MENU PILL NAVIGATION (with radioactive pulse too)
+       --------------------------------------------------------------------------- */
+    document.querySelectorAll(".pill").forEach(pill => {
+      pill.addEventListener("click", (e) => {
+        const href = pill.getAttribute("href");
+        if(!href) return;
+        e.preventDefault();
+        radioactiveThenGo(pill, e, href);
+      });
+    });
+
+    /* ---------------------------------------------------------------------------
+       9.7) SEARCH FILTER
+       --------------------------------------------------------------------------- */
+    function applyFilter(){
+      const q = norm(searchBox.value);
+      cards.forEach(card => {
+        const title = norm(card.dataset.title);
+        const tags  = norm(card.dataset.tags);
+        const match = (q === "") || title.includes(q) || tags.includes(q);
+        card.style.display = match ? "" : "none";
+      });
+    }
+    searchBox.addEventListener("input", applyFilter);
+  </script>
+</body>
+</html>

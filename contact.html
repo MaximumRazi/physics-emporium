@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Message Mr Hassan - Physics Emporium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg0:#050816; --bg1:#0b122c; --text:#e6edf7; --muted:rgba(230,237,247,0.75); --border:rgba(255,255,255,0.14); --panel:rgba(0,0,0,0.42); --shadow:0 20px 55px rgba(0,0,0,0.55); --radius:18px; --cyan:#22d3ee;}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--text);
+      background:radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+               radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+               linear-gradient(180deg,var(--bg0),var(--bg1));}
+    .wrap{min-height:100%;display:grid;place-items:center;padding:24px}
+    .panel{width:min(860px,96vw);border:1px solid var(--border);background:var(--panel);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(14px);overflow:hidden}
+    header{padding:20px 20px 12px;border-bottom:1px solid rgba(255,255,255,0.10);background:rgba(0,0,0,0.18)}
+    h1{margin:0;font-family:Cinzel,serif;font-size:clamp(22px,2.6vw,34px)}
+    p{margin:10px 0 0;color:var(--muted);line-height:1.5}
+    form{padding:18px 20px 20px;display:grid;gap:12px}
+    label{font-family:JetBrains Mono,ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:0.10em;text-transform:uppercase;color:rgba(230,237,247,0.70)}
+    input,textarea{width:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,0.18);
+      background:rgba(255,255,255,0.07);color:var(--text);outline:none}
+    textarea{min-height:160px;resize:vertical}
+    input:focus,textarea:focus{border-color:rgba(34,211,238,0.35);box-shadow:0 0 0 3px rgba(34,211,238,0.12)}
+    .row{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    @media(max-width:700px){.row{grid-template-columns:1fr}}
+    button{justify-self:start;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.35);
+      color:rgba(230,237,247,0.92);padding:12px 14px;border-radius:999px;font-weight:800;cursor:pointer}
+    button:hover{filter:brightness(1.08);box-shadow:0 0 0 1px rgba(34,211,238,0.18),0 18px 45px rgba(0,0,0,0.45)}
+    .tiny{font-size:12px;color:rgba(230,237,247,0.62)}
+    a{color:rgba(160,200,255,0.90);text-decoration:none} a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="panel">
+      <header>
+        <h1>Message Mr Hassan</h1>
+        <p>Questions, feedback, bug reports, or a “this is brilliant” are all welcome.</p>
+      </header>
+
+      <!-- NETLIFY FORMS: the magic is data-netlify="true" and a name -->
+      <form name="message" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks.html">
+        <input type="hidden" name="form-name" value="message" />
+        <p style="display:none">
+          <label>Don’t fill this in: <input name="bot-field" /></label>
+        </p>
+
+        <div class="row">
+          <div>
+            <label for="name">Your name</label>
+            <input id="name" name="name" autocomplete="name" required />
+          </div>
+          <div>
+            <label for="email">Your email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required />
+          </div>
+        </div>
+
+        <div>
+          <label for="topic">Topic</label>
+          <input id="topic" name="topic" placeholder="e.g. Waves - diffraction sim" />
+        </div>
+
+        <div>
+          <label for="message">Message</label>
+          <textarea id="message" name="message" required placeholder="Write your message here..."></textarea>
+        </div>
+
+        <button type="submit">Send</button>
+
+        <div class="tiny">
+          By submitting, you’re emailing me via Netlify Forms. I’ll only use your details to reply.
+          <div style="margin-top:6px"><a href="/index.html">Back to Emporium</a></div>
+        </div>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

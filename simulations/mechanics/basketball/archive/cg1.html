@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Mr Hassan’s Motion Lab — Bouncing Ball + Terminal Velocity</title>
+  <link rel="stylesheet" href="assets/emporium-ui.css">
+
+  <style>
+    body{ height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+    header{ flex:0 0 auto; padding:14px 22px; border-bottom:1px solid var(--border); background:var(--bg); }
+    .header-inner{ max-width:1800px; margin:0 auto; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
+    .tab-nav{ display:flex; gap:14px; }
+    .tab-btn{
+      background:transparent; border:none; color:var(--muted);
+      font-family:var(--font-ui); font-size:0.95rem; cursor:pointer;
+      padding:6px 0; border-bottom:2px solid transparent; opacity:0.75;
+    }
+    .tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent); opacity:1; }
+
+    .content{ flex:1 1 auto; overflow:hidden; padding:18px; }
+    .tab{ display:none; height:100%; }
+    .tab.active{ display:block; }
+
+    .lab{
+      max-width:1800px; margin:0 auto; height:100%;
+      display:grid; grid-template-columns: 320px 1fr 440px;
+      gap:18px; min-height:0;
+    }
+
+    .panel{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius-l); padding:16px; min-height:0; }
+    .controls{ display:flex; flex-direction:column; gap:12px; overflow:auto; }
+
+    .sim{
+      position:relative; overflow:hidden; border-radius:var(--radius-xl);
+      min-height:0; background: radial-gradient(circle at center 60%, #1a2236 0%, #0b1220 80%);
+      border:1px solid var(--border);
+    }
+    #simCanvas{ width:100%; height:100%; display:block; }
+
+    .graphs{ display:flex; flex-direction:column; gap:12px; min-height:0; }
+    .graph-card{
+      flex:1; min-height:0; position:relative; border-radius:var(--radius-l);
+      background:rgba(16,26,46,0.6); border:1px solid var(--border);
+      overflow:hidden; display:flex; flex-direction:column;
+    }
+    .graph-wrap{ position:relative; flex:1; min-height:0; }
+    canvas.graph{ width:100%; height:100%; display:block; }
+
+    .graph-meta{
+      position:absolute; top:10px; right:12px; text-align:right; pointer-events:none;
+      background:rgba(11,18,32,0.70); padding:4px 8px; border-radius:8px;
+    }
+    .graph-title{ font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); }
+    .graph-val{ font-family:var(--font-mono); font-size:0.92rem; margin-top:2px; color:var(--ink); font-weight:600; }
+
+    .scrub{
+      display:none; padding:8px 12px 10px; border-top:1px solid var(--border);
+      background:rgba(7,10,18,0.35);
+    }
+    .scrub .row{ display:flex; gap:10px; align-items:center; }
+    .scrub label{ font-family:var(--font-ui); font-size:0.78rem; color:var(--muted); min-width:82px; user-select:none; }
+    .scrub input[type="range"]{ width:100%; }
+
+    .toggle-row{
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      font-family:var(--font-ui); color:var(--ink); font-size:0.92rem; cursor:pointer; user-select:none;
+    }
+    input[type="checkbox"]{ accent-color: var(--accent); transform: scale(1.08); }
+    .small-note{ font-size:var(--fs-tiny); color:var(--muted); line-height:1.35; }
+
+    .radio-group{ display:flex; gap:6px; background:var(--bg3); padding:4px; border-radius:10px; }
+    .radio-opt{
+      flex:1; text-align:center; padding:7px 8px; border-radius:8px;
+      font-family:var(--font-ui); font-size:0.82rem; color:var(--muted);
+      cursor:pointer; user-select:none;
+    }
+    .radio-opt.selected{
+      background:var(--panel-strong); color:var(--accent);
+      box-shadow:0 2px 8px rgba(0,0,0,0.25); font-weight:600;
+    }
+
+    .anno{
+      position:absolute; background:rgba(0,0,0,0.84); border-left:3px solid var(--accent);
+      padding:10px 12px; border-radius:0 8px 8px 0; color:#fff;
+      font-family:var(--font-ui); font-size:0.86rem; max-width:260px;
+      pointer-events:none; opacity:0; transition:opacity .25s;
+    }
+    .anno.visible{ opacity:1; }
+
+    .qa{ max-width:980px; margin:0 auto; height:100%; overflow:auto; padding-right:10px; }
+    .qa-card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius-l); padding:20px 22px; margin-bottom:14px; }
+    .qa-q{ font-family:var(--font-display); font-size:1.12rem; margin:0 0 10px 0; color:var(--ink); }
+    .qa-a{ color:var(--muted); line-height:1.6; margin:0; }
+    .tag{ display:inline-block; font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+    .qa-a ul{ margin:10px 0 0 18px; }
+
+    /* Tooltip */
+    .tip-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .tip{
+      position:relative; display:inline-flex; align-items:center; justify-content:center;
+      width:18px; height:18px; border-radius:50%;
+      border:1px solid var(--border); color:var(--muted);
+      font-family:var(--font-ui); font-size:12px; cursor:help; flex:0 0 auto;
+    }
+    .tip:hover{ color:var(--ink); border-color:rgba(255,255,255,0.22); }
+    .tip[data-tip]:hover::after{
+      content: attr(data-tip);
+      position:absolute; left:50%; top:calc(100% + 10px); transform:translateX(-50%);
+      min-width:240px; max-width:360px;
+      background:rgba(0,0,0,0.88); color:#fff;
+      padding:10px 10px; border-radius:10px;
+      font-size:12px; line-height:1.35;
+      box-shadow:0 12px 30px rgba(0,0,0,0.45);
+      z-index:50; pointer-events:none;
+    }
+    .tip[data-tip]:hover::before{
+      content:"";
+      position:absolute; left:50%; top:calc(100% + 4px); transform:translateX(-50%);
+      border:6px solid transparent; border-bottom-color:rgba(0,0,0,0.88);
+      z-index:51; pointer-events:none;
+    }
+
+    .pill{
+      display:inline-block; padding:4px 8px; border-radius:999px;
+      border:1px solid var(--border); background:rgba(0,0,0,0.14);
+      font-family:var(--font-mono); font-size:0.78rem; color:var(--ink);
+    }
+  </style>
+</head>
+
+<body data-room="sanctum">
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div style="font-size:0.72rem;color:var(--accent);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:4px;">
+        Motion Sensor + Graphing Practical
+      </div>
+      <h1 style="margin:0;font-family:var(--font-display);font-weight:400;font-size:1.55rem;">
+        Mr Hassan’s Ball Lab
+      </h1>
+      <div class="small-note" style="margin-top:6px;">
+        Planet sets <b>g only</b>. Drag is chosen separately (we are not auto-changing atmosphere/pressure).
+      </div>
+    </div>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" id="btnTabSim">Simulation</button>
+      <button class="tab-btn" id="btnTabQA">Student Q&amp;A</button>
+    </div>
+  </div>
+</header>
+
+<div class="content">
+
+  <section class="tab active" id="tabSim">
+    <div class="lab">
+
+      <aside class="panel controls">
+
+        <div>
+          <div class="small-note" style="margin-bottom:6px;">Measurement reference</div>
+          <div class="radio-group">
+            <div class="radio-opt selected" id="optDisp">Sensor (d)</div>
+            <div class="radio-opt" id="optHeight">Floor (y)</div>
+          </div>
+        </div>
+
+        <div class="emporium-rule" style="margin:4px 0;"></div>
+
+        <label class="toggle-row">
+          <span>Dots-only graphs</span>
+          <input type="checkbox" id="chkDots">
+        </label>
+
+        <label class="toggle-row">
+          <span style="color:var(--accent2);">Annotations</span>
+          <input type="checkbox" id="chkAnno" checked>
+        </label>
+
+        <div class="emporium-rule" style="margin:4px 0;"></div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Mode</span><span id="valMode" style="font-family:var(--font-mono);color:var(--accent);">Bounce</span>
+            </div>
+            <span class="tip" data-tip="Bounce: repeated bounces with energy loss. Terminal: one long drop (max height capped at 300 m) so you can see the approach to terminal velocity and then the impact.">i</span>
+          </div>
+          <select id="selMode" class="emporium-input" style="width:100%;padding:8px;">
+            <option value="bounce" selected>Bounce</option>
+            <option value="terminal">Terminal velocity</option>
+          </select>
+        </div>
+
+        <div id="boxH0">
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Drop height</span><span id="valH0" style="font-family:var(--font-mono);color:var(--accent);">2.0 m</span>
+            </div>
+            <span class="tip" data-tip="Initial height above the floor. In Terminal mode we allow up to 300 m, and the stage rescales so you can still see the whole drop.">i</span>
+          </div>
+          <input type="range" id="rngH0" min="0.5" max="5" step="0.1" value="2.0" style="width:100%;">
+        </div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Planet (g)</span><span id="valG" style="font-family:var(--font-mono);color:var(--accent);">9.81</span>
+            </div>
+            <span class="tip" data-tip="Changes gravitational field strength g (m s⁻²). Atmosphere is NOT changed automatically.">i</span>
+          </div>
+          <select id="selG" class="emporium-input" style="width:100%;padding:8px;">
+            <option value="9.81" selected>Earth (9.81)</option>
+            <option value="1.62">Moon (1.62)</option>
+            <option value="3.71">Mars (3.71)</option>
+            <option value="24.79">Jupiter (24.79)</option>
+          </select>
+        </div>
+
+        <div id="boxLoss">
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Energy loss</span><span id="valLoss" style="font-family:var(--font-mono);color:var(--accent);">20%</span>
+            </div>
+            <span class="tip" data-tip="At each bounce, a fixed % of kinetic energy is lost. Speed after bounce = √(1−loss) × speed before.">i</span>
+          </div>
+          <input type="range" id="rngLoss" min="0" max="90" value="20" style="width:100%;">
+        </div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Sample rate</span><span id="valHz" style="font-family:var(--font-mono);color:var(--accent);">20 Hz</span>
+            </div>
+            <span class="tip" data-tip="How many readings per second the sensor records. Lower values can miss the true turning point (sampling error).">i</span>
+          </div>
+          <input type="range" id="rngHz" min="2" max="120" value="20" style="width:100%;">
+        </div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Sim speed</span><span id="valSpd" style="font-family:var(--font-mono);color:var(--accent);">1.0×</span>
+            </div>
+            <span class="tip" data-tip="Speeds up or slows down time in the simulation. Physics is unchanged — only the playback speed.">i</span>
+          </div>
+          <input type="range" id="rngSpd" min="0.1" max="3.0" step="0.1" value="1.0" style="width:100%;">
+        </div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Air resistance model</span><span id="valDragModel" style="font-family:var(--font-mono);color:var(--accent);">Linear</span>
+            </div>
+            <span class="tip" data-tip="None: free-fall. Linear (∝ v): A-level simplification. Quadratic (∝ v²): often more realistic at higher speeds.">i</span>
+          </div>
+          <select id="selDrag" class="emporium-input" style="width:100%;padding:8px;">
+            <option value="none">None</option>
+            <option value="linear" selected>Linear (∝ v)</option>
+            <option value="quad">Quadratic (∝ v²)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="tip-row">
+            <div class="small-note" style="display:flex;justify-content:space-between;flex:1;">
+              <span>Drag strength (k)</span><span id="valK" style="font-family:var(--font-mono);color:var(--accent);">0.25</span>
+            </div>
+            <span class="tip" data-tip="Bigger k = stronger drag. Linear: a_drag = −(k/m)v. Quadratic: a_drag = −(k/m)v|v|.">i</span>
+          </div>
+          <input type="range" id="rngK" min="0" max="1.00" step="0.01" value="0.25" style="width:100%;">
+          <div class="small-note" style="margin-top:6px;">
+            Model terminal speed: <span class="pill" id="pillVt">—</span><br>
+            Current speed as % of vₜ: <span class="pill" id="pillPct">—</span>
+          </div>
+        </div>
+
+        <div style="margin-top:auto; display:grid; gap:10px;">
+          <button class="emporium-btn" id="btnPause" style="width:100%;">Pause / Resume</button>
+          <button class="emporium-btn" id="btnReset" style="width:100%; background:transparent; border-color:var(--muted); opacity:0.85;">
+            Reset
+          </button>
+        </div>
+
+      </aside>
+
+      <main class="sim">
+        <canvas id="simCanvas"></canvas>
+
+        <div class="anno" id="annoFreefall" style="top:18%; right:18px;">
+          <b>Falling</b><br>
+          Weight acts downward.<br>
+          Drag (if on) opposes motion.<br>
+          As v rises, drag grows.
+        </div>
+        <div class="anno" id="annoImpact" style="bottom:60px; right:18px; border-left-color: var(--danger);">
+          <b>Impact</b><br>
+          Big upward force from floor.<br>
+          In Bounce mode: speed reduces after each bounce.
+        </div>
+        <div class="anno" id="annoTop" style="top:14%; left:18px; border-left-color: var(--warn);">
+          <b>Turning point</b><br>
+          v = 0 momentarily,<br>
+          but a is still downward.
+        </div>
+      </main>
+
+      <aside class="graphs">
+
+        <div class="graph-card">
+          <div class="graph-wrap">
+            <canvas class="graph" id="graphS"></canvas>
+          </div>
+          <div class="graph-meta">
+            <div class="graph-title" id="lblS">Displacement</div>
+            <div class="graph-val" id="valS">0.00 m</div>
+          </div>
+          <div class="scrub" id="scrubS">
+            <div class="row">
+              <label>Scroll time</label>
+              <input type="range" id="rngScrubS" min="0" max="1" step="0.001" value="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="graph-card">
+          <div class="graph-wrap">
+            <canvas class="graph" id="graphV"></canvas>
+          </div>
+          <div class="graph-meta">
+            <div class="graph-title" style="color:var(--accent2);">Velocity</div>
+            <div class="graph-val" id="valV" style="color:var(--accent2);">0.00 m s⁻¹</div>
+          </div>
+          <div class="scrub" id="scrubV">
+            <div class="row">
+              <label>Scroll time</label>
+              <input type="range" id="rngScrubV" min="0" max="1" step="0.001" value="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="graph-card">
+          <div class="graph-wrap">
+            <canvas class="graph" id="graphA"></canvas>
+          </div>
+          <div class="graph-meta">
+            <div class="graph-title" style="color:var(--danger);">Acceleration</div>
+            <div class="graph-val" id="valA" style="color:var(--danger);">0.00 m s⁻²</div>
+          </div>
+          <div class="scrub" id="scrubA">
+            <div class="row">
+              <label>Scroll time</label>
+              <input type="range" id="rngScrubA" min="0" max="1" step="0.001" value="1">
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+    </div>
+  </section>
+
+  <section class="tab" id="tabQA">
+    <div class="qa">
+
+      <div class="qa-card">
+        <div class="tag">Key idea</div>
+        <div class="qa-q">“At the top it stops — so acceleration is zero, right?”</div>
+        <p class="qa-a">
+          No. At the top the <b>velocity</b> is zero, but weight still acts downward (and drag is zero at that instant because v=0).
+          There is still a resultant force downward, so acceleration is still downward.
+        </p>
+      </div>
+
+      <div class="qa-card">
+        <div class="tag">Sampling</div>
+        <div class="qa-q">“Why can the sensor miss the exact top?”</div>
+        <p class="qa-a">
+          Because it samples at discrete times (e.g. 20 Hz). If the turning point happens between samples, the peak is not recorded.
+          Turn on <b>Dots-only graphs</b> and reduce the sample rate to see this clearly.
+        </p>
+      </div>
+
+      <div class="qa-card">
+        <div class="tag">Terminal velocity</div>
+        <div class="qa-q">“Does terminal velocity mean ‘it stops speeding up’ or ‘it stops moving’?”</div>
+        <p class="qa-a">
+          It means it stops <b>accelerating</b>. The object keeps moving, but at (roughly) constant speed because drag balances weight
+          so the resultant force is ~0 and therefore acceleration is ~0.
+        </p>
+      </div>
+
+      <div class="qa-card">
+        <div class="tag">Stopped state</div>
+        <div class="qa-q">“If it’s on the floor, why does acceleration become zero?”</div>
+        <p class="qa-a">
+          When it’s at rest on the floor, the upward normal force balances weight, so resultant force is ~0 and therefore acceleration is ~0.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============================================================
+   0) DOM refs
+   ============================================================ */
+const btnTabSim = document.getElementById('btnTabSim');
+const btnTabQA  = document.getElementById('btnTabQA');
+const tabSim    = document.getElementById('tabSim');
+const tabQA     = document.getElementById('tabQA');
+
+const optDisp   = document.getElementById('optDisp');
+const optHeight = document.getElementById('optHeight');
+const chkDots   = document.getElementById('chkDots');
+const chkAnno   = document.getElementById('chkAnno');
+
+const selMode   = document.getElementById('selMode');
+const valMode   = document.getElementById('valMode');
+const rngH0     = document.getElementById('rngH0');
+const valH0     = document.getElementById('valH0');
+
+const selG      = document.getElementById('selG');
+const rngLoss   = document.getElementById('rngLoss');
+const rngHz     = document.getElementById('rngHz');
+const rngSpd    = document.getElementById('rngSpd');
+const selDrag   = document.getElementById('selDrag');
+const rngK      = document.getElementById('rngK');
+
+const valG      = document.getElementById('valG');
+const valLoss   = document.getElementById('valLoss');
+const valHz     = document.getElementById('valHz');
+const valSpd    = document.getElementById('valSpd');
+const valDragModel = document.getElementById('valDragModel');
+const valK      = document.getElementById('valK');
+const pillVt    = document.getElementById('pillVt');
+const pillPct   = document.getElementById('pillPct');
+
+const btnPause  = document.getElementById('btnPause');
+const btnReset  = document.getElementById('btnReset');
+
+const simCanvas = document.getElementById('simCanvas');
+const ctxSim    = simCanvas.getContext('2d');
+
+const graphS    = document.getElementById('graphS');
+const graphV    = document.getElementById('graphV');
+const graphA    = document.getElementById('graphA');
+const ctxS      = graphS.getContext('2d');
+const ctxV      = graphV.getContext('2d');
+const ctxA      = graphA.getContext('2d');
+
+const lblS      = document.getElementById('lblS');
+const valS      = document.getElementById('valS');
+const valV      = document.getElementById('valV');
+const valA      = document.getElementById('valA');
+
+const annoFreefall = document.getElementById('annoFreefall');
+const annoImpact   = document.getElementById('annoImpact');
+const annoTop      = document.getElementById('annoTop');
+
+const scrubSBox = document.getElementById('scrubS');
+const scrubVBox = document.getElementById('scrubV');
+const scrubABox = document.getElementById('scrubA');
+const rngScrubS = document.getElementById('rngScrubS');
+const rngScrubV = document.getElementById('rngScrubV');
+const rngScrubA = document.getElementById('rngScrubA');
+
+const css = getComputedStyle(document.documentElement);
+const COL = {
+  disp:  (css.getPropertyValue('--accent').trim()  || '#67b7ff'),
+  vel:   (css.getPropertyValue('--accent2').trim() || '#7CFFB2'),
+  acc:   (css.getPropertyValue('--danger').trim()  || '#ff6b8a'),
+  grid:  'rgba(255,255,255,0.14)',
+  text:  'rgba(255,255,255,0.55)',
+  warn:  (css.getPropertyValue('--warn').trim()    || '#ffcc66')
+};
+
+/* ============================================================
+   1) State
+   ============================================================ */
+let params = {
+  mode: 'bounce',      // bounce | terminal
+  h0_m: 2.0,           // initial height above floor (m)
+  g: 9.81,
+  loss: 0.20,
+  hz: 20,
+  speed: 1.0,
+  dragMode: 'linear',  // none | linear | quad
+  k: 0.25
+};
+
+let view = {
+  axis: 'disp',
+  dotsOnly: false,
+  anno: true,
+  windowSec: 10,
+  stopped: false
+};
+
+let world = {
+  w: 0,
+  h: 0,
+  floorPx: 0,
+  sensorPx: 32,
+  pxPerM: 150
+};
+
+let ball = {
+  m: 0.62,        // kg
+  rPx: 16,
+  yPx: 90,
+  vPx: 0,         // px/s, downward +
+  a_up_mps2: 0.0, // m/s^2, up +
+  restingTime: 0
+};
+
+let running = true;
+let t = 0;
+let sampleTimer = 0;
+let lastNow = performance.now();
+let hist = [];
+const MAX_POINTS = 9000;
+let scrub = { s: 1, v: 1, a: 1 };
+
+/* ============================================================
+   2) Tabs
+   ============================================================ */
+function setTab(which){
+  const simOn = which === 'sim';
+  tabSim.classList.toggle('active', simOn);
+  tabQA.classList.toggle('active', !simOn);
+  btnTabSim.classList.toggle('active', simOn);
+  btnTabQA.classList.toggle('active', !simOn);
+  if (simOn) resizeAll();
+}
+btnTabSim.addEventListener('click', ()=>setTab('sim'));
+btnTabQA.addEventListener('click', ()=>setTab('qa'));
+
+/* ============================================================
+   3) UI events
+   ============================================================ */
+optDisp.addEventListener('click', ()=>setAxis('disp'));
+optHeight.addEventListener('click', ()=>setAxis('height'));
+
+chkDots.addEventListener('change', ()=>{ view.dotsOnly = chkDots.checked; });
+chkAnno.addEventListener('change', ()=>{ view.anno = chkAnno.checked; });
+
+selMode.addEventListener('change', ()=>{
+  params.mode = selMode.value;
+  applyModeUI();
+  resetSim();
+});
+
+rngH0.addEventListener('input', ()=>{
+  params.h0_m = parseFloat(rngH0.value);
+  applyScaleForMode();   // IMPORTANT: keep stage sensible when height changes
+  syncReadouts();
+  resetSim();
+});
+
+selG.addEventListener('change', ()=>{ params.g = parseFloat(selG.value); syncReadouts(); });
+rngLoss.addEventListener('input', ()=>{ params.loss = parseFloat(rngLoss.value)/100; syncReadouts(); });
+rngHz.addEventListener('input', ()=>{ params.hz = parseInt(rngHz.value,10); syncReadouts(); });
+rngSpd.addEventListener('input', ()=>{ params.speed = parseFloat(rngSpd.value); syncReadouts(); });
+selDrag.addEventListener('change', ()=>{ params.dragMode = selDrag.value; syncReadouts(); });
+rngK.addEventListener('input', ()=>{ params.k = parseFloat(rngK.value); syncReadouts(); });
+
+btnPause.addEventListener('click', ()=>{
+  if (view.stopped){
+    view.stopped = false;
+    setScrubUI(false);
+    scrub.s = scrub.v = scrub.a = 1;
+    rngScrubS.value = rngScrubV.value = rngScrubA.value = 1;
+  }
+  running = !running;
+});
+
+btnReset.addEventListener('click', resetSim);
+
+rngScrubS.addEventListener('input', ()=>{ scrub.s = parseFloat(rngScrubS.value); });
+rngScrubV.addEventListener('input', ()=>{ scrub.v = parseFloat(rngScrubV.value); });
+rngScrubA.addEventListener('input', ()=>{ scrub.a = parseFloat(rngScrubA.value); });
+
+function setAxis(mode){
+  view.axis = mode;
+  optDisp.classList.toggle('selected', mode==='disp');
+  optHeight.classList.toggle('selected', mode==='height');
+  lblS.textContent = mode==='disp' ? 'Displacement' : 'Height';
+}
+
+/* ============================================================
+   4) Mode UI + scaling + readouts
+   ============================================================ */
+function applyModeUI(){
+  const isTV = (params.mode === 'terminal');
+  valMode.textContent = isTV ? 'Terminal' : 'Bounce';
+
+  // Height slider range
+  if (isTV){
+    rngH0.min = "10";
+    rngH0.max = "300";
+    rngH0.step = "5";
+    if (params.h0_m < 10) params.h0_m = 100;
+    // hide bounce-only control
+    document.getElementById('boxLoss').style.display = 'none';
+  } else {
+    rngH0.min = "0.5";
+    rngH0.max = "5";
+    rngH0.step = "0.1";
+    if (params.h0_m > 5) params.h0_m = 2;
+    document.getElementById('boxLoss').style.display = 'block';
+  }
+  rngH0.value = params.h0_m.toString();
+
+  applyScaleForMode();
+}
+
+function applyScaleForMode(){
+  // The whole point: in terminal mode, the stage should show the entire drop.
+  // We choose pxPerM so that (h0_m + a bit of margin) fits between sensor and floor.
+  const usable = Math.max(120, (world.floorPx - (world.sensorPx + 10))); // px available
+  if (params.mode === 'terminal'){
+    const wanted = usable / Math.max(5, params.h0_m);  // px per metre so h0 fits
+    world.pxPerM = clamp(wanted, 2.0, 35.0);           // keep it readable
+  } else {
+    world.pxPerM = 150; // nice for bounce mode
+  }
+}
+
+function modelTerminalSpeed(){
+  if (params.dragMode === 'none') return Infinity;
+  if (params.k <= 0) return Infinity;
+  const mg = ball.m * params.g;
+  if (params.dragMode === 'linear') return mg / params.k;
+  return Math.sqrt(mg / params.k);
+}
+
+function syncReadouts(){
+  valMode.textContent = (params.mode === 'terminal') ? 'Terminal' : 'Bounce';
+  valH0.textContent = (params.mode === 'terminal')
+    ? (params.h0_m.toFixed(0) + " m")
+    : (params.h0_m.toFixed(1) + " m");
+
+  valG.textContent = params.g.toFixed(2);
+  valLoss.textContent = Math.round(params.loss*100) + "%";
+  valHz.textContent = params.hz + " Hz";
+  valSpd.textContent = params.speed.toFixed(1) + "×";
+
+  valDragModel.textContent =
+    params.dragMode === 'none' ? 'None' :
+    params.dragMode === 'linear' ? 'Linear' : 'Quadratic';
+
+  valK.textContent = params.k.toFixed(2);
+
+  const vt = modelTerminalSpeed();
+  if (!isFinite(vt)) {
+    pillVt.textContent = "—";
+    pillPct.textContent = "—";
+  } else {
+    pillVt.textContent = vt.toFixed(1) + " m s⁻¹";
+    const vNow = Math.abs(ball.vPx / world.pxPerM);
+    pillPct.textContent = clamp(100*vNow/vt, 0, 999).toFixed(0) + "%";
+  }
+}
+
+/* ============================================================
+   5) Resize
+   ============================================================ */
+function resizeCanvasToParent(c){
+  const dpr = window.devicePixelRatio || 1;
+  const rect = c.parentElement.getBoundingClientRect();
+  c.width = Math.max(10, Math.floor(rect.width * dpr));
+  c.height = Math.max(10, Math.floor(rect.height * dpr));
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+function resizeAll(){
+  resizeCanvasToParent(simCanvas);
+  resizeCanvasToParent(graphS);
+  resizeCanvasToParent(graphV);
+  resizeCanvasToParent(graphA);
+
+  const dpr = window.devicePixelRatio || 1;
+  world.w = simCanvas.width / dpr;
+  world.h = simCanvas.height / dpr;
+  world.floorPx = world.h - 24;
+
+  ball.rPx = Math.max(12, Math.round(Math.min(world.w, world.h) * 0.03));
+
+  applyScaleForMode();
+
+  if (ball.yPx + ball.rPx > world.floorPx) ball.yPx = world.floorPx - ball.rPx;
+}
+window.addEventListener('resize', resizeAll);
+
+/* ============================================================
+   6) Physics
+   ============================================================ */
+function updatePhysics(dt){
+  const v_mps = ball.vPx / world.pxPerM; // downward +
+  let aDown = params.g;                  // downward +
+
+  if (params.dragMode === 'linear'){
+    aDown += -(params.k / ball.m) * v_mps;
+  } else if (params.dragMode === 'quad'){
+    aDown += -(params.k / ball.m) * v_mps * Math.abs(v_mps);
+  }
+
+  ball.a_up_mps2 = -aDown;
+
+  ball.vPx += (aDown * world.pxPerM) * dt;
+  ball.yPx += ball.vPx * dt;
+
+  // Floor collision always exists (we don't remove it). Terminal mode should hit it.
+  if (ball.yPx + ball.rPx > world.floorPx){
+    ball.yPx = world.floorPx - ball.rPx;
+
+    if (params.mode === 'terminal'){
+      // TV mode: end the run on impact (makes physical sense)
+      forceStopNow();
+      return;
+    }
+
+    // Bounce mode
+    if (ball.vPx > 0){
+      const speedBefore = ball.vPx;
+      const speedAfter = Math.sqrt(Math.max(0, 1 - params.loss)) * speedBefore;
+      ball.vPx = -speedAfter;
+    } else {
+      ball.vPx = 0;
+    }
+  }
+
+  // Bounce resting detection (stop when v ~ 0 on floor for 0.5 s)
+  if (params.mode === 'bounce'){
+    const onFloor = (ball.yPx + ball.rPx) >= (world.floorPx - 1);
+    const vSmall = Math.abs(ball.vPx) < 8;
+    if (onFloor && vSmall) ball.restingTime += dt;
+    else ball.restingTime = 0;
+
+    if (!view.stopped && ball.restingTime >= 0.5){
+      forceStopNow();
+      return;
+    }
+  }
+}
+
+/* ============================================================
+   7) Sampling
+   ============================================================ */
+function recordSample(forceZero=false){
+  const d = (ball.yPx - world.sensorPx) / world.pxPerM;                 // down +
+  const y = (world.floorPx - (ball.yPx + ball.rPx)) / world.pxPerM;     // up +
+
+  const v_disp = (ball.vPx / world.pxPerM);
+  const v_height = -(ball.vPx / world.pxPerM);
+
+  const a_height = forceZero ? 0 : ball.a_up_mps2;
+  const a_disp   = forceZero ? 0 : -ball.a_up_mps2;
+
+  const s = (view.axis === 'disp') ? d : y;
+  const v = (view.axis === 'disp') ? v_disp : v_height;
+  const a = (view.axis === 'disp') ? a_disp : a_height;
+
+  hist.push({ t, s, v, a });
+  if (hist.length > 9000) hist.shift();
+
+  valS.textContent = `${s.toFixed(2)} m`;
+  valV.textContent = `${v.toFixed(2)} m s⁻¹`;
+  valA.textContent = `${a.toFixed(2)} m s⁻²`;
+
+  // update vt readouts too
+  syncReadouts();
+}
+
+/* ============================================================
+   8) Drawing
+   ============================================================ */
+function clear(ctx){
+  const dpr = window.devicePixelRatio||1;
+  const w = ctx.canvas.width / dpr;
+  const h = ctx.canvas.height / dpr;
+  ctx.clearRect(0,0,w,h);
+  return {w,h};
+}
+
+function drawSim(){
+  const {w,h} = clear(ctxSim);
+
+  // floor
+  ctxSim.fillStyle = "rgba(0,0,0,0.12)";
+  ctxSim.fillRect(0, world.floorPx, w, h - world.floorPx);
+  ctxSim.fillStyle = "rgba(240,244,255,0.20)";
+  ctxSim.fillRect(0, world.floorPx, w, 2);
+
+  // sensor
+  ctxSim.fillStyle = "rgba(103,183,255,0.18)";
+  ctxSim.fillRect(w/2 - 24, 0, 48, world.sensorPx);
+  ctxSim.fillStyle = "rgba(103,183,255,0.40)";
+  ctxSim.fillRect(w/2 - 16, world.sensorPx, 32, 2);
+
+  // beam only in displacement mode
+  if (view.axis === 'disp'){
+    ctxSim.fillStyle = "rgba(103,183,255,0.06)";
+    const beamTop = world.sensorPx;
+    const beamBottom = clamp(ball.yPx, beamTop, world.floorPx);
+    ctxSim.fillRect(w/2 - 14, beamTop, 28, beamBottom - beamTop);
+  }
+
+  // ball with safe gradient radii
+  const x = w/2, y = ball.yPx, r = ball.rPx;
+  const r0 = Math.max(1, r*0.18);
+  const r1 = Math.max(r0 + 1, r);
+
+  ctxSim.beginPath();
+  ctxSim.arc(x, y, r, 0, Math.PI*2);
+  const grad = ctxSim.createRadialGradient(x - r*0.25, y - r*0.25, r0, x, y, r1);
+  grad.addColorStop(0, "#ffb35b");
+  grad.addColorStop(1, "#c74600");
+  ctxSim.fillStyle = grad;
+  ctxSim.fill();
+
+  // dashed sensor line
+  ctxSim.strokeStyle = "rgba(124,255,178,0.35)";
+  ctxSim.setLineDash([6,6]);
+  ctxSim.lineWidth = 2;
+  ctxSim.beginPath();
+  ctxSim.moveTo(x, world.sensorPx);
+  ctxSim.lineTo(x, y);
+  ctxSim.stroke();
+  ctxSim.setLineDash([]);
+
+  // annotations
+  if (!view.anno){
+    annoFreefall.classList.remove('visible');
+    annoImpact.classList.remove('visible');
+    annoTop.classList.remove('visible');
+    return;
+  }
+
+  const onFloor = (y + r) >= (world.floorPx - 2);
+  const nearTop = (!onFloor && Math.abs(ball.vPx) < 24);
+
+  annoImpact.classList.toggle('visible', onFloor);
+  annoTop.classList.toggle('visible', nearTop && params.mode === 'bounce');
+  annoFreefall.classList.toggle('visible', (!onFloor && !(nearTop && params.mode === 'bounce')));
+}
+
+function computeWindowStart(scrub01){
+  if (!view.stopped){
+    const tEnd = (hist.length ? hist[hist.length - 1].t : 0);
+    return tEnd - view.windowSec;
+  }
+  if (hist.length < 2) return 0;
+  const tMin = hist[0].t;
+  const tMax = hist[hist.length - 1].t;
+  const span = Math.max(0, (tMax - tMin) - view.windowSec);
+  return tMin + span * clamp(scrub01, 0, 1);
+}
+
+function sliceWindow(tStart){
+  if (hist.length < 2) return [];
+  const tEnd = tStart + view.windowSec;
+  return hist.filter(p => p.t >= (tStart - 0.05) && p.t <= (tEnd + 0.05));
+}
+
+function drawGraph(ctx, key, color, scrub01){
+  const {w,h} = clear(ctx);
+  const L = 34, R = 8, T = 8, B = 18;
+
+  if (hist.length < 2) return;
+
+  const tStart = computeWindowStart(scrub01);
+  const tEnd = tStart + view.windowSec;
+  const data = sliceWindow(tStart);
+  if (data.length < 2) return;
+
+  let ymin = Infinity, ymax = -Infinity;
+  for (const p of data){ ymin = Math.min(ymin, p[key]); ymax = Math.max(ymax, p[key]); }
+  if (ymax - ymin < 0.1){ ymax += 1; ymin -= 1; }
+  const pad = (ymax - ymin) * 0.15;
+  ymin -= pad; ymax += pad;
+
+  // grid
+  ctx.strokeStyle = COL.grid;
+  ctx.fillStyle = COL.text;
+  ctx.lineWidth = 1;
+  ctx.font = "10px " + (css.getPropertyValue('--font-mono').trim() || "monospace");
+
+  for (let i=0;i<=4;i++){
+    const yVal = ymin + (ymax - ymin) * (i/4);
+    const yy = (h - B) - ((yVal - ymin)/(ymax - ymin)) * (h - T - B);
+    ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(w - R, yy); ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText(yVal.toFixed(1), L - 4, yy + 3);
+  }
+
+  // x labels
+  const xOfT = tt => L + ((tt - tStart)/view.windowSec) * (w - L - R);
+  ctx.textAlign = "center";
+  ctx.fillText(`${tStart.toFixed(1)}s`, xOfT(tStart), h - 4);
+  ctx.fillText(`${(tStart+view.windowSec/2).toFixed(1)}s`, xOfT(tStart+view.windowSec/2), h - 4);
+  ctx.fillText(`${tEnd.toFixed(1)}s`, xOfT(tEnd), h - 4);
+
+  const yOfV = vv => (h - B) - ((vv - ymin)/(ymax - ymin)) * (h - T - B);
+
+  // plot
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(L, T, w - L - R, h - T - B);
+  ctx.clip();
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+
+  if (view.dotsOnly){
+    for (const p of data){
+      ctx.beginPath();
+      ctx.arc(xOfT(p.t), yOfV(p[key]), 2.0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  } else {
+    ctx.beginPath();
+    data.forEach((p,i)=>{
+      const x = xOfT(p.t), y = yOfV(p[key]);
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+
+  // vt line on velocity graph (terminal mode only)
+  if (params.mode === 'terminal' && key === 'v'){
+    const vt = modelTerminalSpeed();
+    if (isFinite(vt)){
+      const vtSigned = (view.axis === 'disp') ? (+vt) : (-vt);
+      const yLine = yOfV(vtSigned);
+      ctx.setLineDash([6,6]);
+      ctx.strokeStyle = "rgba(255,204,102,0.30)";
+      ctx.beginPath(); ctx.moveTo(L, yLine); ctx.lineTo(w - R, yLine); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawAll(){
+  drawSim();
+  drawGraph(ctxS, 's', COL.disp, scrub.s);
+  drawGraph(ctxV, 'v', COL.vel,  scrub.v);
+  drawGraph(ctxA, 'a', COL.acc,  scrub.a);
+}
+
+/* ============================================================
+   9) Stop + scrub UI
+   ============================================================ */
+function setScrubUI(on){
+  scrubSBox.style.display = on ? "block" : "none";
+  scrubVBox.style.display = on ? "block" : "none";
+  scrubABox.style.display = on ? "block" : "none";
+}
+
+function forceStopNow(){
+  // End state: v=0 and a=0, and record it so a(t) ends at 0.
+  view.stopped = true;
+  running = false;
+
+  ball.vPx = 0;
+  ball.a_up_mps2 = 0;
+  ball.restingTime = 0;
+
+  recordSample(true);
+  setScrubUI(true);
+
+  scrub.s = scrub.v = scrub.a = 1;
+  rngScrubS.value = rngScrubV.value = rngScrubA.value = 1;
+}
+
+/* ============================================================
+   10) Loop
+   ============================================================ */
+function loop(now){
+  const dtReal = (now - lastNow)/1000;
+  lastNow = now;
+
+  if (running){
+    const dt = clamp(dtReal, 0, 0.05) * params.speed;
+    const steps = 6;
+    const sub = dt / steps;
+
+    for (let i=0;i<steps;i++){
+      updatePhysics(sub);
+      t += sub;
+
+      sampleTimer += sub;
+      const period = 1 / params.hz;
+      if (sampleTimer >= period){
+        recordSample(false);
+        sampleTimer = 0;
+      }
+
+      if (view.stopped) break;
+    }
+  }
+
+  drawAll();
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   11) Helpers + reset
+   ============================================================ */
+function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+
+function resetSim(){
+  t = 0;
+  sampleTimer = 0;
+  hist = [];
+
+  // place based on chosen height
+  const desired = world.floorPx - ball.rPx - (params.h0_m * world.pxPerM);
+  ball.yPx = clamp(desired, world.sensorPx + ball.rPx + 2, world.floorPx - ball.rPx);
+
+  ball.vPx = 0;
+  ball.a_up_mps2 = 0;
+  ball.restingTime = 0;
+
+  view.stopped = false;
+  setScrubUI(false);
+
+  scrub.s = scrub.v = scrub.a = 1;
+  rngScrubS.value = rngScrubV.value = rngScrubA.value = 1;
+
+  running = true;
+
+  // initial sample at rest: v=0, a=0
+  recordSample(true);
+}
+
+/* ============================================================
+   12) Init
+   ============================================================ */
+function init(){
+  params.mode = selMode.value;
+  params.h0_m = parseFloat(rngH0.value);
+
+  params.g = parseFloat(selG.value);
+  params.loss = parseFloat(rngLoss.value)/100;
+  params.hz = parseInt(rngHz.value,10);
+  params.speed = parseFloat(rngSpd.value);
+  params.dragMode = selDrag.value;
+  params.k = parseFloat(rngK.value);
+
+  view.dotsOnly = chkDots.checked;
+  view.anno = chkAnno.checked;
+
+  setAxis('disp');
+  resizeAll();
+  applyModeUI();
+  syncReadouts();
+  resetSim();
+  requestAnimationFrame(loop);
+}
+init();
+</script>
+
+</body>
+</html>

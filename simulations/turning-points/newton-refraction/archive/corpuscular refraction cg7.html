@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>Newton’s Corpuscular Refraction — Teaching + Realism Mode</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:rgba(17,27,46,0.95);
+    --text:#e8eefc;
+    --muted:#94a3b8;
+    --accent:#3b82f6;
+    --good:#4ade80;
+    --bad:#f87171;
+    --warn:#fbbf24;
+    --border:rgba(255,255,255,0.1);
+    --font: system-ui, -apple-system, sans-serif;
+
+    /* NEW: adjustable sidebar width */
+    --sideW: 480px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; padding:0; overflow:hidden;}
+
+  body{
+    font-family: var(--font);
+    background: radial-gradient(circle at 50% 10%, #1e293b 0%, #020617 100%);
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+  }
+
+  header{
+    flex:0 0 auto;
+    padding:10px 16px;
+    border-bottom:1px solid var(--border);
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    z-index:10;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+  }
+  header h1{ margin:0; font-size:1.05rem; font-weight:750; color:#fff; }
+  header .sub{ font-size:0.85rem; color:var(--muted); margin-top:2px;}
+  header .rightNote{
+    font-size:0.8rem;
+    opacity:0.75;
+    text-align:right;
+    line-height:1.2;
+  }
+
+  .layout{
+    flex:1 1 auto;
+    display:grid;
+    grid-template-columns: var(--sideW) 1fr;
+    overflow:hidden;
+  }
+
+  aside{
+    background: rgba(15,23,42,0.62);
+    border-right:1px solid var(--border);
+    overflow-y:auto;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .ctrl-group{
+    background: rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px;
+  }
+  .ctrl-group h2{
+    margin:0 0 10px 0;
+    font-size:0.74rem;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+  }
+
+  .input-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+    gap:10px;
+  }
+  .input-row label{ font-size:0.9rem; }
+  .input-row .val{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--accent);
+    font-size:0.9rem;
+    min-width: 96px;
+    text-align:right;
+  }
+  input[type="range"]{
+    width:100%;
+    margin-bottom:10px;
+    accent-color: var(--accent);
+    cursor:pointer;
+  }
+
+  .btn-row{ display:flex; gap:8px; margin-bottom:10px; }
+  button{
+    flex:1;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background: rgba(255,255,255,0.05);
+    color:white;
+    font-weight:650;
+    cursor:pointer;
+    transition: all 0.2s;
+    user-select:none;
+  }
+  button:hover{ background: rgba(255,255,255,0.10); }
+  button.primary{ background: var(--accent); border-color: var(--accent); }
+  button.danger{ background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color:#fca5a5; }
+
+  .toggles{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:0.8rem;
+    color:var(--muted);
+    cursor:pointer;
+  }
+
+  main{
+    padding:12px;            /* smaller padding -> more usable area */
+    display:grid;
+    grid-template-rows: 1.6fr 1fr;  /* less extreme top dominance */
+    gap:12px;
+    overflow:hidden;         /* keep everything in view */
+  }
+
+  .canvas-card{
+    background: rgba(0,0,0,0.18);
+    border:1px solid var(--border);
+    border-radius:14px;
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    min-height: 0;
+  }
+
+  .card-header{
+    position:absolute;
+    top:12px; left:12px;
+    background: rgba(0,0,0,0.60);
+    backdrop-filter: blur(4px);
+    padding:4px 10px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    font-size:0.8rem;
+    color:#fff;
+    pointer-events:none;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    z-index:5;
+  }
+  .badge{
+    font-size:0.7rem;
+    color: var(--accent);
+    text-transform:uppercase;
+    font-weight:800;
+    letter-spacing:0.4px;
+  }
+
+  canvas{
+    width:100%;
+    height:100%;
+    display:block;
+    cursor: crosshair;
+  }
+
+  .math-readout{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size:0.78rem;
+    background: rgba(0,0,0,0.30);
+    border-radius:12px;
+    padding:10px;
+    color:#cbd5e1;
+    line-height:1.6;
+    border:1px solid rgba(255,255,255,0.09);
+  }
+  .math-readout .k{ color:#e2e8f0; }
+  .math-readout .hl{ color:var(--accent); font-weight:800; }
+  .math-readout .good{ color:var(--good); font-weight:800; }
+  .math-readout .bad{ color:var(--bad); font-weight:800; }
+  .math-readout .warn{ color:var(--warn); font-weight:800; }
+
+  .hint{
+    font-size:0.75rem;
+    color:var(--muted);
+    margin-top:-6px;
+    margin-bottom:8px;
+    line-height:1.25;
+  }
+
+  @media (max-width: 980px){
+    :root{ --sideW: 100vw; }
+    .layout{ grid-template-columns: 1fr; grid-template-rows:auto 1fr; }
+    aside{ max-height: 340px; }
+    main{ grid-template-rows: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Newton’s Corpuscular Theory — Refraction as a “Speed Jump”</h1>
+    <div class="sub">Teaching mode (ideal) + Realism mode (gravity + friction)</div>
+  </div>
+  <div class="rightNote">
+    Key idea:<br>
+    <b>v<sub>∥</sub> conserved</b> at boundary (ideal)
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="ctrl-group">
+      <div class="btn-row">
+        <button id="btnPlay" class="primary">▶ Play</button>
+        <button id="btnStep">⏭ Step</button>
+        <button id="btnReset" class="danger">↺ Reset</button>
+      </div>
+
+      <div class="input-row">
+        <label>Sim speed</label>
+        <div class="val" id="valSpeed">1.0×</div>
+      </div>
+      <input type="range" id="inpSpeed" min="0.1" max="3.0" step="0.1" value="1.0">
+
+      <div class="input-row">
+        <label>Panel width</label>
+        <div class="val" id="valSideW">480px</div>
+      </div>
+      <input type="range" id="inpSideW" min="360" max="620" step="10" value="480">
+      <div class="hint">Fixes the “zoom out to 50%” problem on typical laptops.</div>
+    </div>
+
+    <div class="ctrl-group">
+      <h2>Experimental setup</h2>
+
+      <div class="input-row">
+        <label>Boundary angle φ</label>
+        <div class="val" id="valAngle">0°</div>
+      </div>
+      <input type="range" id="inpAngle" min="-70" max="70" step="1" value="0">
+
+      <div class="input-row">
+        <label>Medium 1 speed v₁</label>
+        <div class="val" id="valV1">2.00</div>
+      </div>
+      <input type="range" id="inpV1" min="0.8" max="4.5" step="0.05" value="2.0">
+      <div class="hint">Baseline speed before the boundary.</div>
+
+      <div class="input-row">
+        <label>Medium 2 “drop” (boost)</label>
+        <div class="val" id="valBoost">60</div>
+      </div>
+      <input type="range" id="inpBoost" min="0" max="120" step="1" value="60">
+      <div class="hint">Ideal mode: adds to v⊥² at the boundary (stronger bending).</div>
+    </div>
+
+    <div class="ctrl-group">
+      <h2>Realism mode</h2>
+
+      <div class="toggles" style="grid-template-columns: 1fr;">
+        <label class="toggle"><input type="checkbox" id="chkRealism"> Realism mode (gravity + friction)</label>
+      </div>
+
+      <div class="input-row">
+        <label>Gravity scale</label>
+        <div class="val" id="valG">0.40</div>
+      </div>
+      <input type="range" id="inpG" min="0" max="1.2" step="0.01" value="0.40">
+      <div class="hint">Applies acceleration along the boundary normal (like “down the ramp”).</div>
+
+      <div class="input-row">
+        <label>Friction/drag</label>
+        <div class="val" id="valMu">0.06</div>
+      </div>
+      <input type="range" id="inpMu" min="0" max="0.30" step="0.005" value="0.06">
+      <div class="hint">Bleeds speed continuously (more realistic; less “clean” refraction).</div>
+
+      <div class="input-row">
+        <label>Boundary roughness</label>
+        <div class="val" id="valRough">0.00</div>
+      </div>
+      <input type="range" id="inpRough" min="0" max="0.20" step="0.005" value="0.00">
+      <div class="hint">On crossing, slightly reduces v∥ (models rubbing at the join).</div>
+    </div>
+
+    <div class="ctrl-group">
+      <h2>Visual aids</h2>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="chkVectors" checked> Velocity vectors</label>
+        <label class="toggle"><input type="checkbox" id="chkComponents" checked> Show v∥ / v⊥</label>
+        <label class="toggle"><input type="checkbox" id="chkGhost" checked> Ghost (no refraction)</label>
+        <label class="toggle"><input type="checkbox" id="chkNormal" checked> Show normal</label>
+        <label class="toggle"><input type="checkbox" id="chkAngles" checked> θ arcs</label>
+        <label class="toggle"><input type="checkbox" id="chkLabels" checked> Label regions</label>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <h2>Live analysis</h2>
+      <div class="math-readout" id="readout">Status: Ready</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="canvas-card">
+      <div class="card-header">
+        <span>Top view (ray diagram)</span>
+        <span class="badge">PLAN</span>
+        <span style="opacity:0.75; font-size:0.75rem;">Click to reposition</span>
+      </div>
+      <canvas id="topCanvas"></canvas>
+    </div>
+
+    <div class="canvas-card">
+      <div class="card-header">
+        <span>Side view (two ramps / “potential”)</span>
+        <span class="badge">SIDE</span>
+      </div>
+      <canvas id="sideCanvas"></canvas>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ========= Vector helpers ========= */
+const V2 = {
+  add: (a,b) => ({x:a.x+b.x, y:a.y+b.y}),
+  sub: (a,b) => ({x:a.x-b.x, y:a.y-b.y}),
+  scale:(v,s)=> ({x:v.x*s, y:v.y*s}),
+  dot: (a,b) => a.x*b.x + a.y*b.y,
+  mag: (v) => Math.hypot(v.x,v.y),
+  norm:(v)=> { const m=Math.hypot(v.x,v.y); return m===0?{x:0,y:0}:{x:v.x/m,y:v.y/m}; },
+  rot:(v,r)=> ({ x:v.x*Math.cos(r)-v.y*Math.sin(r), y:v.x*Math.sin(r)+v.y*Math.cos(r) }),
+  perp:(v)=> ({x:-v.y, y:v.x})
+};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rad=(d)=>d*Math.PI/180;
+const deg=(r)=>r*180/Math.PI;
+const fmt=(x,dp=2)=> (isFinite(x)?x.toFixed(dp):"—");
+
+/* ========= State ========= */
+const State = {
+  playing:false,
+  t:0,
+  dt:1.0,
+  center:{x:0,y:0},
+
+  boundaryAngle:0,
+  n:{x:0,y:-1},
+  tHat:{x:1,y:0},
+
+  v1:2.0,
+  boost:60,
+
+  // Realism parameters
+  realism:false,
+  gScale:0.40,
+  mu:0.06,
+  rough:0.00,
+
+  crossed:false,
+  snap:null,
+
+  puck:{ pos:{x:0,y:0}, vel:{x:0,y:0}, trail:[] },
+  ghost:{ pos:{x:0,y:0}, vel:{x:0,y:0} }
+};
+
+/* ========= DOM ========= */
+const cvTop=document.getElementById('topCanvas');
+const ctxTop=cvTop.getContext('2d');
+const cvSide=document.getElementById('sideCanvas');
+const ctxSide=cvSide.getContext('2d');
+const readout=document.getElementById('readout');
+
+const inpSpeed=document.getElementById('inpSpeed');
+const inpAngle=document.getElementById('inpAngle');
+const inpV1=document.getElementById('inpV1');
+const inpBoost=document.getElementById('inpBoost');
+
+const chkRealism=document.getElementById('chkRealism');
+const inpG=document.getElementById('inpG');
+const inpMu=document.getElementById('inpMu');
+const inpRough=document.getElementById('inpRough');
+
+const chkVectors=document.getElementById('chkVectors');
+const chkComponents=document.getElementById('chkComponents');
+const chkGhost=document.getElementById('chkGhost');
+const chkNormal=document.getElementById('chkNormal');
+const chkAngles=document.getElementById('chkAngles');
+const chkLabels=document.getElementById('chkLabels');
+
+const btnPlay=document.getElementById('btnPlay');
+const btnStep=document.getElementById('btnStep');
+const btnReset=document.getElementById('btnReset');
+
+const inpSideW=document.getElementById('inpSideW');
+const valSideW=document.getElementById('valSideW');
+const valSpeed=document.getElementById('valSpeed');
+const valAngle=document.getElementById('valAngle');
+const valV1=document.getElementById('valV1');
+const valBoost=document.getElementById('valBoost');
+const valG=document.getElementById('valG');
+const valMu=document.getElementById('valMu');
+const valRough=document.getElementById('valRough');
+
+/* ========= Canvas sizing (no cumulative scaling bug) ========= */
+function setCanvasSize(canvas, ctx){
+  const dpr=window.devicePixelRatio||1;
+  const r=canvas.getBoundingClientRect();
+  canvas.width=Math.max(2,Math.floor(r.width*dpr));
+  canvas.height=Math.max(2,Math.floor(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width,h:r.height};
+}
+
+/* ========= Boundary geometry ========= */
+function computeBoundary(){
+  State.boundaryAngle=parseFloat(inpAngle.value);
+  const a=rad(State.boundaryAngle);
+  State.n = V2.rot({x:0,y:-1}, a);
+  State.tHat = V2.rot({x:1,y:0}, a);
+}
+
+function signedDist(p){
+  const rel=V2.sub(p,State.center);
+  return V2.dot(rel, State.n);
+}
+
+function angleToNormal(v){
+  const vu=V2.norm(v);
+  const nu=V2.norm(State.n);
+  const c=clamp(Math.abs(V2.dot(vu,nu)),0,1);
+  return Math.acos(c);
+}
+
+/* ========= Controls + labels ========= */
+function applyUI(){
+  // sidebar width
+  const w = parseInt(inpSideW.value,10);
+  document.documentElement.style.setProperty('--sideW', w+'px');
+  valSideW.textContent = w+'px';
+
+  valSpeed.textContent = inpSpeed.value+'×';
+  valAngle.textContent = inpAngle.value+'°';
+  valV1.textContent = fmt(parseFloat(inpV1.value),2);
+  valBoost.textContent = inpBoost.value;
+
+  State.realism = chkRealism.checked;
+  State.gScale = parseFloat(inpG.value);
+  State.mu = parseFloat(inpMu.value);
+  State.rough = parseFloat(inpRough.value);
+
+  valG.textContent = fmt(State.gScale,2);
+  valMu.textContent = fmt(State.mu,3);
+  valRough.textContent = fmt(State.rough,3);
+}
+
+/* ========= Reset ========= */
+function reset(){
+  applyUI();
+  computeBoundary();
+
+  State.v1 = parseFloat(inpV1.value);
+  State.boost = parseFloat(inpBoost.value);
+
+  State.playing=false;
+  btnPlay.textContent="▶ Play";
+  State.t=0;
+  State.crossed=false;
+  State.snap=null;
+
+  // ensure canvas sized
+  const top = setCanvasSize(cvTop, ctxTop);
+  setCanvasSize(cvSide, ctxSide);
+
+  State.center = {x: top.w/2, y: top.h/2};
+
+  // Start near top centre, heading down
+  const startPos={x:State.center.x, y:55};
+  const startVel={x:0, y:State.v1};
+
+  State.puck.pos={...startPos};
+  State.puck.vel={...startVel};
+  State.puck.trail=[];
+
+  State.ghost.pos={...startPos};
+  State.ghost.vel={...startVel};
+
+  updateReadout();
+  draw();
+}
+
+/* ========= Ideal refraction (your original idea, made explicit) ========= */
+function refractIdeal(){
+  const v=State.puck.vel;
+  const vn=V2.dot(v, State.n);
+  const vt=V2.dot(v, State.tHat);
+  const speedBefore=V2.mag(v);
+  const theta1=angleToNormal(v);
+
+  // boost adds to vn^2 (teaching toy)
+  const boost = State.boost * 0.15;
+  const vnNewMag = Math.sqrt(Math.max(0, vn*vn + boost));
+  const vnNew = (vn<0)?-vnNewMag:vnNewMag;
+
+  // boundary roughness (optional): slightly reduces vt at crossing (realistic imperfection)
+  const vtNew = vt * (1 - State.rough);
+
+  const vNew = V2.add(
+    V2.scale(State.tHat, vtNew),
+    V2.scale(State.n, vnNew)
+  );
+
+  const speedAfter=V2.mag(vNew);
+  const theta2=angleToNormal(vNew);
+
+  State.puck.vel=vNew;
+  State.crossed=true;
+  State.snap = {
+    vn, vt, vnNew, vtNew,
+    speedBefore, speedAfter,
+    theta1, theta2
+  };
+}
+
+/* ========= Realism dynamics (gravity + friction) =========
+   In each medium, apply acceleration along the boundary normal, and frictional drag.
+   - a_n acts along +n (down the "ramp")
+   - friction damps velocity continuously
+*/
+function applyRealismForces(dt){
+  // decide which medium based on signed distance
+  const d = signedDist(State.puck.pos);
+  const inMedium2 = (d < 0); // below boundary in the rotated local frame
+  // gravity-like acceleration magnitude
+  // medium2 gets a larger "downhill" pull because it's "steeper"
+  const aBase = State.gScale * (inMedium2 ? 1.0 : 0.15);
+
+  // accelerate along normal direction (into medium 2 direction)
+  // In our coordinate choice, medium 2 is in the +local-y direction,
+  // which corresponds to -n (because n points to medium 1).
+  // So we accelerate along (-n).
+  const aVec = V2.scale(State.n, -aBase);
+
+  // drag/friction proportional to velocity (simple but effective)
+  const v = State.puck.vel;
+  const drag = V2.scale(v, -State.mu);
+
+  // update velocity: v += (a + drag) dt
+  State.puck.vel = V2.add(v, V2.scale(V2.add(aVec, drag), dt));
+}
+
+/* ========= Update loop ========= */
+function update(){
+  if(!State.playing) return;
+
+  applyUI();
+  computeBoundary();
+  State.v1 = parseFloat(inpV1.value);
+  State.boost = parseFloat(inpBoost.value);
+
+  const simSpeed=parseFloat(inpSpeed.value);
+  const steps=2;
+
+  for(let i=0;i<steps;i++){
+    const dt = (State.dt * simSpeed / steps);
+
+    // ghost always straight
+    State.ghost.pos = V2.add(State.ghost.pos, V2.scale(State.ghost.vel, dt));
+
+    // realism forces continuously change velocity
+    if (State.realism){
+      applyRealismForces(dt);
+    }
+
+    const nextPos = V2.add(State.puck.pos, V2.scale(State.puck.vel, dt));
+
+    // detect crossing
+    const distOld = signedDist(State.puck.pos);
+    const distNew = signedDist(nextPos);
+
+    const crossedNow = ((distOld>=0 && distNew<0) || (distOld<0 && distNew>=0));
+
+    State.puck.pos = nextPos;
+
+    // In ideal mode: refraction happens ONCE at first crossing
+    if (!State.realism && !State.crossed && crossedNow){
+      refractIdeal();
+    }
+
+    // In realism mode we still capture a “snapshot” at first crossing for teaching,
+    // but we DO NOT apply an instantaneous jump (forces already handle it).
+    if (State.realism && !State.crossed && crossedNow){
+      State.crossed = true;
+      // snapshot at moment of crossing (for numbers/angles)
+      const v=State.puck.vel;
+      const vn=V2.dot(v, State.n);
+      const vt=V2.dot(v, State.tHat);
+      State.snap = {
+        vn, vt,
+        vnNew: vn, vtNew: vt,
+        speedBefore: V2.mag(v),
+        speedAfter: V2.mag(v),
+        theta1: angleToNormal(v),
+        theta2: angleToNormal(v)
+      };
+    }
+
+    if (State.t % 4 === 0){
+      State.puck.trail.push({...State.puck.pos});
+      if(State.puck.trail.length>260) State.puck.trail.shift();
+    }
+    State.t++;
+  }
+
+  // wrap reset if off screen
+  const r=cvTop.getBoundingClientRect();
+  const pad=90;
+  if(State.puck.pos.x<-pad || State.puck.pos.x>r.width+pad || State.puck.pos.y<-pad || State.puck.pos.y>r.height+pad){
+    reset();
+  }
+}
+
+/* ========= Drawing helpers ========= */
+function drawArrow(ctx, from, to, color, width=2){
+  const head=8;
+  const ang=Math.atan2(to.y-from.y, to.x-from.x);
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+  ctx.lineWidth=width;
+
+  ctx.beginPath();
+  ctx.moveTo(from.x,from.y);
+  ctx.lineTo(to.x,to.y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(to.x,to.y);
+  ctx.lineTo(to.x-head*Math.cos(ang-Math.PI/6), to.y-head*Math.sin(ang-Math.PI/6));
+  ctx.lineTo(to.x-head*Math.cos(ang+Math.PI/6), to.y-head*Math.sin(ang+Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawAngleArc(ctx, origin, dirA, dirB, radius, color, label){
+  const a1=Math.atan2(dirA.y, dirA.x);
+  const a2=Math.atan2(dirB.y, dirB.x);
+
+  let start=a1, end=a2;
+  let delta=end-start;
+  while(delta>Math.PI){ end-=2*Math.PI; delta=end-start; }
+  while(delta<-Math.PI){ end+=2*Math.PI; delta=end-start; }
+
+  ctx.strokeStyle=color;
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(origin.x, origin.y, radius, start, end, delta<0);
+  ctx.stroke();
+
+  const mid=(start+end)/2;
+  const tx=origin.x+(radius+10)*Math.cos(mid);
+  const ty=origin.y+(radius+10)*Math.sin(mid);
+  ctx.fillStyle=color;
+  ctx.font="12px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText(label, tx, ty);
+}
+
+/* ========= Draw top ========= */
+function drawTop(){
+  const top=setCanvasSize(cvTop, ctxTop);
+  State.center={x:top.w/2, y:top.h/2};
+
+  ctxTop.clearRect(0,0,top.w,top.h);
+
+  // regions + boundary in rotated local frame
+  ctxTop.save();
+  ctxTop.translate(State.center.x, State.center.y);
+  ctxTop.rotate(rad(State.boundaryAngle));
+
+  // medium1 (above boundary)
+  ctxTop.fillStyle='rgba(255,255,255,0.02)';
+  ctxTop.fillRect(-3000,-3000,6000,3000);
+
+  // medium2 (below boundary)
+  ctxTop.fillStyle='rgba(59,130,246,0.11)';
+  ctxTop.fillRect(-3000,0,6000,3000);
+
+  // boundary line
+  ctxTop.strokeStyle='rgba(255,255,255,0.35)';
+  ctxTop.lineWidth=2;
+  ctxTop.beginPath();
+  ctxTop.moveTo(-3000,0);
+  ctxTop.lineTo(3000,0);
+  ctxTop.stroke();
+
+  // normal (local y-axis)
+  if(chkNormal.checked){
+    ctxTop.strokeStyle='rgba(255,255,255,0.18)';
+    ctxTop.setLineDash([6,6]);
+    ctxTop.beginPath();
+    ctxTop.moveTo(0,-3000);
+    ctxTop.lineTo(0,3000);
+    ctxTop.stroke();
+    ctxTop.setLineDash([]);
+  }
+
+  if(chkLabels.checked){
+    ctxTop.fillStyle='rgba(255,255,255,0.78)';
+    ctxTop.font='12px system-ui';
+    ctxTop.fillText("Medium 1", -170, -14);
+    ctxTop.fillStyle='rgba(147,197,253,0.88)';
+    ctxTop.fillText("Medium 2", -170, 20);
+    if (State.realism){
+      ctxTop.fillStyle='rgba(251,191,36,0.85)';
+      ctxTop.fillText("Realism: gravity + friction", -170, 42);
+    }
+  }
+
+  ctxTop.restore();
+
+  // ghost puck
+  if(chkGhost.checked){
+    ctxTop.strokeStyle='rgba(255,255,255,0.22)';
+    ctxTop.lineWidth=2;
+    ctxTop.beginPath();
+    ctxTop.arc(State.ghost.pos.x, State.ghost.pos.y, 6, 0, Math.PI*2);
+    ctxTop.stroke();
+  }
+
+  // trail
+  if(State.puck.trail.length>1){
+    ctxTop.strokeStyle='#93c5fd';
+    ctxTop.lineWidth=2;
+    ctxTop.beginPath();
+    ctxTop.moveTo(State.puck.trail[0].x, State.puck.trail[0].y);
+    for(const p of State.puck.trail) ctxTop.lineTo(p.x,p.y);
+    ctxTop.stroke();
+  }
+
+  // puck
+  ctxTop.fillStyle='#93c5fd';
+  ctxTop.beginPath();
+  ctxTop.arc(State.puck.pos.x, State.puck.pos.y, 6, 0, Math.PI*2);
+  ctxTop.fill();
+
+  // vectors
+  if(chkVectors.checked){
+    const p=State.puck.pos;
+    const v=State.puck.vel;
+    const scale=22;
+
+    drawArrow(ctxTop, p, V2.add(p, V2.scale(v, scale)), '#fff', 2.2);
+
+    if(chkComponents.checked){
+      const vnVec = V2.scale(State.n, V2.dot(v,State.n));
+      const vtVec = V2.scale(State.tHat, V2.dot(v,State.tHat));
+      drawArrow(ctxTop, p, V2.add(p, V2.scale(vtVec, scale)), getComputedStyle(document.documentElement).getPropertyValue('--good').trim(), 2);
+      drawArrow(ctxTop, p, V2.add(p, V2.scale(vnVec, scale)), getComputedStyle(document.documentElement).getPropertyValue('--bad').trim(), 2);
+    }
+  }
+
+  // angle arcs (from snapshot)
+  if(chkAngles.checked && State.snap){
+    const o=State.center;
+
+    const v1u = V2.norm(V2.add(
+      V2.scale(State.tHat, State.snap.vt),
+      V2.scale(State.n, State.snap.vn)
+    ));
+    const v2u = V2.norm(V2.add(
+      V2.scale(State.tHat, State.snap.vtNew),
+      V2.scale(State.n, State.snap.vnNew)
+    ));
+
+    const n=V2.norm(State.n);
+    const nTow1=(V2.dot(n,v1u)>=0)?n:V2.scale(n,-1);
+    const nTow2=(V2.dot(n,v2u)>=0)?n:V2.scale(n,-1);
+
+    drawAngleArc(ctxTop, o, nTow1, v1u, 42, 'rgba(251,191,36,0.95)', `θ₁=${fmt(deg(State.snap.theta1),1)}°`);
+    drawAngleArc(ctxTop, o, nTow2, v2u, 62, 'rgba(147,197,253,0.95)', `θ₂=${fmt(deg(State.snap.theta2),1)}°`);
+  }
+}
+
+/* ========= Draw side ========= */
+function drawSide(){
+  const s=setCanvasSize(cvSide, ctxSide);
+  ctxSide.clearRect(0,0,s.w,s.h);
+
+  // visual “drop”
+  const rampHeight = parseFloat(inpBoost.value);
+  const yTop = s.h*0.38;
+  const yBot = yTop + rampHeight*0.85;
+  const xSplit = s.w*0.52;
+
+  ctxSide.fillStyle='#334155';
+  ctxSide.beginPath();
+  ctxSide.moveTo(0,yTop);
+  ctxSide.lineTo(xSplit-22,yTop);
+  ctxSide.lineTo(xSplit+22,yBot);
+  ctxSide.lineTo(s.w,yBot);
+  ctxSide.lineTo(s.w,s.h);
+  ctxSide.lineTo(0,s.h);
+  ctxSide.closePath();
+  ctxSide.fill();
+
+  ctxSide.strokeStyle='#94a3b8';
+  ctxSide.lineWidth=2;
+  ctxSide.beginPath();
+  ctxSide.moveTo(0,yTop);
+  ctxSide.lineTo(xSplit-22,yTop);
+  ctxSide.lineTo(xSplit+22,yBot);
+  ctxSide.lineTo(s.w,yBot);
+  ctxSide.stroke();
+
+  ctxSide.strokeStyle='rgba(255,255,255,0.25)';
+  ctxSide.setLineDash([6,6]);
+  ctxSide.beginPath();
+  ctxSide.moveTo(xSplit,0);
+  ctxSide.lineTo(xSplit,s.h);
+  ctxSide.stroke();
+  ctxSide.setLineDash([]);
+
+  // puck mapping by distance to boundary
+  const d = signedDist(State.puck.pos);
+  const xPos = xSplit - d*0.85;
+
+  let yPos = yTop;
+  if (xPos > xSplit-22 && xPos < xSplit+22){
+    const t = (xPos-(xSplit-22))/44;
+    yPos = yTop + t*(yBot-yTop);
+  } else if (xPos >= xSplit+22){
+    yPos = yBot;
+  }
+
+  ctxSide.fillStyle='#93c5fd';
+  ctxSide.beginPath();
+  ctxSide.arc(xPos,yPos,8,0,Math.PI*2);
+  ctxSide.fill();
+
+  // labels
+  ctxSide.fillStyle='#94a3b8';
+  ctxSide.font='12px ui-monospace, Menlo, Consolas, monospace';
+  ctxSide.fillText(`v₁=${fmt(parseFloat(inpV1.value),2)}  |v|=${fmt(V2.mag(State.puck.vel),2)}`, 12, 18);
+  ctxSide.fillText(`mode: ${State.realism ? "realism (forces)" : "ideal (instant refraction)"}`, 12, 36);
+  ctxSide.fillText("Medium 1", 12, yTop-10);
+  ctxSide.fillText("Medium 2", s.w-95, yBot-10);
+}
+
+function draw(){
+  drawTop();
+  drawSide();
+}
+
+/* ========= Readout ========= */
+function updateReadout(){
+  const v=State.puck.vel;
+  const speed=V2.mag(v);
+  const vn=V2.dot(v, State.n);
+  const vt=V2.dot(v, State.tHat);
+  const thetaNow=angleToNormal(v);
+
+  const line=(k,val)=>`<span class="k">${k}</span> ${val}<br>`;
+
+  let html="";
+  html += `<span class="hl">Status:</span> ${State.playing ? "Running" : "Paused"}<br>`;
+  html += line("Mode =", `<span class="hl">${State.realism ? "Realism" : "Ideal"}</span>`);
+  html += line("φ =", `<span class="hl">${inpAngle.value}°</span>`);
+  html += line("v₁ =", `<span class="hl">${fmt(parseFloat(inpV1.value),2)}</span>`);
+  html += line("Boost =", `<span class="hl">${inpBoost.value}</span>`);
+  if (State.realism){
+    html += line("g scale =", `<span class="hl">${fmt(State.gScale,2)}</span>`);
+    html += line("μ =", `<span class="hl">${fmt(State.mu,3)}</span>`);
+    html += line("rough =", `<span class="hl">${fmt(State.rough,3)}</span>`);
+  }
+  html += `<hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:8px 0;">`;
+
+  if (!State.crossed){
+    html += `<span class="warn">Before boundary</span><br>`;
+    html += line("|v| =", `<span class="hl">${fmt(speed,2)}</span>`);
+    html += line("θ (to normal) =", `<span class="hl">${fmt(deg(thetaNow),1)}°</span>`);
+    html += line("v∥ =", `<span class="good">${fmt(vt,3)}</span>`);
+    html += line("v⊥ =", `<span class="bad">${fmt(vn,3)}</span>`);
+  } else {
+    html += `<span class="warn">After first crossing</span><br>`;
+    if (State.snap){
+      const s=State.snap;
+      html += line("θ₁ =", `<span class="warn">${fmt(deg(s.theta1),1)}°</span>`);
+      html += line("θ₂ =", `<span class="warn">${fmt(deg(s.theta2),1)}°</span>`);
+      html += `<br>`;
+      html += line("v∥ (event) =", `<span class="good">${fmt(s.vt,3)}</span>`);
+      html += line("v⊥ (event) =", `<span class="bad">${fmt(s.vn,3)}</span>`);
+      if (!State.realism){
+        const dvpar=Math.abs(s.vtNew - s.vt);
+        html += line("Δv∥ at boundary =", `<span class="${dvpar<1e-6?'good':'warn'}">${fmt(dvpar,6)}</span>`);
+      } else {
+        html += `<span style="opacity:0.85">Realism mode: v changes continuously due to forces, so the “clean jump” is smeared out.</span>`;
+      }
+    }
+    html += `<hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:8px 0;">`;
+    html += line("|v| now =", `<span class="hl">${fmt(speed,2)}</span>`);
+    html += line("θ now =", `<span class="hl">${fmt(deg(thetaNow),1)}°</span>`);
+    html += line("v∥ now =", `<span class="good">${fmt(vt,3)}</span>`);
+    html += line("v⊥ now =", `<span class="bad">${fmt(vn,3)}</span>`);
+  }
+
+  html += `<br><span style="opacity:0.85">Tip: click in the top view to restart from a new point.</span>`;
+  readout.innerHTML=html;
+}
+
+/* ========= Interactions ========= */
+btnPlay.onclick=()=>{
+  State.playing=!State.playing;
+  btnPlay.textContent = State.playing ? "⏸ Pause" : "▶ Play";
+};
+btnStep.onclick=()=>{
+  State.playing=false;
+  update();
+  updateReadout();
+  draw();
+};
+btnReset.onclick=()=>reset();
+
+[inpSpeed, inpAngle, inpV1, inpBoost, chkRealism, inpG, inpMu, inpRough, inpSideW].forEach(el=>{
+  el.addEventListener('input', ()=>{
+    applyUI();
+    if(!State.playing){
+      computeBoundary();
+      updateReadout();
+      draw();
+    }
+  });
+});
+
+cvTop.addEventListener('pointerdown', (ev)=>{
+  const r=cvTop.getBoundingClientRect();
+  const x=ev.clientX-r.left;
+  const y=ev.clientY-r.top;
+
+  State.puck.pos={x,y};
+  State.puck.vel={x:0, y:parseFloat(inpV1.value)};
+  State.puck.trail=[{x,y}];
+
+  State.ghost.pos={x,y};
+  State.ghost.vel={x:0, y:parseFloat(inpV1.value)};
+
+  State.crossed=false;
+  State.snap=null;
+
+  updateReadout();
+  draw();
+});
+
+window.addEventListener('resize', ()=>{ draw(); });
+
+/* ========= Main loop ========= */
+function loop(){
+  requestAnimationFrame(loop);
+  update();
+  updateReadout();
+  draw();
+}
+
+/* ========= Start ========= */
+reset();
+loop();
+</script>
+</body>
+</html>

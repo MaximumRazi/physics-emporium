@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mr Hassan's Rutherford Scattering Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+  <header>
+    <h1>Mr Hassan's Rutherford Scattering Lab</h1>
+    <div class="sub">
+      Fire alpha particles at a nucleus, build an intensity-angle graph, and connect it to closest approach and nuclear size.
+    </div>
+  </header>
+
+  <div class="topControls">
+  <button id="startBtnTop">Start</button>
+  <button id="pauseBtnTop" class="secondary">Pause</button>
+  <button id="resetBtnTop" class="danger">Reset</button>
+
+  <span class="pill" id="statusPillTop">Paused</span>
+</div>
+
+
+  <div class="wrap">
+
+    <!-- LEFT: CONTROLS + STUDENT Q&A -->
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" id="tabSim">Simulation</div>
+        <div class="tab" id="tabQA">Student Q&amp;A</div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div id="panelSim">
+        <h2>
+          Controls
+          <span class="pill" id="statusPill">Running: No</span>
+        </h2>
+
+        <div class="body">
+          <div class="row">
+            <label>Target nucleus</label>
+            <select id="preset">
+              <option value="au" selected>Gold (Z = 79)</option>
+              <option value="ag">Silver (Z = 47)</option>
+              <option value="pb">Lead (Z = 82)</option>
+              <option value="custom">Custom Z</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label>Nucleus charge, Z</label>
+            <input id="Z" type="range" min="10" max="92" step="1" value="79">
+            <span class="pill">Z = <span id="ZVal">79</span></span>
+          </div>
+
+          <div class="row">
+            <label>Alpha energy, E</label>
+            <input id="E" type="range" min="0.5" max="10" step="0.1" value="1.8">
+            <span class="pill"><span id="EVal">1.8</span> MeV</span>
+          </div>
+
+          <div class="row">
+            <label>b<sub>max</sub> (beam half-width)</label>
+            <input id="bmax" type="range" min="200" max="30000" step="50" value="2400">
+            <span class="pill"><span id="bmaxVal">2400</span> fm</span>
+          </div>
+
+          <hr class="rule">
+
+          <div class="row">
+            <label>Assumed nucleus radius, R</label>
+            <input id="R" type="range" min="1" max="60" step="0.5" value="12">
+            <span class="pill"><span id="RVal">12.0</span> fm</span>
+          </div>
+
+          <div class="row">
+            <label>Highlight "would enter nucleus" events</label>
+            <input id="enterNucleus" type="checkbox" checked>
+            <span class="pill">r<sub>min</sub>(b) &lt; R</span>
+          </div>
+
+          <div class="row">
+            <label>Sampling (impact parameter)</label>
+            <select id="sampling">
+              <option value="area" selected>Uniform area (real beam)</option>
+              <option value="b">Uniform b (demo)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label>Boost rare events (weighted)</label>
+            <input id="boost" type="checkbox">
+            <span class="pill" id="boostPill">Off</span>
+          </div>
+
+          <div class="row">
+            <label>Boost strength</label>
+            <input id="boostStr" type="range" min="1" max="10" step="0.5" value="5">
+            <span class="pill">x<span id="boostVal">5.0</span></span>
+          </div>
+
+          <div class="row">
+            <label>Beam rate</label>
+            <input id="rate" type="range" min="10" max="2000" step="10" value="320">
+            <span class="pill"><span id="rateVal">320</span> / s</span>
+          </div>
+
+          <div class="row">
+            <label>Trail strength</label>
+            <input id="trail" type="range" min="0" max="1" step="0.05" value="0.80">
+            <span class="pill"><span id="trailVal">0.80</span></span>
+          </div>
+
+          <div class="row">
+            <label>Histogram bins</label>
+            <input id="bins" type="range" min="12" max="72" step="4" value="36">
+            <span class="pill"><span id="binsVal">36</span></span>
+          </div>
+
+          <div class="row">
+            <label>Show theory curve</label>
+            <input id="theory" type="checkbox" checked>
+            <span class="pill">proportional to 1 / sin^4(theta/2)</span>
+          </div>
+
+
+          <hr class="rule">
+
+          <div class="mono" id="mathBox"></div>
+          <div class="note" id="hintBox"></div>
+        </div>
+      </div>
+
+      <!-- STUDENT Q&A -->
+      <div id="panelQA" class="hide">
+        <h2>Student Q&amp;A</h2>
+        <div class="qwrap" id="faqHost"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: SIM + HISTOGRAMS -->
+    <div class="rightGrid">
+
+      <div class="simArea card">
+        <canvas id="cvSim"></canvas>
+
+        <div class="hud">
+          <div class="chip">Fired: <b id="hudN">0</b></div>
+          <div class="chip">Z = <b id="hudZ">79</b></div>
+          <div class="chip">E = <b id="hudE">1.8</b> MeV</div>
+          <div class="chip">b<sub>max</sub> = <b id="hudB">2400</b> fm</div>
+          <div class="chip">theta&gt;10 deg: <b id="hud10">0</b></div>
+          <div class="chip">theta&gt;90 deg: <b id="hud90">0</b></div>
+          <div class="chip">theta&gt;150 deg: <b id="hud150">0</b></div>
+          <div class="chip">Entered R: <b id="hudEnter">0</b></div>
+          <div class="chip">On-screen: <b id="hudOn">0</b></div>
+        </div>
+      </div>
+
+      <div class="simArea card">
+        <canvas id="cvHist"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Entry point -->
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

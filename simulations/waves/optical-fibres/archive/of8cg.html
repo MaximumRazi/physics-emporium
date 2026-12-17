@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AQA Physics: Optical Fibre Dispersion — Pulse Travels & Broadens (v2)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111a33;
+      --panel2:#0f172a;
+      --text:#e5e7eb;
+      --muted:#a3b0c2;
+      --accent:#3b82f6;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --border:rgba(255,255,255,0.12);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: radial-gradient(1100px 700px at 25% 15%, #152152 0%, var(--bg) 60%);
+      color:var(--text);
+    }
+    .wrap{max-width:1120px;margin:0 auto;padding:14px;}
+    h1{font-size:18px;margin:0 0 8px 0;letter-spacing:0.2px;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.35;margin-bottom:12px;}
+    .controls{
+      background: rgba(17,26,51,0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .control{
+      background: rgba(15,23,42,0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px 8px 10px;
+      min-width: 210px;
+      flex: 1 1 210px;
+    }
+    .control.wide{ flex: 2 1 420px; min-width: 320px; }
+    .label{
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+    }
+    select, button, input[type="range"]{width:100%;font-size:14px;}
+    select{
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(2,6,23,0.65);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="range"]{margin-top:4px;}
+    .row{display:flex;gap:10px;flex-wrap:wrap;}
+    .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+    button{
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(59,130,246,0.45);
+      background: rgba(59,130,246,0.18);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary{
+      border: 1px solid rgba(163,176,194,0.35);
+      background: rgba(163,176,194,0.12);
+    }
+    button.danger{
+      border: 1px solid rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.14);
+    }
+    button:active{ transform: translateY(1px); }
+    .grid{margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px;}
+    .panel{
+      background: rgba(17,26,51,0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .panelTitle{
+      display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;
+    }
+    .panelTitle .t{font-size:14px;font-weight:700;}
+    .panelTitle .pill{
+      font-size: 12px;color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;border-radius: 999px;white-space: nowrap;
+    }
+    canvas{
+      width: 100%;
+      height: 220px;
+      background: rgba(2,6,23,0.78);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      display:block;
+    }
+    #scopeCanvas{ height: 185px; }
+    #profileCanvas{ height: 185px; }
+    .note{
+      margin-top:10px;background: rgba(15,23,42,0.55);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .k{color:var(--text);font-weight:700;}
+    ul{ margin: 8px 0 0 18px; }
+    li{ margin: 6px 0; }
+    .checkboxRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .chk{
+      display:flex;align-items:center;gap:8px;
+      color:var(--muted);font-size:12px;
+      border:1px solid var(--border);
+      background: rgba(2,6,23,0.35);
+      padding:6px 10px;border-radius:999px;
+      user-select:none;
+    }
+    .chk input{width:auto;margin:0}
+    @media (min-width: 980px){
+      .grid{grid-template-columns:1.6fr 1fr;align-items:start;}
+      canvas{ height: 250px; }
+      #scopeCanvas{ height: 200px; }
+      #profileCanvas{ height: 200px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Optical Fibre Dispersion Simulation (AQA) — v2</h1>
+  <div class="sub">
+    Press <span class="k">Send signal</span>. The scope now <span class="k">time-aligns</span> output with input and (optionally) <span class="k">auto-gains</span> output so you can judge fidelity by shape, not amplitude.
+  </div>
+
+  <div class="controls">
+
+    <div class="control">
+      <div class="label"><span>Fibre type</span><span id="fibreTypeLbl" class="k">Step-index</span></div>
+      <select id="fibreMode">
+        <option value="step">Step-index (multimode)</option>
+        <option value="graded">Graded-index</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Light source</span><span id="sourceLbl" class="k">Laser</span></div>
+      <select id="lightSource">
+        <option value="laser">Monochromatic (Laser)</option>
+        <option value="led">Wide spectrum (LED)</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Fibre length</span><span id="lenLbl" class="k">2.0 km</span></div>
+      <input id="lengthKm" type="range" min="0.2" max="10" step="0.1" value="2.0"/>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Bit rate</span><span id="brLbl" class="k">200 Mb/s</span></div>
+      <input id="bitRate" type="range" min="50" max="800" step="10" value="200"/>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Modes (components)</span><span id="modesLbl" class="k">7</span></div>
+      <input id="modes" type="range" min="3" max="15" step="1" value="7"/>
+    </div>
+
+    <div class="control wide">
+      <div class="label"><span>Refractive indices</span><span class="k">n<sub>core</sub> / n<sub>clad</sub></span></div>
+      <div class="row">
+        <div style="flex:1 1 240px">
+          <div class="label"><span>n<sub>core</sub></span><span id="nCoreLbl" class="k">1.480</span></div>
+          <input id="nCore" type="range" min="1.450" max="1.520" step="0.001" value="1.480"/>
+        </div>
+        <div style="flex:1 1 240px">
+          <div class="label"><span>n<sub>clad</sub></span><span id="nCladLbl" class="k">1.468</span></div>
+          <input id="nClad" type="range" min="1.430" max="1.510" step="0.001" value="1.468"/>
+        </div>
+      </div>
+
+      <div class="label" style="margin-top:6px">
+        <span>Material dispersion strength (LED only)</span><span id="matLbl" class="k">medium</span>
+      </div>
+      <input id="materialStrength" type="range" min="0" max="1" step="0.01" value="0.55"/>
+
+      <div class="checkboxRow" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" id="alignOutput" checked> Align output with input</label>
+        <label class="chk"><input type="checkbox" id="autoGain" checked> Auto-gain output (display)</label>
+        <label class="chk"><input type="checkbox" id="showRawHint"> Show raw amplitude hint</label>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Signal</span><span class="k" id="sigLbl">random bits</span></div>
+      <div class="btnrow">
+        <button id="sendBtn">Send signal</button>
+        <button id="randBtn" class="secondary">Randomise</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="resetBtn" class="danger">Reset</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid">
+
+    <div class="panel">
+      <div class="panelTitle">
+        <div class="t">Fibre view (pulse travelling)</div>
+        <div class="pill" id="statusPill">Ready</div>
+      </div>
+      <canvas id="mainCanvas" width="1000" height="260"></canvas>
+
+      <div class="panelTitle" style="margin-top:10px">
+        <div class="t">Scope: input (grey) vs output (green)</div>
+        <div class="pill">Look for broadening + overlap (ISI)</div>
+      </div>
+      <canvas id="scopeCanvas" width="1000" height="210"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panelTitle">
+        <div class="t">Index profile n(r)</div>
+        <div class="pill" id="profilePill">core & cladding</div>
+      </div>
+      <canvas id="profileCanvas" width="700" height="210"></canvas>
+
+      <div class="note">
+        <div><span class="k">Reading the scope properly</span></div>
+        <ul>
+          <li><span class="k">Auto-gain ON:</span> compares <em>shape</em> (fidelity). Great for teaching dispersion.</li>
+          <li><span class="k">Auto-gain OFF:</span> shows “energy spread out in time” so peak can drop — true but not the main story.</li>
+          <li><span class="k">Align ON:</span> overlays timing so your eye can judge distortion immediately.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const mainC = document.getElementById('mainCanvas');
+const mainCtx = mainC.getContext('2d');
+
+const scopeC = document.getElementById('scopeCanvas');
+const scopeCtx = scopeC.getContext('2d');
+
+const profC = document.getElementById('profileCanvas');
+const profCtx = profC.getContext('2d');
+
+const fibreMode = document.getElementById('fibreMode');
+const lightSource = document.getElementById('lightSource');
+const lengthKm = document.getElementById('lengthKm');
+const bitRate = document.getElementById('bitRate');
+const modes = document.getElementById('modes');
+const nCore = document.getElementById('nCore');
+const nClad = document.getElementById('nClad');
+const materialStrength = document.getElementById('materialStrength');
+
+const alignOutput = document.getElementById('alignOutput');
+const autoGain = document.getElementById('autoGain');
+const showRawHint = document.getElementById('showRawHint');
+
+const sendBtn = document.getElementById('sendBtn');
+const randBtn = document.getElementById('randBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+const statusPill = document.getElementById('statusPill');
+
+const fibreTypeLbl = document.getElementById('fibreTypeLbl');
+const sourceLbl = document.getElementById('sourceLbl');
+const lenLbl = document.getElementById('lenLbl');
+const brLbl = document.getElementById('brLbl');
+const modesLbl = document.getElementById('modesLbl');
+const nCoreLbl = document.getElementById('nCoreLbl');
+const nCladLbl = document.getElementById('nCladLbl');
+const matLbl = document.getElementById('matLbl');
+
+function setStatus(text){ statusPill.textContent = text; }
+
+let particles = [];
+let running = false;
+let paused = false;
+let frame = 0;
+
+let inputTrace = new Float32Array(1000).fill(0);
+let outputTrace = new Float32Array(1000).fill(0);
+
+let bits = [];
+const N_BITS = 36;
+
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+
+class PulseParticle {
+  constructor(angle, colour, delayFrames, speedScale, mode, laneBias){
+    this.x = 20;
+    this.y = 0;
+    this.angle = angle;
+    this.colour = colour;
+    this.delayFrames = delayFrames;
+    this.speedScale = speedScale;
+    this.mode = mode;
+    this.laneBias = laneBias;
+    this.active = false;
+    this.finished = false;
+    this.weight = 1.0;
+  }
+  update(){
+    if(this.finished) return;
+    if(frame < this.delayFrames) return;
+
+    this.active = true;
+    const speed = this.speedScale;
+
+    if(this.mode === 'step'){
+      this.x += Math.cos(this.angle) * speed;
+      this.y += Math.sin(this.angle) * speed;
+    } else {
+      const k = 0.0025;
+      this.angle -= (this.y - this.laneBias) * k;
+      this.y += this.angle * 5.5;
+      this.x += speed;
+    }
+
+    if(this.x > mainC.width - 25){
+      this.finished = true;
+      const idx = frame % outputTrace.length;
+      outputTrace[idx] += 0.55 * this.weight;
+    }
+  }
+  draw(){
+    if(!this.active || this.finished) return;
+    mainCtx.fillStyle = this.colour;
+    mainCtx.beginPath();
+    mainCtx.arc(this.x, this.y, 2.4, 0, Math.PI*2);
+    mainCtx.fill();
+  }
+}
+
+function randomiseBits(){
+  bits = new Array(N_BITS).fill(0).map(()=> (Math.random()<0.5 ? 0 : 1));
+}
+
+function buildInputTrace(){
+  inputTrace.fill(0);
+  const br = Number(bitRate.value);
+  const bitSpacing = clamp(Math.floor(32 * (200 / br)), 8, 44);
+  const spacing = bitSpacing;
+
+  for(let k=0;k<N_BITS;k++){
+    const bit = bits[k];
+    const t0 = 60 + k*spacing;
+    const width = Math.floor(spacing * 0.72);
+
+    for(let i=0;i<inputTrace.length;i++){
+      const edge = Math.max(2, Math.floor(spacing*0.12));
+      const s0 = 1/(1+Math.exp(-(i - t0)/edge));
+      const s1 = 1/(1+Math.exp(-(i - (t0+width))/edge));
+      const box = s0 - s1;
+      inputTrace[i] += bit * box;
+    }
+  }
+  // normalise to peak 1
+  let m = 1e-9;
+  for(let i=0;i<inputTrace.length;i++) m = Math.max(m, inputTrace[i]);
+  for(let i=0;i<inputTrace.length;i++) inputTrace[i] /= m;
+}
+
+function enforceIndices(){
+  let nc = Number(nCore.value);
+  let ncl = Number(nClad.value);
+  if(ncl >= nc){
+    ncl = nc - 0.001;
+    nClad.value = ncl.toFixed(3);
+  }
+}
+function indexDelta(){
+  const nc = Number(nCore.value);
+  const ncl = Number(nClad.value);
+  return Math.max(0.0005, nc - ncl);
+}
+function modalSpreadFactor(){
+  const d = indexDelta();
+  return clamp(d / 0.012, 0.15, 1.1);
+}
+
+function resetSim(keepBits=false){
+  particles = [];
+  outputTrace.fill(0);
+  frame = 0;
+  running = false;
+  paused = false;
+
+  if(!keepBits) randomiseBits();
+  buildInputTrace();
+  drawAll();
+  setStatus("Ready");
+}
+
+/* === Find best alignment shift (index offset) between input and output ===
+   We compare small windows and pick shift that maximises correlation.
+   This makes the overlay teach “distortion” rather than “delay”.
+*/
+function bestAlignShift(){
+  // If output is empty, no shift.
+  let outMax = 0;
+  for(let i=0;i<outputTrace.length;i++) outMax = Math.max(outMax, outputTrace[i]);
+  if(outMax < 1e-6) return 0;
+
+  const N = inputTrace.length;
+  const windowStart = 40;
+  const windowEnd   = 640; // enough bits to correlate
+  const maxShift = 220;
+
+  let bestS = 0;
+  let bestScore = -1e18;
+
+  for(let s=-maxShift; s<=maxShift; s++){
+    let score = 0;
+    for(let i=windowStart;i<windowEnd;i++){
+      const j = i + s;
+      if(j<0 || j>=N) continue;
+      score += inputTrace[i] * outputTrace[j];
+    }
+    if(score > bestScore){
+      bestScore = score;
+      bestS = s;
+    }
+  }
+  return bestS;
+}
+
+/* === Display-only scaling for output === */
+function outputGainFactor(){
+  if(!autoGain.checked) return 1.0;
+  let inMax = 1e-9, outMax = 1e-9;
+  for(let i=0;i<inputTrace.length;i++) inMax = Math.max(inMax, inputTrace[i]);
+  for(let i=0;i<outputTrace.length;i++) outMax = Math.max(outMax, outputTrace[i]);
+  return inMax / outMax;
+}
+
+function fireSignal(){
+  resetSim(true);
+
+  const mode = fibreMode.value;
+  const source = lightSource.value;
+  const L = Number(lengthKm.value);
+  const spread = modalSpreadFactor();
+  const lengthFactor = clamp(L / 2.0, 0.3, 4.0);
+
+  const M = Number(modes.value);
+
+  const br = Number(bitRate.value);
+  const bitSpacing = clamp(Math.floor(32 * (200 / br)), 8, 44);
+
+  for(let k=0;k<N_BITS;k++){
+    if(bits[k] !== 1) continue;
+    const bitDelay = 60 + k*bitSpacing;
+
+    const angMax = 0.34 * spread;
+    for(let i=0;i<M;i++){
+      const u = (M===1)?0.5 : i/(M-1);
+      const angle = -angMax + 2*angMax*u;
+
+      const laneBias = mainC.height/2;
+
+      const base = 3.15;
+      const offAxisPenalty = 1 + (Math.abs(angle)/Math.max(0.08,angMax)) * 0.55 * lengthFactor;
+      let speedScale = base / offAxisPenalty;
+
+      if(mode === 'graded'){
+        const compensate = 1 + 0.40 * (Math.abs(angle)/Math.max(0.08,angMax));
+        speedScale = (base * compensate) / (1 + 0.25*lengthFactor);
+      } else {
+        speedScale = speedScale / (1 + 0.10*lengthFactor);
+      }
+
+      const mat = Number(materialStrength.value);
+
+      if(source === 'laser'){
+        particles.push(new PulseParticle(angle, '#00ff88', bitDelay, speedScale, mode, laneBias));
+      } else {
+        const redSpeed  = speedScale * (1 + 0.10*mat);
+        const blueSpeed = speedScale * (1 - 0.10*mat);
+        particles.push(new PulseParticle(angle, 'red',         bitDelay, redSpeed,  mode, laneBias));
+        particles.push(new PulseParticle(angle, 'deepskyblue', bitDelay, blueSpeed, mode, laneBias));
+      }
+    }
+  }
+
+  running = true;
+  paused = false;
+  setStatus("Running");
+  requestAnimationFrame(animate);
+}
+
+function drawFibre(){
+  // Trails
+  mainCtx.fillStyle = 'rgba(0,0,0,0.14)';
+  mainCtx.fillRect(0,0,mainC.width, mainC.height);
+
+  const pad = 22;
+  const x0 = pad, x1 = mainC.width - pad;
+  const midY = mainC.height/2;
+
+  const cladTop = midY - 70;
+  const cladBot = midY + 70;
+  const coreTop = midY - 38;
+  const coreBot = midY + 38;
+
+  mainCtx.strokeStyle = 'rgba(180,180,180,0.55)';
+  mainCtx.lineWidth = 2;
+  mainCtx.strokeRect(x0, cladTop, x1-x0, cladBot-cladTop);
+
+  mainCtx.fillStyle = 'rgba(59,130,246,0.12)';
+  mainCtx.fillRect(x0, coreTop, x1-x0, coreBot-coreTop);
+
+  mainCtx.fillStyle = 'rgba(220,220,220,0.9)';
+  mainCtx.font = '14px Segoe UI, system-ui, sans-serif';
+  mainCtx.fillText(`cladding  n=${Number(nClad.value).toFixed(3)}`, x0+8, cladTop-10);
+  mainCtx.fillText(`core      n=${Number(nCore.value).toFixed(3)}`, x0+8, coreTop-10);
+
+  mainCtx.fillStyle = 'rgba(163,176,194,0.9)';
+  mainCtx.font = '13px Segoe UI, system-ui, sans-serif';
+  mainCtx.fillText(`Mode: ${fibreMode.value}   Source: ${lightSource.value}   L=${Number(lengthKm.value).toFixed(1)} km`, x0+8, mainC.height-14);
+
+  const mode = fibreMode.value;
+  let anyActive = false;
+
+  particles.forEach(p=>{
+    if(!p.active && frame >= p.delayFrames){
+      p.y = midY;
+    }
+
+    p.update();
+
+    if(p.active && !p.finished && mode === 'step'){
+      if(p.y > coreBot || p.y < coreTop){
+        p.angle *= -1;
+        p.y = clamp(p.y, coreTop, coreBot);
+      }
+    }
+
+    p.draw();
+    if(!p.finished) anyActive = true;
+  });
+
+  // Launch gate
+  mainCtx.strokeStyle = 'rgba(34,197,94,0.65)';
+  mainCtx.lineWidth = 2;
+  mainCtx.beginPath();
+  mainCtx.moveTo(x0+10, coreTop);
+  mainCtx.lineTo(x0+10, coreBot);
+  mainCtx.stroke();
+
+  if(running && !anyActive && frame > 20){
+    running = false;
+    setStatus("Done");
+  }
+}
+
+function drawScope(){
+  scopeCtx.clearRect(0,0,scopeC.width, scopeC.height);
+
+  const pad = 18;
+  const x0 = pad, y0 = pad;
+  const x1 = scopeC.width-pad, y1 = scopeC.height-pad;
+
+  scopeCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+  scopeCtx.lineWidth = 2;
+  scopeCtx.strokeRect(x0, y0, x1-x0, y1-y0);
+
+  // threshold (fixed)
+  const threshY = y1 - 0.55*(y1-y0);
+  scopeCtx.strokeStyle = 'rgba(245,158,11,0.35)';
+  scopeCtx.beginPath();
+  scopeCtx.moveTo(x0, threshY);
+  scopeCtx.lineTo(x1, threshY);
+  scopeCtx.stroke();
+
+  // Calculate display shift + gain
+  const shift = alignOutput.checked ? bestAlignShift() : 0;
+  const gain = outputGainFactor();
+
+  // Helper mapping
+  function X(i){ return x0 + (x1-x0)*(i/(inputTrace.length-1)); }
+  function Y(v){ return y1 - v*(y1-y0)*0.92 - 0.04*(y1-y0); }
+
+  // Input trace
+  scopeCtx.strokeStyle = 'rgba(180,220,200,0.78)';
+  scopeCtx.lineWidth = 2.7;
+  scopeCtx.beginPath();
+  for(let i=0;i<inputTrace.length;i++){
+    const x = X(i);
+    const y = Y(clamp(inputTrace[i],0,1.2));
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+
+  // Output trace (aligned + optionally auto-gained for display)
+  scopeCtx.strokeStyle = '#00ff88';
+  scopeCtx.lineWidth = 2.7;
+  scopeCtx.beginPath();
+  for(let i=0;i<outputTrace.length;i++){
+    const j = i + shift;
+    const v = (j>=0 && j<outputTrace.length) ? outputTrace[j] : 0;
+    const x = X(i);
+    const y = Y(clamp(v*gain/6, 0, 1.2));
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+
+  // Optional raw amplitude hint (tiny text only, so it doesn't confuse the main view)
+  if(showRawHint.checked){
+    let outMax = 1e-9;
+    for(let i=0;i<outputTrace.length;i++) outMax = Math.max(outMax, outputTrace[i]);
+    scopeCtx.fillStyle = 'rgba(163,176,194,0.85)';
+    scopeCtx.font = '12px Segoe UI, system-ui, sans-serif';
+    scopeCtx.fillText(`raw output peak ≈ ${outMax.toFixed(2)} (display gain ×${gain.toFixed(1)})`, x0+8, y1-8);
+  }
+
+  // Labels
+  scopeCtx.fillStyle = 'rgba(220,220,220,0.9)';
+  scopeCtx.font = '13px Segoe UI, system-ui, sans-serif';
+  scopeCtx.fillText("Input", x0+8, y0+16);
+  scopeCtx.fillStyle = '#00ff88';
+  scopeCtx.fillText(`Output ${alignOutput.checked ? "(aligned)" : ""}${autoGain.checked ? " (auto-gain)" : ""}`, x0+70, y0+16);
+
+  scopeCtx.fillStyle = 'rgba(245,158,11,0.8)';
+  scopeCtx.fillText("decision threshold", x1-160, threshY-8);
+}
+
+function drawProfile(){
+  profCtx.clearRect(0,0,profC.width, profC.height);
+
+  const pad = 18;
+  const x0 = pad+40, x1 = profC.width-pad;
+  const y0 = pad+18, y1 = profC.height-pad;
+
+  profCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+  profCtx.lineWidth = 2;
+  profCtx.strokeRect(x0, y0, x1-x0, y1-y0);
+
+  const nc = Number(nCore.value);
+  const ncl = Number(nClad.value);
+  const nMin = Math.min(ncl, nc) - 0.004;
+  const nMax = Math.max(ncl, nc) + 0.004;
+
+  function X(r){ return x0 + (x1-x0)*r; }
+  function Y(n){ return y1 - (y1-y0)*((n - nMin)/(nMax - nMin)); }
+
+  profCtx.fillStyle = 'rgba(220,220,220,0.9)';
+  profCtx.font = '13px Segoe UI, system-ui, sans-serif';
+  profCtx.fillText("n(r): centre → edge of core", pad, 18);
+
+  profCtx.save();
+  profCtx.translate(14, (y0+y1)/2);
+  profCtx.rotate(-Math.PI/2);
+  profCtx.fillStyle = 'rgba(163,176,194,0.9)';
+  profCtx.fillText("refractive index n", 0, 0);
+  profCtx.restore();
+
+  profCtx.strokeStyle = 'rgba(59,130,246,0.95)';
+  profCtx.lineWidth = 3;
+  profCtx.beginPath();
+  for(let i=0;i<=220;i++){
+    const r = i/220;
+    let n;
+    if(fibreMode.value === 'step'){
+      n = nc;
+    } else {
+      n = ncl + (nc - ncl)*(1 - r*r);
+    }
+    const x = X(r), y = Y(n);
+    if(i===0) profCtx.moveTo(x,y); else profCtx.lineTo(x,y);
+  }
+  profCtx.stroke();
+
+  profCtx.strokeStyle = 'rgba(34,197,94,0.35)';
+  profCtx.lineWidth = 2;
+  profCtx.beginPath();
+  profCtx.moveTo(x0, Y(ncl));
+  profCtx.lineTo(x1, Y(ncl));
+  profCtx.stroke();
+
+  profCtx.fillStyle = 'rgba(34,197,94,0.85)';
+  profCtx.fillText(`n_clad=${ncl.toFixed(3)}`, x0+8, Y(ncl)+16);
+  profCtx.fillStyle = 'rgba(59,130,246,0.85)';
+  profCtx.fillText(`n_core=${nc.toFixed(3)}`, x0+8, Y(nc)-6);
+
+  profCtx.fillStyle = 'rgba(163,176,194,0.9)';
+  profCtx.fillText("r (0→1)", x0, profC.height-8);
+}
+
+function drawAll(){
+  if(!running){
+    mainCtx.clearRect(0,0,mainC.width, mainC.height);
+    mainCtx.fillStyle = 'rgba(0,0,0,1)';
+    mainCtx.fillRect(0,0,mainC.width, mainC.height);
+  }
+  drawFibre();
+  drawScope();
+  drawProfile();
+}
+
+function animate(){
+  if(!running){ drawAll(); return; }
+  if(paused){ requestAnimationFrame(animate); return; }
+  frame++;
+  drawAll();
+  if(running) requestAnimationFrame(animate);
+}
+
+function updateLabels(){
+  fibreTypeLbl.textContent = fibreMode.value === 'step' ? 'Step-index' : 'Graded-index';
+  sourceLbl.textContent = lightSource.value === 'laser' ? 'Laser' : 'LED';
+  lenLbl.textContent = `${Number(lengthKm.value).toFixed(1)} km`;
+  brLbl.textContent = `${Number(bitRate.value)} Mb/s`;
+  modesLbl.textContent = `${Number(modes.value)}`;
+  nCoreLbl.textContent = Number(nCore.value).toFixed(3);
+  nCladLbl.textContent = Number(nClad.value).toFixed(3);
+
+  const m = Number(materialStrength.value);
+  matLbl.textContent = (m<0.25) ? "low" : (m<0.65 ? "medium" : "high");
+
+  materialStrength.disabled = (lightSource.value === 'laser');
+  materialStrength.style.opacity = (lightSource.value === 'laser') ? 0.5 : 1.0;
+}
+
+function hardRebuild(){
+  enforceIndices();
+  updateLabels();
+  resetSim(true);
+}
+
+fibreMode.addEventListener('change', hardRebuild);
+lightSource.addEventListener('change', hardRebuild);
+
+[lengthKm, bitRate, modes, nCore, nClad, materialStrength, alignOutput, autoGain, showRawHint].forEach(inp=>{
+  inp.addEventListener('input', ()=>{
+    enforceIndices();
+    updateLabels();
+    if(!running) resetSim(true);
+    else drawAll();
+  });
+  inp.addEventListener('change', ()=>{
+    enforceIndices();
+    updateLabels();
+    if(!running) resetSim(true);
+    else drawAll();
+  });
+});
+
+sendBtn.addEventListener('click', ()=>{
+  enforceIndices();
+  updateLabels();
+  fireSignal();
+});
+
+randBtn.addEventListener('click', ()=>{
+  randomiseBits();
+  resetSim(true);
+});
+
+pauseBtn.addEventListener('click', ()=>{
+  if(!running) return;
+  paused = !paused;
+  setStatus(paused ? "Paused" : "Running");
+  if(!paused) requestAnimationFrame(animate);
+});
+
+resetBtn.addEventListener('click', ()=>{
+  resetSim(false);
+});
+
+randomiseBits();
+updateLabels();
+resetSim(true);
+drawAll();
+</script>
+</body>
+</html>

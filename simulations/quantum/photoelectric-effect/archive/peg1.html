@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Photoelectric Crisis | A-Level Physics</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --photon-red: #ff4b4b;
+            --photon-blue: #4b7bff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 10px;
+        }
+
+        .lesson-grid {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        .simulation-box {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            background: #000;
+            border-radius: 8px;
+            width: 100%;
+            height: 400px;
+            cursor: crosshair;
+        }
+
+        .controls {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: var(--accent);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .stats {
+            margin-top: 20px;
+            font-family: monospace;
+            background: #000;
+            padding: 15px;
+            border-left: 4px solid var(--accent);
+            font-size: 0.85rem;
+        }
+
+        .pedagogy-notes {
+            margin-top: 30px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--accent);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-wave { background: #64748b; color: white; }
+        .btn-photon { background: var(--accent); color: #000; }
+        .active { outline: 3px solid white; transform: scale(1.05); }
+
+        .formula-box {
+            text-align: center;
+            font-size: 1.2rem;
+            margin: 15px 0;
+            padding: 10px;
+            background: #2dd4bf22;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>The Photoelectric Effect</h1>
+        <p>Challenge the Classical Wave Theory</p>
+    </header>
+
+    <div class="mode-toggle">
+        <button id="waveMode" class="btn-wave active" onclick="setMode('wave')">Classical Wave View</button>
+        <button id="photonMode" class="btn-photon" onclick="setMode('photon')">Einstein's Photon View</button>
+    </div>
+
+    <div class="lesson-grid">
+        <div class="simulation-box">
+            <canvas id="simCanvas"></canvas>
+            <div id="statusMsg" style="margin-top:10px; text-align:center; font-weight:bold;"></div>
+        </div>
+
+        <aside class="controls">
+            <div class="control-group">
+                <label>Frequency (Color): <span id="freqVal">450</span> THz</label>
+                <input type="range" id="freqSlider" min="300" max="800" value="450">
+            </div>
+            <div class="control-group">
+                <label>Intensity (Brightness): <span id="intVal">50</span>%</label>
+                <input type="range" id="intSlider" min="0" max="100" value="50">
+            </div>
+            <div class="control-group">
+                <label>Metal Work Function ($\Phi$): <span id="wfVal">2.2</span> eV</label>
+                <input type="range" id="wfSlider" min="1.0" max="4.0" step="0.1" value="2.2">
+            </div>
+
+            <div class="stats">
+                Photon Energy: <span id="eCalc">1.86</span> eV<br>
+                Max KE: <span id="keCalc">0.00</span> eV<br>
+                <span id="outcome" style="color: var(--danger);">No Electrons Ejected</span>
+            </div>
+        </aside>
+    </div>
+
+    <div class="pedagogy-notes">
+        <h3>Teacher's Sandbox Notes:</h3>
+        <ul>
+            <li><strong>The Classical Failure:</strong> In "Wave Mode," students see that even with 100% Intensity, a low-frequency wave can't eject electrons. Classically, energy should build up over time—but it doesn't!</li>
+            <li><strong>Threshold Frequency ($f_0$):</strong> Slide the frequency until the color turns violet. Notice electrons only appear once $hf > \Phi$.</li>
+            <li><strong>Intensity vs. KE:</strong> Increase intensity in Photon Mode. Note that <em>more</em> electrons are released, but their <em>speed (KE)</em> remains identical.</li>
+        </ul>
+        <div class="formula-box">
+            $E = hf$ &nbsp; | &nbsp; $hf = \Phi + KE_{max}$
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const freqSlider = document.getElementById('freqSlider');
+    const intSlider = document.getElementById('intSlider');
+    const wfSlider = document.getElementById('wfSlider');
+
+    let mode = 'wave';
+    let particles = [];
+    let waveOffset = 0;
+
+    const h = 4.1357e-15; // Planck's constant in eV*s
+    const c = 3e17; // nm/s approx for calc
+
+    function setMode(m) {
+        mode = m;
+        document.getElementById('waveMode').classList.toggle('active', m === 'wave');
+        document.getElementById('photonMode').classList.toggle('active', m === 'photon');
+        particles = [];
+    }
+
+    function nmToRGB(frequencyTHz) {
+        // Simple mapping of THz to approximate CSS colors
+        if (frequencyTHz < 400) return '#ff0000';
+        if (frequencyTHz > 750) return '#8b00ff';
+        const hue = 280 - ((frequencyTHz - 400) * (280 / 350));
+        return `hsl(${hue}, 100%, 50%)`;
+    }
+
+    class Electron {
+        constructor(x, y, speed) {
+            this.x = x;
+            this.y = y;
+            this.vx = speed * (Math.random() * 2 + 1);
+            this.vy = (Math.random() - 0.5) * 2;
+            this.active = true;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.x > canvas.width) this.active = false;
+        }
+        draw() {
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = "white";
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    function updateSim() {
+        const freq = parseFloat(freqSlider.value);
+        const intensity = parseFloat(intSlider.value);
+        const wf = parseFloat(wfSlider.value);
+        
+        const energy = (h * freq * 1e12); // Energy in eV
+        const ke = Math.max(0, energy - wf);
+
+        document.getElementById('freqVal').innerText = freq;
+        document.getElementById('intVal').innerText = intensity;
+        document.getElementById('wfVal').innerText = wf.toFixed(1);
+        document.getElementById('eCalc').innerText = energy.toFixed(2);
+        document.getElementById('keCalc').innerText = ke.toFixed(2);
+
+        const isEjecting = energy > wf;
+        const outcomeEl = document.getElementById('outcome');
+        
+        if(isEjecting) {
+            outcomeEl.innerText = "ELECTRONS EJECTED!";
+            outcomeEl.style.color = "var(--success)";
+        } else {
+            outcomeEl.innerText = "No Electrons Ejected";
+            outcomeEl.style.color = "var(--danger)";
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Metal Plate
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(80, 50, 40, 300);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText("METAL PLATE", 70, 45);
+
+        if (mode === 'wave') {
+            // Draw Sine Wave
+            ctx.beginPath();
+            ctx.lineWidth = intensity / 10;
+            ctx.strokeStyle = nmToRGB(freq);
+            for (let x = 0; x < 80; x++) {
+                const y = 200 + Math.sin((x + waveOffset) * 0.2) * (intensity / 2);
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            waveOffset -= 2;
+            document.getElementById('statusMsg').innerText = "Classic View: Wave spreads energy evenly.";
+        } else {
+            // Photon View
+            if (Math.random() < (intensity / 100) * 0.2) {
+                // Generate a photon "packet"
+                ctx.fillStyle = nmToRGB(freq);
+                ctx.beginPath();
+                ctx.arc(10, Math.random() * 300 + 50, 5, 0, Math.PI*2);
+                ctx.fill();
+                
+                if (isEjecting) {
+                    particles.push(new Electron(120, Math.random() * 280 + 60, ke * 2));
+                }
+            }
+            document.getElementById('statusMsg').innerText = "Quantum View: Discrete packets (Photons).";
+        }
+
+        // Update and draw electrons
+        particles.forEach((p, index) => {
+            p.update();
+            p.draw();
+            if (!p.active) particles.splice(index, 1);
+        });
+
+        requestAnimationFrame(updateSim);
+    }
+
+    // Set canvas internal dimensions
+    function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    updateSim();
+
+</script>
+
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</body>
+</html>

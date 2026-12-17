@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutherford Scattering Experiment & Theory - Realistic Tuning</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --panel-color: #16213e;
+            --accent-color: #0f3460;
+            --highlight: #e94560;
+            --text-color: #eaeaea;
+            --gold: #ffd700;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { margin-bottom: 10px; }
+
+        /* Tabs Styling */
+        .tab-container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--panel-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .tab-buttons {
+            display: flex;
+            background: var(--accent-color);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: none;
+            color: #aaa;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .tab-btn.active {
+            color: var(--text-color);
+            background: var(--panel-color);
+            border-bottom: 3px solid var(--highlight);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 25px;
+        }
+
+        .tab-content.active { display: block; }
+
+        /* Simulation Layout */
+        .sim-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 25px;
+        }
+
+        .controls-panel {
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .canvas-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .canvas-container {
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid #333;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        canvas { display: block; width: 100%; }
+
+        .canvas-label {
+             position: absolute;
+             top: 5px; left: 10px;
+             color: #777; font-size: 0.9em;
+             pointer-events: none;
+        }
+
+        /* Controls UI */
+        .control-group { margin-bottom: 20px; }
+        label { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 600; }
+        input[type="range"], select {
+            width: 100%;
+            padding: 8px;
+            background: var(--bg-color);
+            border: 1px solid var(--accent-color);
+            color: var(--text-color);
+            border-radius: 4px;
+        }
+        input[type="range"] { cursor: pointer; }
+
+        .btn-group { display: flex; gap: 10px; }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-size: 1rem;
+        }
+        .btn-start { background: var(--highlight); color: white; }
+        .btn-reset { background: #555; color: white; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .stats { font-family: monospace; margin-top: 15px; color: #aaa; }
+
+        /* Theory Tab Styling */
+        .theory-content {
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .theory-content h3 { color: var(--highlight); border-bottom: 1px solid #333; padding-bottom: 10px; margin-top: 30px;}
+        .theory-box {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-left: 4px solid var(--highlight);
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .mjx-chtml { font-size: 110% !important; }
+
+    </style>
+</head>
+<body>
+
+    <h1>Rutherford Scattering Simulation</h1>
+
+    <div class="tab-container">
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="openTab('simTab')">The Experiment</button>
+            <button class="tab-btn" onclick="openTab('theoryTab')">Theory & Closest Approach</button>
+        </div>
+
+        <div id="simTab" class="tab-content active">
+            <div class="sim-layout">
+                <div class="controls-panel">
+                    <h3>Beam Controls</h3>
+                    <p style="font-size:0.9em; color:#aaa;">Parameters are tuned to show realistically rare scattering events.</p>
+                    <div class="control-group">
+                        <label>Alpha Energy: <span id="valE">8.0</span> MeV</label>
+                        <input type="range" id="inE" min="4" max="12" step="0.5" value="8.0">
+                    </div>
+                    <div class="control-group">
+                        <label>Target:</label>
+                        <select id="inZ">
+                            <option value="79" selected>Gold (Z=79)</option>
+                            <option value="47">Silver (Z=47)</option>
+                            <option value="29">Copper (Z=29)</option>
+                        </select>
+                    </div>
+                     <div class="control-group">
+                        <label>Beam Intensity (Speed):</label>
+                         <select id="inSpeed">
+                            <option value="2">Low</option>
+                            <option value="10" selected>High</option>
+                            <option value="50">Very High (Wait for it!)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button id="btnToggle" class="btn btn-start">Start Beam</button>
+                        <button id="btnReset" class="btn btn-reset">Reset Data</button>
+                    </div>
+
+                    <div class="stats">
+                        Particles detected: <span id="totalCount">0</span><br>
+                        Scattered >10&deg;: <span id="scatterCount" style="color:var(--highlight)">0</span>
+                    </div>
+                </div>
+
+                <div class="canvas-group">
+                    <div class="canvas-container">
+                        <span class="canvas-label">Experimental Chamber (Nucleus drawn large for visibility)</span>
+                        <canvas id="simCanvas" width="700" height="300"></canvas>
+                    </div>
+                    <div class="canvas-container">
+                         <span class="canvas-label">Results: Intensity vs. Angle (Logarithmic-ish view)</span>
+                        <canvas id="graphCanvas" width="700" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="theoryTab" class="tab-content">
+            <div class="theory-content">
+                <h2>Connecting the Graph to the Nucleus Size</h2>
+                
+                <h3>1. The Evidence from the Graph</h3>
+                <p>Look at the results graph in the experiment tab. You will notice a stark contrast to the "plum pudding" model prediction:</p>
+                <ul>
+                    <li><strong>The "Straight Throughs":</strong> The first bar (0-10&deg;) fills up almost instantly. 99% or more of alpha particles pass through the foil as if nothing was there. This proves the atom is mostly empty space.</li>
+                    <li><strong>The "Bounce Backs":</strong> If you run the simulation long enough, you will see a tiny fraction of particles register at high angles (>90&deg;).</li>
+                </ul>
+                <div class="theory-box">
+                    Rutherford described seeing these rare, large-angle deflections as "incredible as if you fired a 15-inch naval shell at a piece of tissue paper and it came back and hit you." This was the definitive proof of a tiny, massive, positively charged center.
+                </div>
+
+                <h3>2. The "Head-On" Assumption</h3>
+                <p>To bounce back at 180&deg;, a particle must be heading almost exactly straight for the center of the nucleus (Impact Parameter $b \approx 0$).</p>
+                <p>This specific scenario allows us to use conservation of energy to find an "upper limit" for the size of the nucleus.</p>
+
+                <h3>3. The Calculation (Closest Approach)</h3>
+                <p>Imagine the single particle that bounces back 180&deg;. As it approaches the nucleus, the repulsive electrostatic force slows it down.</p>
+                <p>At the specific instant it stops momentarily before turning around, it has reached the distance of **closest approach ($r_{min}$)**. At this point, all its initial kinetic energy ($E_k$) has turned into electric potential energy ($E_p$).</p>
+
+                <p>We equate initial $E_k$ and final $E_p$:</p>
+                $$ E_k = \frac{Q_{nucleus} q_{\alpha}}{4 \pi \epsilon_0 r_{min}} $$
+
+                <p>We can rearrange this to solve for the distance $r_{min}$:</p>
+                $$ r_{min} = \frac{Q_{nucleus} q_{\alpha}}{4 \pi \epsilon_0 E_k} $$
+
+                <div class="theory-box">
+                    <strong>Why is this an upper limit?</strong><br>
+                    The alpha particle didn't actually *crash into* the nucleus; it just got close enough for the repulsion to stop it. Therefore, the actual radius of the nucleus must be <em>smaller</em> than this calculated distance $r_{min}$.
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    // --- TAB HANDLING ---
+    function openTab(tabName) {
+        const tabContents = document.getElementsByClassName("tab-content");
+        for (let i = 0; i < tabContents.length; i++) { tabContents[i].classList.remove("active"); }
+        const tabBtns = document.getElementsByClassName("tab-btn");
+        for (let i = 0; i < tabBtns.length; i++) { tabBtns[i].classList.remove("active"); }
+
+        document.getElementById(tabName).classList.add("active");
+        event.currentTarget.classList.add("active");
+    }
+
+    // --- SIMULATION ENGINE ---
+
+    const simCanvas = document.getElementById('simCanvas');
+    const simCtx = simCanvas.getContext('2d');
+    const simWidth = simCanvas.width;
+    const simHeight = simCanvas.height;
+    const centerX = simWidth / 2;
+    const centerY = simHeight / 2;
+
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+    const graphWidth = graphCanvas.width;
+    const graphHeight = graphCanvas.height;
+
+    const inE = document.getElementById('inE');
+    const valE = document.getElementById('valE');
+    const inZ = document.getElementById('inZ');
+    const inSpeed = document.getElementById('inSpeed');
+    const btnToggle = document.getElementById('btnToggle');
+    const btnReset = document.getElementById('btnReset');
+    const totalCountDisplay = document.getElementById('totalCount');
+    const scatterCountDisplay = document.getElementById('scatterCount');
+
+    let isRunning = false;
+    let animationId;
+    let particles = [];
+    let totalParticlesFired = 0;
+    let scatteredParticles = 0;
+    // 18 bins for 0-180 degrees
+    let angleBins = new Array(18).fill(0);
+
+    // --- Drawing Functions ---
+
+    function drawSimEnvironment() {
+        // Stronger fade for clearer trails
+        simCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        simCtx.fillRect(0, 0, simWidth, simHeight);
+
+        // Draw Nucleus - ARTISTIC LICENCE HERE
+        simCtx.beginPath();
+        // We draw it unrealistically big (radius 12) so students can see the target
+        // The math still treats it as a single point at centerX, centerY
+        simCtx.arc(centerX, centerY, 12, 0, Math.PI * 2);
+        simCtx.fillStyle = '#ffd700';
+        simCtx.shadowBlur = 15;
+        simCtx.shadowColor = '#cfa300';
+        simCtx.fill();
+        simCtx.shadowBlur = 0;
+    }
+
+    function drawGraph() {
+        graphCtx.fillStyle = '#000';
+        graphCtx.fillRect(0, 0, graphWidth, graphHeight);
+
+        // Find max value outside of the first bin for scaling
+        let maxCountTail = 1;
+        for(let i=1; i<angleBins.length; i++) {
+             if(angleBins[i] > maxCountTail) maxCountTail = angleBins[i];
+        }
+        
+        // Ensure a minimum scale so we can see the first few hits
+        maxCountTail = Math.max(maxCountTail, 5); 
+        const scaleFactor = maxCountTail * 1.5;
+
+        const binWidth = (graphWidth - 40) / angleBins.length;
+        const chartBottom = graphHeight - 30;
+
+        // Draw axes
+        graphCtx.strokeStyle = '#555';
+        graphCtx.beginPath();
+        graphCtx.moveTo(30, 10);
+        graphCtx.lineTo(30, chartBottom);
+        graphCtx.lineTo(graphWidth, chartBottom);
+        graphCtx.stroke();
+
+        // Draw Bars
+        for (let i = 0; i < angleBins.length; i++) {
+            const count = angleBins[i];
+            let barHeight = 0;
+
+            // Special handling for the 0-10 degree bin (Bin 0)
+            if (i === 0) {
+                // If it has counts, just max it out visually to show it's "off the charts"
+                barHeight = count > 0 ? chartBottom - 15 : 0;
+                graphCtx.fillStyle = '#555'; // Grey it out slightly to show it's clipped
+            } else {
+                // Standard scaling for the rest
+                barHeight = (count / scaleFactor) * (chartBottom - 20);
+                if (barHeight > chartBottom - 20) barHeight = chartBottom - 20;
+                 const hue = 200 - (i * 10);
+                 graphCtx.fillStyle = `hsl(${hue}, 80%, 50%)`;
+            }
+
+            const x = 30 + i * binWidth;
+            const y = chartBottom - barHeight;
+
+            graphCtx.fillRect(x + 1, y, binWidth - 2, barHeight);
+
+            // Axis Labels
+            if (i % 3 === 0 || i === 0) {
+                graphCtx.fillStyle = '#aaa';
+                graphCtx.font = '10px Arial';
+                graphCtx.textAlign = 'center';
+                graphCtx.fillText((i * 10) + "°", x + binWidth/2, graphHeight - 10);
+            }
+        }
+        
+        graphCtx.save();
+        graphCtx.translate(15, graphHeight/2);
+        graphCtx.rotate(-Math.PI/2);
+        graphCtx.fillText("Intensity (N)", 0, 0);
+        graphCtx.restore();
+    }
+
+
+    // --- Physics & Simulation Loop ---
+
+    function fireBatch() {
+        const batchSize = parseInt(inSpeed.value);
+        const EnergyMeV = parseFloat(inE.value);
+        const Z = parseInt(inZ.value);
+        
+        // REALISTIC TUNING: 
+        // Increase velocity proxy significantly so they fly straight easier
+        const vMag = Math.sqrt(EnergyMeV) * 8; 
+        // Decrease Force proxy significantly so only very close hits matter
+        const kZZe2 = Z * 60; 
+
+        // Spread the beam out wider than the canvas height
+        const maxB = simHeight * 0.6; 
+
+        for (let i = 0; i < batchSize; i++) {
+            // Uniform distribution of Impact Parameter (b)
+            const b = (Math.random() * 2 - 1) * maxB;
+
+            particles.push({
+                x: 0, 
+                y: centerY + b,
+                vx: vMag,
+                vy: 0,
+                kZZe2: kZZe2,
+                finished: false
+            });
+        }
+    }
+
+    function updateParticles() {
+        let active = false;
+        particles.forEach(p => {
+            if (p.finished) return;
+            active = true;
+
+            const dx = p.x - centerX;
+            const dy = p.y - centerY;
+            const distSq = dx*dx + dy*dy;
+            // Math.sqrt is expensive, we only need it for normalizing direction
+            const dist = Math.sqrt(distSq); 
+
+            // "Artistic Licence" collision: if it hits the visual circle, stop it
+            if (dist < 12) { p.finished = true; return; }
+
+            // Coulomb Acceleration
+            const aMag = p.kZZe2 / (distSq + 1); // +1 avoids zero division
+            const ax = (dx/dist) * aMag;
+            const ay = (dy/dist) * aMag;
+
+            p.vx += ax;
+            p.vy += ay;
+            
+            // Draw trail
+            simCtx.beginPath();
+            simCtx.moveTo(p.x, p.y);
+            simCtx.lineTo(p.x + p.vx, p.y + p.vy);
+            // Blue trails, turning reddish if they gain significant Y velocity
+            const red = Math.min(255, Math.abs(p.vy)*50);
+            simCtx.strokeStyle = `rgba(${red}, ${100 - red/2}, 255, 0.3)`;
+            simCtx.stroke();
+
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Boundary check
+            if (p.x < -10 || p.x > simWidth + 10 || p.y < -10 || p.y > simHeight + 10) {
+                p.finished = true;
+                collectData(p.vx, p.vy);
+            }
+        });
+
+        if (particles.length > 800) {
+             particles = particles.filter(p => !p.finished);
+        }
+        return active;
+    }
+
+    function collectData(finalVx, finalVy) {
+        totalParticlesFired++;
+        totalCountDisplay.innerText = totalParticlesFired;
+
+        let angleRad = Math.atan2(finalVy, finalVx);
+        let angleDeg = Math.abs(angleRad * (180 / Math.PI));
+
+        // Count significant scatters for stats panel
+        if (angleDeg > 10) {
+            scatteredParticles++;
+            scatterCountDisplay.innerText = scatteredParticles;
+        }
+
+        let binIndex = Math.floor(angleDeg / 10);
+        if (binIndex >= angleBins.length) binIndex = angleBins.length - 1;
+        
+        angleBins[binIndex]++;
+    }
+
+
+    function animate() {
+        if (!isRunning) return;
+        drawSimEnvironment();
+        fireBatch();
+        updateParticles();
+        drawGraph();
+        animationId = requestAnimationFrame(animate);
+    }
+
+    // --- CONTROLS ---
+    
+    inE.addEventListener('input', (e) => valE.innerText = e.target.value);
+
+    btnToggle.addEventListener('click', () => {
+        isRunning = !isRunning;
+        if (isRunning) {
+            btnToggle.innerText = "Stop Beam";
+            btnToggle.classList.remove('btn-start');
+            btnToggle.style.background = "#d9534f";
+            animate();
+        } else {
+            btnToggle.innerText = "Start Beam";
+            btnToggle.classList.add('btn-start');
+            btnToggle.style.background = "";
+            cancelAnimationFrame(animationId);
+        }
+    });
+
+    btnReset.addEventListener('click', () => {
+        particles = [];
+        totalParticlesFired = 0;
+        scatteredParticles = 0;
+        angleBins.fill(0);
+        totalCountDisplay.innerText = "0";
+        scatterCountDisplay.innerText = "0";
+        simCtx.fillStyle = '#000';
+        simCtx.fillRect(0, 0, simWidth, simHeight);
+        drawSimEnvironment();
+        drawGraph();
+    });
+
+    // Initial Setup
+    drawSimEnvironment();
+    drawGraph();
+
+</script>
+</body>
+</html>

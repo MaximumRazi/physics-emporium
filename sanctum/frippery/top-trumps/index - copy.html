@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Physicists Top Trumps</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+    body{
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(circle at top, #222 0, #050714 55%, #000 100%);
+      color:#f4f4f4;
+    }
+
+    .game{
+      width:100%; max-width:1120px; padding:20px; border-radius:20px;
+      background: rgba(10,10,20,0.95);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+      display:grid; gap:14px;
+    }
+
+    .header{
+      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    }
+    .header h1{ font-size:1.6rem; letter-spacing:0.04em; }
+
+    .controls{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    .btn{
+      border:none; border-radius:999px; padding:8px 16px; cursor:pointer;
+      font-size:0.9rem; font-weight:800; background:#1c88ff; color:#fff;
+      box-shadow:0 4px 12px rgba(28,136,255,0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow:0 6px 16px rgba(28,136,255,0.6); background:#3b9bff; }
+    .btn:disabled{ opacity:0.35; cursor:default; box-shadow:none; transform:none; }
+
+    .btn-ghost{
+      background: rgba(255,255,255,0.06);
+      box-shadow:none;
+      border:1px solid rgba(255,255,255,0.14);
+      font-weight:800;
+    }
+    .btn-ghost:hover{ background: rgba(255,255,255,0.10); }
+
+    select, .toggle{
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.12);
+      color:#f4f4f4;
+      padding:8px 12px;
+      border-radius:999px;
+      font-weight:800;
+      outline:none;
+      cursor:pointer;
+    }
+
+    .strip{
+      display:flex; justify-content:space-between; gap:10px; font-size:0.9rem; opacity:0.9; flex-wrap:wrap;
+    }
+    .strip span{
+      padding:4px 10px; border-radius:999px; background: rgba(255,255,255,0.05);
+    }
+
+    .board{
+      display:grid; grid-template-columns: 1.2fr 0.7fr 1.2fr; gap:16px; align-items:stretch;
+    }
+
+    .card{
+      border-radius:18px; padding:16px 16px 12px 16px;
+      background: linear-gradient(145deg, #151521, #10101a);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      display:flex; flex-direction:column; justify-content:space-between;
+      position:relative; overflow:hidden;
+    }
+    .card::before{
+      content:""; position:absolute; inset:0;
+      background: radial-gradient(circle at top left, rgba(50,140,255,0.15), transparent 55%);
+      pointer-events:none;
+    }
+
+    .card-top{ position:relative; z-index:1; display:flex; gap:12px; align-items:flex-start; }
+    .portrait{
+      width:86px; height:86px; border-radius:16px; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.18);
+      background: radial-gradient(circle at 30% 30%, #3a9eff, #12121c);
+      flex: 0 0 auto;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+      display:flex; align-items:center; justify-content:center;
+      position:relative;
+    }
+    .portrait img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .portrait .initials{
+      font-weight:900; font-size:1.1rem; letter-spacing:0.06em;
+      opacity:0.95;
+    }
+
+    .meta{ flex:1; }
+    .name-row{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .title{ font-size:1.1rem; font-weight:900; line-height:1.2; }
+    .tag{
+      font-size:0.65rem; text-transform:uppercase; letter-spacing:0.08em;
+      padding:4px 8px; border-radius:999px; background: rgba(255,255,255,0.06);
+      flex: 0 0 auto;
+    }
+    .role{ font-size:0.82rem; opacity:0.85; margin-top:4px; }
+    .era{ font-size:0.75rem; opacity:0.6; margin-top:2px; }
+
+    /* Always-visible bio */
+    .bio{
+      margin-top:8px;
+      padding:8px 10px;
+      border-radius:12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-size:0.78rem;
+      line-height:1.25;
+      opacity:0.92;
+    }
+
+    .info-row{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .info-btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color:#f4f4f4;
+      font-weight:900;
+      font-size:0.82rem;
+      cursor:pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .info-btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.07); }
+    .info-btn:disabled{ opacity:0.35; cursor:default; transform:none; }
+
+    .cats{ position:relative; z-index:1; display:grid; gap:6px; margin-top:12px; }
+    .row{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:7px 10px; border-radius:12px;
+      background: rgba(255,255,255,0.03);
+      font-size:0.86rem;
+      cursor:pointer;
+      transition: background 0.1s ease, transform 0.05s ease;
+    }
+    .row .left{ display:flex; gap:8px; align-items:center; opacity:0.95; }
+    .row .icon{ width:22px; text-align:center; }
+    .row .val{ font-weight:900; }
+
+    .row.player:hover{ background: rgba(28,136,255,0.22); transform: translateY(-1px); }
+    .row.selected{ background: rgba(28,136,255,0.45); }
+    .row.cpu-highlight{ outline:1px solid rgba(255,255,255,0.35); }
+
+    .row.disabled{ cursor:default; opacity:0.55; transform:none !important; }
+
+    /* Opponent visibility modes */
+    .cpu-partial .val{ filter: blur(4px); }
+    .cpu-partial .title{ filter: blur(2px); }
+    .cpu-partial .bio{ filter: blur(3px); }
+
+    .cpu-hidden-all .portrait img{ filter: blur(10px); opacity:0.20; }
+    .cpu-hidden-all .portrait{ background: radial-gradient(circle at 30% 30%, #1f2a44, #0f1020); }
+    .cpu-hidden-all .title,
+    .cpu-hidden-all .role,
+    .cpu-hidden-all .era,
+    .cpu-hidden-all .bio,
+    .cpu-hidden-all .val{
+      filter: blur(8px);
+      opacity:0.15;
+      user-select:none;
+    }
+
+    .card-foot{
+      position:relative; z-index:1;
+      border-top:1px solid rgba(255,255,255,0.07);
+      margin-top:12px; padding-top:9px;
+      font-size:0.75rem; display:flex; justify-content:space-between; opacity:0.75;
+    }
+
+    .mid{ display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
+    .status{
+      border-radius:16px; padding:10px 12px;
+      background: linear-gradient(145deg, #181824, #101018);
+      box-shadow:0 6px 18px rgba(0,0,0,0.55);
+      font-size:0.85rem;
+      min-height:78px;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .status .main{ font-weight:900; }
+    .status .detail{ opacity:0.86; font-size:0.82rem; }
+
+    .toast{
+      border-radius:16px; padding:10px 12px;
+      background: rgba(28,136,255,0.12);
+      border: 1px solid rgba(28,136,255,0.25);
+      font-size:0.82rem;
+      display:none;
+      animation: fadeIn 0.18s ease;
+    }
+    .toast .toast-title{ font-weight:950; margin-bottom:4px; }
+    .toast .toast-body{ opacity:0.9; }
+
+    @keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none;} }
+
+    .log{
+      border-radius:16px; padding:10px 12px;
+      background: rgba(0,0,0,0.35);
+      font-size:0.8rem;
+      max-height: 185px;
+      overflow-y:auto;
+    }
+    .log .e{ margin-bottom:4px; opacity:0.85; }
+
+    .pace{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      padding:10px 12px;
+      border-radius:16px;
+      background: rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.10);
+    }
+
+    @media (max-width: 900px){ .board{ grid-template-columns: 1fr; } }
+  </style>
+</head>
+
+<body>
+<div class="game">
+  <div class="header">
+    <h1>Physicists Top Trumps</h1>
+    <div class="controls">
+      <span id="roundLabel">Round 1</span>
+
+      <select id="difficulty">
+        <option value="easy">Easy (CPU random)</option>
+        <option value="medium" selected>Medium (CPU highest stat)</option>
+        <option value="hard">Hard (CPU counters)</option>
+      </select>
+
+      <select id="oppVis">
+        <option value="hidden" selected>Opponent: Hidden (classic)</option>
+        <option value="partial">Opponent: Partial (image only)</option>
+        <option value="full">Opponent: Full (training)</option>
+      </select>
+
+      <button id="newGame" class="btn">New Game</button>
+    </div>
+  </div>
+
+  <div class="strip">
+    <span id="inPlay">In play: 32 / ?</span>
+    <span id="pCount">Your deck: 16</span>
+    <span id="cCount">CPU deck: 16</span>
+    <span id="potCount">Pot: 0</span>
+    <span id="turnLabel">Turn: You</span>
+  </div>
+
+  <div class="board">
+    <!-- PLAYER -->
+    <div class="card" id="playerCard">
+      <div class="card-top">
+        <div class="portrait" id="pPortrait"></div>
+        <div class="meta">
+          <div class="name-row">
+            <div>
+              <div class="title" id="pName">Physicist</div>
+              <div class="role" id="pRole">Role</div>
+              <div class="era" id="pEra">Era</div>
+              <div class="bio" id="pBio">Bio</div>
+            </div>
+            <div class="tag">YOU</div>
+          </div>
+
+          <div class="info-row">
+            <button class="info-btn" id="pWikiBtn">🌐 Wikipedia</button>
+          </div>
+        </div>
+      </div>
+      <div class="cats" id="pCats"></div>
+      <div class="card-foot">
+        <span id="pHint">Choose a category</span>
+        <span id="footNote">32 in play</span>
+      </div>
+    </div>
+
+    <!-- MIDDLE -->
+    <div class="mid">
+      <div class="status">
+        <div class="main" id="statusMain">Welcome, Razi.</div>
+        <div class="detail" id="statusDetail">Winner chooses the next category. You start.</div>
+      </div>
+
+      <div class="pace">
+        <label class="toggle">
+          <input type="checkbox" id="autoplay" style="vertical-align:middle; margin-right:8px;">
+          Auto-play
+        </label>
+        <span style="opacity:0.85; font-size:0.85rem;">
+          If off, you press “Next round” when ready.
+        </span>
+        <button id="nextRound" class="btn btn-ghost" disabled>Next round</button>
+      </div>
+
+      <div class="toast" id="toast">
+        <div class="toast-title" id="toastTitle">Did you know?</div>
+        <div class="toast-body" id="toastBody"></div>
+      </div>
+
+      <div class="log" id="log"></div>
+    </div>
+
+    <!-- CPU -->
+    <div class="card" id="cpuCard">
+      <div class="card-top">
+        <div class="portrait" id="cPortrait"></div>
+        <div class="meta">
+          <div class="name-row">
+            <div>
+              <div class="title" id="cName">CPU Physicist</div>
+              <div class="role" id="cRole">Role</div>
+              <div class="era" id="cEra">Era</div>
+              <div class="bio" id="cBio">Bio</div>
+            </div>
+            <div class="tag">CPU</div>
+          </div>
+
+          <div class="info-row">
+            <button class="info-btn" id="cWikiBtn">🌐 Wikipedia</button>
+          </div>
+        </div>
+      </div>
+      <div class="cats" id="cCats"></div>
+      <div class="card-foot">
+        <span id="cHint">Varies by visibility</span>
+        <span id="cpuModeHint">CPU chooses when it wins</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Data file FIRST -->
+<script src="cards-data.js"></script>
+
+<script>
+  // --------- Config ----------
+  const GAME_SIZE = 32;
+  const CPU_THINK_MS = 900;
+  const AUTO_ADVANCE_MS = 2600;
+
+  const CATS = [
+    { key: "theory",     label: "Theoretical Insight", icon: "💡" },
+    { key: "experiment", label: "Experimental Skill",  icon: "🔬" },
+    { key: "maths",      label: "Mathematical Ability",icon: "🧮" },
+    { key: "influence",  label: "Influence & Legacy",  icon: "🏛️" },
+    { key: "weirdness",  label: "Weirdness Factor",    icon: "🌀" }
+  ];
+
+  // Cards are now in cards-data.js
+  // Expects: window.ALL_CARDS = [...]
+  const ALL = window.ALL_CARDS || [];
+
+  // --------- State ----------
+  let pDeck = [], cDeck = [], pot = [];
+  let pCard = null, cCard = null;
+  let round = 1;
+  let gameOver = false;
+  let chooser = "player";
+  let tieKey = null;
+  let awaitingChoice = true;
+  let inPlaySize = GAME_SIZE;
+
+  const playerPickCounts = Object.fromEntries(CATS.map(c => [c.key, 0]));
+  let playerPickTotal = 0;
+
+  let awaitingAdvance = false;
+  let advanceTimer = null;
+
+  // --------- DOM ----------
+  const el = id => document.getElementById(id);
+
+  function log(msg){
+    const d = document.createElement("div");
+    d.className = "e";
+    d.textContent = msg;
+    el("log").prepend(d);
+  }
+
+  function initials(name){
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+
+  function catLabel(key){
+    const c = CATS.find(x => x.key === key);
+    return c ? c.label : key;
+  }
+
+  function updateStrip(){
+    el("inPlay").textContent = `In play: ${inPlaySize} / ${ALL.length}`;
+    el("footNote").textContent = `${inPlaySize} in play`;
+    el("pCount").textContent = `Your deck: ${pDeck.length}`;
+    el("cCount").textContent = `CPU deck: ${cDeck.length}`;
+    el("potCount").textContent = `Pot: ${pot.length}`;
+    el("roundLabel").textContent = `Round ${round}`;
+    el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
+  }
+
+  function showToast(title, body){
+    el("toastTitle").textContent = title;
+    el("toastBody").textContent = body;
+    el("toast").style.display = "block";
+  }
+  function hideToast(){ el("toast").style.display = "none"; }
+
+  function randomFact(card){
+    if (!card || !card.facts || !card.facts.length) return null;
+    return card.facts[Math.floor(Math.random() * card.facts.length)];
+  }
+
+  function openWiki(card){
+    if (!card || !card.wiki) return;
+    window.open(card.wiki, "_blank", "noopener,noreferrer");
+  }
+
+  function setPortrait(elId, card){
+    const portraitEl = el(elId);
+    portraitEl.innerHTML = "";
+
+    const fallback = document.createElement("div");
+    fallback.className = "initials";
+    fallback.textContent = card ? initials(card.name) : "–";
+
+    if (!card || !card.img){
+      portraitEl.appendChild(fallback);
+      return;
+    }
+
+    const img = document.createElement("img");
+    img.alt = card.name;
+    img.src = card.img;
+    img.onerror = () => {
+      portraitEl.innerHTML = "";
+      portraitEl.appendChild(fallback);
+    };
+    portraitEl.appendChild(img);
+  }
+
+  function applyOpponentVisibility(isRevealPhase){
+    const mode = el("oppVis").value;
+    const cpuCardEl = el("cpuCard");
+
+    cpuCardEl.classList.remove("cpu-hidden-all", "cpu-partial");
+
+    // In reveal phase (after a pick), always show full so the comparison is meaningful.
+    if (isRevealPhase) return;
+
+    if (mode === "hidden"){
+      cpuCardEl.classList.add("cpu-hidden-all");
+    } else if (mode === "partial"){
+      cpuCardEl.classList.add("cpu-partial");
+    } else {
+      // full = no extra class
+    }
+  }
+
+  function renderCard(side, card, selectedKey=null, highlightKey=null, isRevealPhase=false){
+    const isP = side === "player";
+
+    el(isP ? "pName" : "cName").textContent = card ? card.name : "No card";
+    el(isP ? "pRole" : "cRole").textContent = card ? card.role : "";
+    el(isP ? "pEra"  : "cEra" ).textContent = card ? card.era  : "";
+    el(isP ? "pBio"  : "cBio" ).textContent = card ? (card.blurb || "") : "";
+
+    setPortrait(isP ? "pPortrait" : "cPortrait", card);
+
+    const wikiBtn = el(isP ? "pWikiBtn" : "cWikiBtn");
+    wikiBtn.disabled = !card || !card.wiki;
+    wikiBtn.onclick = () => openWiki(card);
+
+    const catsEl = el(isP ? "pCats" : "cCats");
+    catsEl.innerHTML = "";
+    if (!card) return;
+
+    CATS.forEach(c => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const left = document.createElement("div");
+      left.className = "left";
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = c.icon;
+      const label = document.createElement("div");
+      label.textContent = c.label;
+      left.appendChild(icon);
+      left.appendChild(label);
+
+      const val = document.createElement("div");
+      val.className = "val";
+      val.textContent = card[c.key];
+
+      row.appendChild(left);
+      row.appendChild(val);
+
+      if (selectedKey === c.key) row.classList.add("selected");
+      if (highlightKey === c.key) row.classList.add("cpu-highlight");
+
+      if (awaitingAdvance || tieKey !== null || gameOver){
+        row.classList.add("disabled");
+      } else if (isP && chooser === "player" && awaitingChoice){
+        row.classList.add("player");
+        row.addEventListener("click", () => onPlayerPick(c.key));
+      } else {
+        row.classList.add("disabled");
+      }
+
+      catsEl.appendChild(row);
+    });
+
+    if (!isP){
+      applyOpponentVisibility(isRevealPhase);
+    }
+  }
+
+  function shuffle(a){
+    const arr = [...a];
+    for (let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function clearAdvanceTimer(){
+    if (advanceTimer !== null){
+      clearTimeout(advanceTimer);
+      advanceTimer = null;
+    }
+  }
+
+  function setAwaitingAdvance(on){
+    awaitingAdvance = on;
+    el("nextRound").disabled = !on;
+  }
+
+  function scheduleAdvance(){
+    clearAdvanceTimer();
+    if (el("autoplay").checked){
+      advanceTimer = setTimeout(() => {
+        if (awaitingAdvance && !gameOver) nextRound();
+      }, AUTO_ADVANCE_MS);
+    }
+  }
+
+  function validateDeck(){
+    if (!Array.isArray(ALL) || ALL.length < GAME_SIZE){
+      el("statusMain").textContent = "Data problem.";
+      el("statusDetail").textContent = "cards-data.js didn’t load or doesn’t contain enough cards.";
+      console.warn("ALL_CARDS missing or too small:", ALL);
+      return false;
+    }
+    return true;
+  }
+
+  function newGame(){
+    if (!validateDeck()) return;
+
+    const inPlay = shuffle(ALL).slice(0, GAME_SIZE);
+    inPlaySize = inPlay.length;
+
+    const deck = shuffle(inPlay);
+    const half = Math.floor(deck.length / 2);
+    pDeck = deck.slice(0, half);
+    cDeck = deck.slice(half);
+
+    pot = [];
+    round = 1;
+    gameOver = false;
+    chooser = "player";
+    tieKey = null;
+    awaitingChoice = true;
+
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+
+    for (const k of Object.keys(playerPickCounts)) playerPickCounts[k] = 0;
+    playerPickTotal = 0;
+
+    el("statusMain").textContent = "New game.";
+    el("statusDetail").textContent = "Winner chooses the next category. You start.";
+    el("pHint").textContent = "Choose a category";
+    el("cHint").textContent = "Varies by visibility";
+    el("cpuModeHint").textContent = "CPU chooses when it wins";
+    hideToast();
+    el("log").innerHTML = "";
+
+    updateStrip();
+    deal();
+  }
+
+  function deal(){
+    updateStrip();
+
+    if (pDeck.length === 0 || cDeck.length === 0){
+      endGame();
+      return;
+    }
+
+    pCard = pDeck.shift();
+    cCard = cDeck.shift();
+
+    awaitingChoice = (tieKey === null && chooser === "player");
+    setAwaitingAdvance(false);
+
+    // Not reveal phase yet
+    renderCard("player", pCard, null, null, false);
+    renderCard("cpu", cCard, null, null, false);
+
+    if (tieKey !== null){
+      el("statusMain").textContent = "Tie-break in progress";
+      el("statusDetail").textContent = `Same category again: ${catLabel(tieKey)}.`;
+      el("pHint").textContent = "Tie-break: automatic";
+      el("cHint").textContent = "Tie-break round";
+
+      setTimeout(() => resolve(tieKey, "tie"), 700);
+      return;
+    }
+
+    if (chooser === "player"){
+      el("statusMain").textContent = `Round ${round}`;
+      el("statusDetail").textContent = "Choose a category on your card.";
+      el("pHint").textContent = "Choose a category";
+      el("cHint").textContent = "Waiting…";
+      hideToast();
+    } else {
+      el("statusMain").textContent = `Round ${round}`;
+      el("statusDetail").textContent = "CPU is choosing a category…";
+      el("pHint").textContent = "CPU choosing…";
+      el("cHint").textContent = "CPU choosing…";
+      hideToast();
+
+      setTimeout(cpuPickAndResolve, CPU_THINK_MS);
+    }
+  }
+
+  function onPlayerPick(key){
+    if (!awaitingChoice || gameOver || chooser !== "player" || tieKey !== null || awaitingAdvance) return;
+    awaitingChoice = false;
+
+    playerPickCounts[key] += 1;
+    playerPickTotal += 1;
+
+    // Reveal phase: show CPU fully for comparison
+    renderCard("player", pCard, key, null, true);
+    renderCard("cpu", cCard, null, key, true);
+
+    resolve(key, "player");
+  }
+
+  function cpuPickAndResolve(){
+    if (gameOver || chooser !== "cpu" || tieKey !== null || awaitingAdvance) return;
+
+    const mode = el("difficulty").value;
+
+    let key;
+    if (mode === "easy"){
+      key = CATS[Math.floor(Math.random() * CATS.length)].key;
+    } else if (mode === "medium"){
+      key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
+    } else {
+      if (playerPickTotal === 0){
+        key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
+      } else {
+        let bestKey = CATS[0].key;
+        let bestScore = -Infinity;
+        for (const c of CATS){
+          const cpuVal = cCard[c.key];
+          const pVal = pCard[c.key];
+          const pref = playerPickCounts[c.key] / playerPickTotal;
+          const score = (cpuVal - pVal) + (pref * 12);
+          if (score > bestScore){
+            bestScore = score;
+            bestKey = c.key;
+          }
+        }
+        key = bestKey;
+      }
+    }
+
+    log(`CPU picks: ${catLabel(key)}`);
+
+    // Reveal phase: show CPU fully for comparison
+    renderCard("player", pCard, null, key, true);
+    renderCard("cpu", cCard, null, key, true);
+
+    resolve(key, "cpu");
+  }
+
+  function resolve(key, pickedBy){
+    const pv = pCard[key];
+    const cv = cCard[key];
+
+    const base = `${pCard.name} (${pv}) vs ${cCard.name} (${cv}) in ${catLabel(key)}.`;
+
+    if (pv > cv){
+      const won = [pCard, cCard, ...pot];
+      pot = [];
+      pDeck.push(...won);
+
+      chooser = "player";
+      tieKey = null;
+
+      el("statusMain").textContent = "You win the round!";
+      el("statusDetail").textContent = `You collect ${won.length} card(s). You choose next.`;
+      el("pHint").textContent = "You choose next";
+      el("cHint").textContent = "Lost this round";
+
+      log(`YOU WIN: ${base} (+${won.length} cards)`);
+      const fact = randomFact(pCard);
+      if (fact) showToast("Did you know?", fact);
+
+    } else if (cv > pv){
+      const won = [pCard, cCard, ...pot];
+      pot = [];
+      cDeck.push(...won);
+
+      chooser = "cpu";
+      tieKey = null;
+
+      el("statusMain").textContent = "CPU wins the round.";
+      el("statusDetail").textContent = `CPU collects ${won.length} card(s). CPU chooses next.`;
+      el("pHint").textContent = "CPU chooses next";
+      el("cHint").textContent = "CPU chooses next";
+
+      log(`CPU WINS: ${base} (+${won.length} cards)`);
+      const fact = randomFact(cCard);
+      if (fact) showToast("Did you know?", fact);
+
+    } else {
+      pot.push(pCard, cCard);
+      tieKey = key;
+
+      el("statusMain").textContent = "Tie!";
+      el("statusDetail").textContent = `Both cards go to the pot (${pot.length}). Same category next round.`;
+      el("pHint").textContent = "Tie-break incoming";
+      el("cHint").textContent = "Tie-break incoming";
+
+      log(`TIE: ${base} (Pot now ${pot.length})`);
+      const fact = randomFact(Math.random() < 0.5 ? pCard : cCard);
+      if (fact) showToast("Did you know?", fact);
+    }
+
+    updateStrip();
+
+    if (pDeck.length === 0 || cDeck.length === 0){
+      endGame();
+      return;
+    }
+
+    setAwaitingAdvance(true);
+    scheduleAdvance();
+  }
+
+  function nextRound(){
+    if (!awaitingAdvance || gameOver) return;
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+    round++;
+    deal();
+  }
+
+  function endGame(){
+    gameOver = true;
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+
+    const p = pDeck.length;
+    const c = cDeck.length;
+
+    if (p > c){
+      el("statusMain").textContent = "Game over — you win!";
+      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
+      log(`GAME OVER: You win (${p}–${c}).`);
+    } else if (c > p){
+      el("statusMain").textContent = "Game over — CPU wins.";
+      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
+      log(`GAME OVER: CPU wins (${c}–${p}).`);
+    } else {
+      el("statusMain").textContent = "Game over — draw.";
+      el("statusDetail").textContent = `Final count: ${p}–${c}.`;
+      log(`GAME OVER: Draw (${p}–${c}).`);
+    }
+
+    // Reveal at end
+    renderCard("player", pCard, null, null, true);
+    renderCard("cpu", cCard, null, null, true);
+    updateStrip();
+  }
+
+  // Wiring
+  el("newGame").addEventListener("click", newGame);
+  el("nextRound").addEventListener("click", nextRound);
+  el("oppVis").addEventListener("change", () => {
+    // re-apply immediately (non-reveal)
+    if (!awaitingAdvance && tieKey === null && !gameOver){
+      renderCard("cpu", cCard, null, null, false);
+    }
+  });
+
+  el("autoplay").addEventListener("change", () => {
+    if (awaitingAdvance && !gameOver) scheduleAdvance();
+    if (!el("autoplay").checked) clearAdvanceTimer();
+  });
+
+  // Keyboard shortcut: Space to advance when paused
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space"){
+      if (awaitingAdvance && !gameOver){
+        e.preventDefault();
+        nextRound();
+      }
+    }
+  });
+
+  // Start
+  newGame();
+</script>
+</body>
+</html>

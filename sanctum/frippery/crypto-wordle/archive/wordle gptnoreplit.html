@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>PhysWords - Physics Wordle</title>
+  <style>
+    :root{
+      --correct:#6aaa64;
+      --present:#c9b458;
+      --absent:#3a3a3c;
+      --bg:#121213;
+      --panel:#1f1f22;
+      --tile-border:#3a3a3c;
+      --text:#ffffff;
+      --muted:#b7b7b7;
+      --key:#818384;
+      --keyText:#111;
+      --shadow:rgba(0,0,0,0.35);
+      --radius:10px;
+    }
+
+    *{box-sizing:border-box;}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:'Clear Sans','Helvetica Neue',Arial,sans-serif;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:16px;
+      gap:10px;
+    }
+
+    header{
+      width:min(760px,100%);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:10px 12px;
+      background:transparent;
+    }
+    h1{
+      margin:0;
+      font-size:1.6rem;
+      letter-spacing:0.02em;
+    }
+
+    .pillbar{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .pill{
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,0.12);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:0.85rem;
+      color:var(--muted);
+      display:flex;
+      align-items:center;
+      gap:8px;
+      box-shadow:0 8px 20px var(--shadow);
+    }
+    .pill input{ transform:scale(1.1); }
+
+    #ui-layer{
+      width:min(760px,100%);
+      text-align:center;
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:var(--radius);
+      padding:12px;
+      box-shadow:0 8px 24px var(--shadow);
+    }
+
+    .topic-tag{
+      color:#9aa0a6;
+      font-size:0.85rem;
+      font-weight:800;
+      text-transform:uppercase;
+      letter-spacing:0.12rem;
+      margin:0;
+    }
+    .definition-text{
+      color:#d7dadc;
+      font-style:italic;
+      max-width:620px;
+      margin:10px auto 0 auto;
+      font-size:0.95rem;
+      line-height:1.35;
+      min-height:1.35em;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      margin-top:10px;
+      flex-wrap:wrap;
+    }
+    button{
+      padding:10px 16px;
+      border:none;
+      border-radius:8px;
+      font-weight:800;
+      cursor:pointer;
+      transition:transform 0.06s, opacity 0.2s;
+      box-shadow:0 10px 18px var(--shadow);
+    }
+    button:active{ transform:translateY(1px); }
+    button:hover{ opacity:0.92; }
+
+    #hint-btn{ background:#538d4e; color:white; display:none; }
+    #reset-btn{ background:#1a73e8; color:white; }
+    #stats-btn{ background:#444; color:white; }
+    #share-btn{ background:#8b5cf6; color:white; display:none; }
+
+    .status-msg{
+      margin-top:8px;
+      font-size:1.05rem;
+      font-weight:800;
+      height:1.4rem;
+      color:#ff5a5a;
+    }
+    .status-msg.success{ color:var(--correct); }
+    .status-msg.info{ color:#9aa0a6; }
+
+    #game-wrap{
+      width:min(760px,100%);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+    }
+
+    #game-board{
+      display:grid;
+      grid-gap:6px;
+      justify-content:center;
+      width:100%;
+      padding:4px 0;
+    }
+
+    .row{
+      display:grid;
+      grid-gap:6px;
+      justify-content:center;
+    }
+
+    .tile{
+      width:52px;
+      height:52px;
+      border:2px solid var(--tile-border);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      font-size:1.75rem;
+      font-weight:900;
+      text-transform:uppercase;
+      user-select:none;
+      border-radius:8px;
+      background:transparent;
+      transition:background-color .2s, border-color .2s;
+    }
+
+    .tile.filled{ border-color:rgba(255,255,255,0.30); }
+    .tile.correct{ background-color:var(--correct); border-color:var(--correct); }
+    .tile.present{ background-color:var(--present); border-color:var(--present); }
+    .tile.absent{ background-color:var(--absent); border-color:var(--absent); }
+
+    /* Flip reveal */
+    .tile.flip{
+      animation:flip .55s ease forwards;
+      transform-style:preserve-3d;
+    }
+    @keyframes flip{
+      0%{ transform:rotateX(0deg); }
+      49%{ transform:rotateX(90deg); }
+      50%{ transform:rotateX(90deg); }
+      100%{ transform:rotateX(0deg); }
+    }
+
+    /* Shake for errors */
+    .row.shake{ animation:shake .35s ease; }
+    @keyframes shake{
+      0%,100%{ transform:translateX(0); }
+      20%{ transform:translateX(-8px); }
+      40%{ transform:translateX(8px); }
+      60%{ transform:translateX(-6px); }
+      80%{ transform:translateX(6px); }
+    }
+
+    /* Keyboard */
+    #keyboard{
+      width:min(760px,100%);
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-top:6px;
+      user-select:none;
+      touch-action:manipulation;
+    }
+    .keyrow{
+      display:flex;
+      justify-content:center;
+      gap:6px;
+      flex-wrap:nowrap;
+    }
+    .key{
+      flex:1;
+      max-width:48px;
+      min-width:34px;
+      height:52px;
+      border-radius:10px;
+      background:var(--key);
+      color:#111;
+      font-weight:900;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      cursor:pointer;
+      border:none;
+      box-shadow:0 10px 18px var(--shadow);
+      transition:opacity .15s, transform .05s;
+      font-size:0.95rem;
+    }
+    .key:active{ transform:translateY(1px); }
+    .key.wide{ flex:1.6; max-width:86px; font-size:0.85rem; }
+    .key.correct{ background:var(--correct); color:white; }
+    .key.present{ background:var(--present); color:white; }
+    .key.absent{ background:var(--absent); color:white; }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.6);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:999;
+    }
+    .modal{
+      width:min(520px,100%);
+      background:var(--panel);
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 16px 40px var(--shadow);
+      text-align:left;
+    }
+    .modal h2{ margin:0 0 10px 0; }
+    .modal p{ color:var(--muted); margin:8px 0; line-height:1.35; }
+    .modal .grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+      margin-top:12px;
+    }
+    .statbox{
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:12px;
+      padding:10px;
+      text-align:center;
+    }
+    .statbox .big{ font-size:1.4rem; font-weight:900; }
+    .statbox .label{ color:var(--muted); font-size:0.85rem; }
+    .modal .modal-actions{
+      display:flex;
+      justify-content:flex-end;
+      margin-top:14px;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    /* Smaller tiles on narrow screens */
+    @media (max-width:420px){
+      .tile{ width:44px; height:44px; font-size:1.45rem; }
+      .key{ height:48px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>PhysWords</h1>
+    <div class="pillbar">
+      <label class="pill" title="Daily mode: same word for everyone today (good for class competitions).">
+        <input id="daily-toggle" type="checkbox" />
+        Daily
+      </label>
+      <label class="pill" title="Hard mode: you must use revealed clues (greens stay fixed; yellows must be reused).">
+        <input id="hard-toggle" type="checkbox" />
+        Hard
+      </label>
+      <span class="pill" id="len-pill" title="Current word length.">Length: —</span>
+    </div>
+  </header>
+
+  <div id="ui-layer" aria-live="polite">
+    <div id="topic-hint" class="topic-tag"></div>
+    <div id="def-hint" class="definition-text"></div>
+
+    <div class="controls">
+      <button id="hint-btn">Reveal Final Definition Hint</button>
+      <button id="share-btn">Share</button>
+      <button id="stats-btn">Stats</button>
+      <button id="reset-btn">New Game</button>
+    </div>
+
+    <div id="status" class="status-msg"></div>
+  </div>
+
+  <div id="game-wrap">
+    <div id="game-board" role="grid" aria-label="PhysWords board"></div>
+    <div id="keyboard" aria-label="On-screen keyboard"></div>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <h2>Stats</h2>
+      <p id="modal-subtitle"></p>
+      <div class="grid">
+        <div class="statbox"><div class="big" id="st-played">0</div><div class="label">Played</div></div>
+        <div class="statbox"><div class="big" id="st-win">0%</div><div class="label">Win %</div></div>
+        <div class="statbox"><div class="big" id="st-streak">0</div><div class="label">Streak</div></div>
+        <div class="statbox"><div class="big" id="st-best">0</div><div class="label">Best</div></div>
+      </div>
+      <div class="modal-actions">
+        <button id="close-modal" style="background:#444;color:white;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1) DATA: Your physics word list (mix of lengths is fine)
+    // ============================================================
+    const MASTER_LIST = [
+      {w:"ACCELERATION", t:"Mechanics", d:"Change of velocity per unit time."},
+      {w:"CAPACITANCE", t:"Fields & Electricity", d:"Charge stored per unit potential difference."},
+      {w:"DIFFRACTION", t:"Waves", d:"Spreading of waves through a gap."},
+      {w:"BARYON", t:"Particles", d:"A hadron consisting of three quarks."},
+      {w:"ISOTOPE", t:"Nuclear", d:"Nuclei with same protons but different neutrons."},
+      {w:"BRITTLE", t:"Materials", d:"Material that snaps without stretching."},
+      {w:"ACTIVITY", t:"Nuclear", d:"Rate of decay of a radioactive isotope."},
+      {w:"ALPHA", t:"Nuclear", d:"Helium nucleus emitted from a heavy nucleus."},
+      {w:"BECQUEREL", t:"Nuclear", d:"The SI unit of radioactivity (Bq)."},
+      {w:"BETA", t:"Nuclear", d:"Fast-moving electrons or positrons emitted in decay."},
+      {w:"BINDING", t:"Nuclear", d:"Energy needed to separate a nucleus into nucleons."},
+      {w:"BOYLE", t:"Thermal", d:"Law: P is inversely proportional to V at constant T."},
+      {w:"CELSIUS", t:"Thermal", d:"Temperature scale where 0 is the freezing point of water."},
+      {w:"CENTRIPETAL", t:"Mechanics", d:"Force acting towards the centre of rotation."},
+      {w:"COULOMB", t:"Electricity", d:"Unit of electric charge."},
+      {w:"DAMPING", t:"Waves/Mechanics", d:"Dissipation of energy in an oscillating system."},
+      {w:"DISSIPATION", t:"Energy", d:"Energy spreading out to the surroundings."},
+      {w:"DOPPLER", t:"Waves", d:"Frequency shift due to relative motion."},
+      {w:"FLUX", t:"Fields", d:"Magnetic field lines passing through a given area."},
+      {w:"GRAVITY", t:"Fields", d:"Force of attraction between all masses."},
+      {w:"HARMONIC", t:"Waves", d:"Stationary wave pattern at a multiple of fundamental frequency."},
+      {w:"HERTZ", t:"Waves", d:"Unit of frequency, one cycle per second."},
+      {w:"KEPLER", t:"Fields", d:"Laws describing planetary and satellite orbits."},
+      {w:"LATENT", t:"Thermal", d:"Energy required to change state at constant temperature."},
+      {w:"SCALAR", t:"Mechanics", d:"Physical quantity with magnitude but no direction."},
+      {w:"TESLA", t:"Fields", d:"Unit of magnetic flux density."},
+      {w:"VECTOR", t:"Mechanics", d:"Quantity with both magnitude and direction."},
+      {w:"WEIGHT", t:"Mechanics", d:"Force of gravity acting on an object."},
+      {w:"JOULE", t:"Energy", d:"The SI unit of work or energy."},
+      {w:"LASER", t:"Optics", d:"Device producing a coherent, monochromatic light beam."},
+      {w:"MODULUS", t:"Materials", d:"Measure of stiffness (e.g. Young's)."},
+      {w:"QUANTA", t:"Quantum", d:"Discrete packets of energy."},
+      {w:"SOLENOID", t:"Fields", d:"A coil of wire acting as a magnet when carrying current."},
+      {w:"TENSION", t:"Mechanics", d:"Pulling force exerted by a string or cable."},
+      {w:"MOMENTUM", t:"Mechanics", d:"The product of mass and velocity."},
+      {w:"IMPULSE", t:"Mechanics", d:"Change in momentum; Force × Time."},
+      {w:"EFFICIENCY", t:"Energy", d:"Ratio of useful output to total input."},
+      {w:"STRESS", t:"Materials", d:"Force per unit cross-sectional area."},
+      {w:"STRAIN", t:"Materials", d:"Extension per unit original length."},
+      {w:"REACTION", t:"Mechanics", d:"Equal and opposite force to an action."},
+      {w:"FISSION", t:"Nuclear", d:"Splitting of a nucleus into two smaller nuclei."},
+      {w:"FUSION", t:"Nuclear", d:"Joining of light nuclei to form a heavier nucleus."}
+    ].map(x => ({...x, w: x.w.toUpperCase()}));
+
+    const MAX_GUESSES = 6;
+
+    // ============================================================
+    // 2) STATE
+    // ============================================================
+    let target = null;
+    let entry = "";
+    let currentGuess = 0;
+    let gameOver = false;
+    let isChecking = false;
+
+    // For hard mode constraints
+    let knownGreens = {};          // position -> letter
+    let knownPresentCounts = {};   // letter -> minimum count required across guess (from yellows/greens)
+
+    // Keyboard letter states: letter -> "correct" | "present" | "absent"
+    const keyState = {};
+
+    // ============================================================
+    // 3) UTIL
+    // ============================================================
+    function $(id){ return document.getElementById(id); }
+
+    function setStatus(msg, kind=""){
+      const el = $("status");
+      el.innerText = msg || "";
+      el.className = "status-msg" + (kind ? " " + kind : "");
+    }
+
+    function todayKey(){
+      // YYYY-MM-DD in local time
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth()+1).padStart(2,"0");
+      const dd = String(d.getDate()).padStart(2,"0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function hashToIndex(str, mod){
+      // Simple deterministic hash -> [0, mod)
+      let h = 2166136261;
+      for (let i=0;i<str.length;i++){
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h) % mod;
+    }
+
+    function pickTarget(){
+      const daily = $("daily-toggle").checked;
+      if (daily){
+        const idx = hashToIndex(todayKey()+"|PHYSWORDS", MASTER_LIST.length);
+        return MASTER_LIST[idx];
+      }
+      return MASTER_LIST[Math.floor(Math.random()*MASTER_LIST.length)];
+    }
+
+    function normaliseWord(s){
+      return (s || "").trim().toUpperCase();
+    }
+
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    function bumpRowShake(rowIndex){
+      const row = $("row-"+rowIndex);
+      if (!row) return;
+      row.classList.remove("shake");
+      // reflow trick
+      void row.offsetWidth;
+      row.classList.add("shake");
+    }
+
+    // ============================================================
+    // 4) BOARD + KEYBOARD BUILD
+    // ============================================================
+    function buildBoard(){
+      const board = $("game-board");
+      board.innerHTML = "";
+      board.style.gridTemplateRows = `repeat(${MAX_GUESSES}, 1fr)`;
+
+      for (let i=0;i<MAX_GUESSES;i++){
+        const row = document.createElement("div");
+        row.className = "row";
+        row.id = "row-"+i;
+        row.style.gridTemplateColumns = `repeat(${target.w.length}, 1fr)`;
+
+        for (let j=0;j<target.w.length;j++){
+          const tile = document.createElement("div");
+          tile.className = "tile";
+          tile.id = `tile-${i}-${j}`;
+          tile.setAttribute("role","gridcell");
+          tile.setAttribute("aria-label",`Row ${i+1} Col ${j+1}`);
+          row.appendChild(tile);
+        }
+        board.appendChild(row);
+      }
+    }
+
+    function buildKeyboard(){
+      const kb = $("keyboard");
+      kb.innerHTML = "";
+      const layout = [
+        ["Q","W","E","R","T","Y","U","I","O","P"],
+        ["A","S","D","F","G","H","J","K","L"],
+        ["ENTER","Z","X","C","V","B","N","M","⌫"]
+      ];
+
+      layout.forEach((rowLetters) => {
+        const row = document.createElement("div");
+        row.className = "keyrow";
+        rowLetters.forEach((k) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "key" + ((k==="ENTER" || k==="⌫") ? " wide" : "");
+          btn.dataset.key = k;
+          btn.innerText = k;
+          btn.addEventListener("click", () => handleKey(k));
+          row.appendChild(btn);
+        });
+        kb.appendChild(row);
+      });
+
+      refreshKeyboardColours();
+    }
+
+    function refreshKeyboardColours(){
+      document.querySelectorAll(".key").forEach(btn => {
+        const k = btn.dataset.key;
+        if (!k || k==="ENTER" || k==="⌫") return;
+        btn.classList.remove("correct","present","absent");
+        const s = keyState[k];
+        if (s) btn.classList.add(s);
+      });
+    }
+
+    function setKeyState(letter, state){
+      // Priority: correct > present > absent
+      const priority = {absent:1, present:2, correct:3};
+      const cur = keyState[letter];
+      if (!cur || priority[state] > priority[cur]) keyState[letter] = state;
+    }
+
+    // ============================================================
+    // 5) DRAW (current entry only)
+    // ============================================================
+    function draw(){
+      for (let j=0;j<target.w.length;j++){
+        const tile = $(`tile-${currentGuess}-${j}`);
+        const ch = entry[j] || "";
+        tile.innerText = ch;
+        tile.classList.toggle("filled", !!ch);
+      }
+    }
+
+    // ============================================================
+    // 6) WORD VALIDATION (offline-first)
+    // ============================================================
+    function isInPhysicsList(word){
+      return MASTER_LIST.some(item => item.w === word);
+    }
+
+    async function validateWord(word){
+      // Physics list is always accepted
+      if (isInPhysicsList(word)) return true;
+
+      // If offline, accept (don’t break class laptops / filtered networks)
+      if (!navigator.onLine) return true;
+
+      // Try dictionaryapi.dev (may be blocked by filters)
+      try{
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`, {cache:"no-store"});
+        return res.ok;
+      }catch(e){
+        // If blocked/down, accept rather than bricking the game
+        return true;
+      }
+    }
+
+    // ============================================================
+    // 7) HARD MODE CHECK
+    // ============================================================
+    function hardModeOk(word){
+      if (!$("hard-toggle").checked) return true;
+
+      // Greens: exact positions must match
+      for (const pos in knownGreens){
+        if (word[Number(pos)] !== knownGreens[pos]) return false;
+      }
+
+      // Yellows/Greens minimum counts must be present somewhere
+      const counts = {};
+      for (const ch of word){
+        counts[ch] = (counts[ch]||0) + 1;
+      }
+      for (const ch in knownPresentCounts){
+        if ((counts[ch]||0) < knownPresentCounts[ch]) return false;
+      }
+
+      return true;
+    }
+
+    // ============================================================
+    // 8) EVALUATION (Wordle-correct duplicate handling)
+    // ============================================================
+    function evaluateGuess(guess, answer){
+      const tArr = answer.split("");
+      const gArr = guess.split("");
+      const result = Array(answer.length).fill("absent");
+
+      // Green pass
+      for (let i=0;i<answer.length;i++){
+        if (gArr[i] === tArr[i]){
+          result[i] = "correct";
+          tArr[i] = null;
+          gArr[i] = null;
+        }
+      }
+
+      // Yellow pass
+      for (let i=0;i<answer.length;i++){
+        if (gArr[i] === null) continue;
+        const idx = tArr.indexOf(gArr[i]);
+        if (idx !== -1){
+          result[i] = "present";
+          tArr[idx] = null;
+        }
+      }
+
+      return result;
+    }
+
+    function updateHardModeKnowledge(guess, result){
+      // Greens -> lock positions; Yellows/Greens -> minimum counts
+      const minCounts = {};
+      for (let i=0;i<guess.length;i++){
+        const ch = guess[i];
+        if (result[i] === "correct"){
+          knownGreens[i] = ch;
+          minCounts[ch] = (minCounts[ch]||0) + 1;
+        }else if (result[i] === "present"){
+          minCounts[ch] = (minCounts[ch]||0) + 1;
+        }
+      }
+      for (const ch in minCounts){
+        knownPresentCounts[ch] = Math.max(knownPresentCounts[ch]||0, minCounts[ch]);
+      }
+    }
+
+    // ============================================================
+    // 9) REVEAL ANIMATION
+    // ============================================================
+    async function revealRow(rowIndex, guess, result){
+      for (let i=0;i<guess.length;i++){
+        const tile = $(`tile-${rowIndex}-${i}`);
+        tile.classList.add("flip");
+        await sleep(180);
+
+        tile.classList.remove("filled");
+        tile.classList.add(result[i]);
+        tile.innerText = guess[i];
+
+        // Keyboard
+        setKeyState(guess[i], result[i]);
+        refreshKeyboardColours();
+
+        // reset flip for future (avoid re-anim)
+        await sleep(40);
+        tile.classList.remove("flip");
+      }
+    }
+
+    // ============================================================
+    // 10) STATS (localStorage)
+    // ============================================================
+    const STATS_KEY = "physwords_stats_v1";
+    const DAILY_STATE_KEY = "physwords_daily_state_v1";
+
+    function getStats(){
+      const raw = localStorage.getItem(STATS_KEY);
+      if (!raw) return {played:0, wins:0, streak:0, best:0};
+      try{ return JSON.parse(raw); }catch(e){ return {played:0, wins:0, streak:0, best:0}; }
+    }
+
+    function saveStats(s){
+      localStorage.setItem(STATS_KEY, JSON.stringify(s));
+    }
+
+    function updateStats(win){
+      const s = getStats();
+      s.played += 1;
+      if (win){
+        s.wins += 1;
+        s.streak += 1;
+        s.best = Math.max(s.best, s.streak);
+      }else{
+        s.streak = 0;
+      }
+      saveStats(s);
+      return s;
+    }
+
+    function openStatsModal(subtitle=""){
+      const s = getStats();
+      $("st-played").innerText = s.played;
+      $("st-win").innerText = (s.played ? Math.round(100*s.wins/s.played) : 0) + "%";
+      $("st-streak").innerText = s.streak;
+      $("st-best").innerText = s.best;
+      $("modal-subtitle").innerText = subtitle;
+
+      $("modal-backdrop").style.display = "flex";
+      $("modal-backdrop").setAttribute("aria-hidden","false");
+    }
+
+    function closeStatsModal(){
+      $("modal-backdrop").style.display = "none";
+      $("modal-backdrop").setAttribute("aria-hidden","true");
+    }
+
+    // ============================================================
+    // 11) SHARE STRING (emoji grid)
+    // ============================================================
+    function emojiFor(state){
+      if (state==="correct") return "🟩";
+      if (state==="present") return "🟨";
+      return "⬛";
+    }
+
+    function buildShareText(win){
+      const daily = $("daily-toggle").checked;
+      const header = daily
+        ? `PhysWords (Daily ${todayKey()}) ${win ? currentGuess : "X"}/${MAX_GUESSES}`
+        : `PhysWords ${win ? currentGuess : "X"}/${MAX_GUESSES}`;
+
+      const rows = shareGrid.map(r => r.map(emojiFor).join("")).join("\n");
+      return `${header}\n${rows}`;
+    }
+
+    async function copyToClipboard(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        setStatus("Copied to clipboard ✓", "success");
+      }catch(e){
+        // Fallback: prompt
+        window.prompt("Copy this:", text);
+      }
+    }
+
+    // ============================================================
+    // 12) INPUT HANDLING
+    // ============================================================
+    function handleKey(k){
+      if (gameOver || isChecking) return;
+
+      // clear non-success status when typing
+      const st = $("status");
+      if (!st.className.includes("success")) setStatus("");
+
+      if (k === "ENTER"){
+        submitGuess();
+      }else if (k === "⌫"){
+        entry = entry.slice(0,-1);
+        draw();
+      }else if (/^[A-Z]$/.test(k)){
+        if (entry.length < target.w.length){
+          entry += k;
+          draw();
+        }
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (gameOver || isChecking) return;
+
+      if (e.key === "Enter") return handleKey("ENTER");
+      if (e.key === "Backspace") return handleKey("⌫");
+      if (/^[a-z]$/i.test(e.key)) return handleKey(e.key.toUpperCase());
+    });
+
+    // ============================================================
+    // 13) GAME LOOP
+    // ============================================================
+    let shareGrid = []; // array of result rows for sharing
+
+    function resetKnowledge(){
+      knownGreens = {};
+      knownPresentCounts = {};
+      for (const k in keyState) delete keyState[k];
+      shareGrid = [];
+    }
+
+    function setupGame(){
+      // If daily mode, prevent re-rolling during the same day
+      target = pickTarget();
+
+      entry = "";
+      currentGuess = 0;
+      gameOver = false;
+      isChecking = false;
+      resetKnowledge();
+
+      setStatus("");
+      $("topic-hint").innerText = "";
+      $("def-hint").innerText = "";
+      $("hint-btn").style.display = "none";
+      $("share-btn").style.display = "none";
+
+      $("len-pill").innerText = "Length: " + target.w.length;
+
+      buildBoard();
+      buildKeyboard();
+      draw();
+
+      // If daily mode: check if user already finished today and lock state
+      if ($("daily-toggle").checked){
+        const raw = localStorage.getItem(DAILY_STATE_KEY);
+        if (raw){
+          try{
+            const st = JSON.parse(raw);
+            if (st.date === todayKey() && st.done){
+              // Just show the answer + stats note
+              setStatus(`Daily already completed. Word was: ${st.answer}`, "info");
+            }
+          }catch(e){}
+        }
+      }
+    }
+
+    async function submitGuess(){
+      const guess = normaliseWord(entry);
+      const statusEl = $("status");
+
+      if (guess.length !== target.w.length){
+        setStatus("Not enough letters!", "");
+        bumpRowShake(currentGuess);
+        return;
+      }
+
+      if (!hardModeOk(guess)){
+        setStatus("Hard mode: use your revealed clues.", "");
+        bumpRowShake(currentGuess);
+        return;
+      }
+
+      isChecking = true;
+      setStatus("Checking word…", "info");
+
+      const ok = await validateWord(guess);
+      if (!ok){
+        setStatus("Not a valid word!", "");
+        bumpRowShake(currentGuess);
+        isChecking = false;
+        return;
+      }
+
+      setStatus("");
+      isChecking = false;
+
+      const result = evaluateGuess(guess, target.w);
+      updateHardModeKnowledge(guess, result);
+
+      // Save for share
+      shareGrid.push(result);
+
+      await revealRow(currentGuess, guess, result);
+
+      if (currentGuess === 1) $("topic-hint").innerText = "Topic: " + target.t;
+      if (currentGuess === 4) $("hint-btn").style.display = "inline-block";
+
+      if (guess === target.w){
+        gameOver = true;
+        const s = updateStats(true);
+        setStatus("PHYSICS MASTER!", "success");
+        $("share-btn").style.display = "inline-block";
+
+        if ($("daily-toggle").checked){
+          localStorage.setItem(DAILY_STATE_KEY, JSON.stringify({
+            date: todayKey(), done:true, answer: target.w
+          }));
+        }
+
+        // Gentle nudge: show stats
+        openStatsModal(`Nice. Streak: ${s.streak}`);
+        return;
+      }
+
+      currentGuess++;
+      entry = "";
+      if (currentGuess >= MAX_GUESSES){
+        gameOver = true;
+        const s = updateStats(false);
+        setStatus("Game Over! Word: " + target.w, "");
+        $("share-btn").style.display = "inline-block";
+
+        if ($("daily-toggle").checked){
+          localStorage.setItem(DAILY_STATE_KEY, JSON.stringify({
+            date: todayKey(), done:true, answer: target.w
+          }));
+        }
+
+        openStatsModal(`Unlucky. Current streak: ${s.streak}`);
+        return;
+      }
+
+      draw();
+    }
+
+    function showDefinition(){
+      $("def-hint").innerText = "Def: " + target.d;
+      $("hint-btn").style.display = "none";
+    }
+
+    // ============================================================
+    // 14) UI WIRING
+    // ============================================================
+    $("reset-btn").addEventListener("click", setupGame);
+    $("hint-btn").addEventListener("click", showDefinition);
+    $("stats-btn").addEventListener("click", () => openStatsModal(""));
+    $("close-modal").addEventListener("click", closeStatsModal);
+    $("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modal-backdrop") closeStatsModal();
+    });
+
+    $("share-btn").addEventListener("click", async () => {
+      const win = (shareGrid.length && shareGrid[shareGrid.length-1].every(x => x==="correct"));
+      const text = buildShareText(win);
+      await copyToClipboard(text);
+    });
+
+    // When toggles change: restart cleanly (simple + predictable)
+    $("daily-toggle").addEventListener("change", setupGame);
+    $("hard-toggle").addEventListener("change", () => {
+      // hard mode changes should not retroactively force anything weird; restart.
+      setupGame();
+    });
+
+    // ============================================================
+    // 15) START
+    // ============================================================
+    setupGame();
+  </script>
+</body>
+</html>

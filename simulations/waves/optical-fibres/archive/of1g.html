@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>A-Level Physics: Fiber Dispersion Sim</title>
+    <style>
+        body { font-family: sans-serif; background: #1a1a1a; color: white; display: flex; flex-direction: column; align-items: center; }
+        canvas { background: #000; border: 2px solid #444; margin-top: 20px; }
+        .controls { background: #333; padding: 15px; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 800px; }
+        .slider-group { display: flex; flex-direction: column; }
+        label { margin-bottom: 5px; font-size: 0.9em; color: #ccc; }
+        h2 { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>Optical Fiber Dispersion Simulator</h2>
+    
+    <div class="controls">
+        <div class="slider-group">
+            <label>Fiber Type:</label>
+            <select id="fiberType" onchange="resetSim()">
+                <option value="step">Step-Index (Standard)</option>
+                <option value="graded">Graded-Index (AQA Spec)</option>
+            </select>
+            <br>
+            <label>Material Dispersion (Spectral Width):</label>
+            <input type="range" id="dispersion" min="0" max="10" value="0">
+        </div>
+        <div class="slider-group">
+            <label>Input Pulse Width:</label>
+            <input type="range" id="pulseWidth" min="5" max="50" value="10">
+            <br>
+            <button onclick="resetSim()" style="padding: 10px; cursor: pointer;">Fire Pulse</button>
+        </div>
+    </div>
+
+    <canvas id="fiberCanvas" width="800" height="300"></canvas>
+
+    <div style="width: 800px; margin-top: 15px; font-size: 0.85em; color: #aaa;">
+        <p><strong>Teacher Note:</strong> In <b>Step-Index</b>, watch how the steep-angle rays lag behind. In <b>Graded-Index</b>, rays follow a curved path; the lower refractive index at the edges allows the "longer" paths to travel faster, minimizing pulse broadening.</p>
+    </div>
+
+<script>
+const canvas = document.getElementById('fiberCanvas');
+const ctx = canvas.getContext('2d');
+
+let particles = [];
+const fiberY = canvas.height / 2;
+const fiberHeight = 100;
+
+class Ray {
+    constructor(angle, color, speedOffset) {
+        this.x = 0;
+        this.y = fiberY;
+        this.angle = angle;
+        this.color = color;
+        this.baseSpeed = 3;
+        this.speed = this.baseSpeed - speedOffset;
+        this.history = [];
+        this.finished = false;
+    }
+
+    update(type) {
+        if (this.x > canvas.width) {
+            this.finished = true;
+            return;
+        }
+
+        if (type === 'step') {
+            this.x += Math.cos(this.angle) * this.speed;
+            this.y += Math.sin(this.angle) * this.speed;
+
+            // Reflection at cladding
+            if (this.y > fiberY + fiberHeight/2 || this.y < fiberY - fiberHeight/2) {
+                this.angle *= -1;
+            }
+        } else {
+            // Graded Index (Simplified Parabolic)
+            this.x += this.speed;
+            // The further from center, the faster it curves back
+            let distFromCenter = this.y - fiberY;
+            this.angle -= distFromCenter * 0.005; 
+            this.y += this.angle * 5;
+        }
+
+        this.history.push({x: this.x, y: this.y});
+    }
+
+    draw() {
+        ctx.beginPath();
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        if(this.history.length > 0) {
+            ctx.moveTo(this.history[0].x, this.history[0].y);
+            for(let p of this.history) ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+    }
+}
+
+function resetSim() {
+    particles = [];
+    const type = document.getElementById('fiberType').value;
+    const disp = document.getElementById('dispersion').value / 20;
+    
+    // Create rays at different angles (Modal)
+    for (let a = -0.4; a <= 0.4; a += 0.1) {
+        // Create variations for Material Dispersion
+        const colors = ['#ff4444', '#44ff44', '#4444ff'];
+        colors.forEach((c, i) => {
+            // Speed varies by color if dispersion is up
+            let speedOffset = (i - 1) * disp; 
+            particles.push(new Ray(a, c, speedOffset));
+        });
+    }
+    animate();
+}
+
+function drawFiber() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw Cladding
+    ctx.fillStyle = '#222';
+    ctx.fillRect(0, fiberY - fiberHeight/2 - 20, canvas.width, 20);
+    ctx.fillRect(0, fiberY + fiberHeight/2, canvas.width, 20);
+    
+    // Draw Core
+    ctx.strokeStyle = '#555';
+    ctx.strokeRect(0, fiberY - fiberHeight/2, canvas.width, fiberHeight);
+}
+
+function animate() {
+    drawFiber();
+    const type = document.getElementById('fiberType').value;
+    let allFinished = true;
+
+    particles.forEach(p => {
+        p.update(type);
+        p.draw();
+        if (!p.finished) allFinished = false;
+    });
+
+    if (!allFinished) requestAnimationFrame(animate);
+}
+
+resetSim();
+</script>
+</body>
+</html>

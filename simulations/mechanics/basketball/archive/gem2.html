@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mr Hassan's Bouncing Ball & Terminal Velocity Simulation</title>
+    <link rel="stylesheet" href="assets/emporium-ui.css">
+    <style>
+        /* =========================================
+           Global Constraints & Layout
+           ========================================= */
+        html, body {
+            height: 100%; margin: 0; padding: 0;
+            overflow: hidden; display: flex; flex-direction: column;
+            background: var(--bg);
+            user-select: none; 
+        }
+
+        header {
+            flex: 0 0 auto; height: 60px; padding: 0 25px;
+            border-bottom: 1px solid var(--border); background: var(--bg);
+            display: flex; align-items: center; justify-content: center; z-index: 100;
+        }
+        .header-inner { width: 100%; max-width: 1800px; display: flex; justify-content: space-between; align-items: center; }
+
+        .content-area { flex: 1; position: relative; padding: 15px; overflow: hidden; }
+        .tab-content { width: 100%; height: 100%; display: none; }
+        .tab-content.active { display: block; }
+
+        .lab-layout {
+            display: grid; grid-template-columns: 280px 1fr 380px; gap: 15px;
+            height: 100%; max-width: 1800px; margin: 0 auto;
+        }
+
+        /* =========================================
+           Column Styles
+           ========================================= */
+        .col-controls {
+            background: var(--panel); border: 1px solid var(--border);
+            border-radius: var(--radius-l); padding: 15px;
+            overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .col-sim {
+            position: relative;
+            background: radial-gradient(circle at center 60%, #1a2236 0%, #0b1220 80%);
+            border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden;
+        }
+        #simCanvas { width: 100%; height: 100%; display: block; }
+
+        /* Graphs */
+        .col-graphs {
+            display: flex; flex-direction: column; gap: 10px; height: 100%; overflow: hidden;
+            position: relative;
+        }
+        .graph-card {
+            flex: 1; background: rgba(16,26,46,0.6);
+            border: 1px solid var(--border); border-radius: var(--radius-l);
+            display: flex; flex-direction: column; overflow: hidden; position: relative;
+            transition: border-color 0.2s;
+        }
+        .graph-canvas-wrapper { flex: 1; position: relative; width: 100%; min-height: 0; }
+        canvas.graph { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; }
+
+        /* Maximize Button */
+        .btn-expand {
+            position: absolute; top: 5px; right: 5px;
+            width: 24px; height: 24px;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            color: var(--muted); border-radius: 4px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; z-index: 20; transition: 0.2s;
+        }
+        .btn-expand:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+
+        /* =========================================
+           Graph Expansion Modal
+           ========================================= */
+        #graph-modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
+            z-index: 2000; justify-content: center; align-items: center; padding: 40px;
+        }
+        #graph-modal.active { display: flex; }
+        
+        .modal-content {
+            background: var(--panel); border: 1px solid var(--border);
+            width: 90%; height: 90%; max-width: 1200px;
+            border-radius: var(--radius-xl); position: relative;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+        
+        .modal-header {
+            padding: 15px 25px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-title { font-family: var(--font-display); font-size: 1.2rem; color: var(--accent); }
+        .btn-close {
+            background: transparent; border: 1px solid var(--muted); color: var(--muted);
+            padding: 5px 15px; border-radius: 4px; cursor: pointer;
+        }
+        .btn-close:hover { border-color: var(--danger); color: var(--danger); }
+
+        #modalCanvasWrapper { flex: 1; position: relative; width: 100%; overflow: hidden; background: #0b101a; }
+        #modalCanvas { width: 100%; height: 100%; display: block; }
+
+        /* =========================================
+           UI Elements
+           ========================================= */
+        .control-block { position: relative; cursor: help; margin-bottom: 5px; }
+        .control-block:hover::after {
+            content: attr(data-tooltip);
+            position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+            width: 220px; padding: 10px;
+            background: rgba(10,15,25,0.95); border: 1px solid var(--accent);
+            color: #fff; font-size: 0.75rem; border-radius: 6px; font-family: var(--font-ui);
+            pointer-events: none; white-space: normal; text-align: center; line-height: 1.4;
+            z-index: 999; box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            margin-bottom: 10px; animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translate(-50%, 5px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+        .setting-header { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+        .setting-val { color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
+        
+        .radio-group { display: flex; gap: 4px; background: var(--bg3); padding: 3px; border-radius: 6px; }
+        .radio-opt { flex: 1; text-align: center; font-size: 0.75rem; padding: 5px; cursor: pointer; border-radius: 4px; color: var(--muted); transition: 0.2s; }
+        .radio-opt.selected { background: var(--panel-strong); color: var(--accent); font-weight: bold; }
+
+        .mode-toggle { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-top: 5px; }
+        .mode-btn { flex: 1; background: var(--bg3); color: var(--muted); border: none; padding: 6px; cursor: pointer; font-size: 0.75rem; }
+        .mode-btn.active { background: var(--accent); color: #000; font-weight: bold; }
+
+        .annotation-box {
+            position: absolute; background: rgba(0,0,0,0.85); border-left: 3px solid var(--accent);
+            padding: 8px; color: #fff; font-size: 0.8rem; border-radius: 0 4px 4px 0;
+            pointer-events: none; opacity: 0; transition: opacity 0.3s; max-width: 160px;
+        }
+        .annotation-box.visible { opacity: 1; }
+
+        /* Graph Overlays */
+        .graph-meta {
+            position: absolute; top: 8px; left: 10px; pointer-events: none;
+            background: rgba(11,18,32,0.8); padding: 2px 6px; border-radius: 4px; z-index: 10;
+        }
+        .graph-title { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+        .graph-val { font-family: var(--font-mono); font-size: 0.85rem; font-weight: bold; margin-left: 8px; }
+
+        /* Q&A Styling */
+        .qa-container { max-width: 900px; margin: 0 auto; height: 100%; overflow-y: auto; padding-right: 15px; }
+        details.qa-item {
+            background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-m);
+            margin-bottom: 12px; overflow: hidden; transition: 0.2s;
+        }
+        details.qa-item[open] { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        summary.qa-summary {
+            padding: 15px 20px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+            font-family: var(--font-ui); font-weight: 500; color: var(--ink); list-style: none;
+        }
+        summary.qa-summary::-webkit-details-marker { display: none; }
+        summary.qa-summary::after { content: "+"; font-size: 1.2rem; color: var(--muted); font-weight: 300; }
+        details[open] summary.qa-summary::after { content: "−"; color: var(--accent); }
+        .qa-content { padding: 0 20px 20px 20px; color: var(--muted); font-size: 0.95rem; line-height: 1.6; border-top: 1px solid var(--border); }
+        .qa-tag { display: inline-block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 4px; margin-right: 10px; vertical-align: middle; }
+        .tag-calc { background: rgba(103,183,255,0.15); color: var(--accent); }
+        .tag-mech { background: rgba(255,107,138,0.15); color: var(--danger); }
+        .tag-data { background: rgba(212,175,106,0.15); color: var(--brass); }
+
+        .tab-nav button { margin-left: 15px; background: none; border:none; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; font-family: var(--font-ui); transition: 0.2s; }
+        .tab-nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    </style>
+</head>
+<body data-room="sanctum">
+
+    <header>
+        <div class="header-inner">
+            <div>
+                <div style="font-size: 0.7rem; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase;">A-Level Physics Resources</div>
+                <h1 style="margin:0; font-size: 1.4rem; font-family: var(--font-display); font-weight:400;">Mr Hassan's Bouncing Ball & Terminal Velocity Simulation</h1>
+            </div>
+            <div class="tab-nav">
+                <button class="active" onclick="switchTab('sim', this)">Simulation Lab</button>
+                <button onclick="switchTab('qa', this)">Student Q&A</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="graph-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-title-text">Detailed Analysis</div>
+                <button class="btn-close" onclick="closeModal()">Close View</button>
+            </div>
+            <div id="modalCanvasWrapper">
+                <canvas id="modalCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        
+        <div id="tab-sim" class="tab-content active">
+            <div class="lab-layout">
+                
+                <aside class="col-controls">
+                    
+                    <div class="control-block" data-tooltip="Initial height above the floor. Use values >100m to demonstrate terminal velocity clearly.">
+                        <div class="setting-header"><label>Drop Height</label> <span id="val-h" class="setting-val">2.0 m</span></div>
+                        <input type="range" id="dropHeight" min="2" max="300" step="1" value="2" oninput="resetSim()">
+                    </div>
+
+                    <div class="control-block" data-tooltip="Choose the air resistance model. Linear (v) is often used for A-Level integration. Quadratic (v²) is realistic for large objects.">
+                        <div class="setting-header"><label>Drag Model</label></div>
+                        <div class="mode-toggle">
+                            <button class="mode-btn active" id="mode-quad" onclick="setDragMode('quad')">Quadratic (v²)</button>
+                            <button class="mode-btn" id="mode-lin" onclick="setDragMode('lin')">Linear (v)</button>
+                        </div>
+                    </div>
+
+                    <div class="emporium-rule" style="margin: 0;"></div>
+
+                    <div class="control-block" data-tooltip="Determines the origin. 'Height' measures from floor (0) upwards. 'Displacement' measures from drop point (0) downwards.">
+                        <div class="setting-header"><label>Reference Frame</label></div>
+                        <div class="radio-group">
+                            <div class="radio-opt selected" id="opt-disp" onclick="setAxisMode('disp')">Displacement (↓)</div>
+                            <div class="radio-opt" id="opt-height" onclick="setAxisMode('height')">Height (↑)</div>
+                        </div>
+                    </div>
+
+                    <div class="emporium-rule" style="margin: 0;"></div>
+
+                    <label style="display:flex; justify-content:space-between; cursor:pointer; font-size:0.85rem; margin-bottom: 5px;">
+                        <span>Digital Dots Only</span>
+                        <input type="checkbox" id="checkSamples" onchange="updateViewMode()">
+                    </label>
+                    <label style="display:flex; justify-content:space-between; cursor:pointer; font-size:0.85rem;">
+                        <span style="color:var(--accent2);">Annotations</span>
+                        <input type="checkbox" id="checkNotes" onchange="updateViewMode()">
+                    </label>
+
+                    <div class="emporium-rule" style="margin: 0;"></div>
+
+                    <div class="control-block" data-tooltip="Gravitational Field Strength (g). Affects Weight (W=mg).">
+                        <div class="setting-header"><label>Gravity (g)</label> <span id="val-g" class="setting-val">9.81</span></div>
+                        <select id="planet" class="emporium-input" onchange="updateVals()" style="width:100%; padding:4px;">
+                            <option value="9.81">Earth (9.81)</option>
+                            <option value="1.62">Moon (1.62)</option>
+                            <option value="3.71">Mars (3.71)</option>
+                            <option value="24.79">Jupiter (24.79)</option>
+                        </select>
+                    </div>
+
+                    <div class="control-block" data-tooltip="Drag Coefficient/Constant (k). Higher values mean 'thicker' air or a larger object.">
+                        <div class="setting-header"><label>Air Resistance (k)</label> <span id="val-ar" class="setting-val">0.05</span></div>
+                        <input type="range" id="airRes" min="0" max="0.5" step="0.01" value="0.05" oninput="updateVals()">
+                    </div>
+
+                    <div class="control-block" data-tooltip="Energy lost on impact. 0% = infinite bouncing.">
+                        <div class="setting-header"><label>Energy Loss</label> <span id="val-el" class="setting-val">20%</span></div>
+                        <input type="range" id="energyLoss" min="0" max="90" value="20" oninput="updateVals()">
+                    </div>
+
+                    <div class="control-block" data-tooltip="Sample frequency. Low Hz shows aliasing errors.">
+                        <div class="setting-header"><label>Sample Rate</label> <span id="val-hz" class="setting-val">20 Hz</span></div>
+                        <input type="range" id="sampleRate" min="2" max="60" value="20" oninput="updateVals()">
+                    </div>
+
+                    <div class="control-block" data-tooltip="Simulation Speed. Use higher speed for high-altitude drops!">
+                        <div class="setting-header"><label>Sim Speed</label> <span id="val-spd" class="setting-val">1.0x</span></div>
+                        <input type="range" id="simSpeed" min="0.1" max="5.0" step="0.1" value="1.0" oninput="updateVals()">
+                    </div>
+
+                    <div style="margin-top:auto;">
+                        <button class="emporium-btn" onclick="toggleSim()" id="btn-play" style="width:100%;">Pause / Resume</button>
+                        <button class="emporium-btn" onclick="resetSim()" style="width:100%; margin-top:8px; background:transparent; border-color:var(--muted); opacity:0.7;">Reset Ball</button>
+                    </div>
+                </aside>
+
+                <main class="col-sim">
+                    <div style="position:absolute; top:10px; right:15px; font-family:var(--font-mono); font-size:0.7rem; color:rgba(255,255,255,0.3); pointer-events:none;">
+                        CAM: <span id="cam-status">LOCKED</span>
+                    </div>
+                    <canvas id="simCanvas"></canvas>
+                    
+                    <div id="anno-term" class="annotation-box" style="top: 40%; left: 50%; transform:translate(-50%, -50%); border-color: var(--accent2);">
+                        <strong>Terminal Velocity:</strong><br>Weight = Drag<br>Resultant Force = 0<br>a = 0
+                    </div>
+                    <div id="anno-freefall" class="annotation-box" style="top: 20%; right: 20px;">
+                        <strong>Accelerating:</strong><br>Weight > Drag<br>Speed increasing
+                    </div>
+                    <div id="anno-bounce" class="annotation-box" style="bottom: 50px; right: 20px; border-color: var(--danger);">
+                        <strong>Impact:</strong><br>Reaction force &gt;&gt; Weight
+                    </div>
+                    <div id="anno-top" class="annotation-box" style="top: 15%; left: 20px; border-color: var(--brass);">
+                        <strong>Max Height:</strong><br>v = 0 (instant)<br>a = g
+                    </div>
+                    <div id="anno-rest" class="annotation-box" style="bottom: 10px; left: 20px; border-color: var(--muted);">
+                        <strong>Rest:</strong><br>Ball has stopped.<br>Reaction = Weight.
+                    </div>
+                </main>
+
+                <aside class="col-graphs" id="graph-container">
+                    <div class="graph-card">
+                        <div class="graph-meta" style="color:var(--accent);">
+                            <span class="graph-title">DISPLACEMENT</span> <span id="val-s" class="graph-val">0.00 m</span>
+                        </div>
+                        <div class="btn-expand" onclick="openModal('s')" title="Expand Graph">+</div>
+                        <div class="graph-canvas-wrapper">
+                            <canvas id="graphDisp" class="graph"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="graph-card">
+                        <div class="graph-meta" style="color:var(--accent2);">
+                            <span class="graph-title">VELOCITY</span> <span id="val-v" class="graph-val">0.00 m s⁻¹</span>
+                        </div>
+                        <div class="btn-expand" onclick="openModal('v')" title="Expand Graph">+</div>
+                        <div class="graph-canvas-wrapper">
+                            <canvas id="graphVel" class="graph"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="graph-card">
+                        <div class="graph-meta" style="color:var(--danger);">
+                            <span class="graph-title">ACCELERATION</span> <span id="val-a" class="graph-val">9.81 m s⁻²</span>
+                        </div>
+                        <div class="btn-expand" onclick="openModal('a')" title="Expand Graph">+</div>
+                        <div class="graph-canvas-wrapper">
+                            <canvas id="graphAcc" class="graph"></canvas>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+        <div id="tab-qa" class="tab-content">
+            <div class="qa-container">
+                <br>
+                <h2 style="font-family: var(--font-display); border-bottom:1px solid var(--border); padding-bottom:10px;">Physics Knowledge Base</h2>
+                
+                <details class="qa-item">
+                    <summary class="qa-summary">
+                        <span><span class="qa-tag tag-mech">Mechanics</span>Why use a Linear Drag model (v)?</span>
+                    </summary>
+                    <div class="qa-content">
+                        In A-Level Physics, we often use <i>F</i> = <i>kv</i> because the resulting differential equation is solvable using standard integration (resulting in a natural logarithm).<br><br>
+                        However, this model technically applies to "laminar flow" (slow moving objects or very viscous fluids). For a basketball moving at speed, the flow is "turbulent", and <i>F</i> = <i>kv</i>² is the more physically accurate model.
+                    </div>
+                </details>
+
+                <details class="qa-item">
+                    <summary class="qa-summary">
+                        <span><span class="qa-tag tag-mech">Mechanics</span>What is Terminal Velocity?</span>
+                    </summary>
+                    <div class="qa-content">
+                        As the ball falls, velocity increases. This causes the Drag force to increase. Eventually, <strong>Drag = Weight</strong>.<br><br>
+                        At this point, the Resultant Force is zero. By Newton's First Law, the ball continues at a constant velocity. On the graphs, you will see the Velocity line become horizontal and the Acceleration line reach zero.
+                    </div>
+                </details>
+
+                <details class="qa-item">
+                    <summary class="qa-summary">
+                        <span><span class="qa-tag tag-calc">Calculus</span>Graph Relationships</span>
+                    </summary>
+                    <div class="qa-content">
+                        <ul>
+                            <li><strong>Velocity</strong> is the gradient of Displacement-Time (<i>v</i> = ds/dt).</li>
+                            <li><strong>Acceleration</strong> is the gradient of Velocity-Time (<i>a</i> = dv/dt).</li>
+                            <li><strong>Displacement</strong> is the area under the Velocity-Time graph.</li>
+                        </ul>
+                    </div>
+                </details>
+
+                 <details class="qa-item">
+                    <summary class="qa-summary">
+                        <span><span class="qa-tag tag-data">Analysis</span>Acceleration: Positive or Negative?</span>
+                    </summary>
+                    <div class="qa-content">
+                        <ul>
+                            <li><strong>Sensor Mode (Down is +ve):</strong> Gravity is positive (+9.81). Drag opposes motion (acts up), so Drag is negative. Terminal velocity is reached when <i>mg</i> + <i>Drag</i> = 0.</li>
+                            <li><strong>Height Mode (Up is +ve):</strong> Gravity is negative (-9.81). Drag opposes falling (acts up), so Drag is positive.</li>
+                        </ul>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- Config ---
+    const style = getComputedStyle(document.body);
+    const cols = {
+        acc: style.getPropertyValue('--accent').trim(),
+        acc2: style.getPropertyValue('--accent2').trim(),
+        danger: style.getPropertyValue('--danger').trim(),
+        muted: style.getPropertyValue('--muted').trim(),
+        grid: 'rgba(255,255,255,0.15)',
+        text: 'rgba(255,255,255,0.5)'
+    };
+
+    // --- State ---
+    let params = { g: 9.81, el: 0.2, hz: 20, speed: 1.0, cd: 0.05, height: 2.0, dragMode: 'quad' };
+    let ball = { y: 0, vy: 0, r: 15, m: 0.5, currAcc: 9.81 };
+    let world = { h: 0, w: 0, floorY: 0, camOffset: 0 };
+    
+    let isRunning = true;
+    let isSleeping = false;
+
+    let history = []; 
+    let time = 0;
+    let lastTime = performance.now();
+    let sampleTimer = 0;
+
+    let viewMode = { dotsOnly: false, annotations: false, axis: 'disp' };
+    
+    // Modal State
+    let modalMode = null; // 's', 'v', or 'a'
+
+    const cvs = {
+        sim: document.getElementById('simCanvas'),
+        s: document.getElementById('graphDisp'),
+        v: document.getElementById('graphVel'),
+        a: document.getElementById('graphAcc'),
+        modal: document.getElementById('modalCanvas')
+    };
+    const ctxs = {
+        sim: cvs.sim.getContext('2d'),
+        s: cvs.s.getContext('2d'),
+        v: cvs.v.getContext('2d'),
+        a: cvs.a.getContext('2d'),
+        modal: cvs.modal.getContext('2d')
+    };
+
+    const M_TO_PX = 100; 
+
+    function init() {
+        updateVals();
+        resize();
+        window.addEventListener('resize', resize);
+        resetSim();
+        requestAnimationFrame(loop);
+    }
+
+    function loop(now) {
+        let dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        if (isRunning) {
+            let pDt = dt * params.speed;
+            
+            if (!isSleeping) {
+                let steps = 4;
+                for(let i=0; i<steps; i++) updatePhysics(pDt / steps);
+            } else {
+                ball.y = world.floorY - ball.r;
+                ball.vy = 0; ball.currAcc = 0;
+                time += pDt; 
+            }
+
+            sampleTimer += pDt;
+            if(sampleTimer >= (1/params.hz)) {
+                recordSample();
+                sampleTimer = 0;
+            }
+        }
+
+        updateCamera();
+        
+        drawSim();
+        drawGraphs();
+        if(modalMode) drawModalGraph();
+        
+        updateAnnotations();
+        requestAnimationFrame(loop);
+    }
+
+    function updateCamera() {
+        // Floor tracking logic:
+        // We want the floor to be exactly at the bottom (minus margin) when ball lands.
+        // Floor world position = world.floorY
+        // Floor screen position = world.floorY - world.camOffset
+        // Desired screen pos = world.h - 50px
+        // So MaxCam = world.floorY - world.h + 50
+        
+        let maxCam = world.floorY - world.h + 50;
+        
+        // Target: Center the ball
+        let targetCam = ball.y - world.h * 0.4;
+        
+        // Clamp top
+        if(targetCam < 0) targetCam = 0;
+        // Clamp bottom (Floor sticking logic)
+        if(targetCam > maxCam) targetCam = maxCam;
+        
+        // Smooth
+        world.camOffset += (targetCam - world.camOffset) * 0.1;
+    }
+
+    function updatePhysics(dt) {
+        let v_m = ball.vy / M_TO_PX; 
+        
+        let fd = 0;
+        if (params.dragMode === 'quad') {
+            fd = -params.cd * v_m * Math.abs(v_m);
+        } else {
+            fd = -params.cd * v_m; 
+        }
+
+        let fg = ball.m * params.g;
+        let acc = (fg + fd) / ball.m;
+
+        ball.vy += (acc * M_TO_PX) * dt;
+        ball.y += ball.vy * dt;
+        time += dt; 
+
+        if(ball.y + ball.r > world.floorY) {
+            ball.y = world.floorY - ball.r;
+            ball.vy *= -Math.sqrt(1 - params.el);
+            if (Math.abs(ball.vy) < 20) {
+                isSleeping = true;
+                ball.vy = 0; ball.currAcc = 0;
+            }
+        }
+        
+        ball.currAcc = isSleeping ? 0 : acc;
+    }
+
+    function recordSample() {
+        history.push({ t: time, y: ball.y, v: ball.vy, a: ball.currAcc });
+        if(history.length > 5000) history.shift(); // Large buffer for modal
+        
+        if(history.length > 0) {
+            updateLiveText(history[history.length-1]);
+        }
+    }
+
+    function updateLiveText(pt) {
+        let sVal, vVal, aVal;
+        
+        if(viewMode.axis === 'disp') {
+            sVal = pt.y / M_TO_PX;
+            vVal = pt.v / M_TO_PX;
+            aVal = pt.a;
+        } else {
+            sVal = (world.floorY - pt.y - ball.r) / M_TO_PX;
+            vVal = -(pt.v / M_TO_PX);
+            aVal = -pt.a;
+        }
+        document.getElementById('val-s').innerText = sVal.toFixed(2) + " m";
+        document.getElementById('val-v').innerText = vVal.toFixed(2) + " m s⁻¹";
+        document.getElementById('val-a').innerText = aVal.toFixed(2) + " m s⁻²";
+    }
+
+    // --- Modal Logic ---
+    function openModal(type) {
+        modalMode = type;
+        const modal = document.getElementById('graph-modal');
+        modal.classList.add('active');
+        
+        let title = "";
+        if(type === 's') title = "Displacement - Full History";
+        if(type === 'v') title = "Velocity - Full History";
+        if(type === 'a') title = "Acceleration - Full History";
+        document.getElementById('modal-title-text').innerText = title;
+
+        // Resize modal canvas
+        const wrap = document.getElementById('modalCanvasWrapper');
+        const dpr = window.devicePixelRatio || 1;
+        cvs.modal.width = wrap.clientWidth * dpr;
+        cvs.modal.height = wrap.clientHeight * dpr;
+        ctxs.modal.scale(dpr, dpr);
+        
+        // Ensure data is drawn immediately
+        drawModalGraph();
+    }
+
+    function closeModal() {
+        modalMode = null;
+        document.getElementById('graph-modal').classList.remove('active');
+    }
+
+    // --- Drawing ---
+    function drawSim() {
+        const ctx = ctxs.sim;
+        const w = cvs.sim.width / window.devicePixelRatio;
+        const h = cvs.sim.height / window.devicePixelRatio;
+        ctx.clearRect(0,0,w,h);
+        
+        ctx.save();
+        ctx.translate(0, -world.camOffset);
+
+        // Grid
+        ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+        let startGrid = Math.floor(world.camOffset / M_TO_PX) * M_TO_PX;
+        let endGrid = startGrid + h + 100;
+        
+        ctx.beginPath();
+        for(let y = startGrid; y < endGrid; y+=M_TO_PX) {
+            ctx.moveTo(0, y); ctx.lineTo(w, y);
+            if (y < world.floorY) {
+                ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.font = "10px monospace";
+                let heightM = (world.floorY - y) / M_TO_PX;
+                ctx.fillText(heightM.toFixed(0)+"m", w - 30, y + 3);
+            }
+        }
+        ctx.stroke();
+
+        // Floor
+        ctx.fillStyle = "#0d1117"; ctx.fillRect(0, world.floorY, w, 500);
+        ctx.fillStyle = cols.muted; ctx.fillRect(0, world.floorY, w, 4);
+
+        // Ball
+        ctx.beginPath(); ctx.arc(w/2, ball.y, ball.r, 0, Math.PI*2);
+        let grad = ctx.createRadialGradient(w/2-5, ball.y-5, 2, w/2, ball.y, ball.r);
+        grad.addColorStop(0, "#ff9a3d"); grad.addColorStop(1, "#cd4400");
+        ctx.fillStyle = grad; ctx.fill();
+        
+        ctx.restore();
+        
+        // Cam Status
+        let camActive = (world.camOffset > 10 && world.camOffset < (world.floorY - world.h));
+        document.getElementById('cam-status').innerText = camActive ? "TRACKING" : "LOCKED";
+        document.getElementById('cam-status').style.color = camActive ? cols.acc : "rgba(255,255,255,0.3)";
+    }
+
+    function drawGraphs() {
+        // Prepare Data
+        let proc = processHistory();
+        
+        // Show last 5 seconds in sidebar
+        let tEnd = time;
+        if(history.length) tEnd = history[history.length-1].t;
+        let tStart = tEnd - 5.0;
+        let visibleData = proc.filter(p => p.t >= tStart);
+
+        drawOne(ctxs.s, visibleData, 's', cols.acc, tStart, tEnd);
+        drawOne(ctxs.v, visibleData, 'v', cols.acc2, tStart, tEnd);
+        drawOne(ctxs.a, visibleData, 'a', cols.danger, tStart, tEnd);
+    }
+
+    function drawModalGraph() {
+        if(!modalMode) return;
+        let proc = processHistory();
+        let ctx = ctxs.modal;
+        let color = cols.acc;
+        if(modalMode === 'v') color = cols.acc2;
+        if(modalMode === 'a') color = cols.danger;
+
+        // Draw FULL history
+        let tStart = proc.length ? proc[0].t : 0;
+        let tEnd = proc.length ? proc[proc.length-1].t : 0;
+        
+        drawOne(ctx, proc, modalMode, color, tStart, tEnd, true); // true = full detail mode
+    }
+
+    function processHistory() {
+        const scale = M_TO_PX;
+        return history.map(h => {
+            if(viewMode.axis === 'disp') {
+                return { t:h.t, s:h.y/scale, v:h.v/scale, a:h.a };
+            } else {
+                return { t:h.t, s:(world.floorY - h.y - ball.r)/scale, v:-(h.v/scale), a:-h.a };
+            }
+        });
+    }
+
+    function drawOne(ctx, data, key, color, tStart, tEnd, isModal = false) {
+        const w = ctx.canvas.width / window.devicePixelRatio;
+        const h = ctx.canvas.height / window.devicePixelRatio;
+        ctx.clearRect(0,0,w,h);
+
+        let max = -Infinity, min = Infinity;
+        if(data.length < 2) { max=1; min=-1; }
+        else data.forEach(p => { if(p[key]>max) max=p[key]; if(p[key]<min) min=p[key]; });
+        
+        let range = max-min;
+        if(range < 0.1) { range=2; max+=1; min-=1; }
+        let pad = range * 0.1;
+        min -= pad; max += pad;
+
+        // Config
+        ctx.strokeStyle = cols.grid; ctx.fillStyle = cols.text; 
+        ctx.lineWidth = 1; ctx.font = isModal ? "12px sans-serif" : "10px sans-serif";
+        let xPad = 40; let yPad = 20;
+
+        // Zero Line
+        if(min<0 && max>0) {
+            let y0 = h - ((0-min)/(max-min))*h;
+            ctx.save();
+            ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.setLineDash([5,5]);
+            ctx.beginPath(); ctx.moveTo(xPad, y0); ctx.lineTo(w, y0); ctx.stroke();
+            ctx.restore();
+        }
+
+        // Y Ticks
+        ctx.textAlign = "right";
+        let steps = isModal ? 8 : 3;
+        for(let i=0; i<=steps; i++) {
+            let v = min + (range*(i/steps));
+            let y = h - ((v-min)/(max-min))*h;
+            // Grid line
+            if(isModal) {
+                ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.05)";
+                ctx.beginPath(); ctx.moveTo(xPad, y); ctx.lineTo(w, y); ctx.stroke(); ctx.restore();
+            }
+            ctx.fillText(v.toFixed(1), xPad - 5, y+4);
+        }
+
+        // X Ticks
+        ctx.textAlign = "center";
+        let tRange = tEnd - tStart;
+        for(let i=0; i<=steps; i++) {
+            let t = tStart + (tRange*(i/steps));
+            let x = xPad + ((t-tStart)/tRange)*(w-xPad);
+            ctx.fillText(t.toFixed(1), x, h-5);
+        }
+
+        if(data.length<2) return;
+
+        // Plot
+        ctx.save();
+        ctx.beginPath(); ctx.rect(xPad, 0, w-xPad, h-yPad); ctx.clip();
+        
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = isModal ? 3 : 2;
+        ctx.beginPath();
+        data.forEach((p, i) => {
+            let x = xPad + ((p.t - tStart)/tRange) * (w - xPad);
+            let y = h - ((p[key] - min)/(max - min)) * h;
+            if(viewMode.dotsOnly) { ctx.moveTo(x,y); ctx.arc(x,y, isModal?3:2, 0, Math.PI*2); }
+            else { if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        });
+        
+        if(viewMode.dotsOnly) ctx.fill(); else ctx.stroke();
+        ctx.restore();
+    }
+
+    function updateAnnotations() {
+        document.querySelectorAll('.annotation-box').forEach(e => e.classList.remove('visible'));
+        if(!viewMode.annotations) return;
+
+        const els = {
+            ff: document.getElementById('anno-freefall'),
+            bn: document.getElementById('anno-bounce'),
+            tp: document.getElementById('anno-top'),
+            rst: document.getElementById('anno-rest'),
+            term: document.getElementById('anno-term')
+        };
+
+        if(isSleeping) {
+            els.rst.classList.add('visible');
+        } else if(ball.y + ball.r >= world.floorY - 5) {
+            els.bn.classList.add('visible');
+        } else if(Math.abs(ball.currAcc) < 0.1 && ball.vy > 10) {
+            els.term.classList.add('visible');
+        } else if(Math.abs(ball.vy) < 30 && ball.y < world.floorY - 50) {
+            els.tp.classList.add('visible');
+        } else {
+            els.ff.classList.add('visible');
+        }
+    }
+
+    function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        Object.values(cvs).forEach(c => {
+            // Modal canvas is handled in openModal
+            if(c.id === 'modalCanvas') return;
+            const r = c.parentElement.getBoundingClientRect();
+            c.width = r.width * dpr; c.height = r.height * dpr;
+            c.getContext('2d').scale(dpr, dpr);
+        });
+        resetSim();
+    }
+
+    function updateVals() {
+        params.g = parseFloat(document.getElementById('planet').value);
+        params.el = parseFloat(document.getElementById('energyLoss').value)/100;
+        params.cd = parseFloat(document.getElementById('airRes').value);
+        params.hz = parseInt(document.getElementById('sampleRate').value);
+        params.speed = parseFloat(document.getElementById('simSpeed').value);
+        
+        let hInput = document.getElementById('dropHeight').value;
+        params.height = parseInt(hInput);
+        document.getElementById('val-h').innerText = params.height + " m";
+
+        document.getElementById('val-g').innerText = params.g;
+        document.getElementById('val-el').innerText = (params.el*100).toFixed(0) + "%";
+        document.getElementById('val-ar').innerText = params.cd.toFixed(2);
+        document.getElementById('val-hz').innerText = params.hz + " Hz";
+        document.getElementById('val-spd').innerText = params.speed + "x";
+    }
+
+    function setDragMode(mode) {
+        params.dragMode = mode;
+        document.getElementById('mode-quad').classList.toggle('active', mode==='quad');
+        document.getElementById('mode-lin').classList.toggle('active', mode==='lin');
+    }
+
+    function setAxisMode(m) {
+        viewMode.axis = m;
+        document.getElementById('opt-disp').classList.toggle('selected', m==='disp');
+        document.getElementById('opt-height').classList.toggle('selected', m==='height');
+    }
+
+    function updateViewMode() {
+        viewMode.dotsOnly = document.getElementById('checkSamples').checked;
+        viewMode.annotations = document.getElementById('checkNotes').checked;
+    }
+
+    function toggleSim() { isRunning = !isRunning; }
+    
+    function resetSim() { 
+        let hInput = document.getElementById('dropHeight').value;
+        params.height = parseInt(hInput);
+        document.getElementById('val-h').innerText = params.height + " m";
+
+        world.floorY = params.height * M_TO_PX;
+        
+        ball.y = 0; ball.vy = 0; ball.currAcc = params.g;
+        time = 0; history = []; isSleeping = false; 
+        world.camOffset = 0;
+        
+        // Resize physics world height
+        const dpr = window.devicePixelRatio || 1;
+        world.h = cvs.sim.height / dpr;
+        world.w = cvs.sim.width / dpr;
+    }
+    
+    function switchTab(t, btn) {
+        document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+        document.querySelectorAll('.tab-nav button').forEach(e => e.classList.remove('active'));
+        document.getElementById('tab-'+t).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    init();
+</script>
+</body>
+</html>

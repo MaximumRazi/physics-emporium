@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Optical Fibre Dispersion Lab (AQA) — Single-file HTML Sim</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:#111b2e;
+    --panel2:#0f172a;
+    --text:#e5e7eb;
+    --muted:#94a3b8;
+    --accent:#3b82f6;
+    --good:#22c55e;
+    --warn:#f59e0b;
+    --bad:#ef4444;
+    --border:rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 30% 20%, #111f3d 0%, var(--bg) 55%);
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+  }
+  header{
+    padding:14px 16px;
+    border-bottom:1px solid var(--border);
+    background: linear-gradient(180deg, rgba(17,27,46,0.9), rgba(17,27,46,0.5));
+  }
+  header h1{
+    margin:0;
+    font-size:16px;
+    letter-spacing:0.2px;
+  }
+  header .sub{
+    margin-top:4px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.3;
+  }
+  main{
+    flex:1;
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:12px;
+    padding:12px;
+    min-height:0;
+  }
+  .card{
+    background: rgba(17,27,46,0.78);
+    border:1px solid var(--border);
+    border-radius:14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+    overflow:hidden;
+    min-height:0;
+  }
+  .card .title{
+    padding:10px 12px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background: rgba(15,23,42,0.7);
+  }
+  .title h2{margin:0;font-size:13px}
+  .title .pill{
+    font-size:11px;
+    color:var(--muted);
+    border:1px solid var(--border);
+    padding:2px 8px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+  .controls{
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .row{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:10px;
+    align-items:center;
+  }
+  .row label{
+    font-size:12px;
+    color:var(--text);
+  }
+  .row .val{
+    font-size:12px;
+    color:var(--muted);
+    width:92px;
+    text-align:right;
+  }
+  input[type="range"]{width:100%}
+  .btns{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  button{
+    background: rgba(59,130,246,0.18);
+    border: 1px solid rgba(59,130,246,0.45);
+    color: var(--text);
+    padding:8px 10px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:12px;
+  }
+  button.secondary{
+    background: rgba(148,163,184,0.12);
+    border: 1px solid rgba(148,163,184,0.28);
+  }
+  button.danger{
+    background: rgba(239,68,68,0.14);
+    border: 1px solid rgba(239,68,68,0.35);
+  }
+  button:active{transform: translateY(1px)}
+  .toggles{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:10px;
+  }
+  .toggle{
+    border:1px solid var(--border);
+    background: rgba(15,23,42,0.55);
+    padding:10px;
+    border-radius:12px;
+  }
+  .toggle .t1{
+    font-size:12px;
+    margin:0 0 8px 0;
+  }
+  .toggle label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--muted);
+    font-size:12px;
+    margin:6px 0;
+    user-select:none;
+  }
+
+  .right{
+    display:grid;
+    grid-template-rows: 320px 1fr;
+    gap:12px;
+    min-height:0;
+  }
+  .viz{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:12px;
+    padding:12px;
+    min-height:0;
+  }
+  canvas{
+    width:100%;
+    height:100%;
+    display:block;
+    background: rgba(2,6,23,0.65);
+    border:1px solid var(--border);
+    border-radius:14px;
+  }
+  .foot{
+    padding:10px 12px;
+    border-top:1px solid var(--border);
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.35;
+    background: rgba(15,23,42,0.55);
+  }
+  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}
+  @media (max-width: 980px){
+    main{grid-template-columns: 1fr}
+    .right{grid-template-rows:auto auto}
+    .viz{grid-template-columns: 1fr}
+    canvas{height:260px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Optical Fibre Dispersion Lab (AQA)</h1>
+  <div class="sub">
+    Teaching aid: compare <span class="mono">modal dispersion</span> vs <span class="mono">material dispersion</span>,
+    then step-index vs graded-index. Single HTML file — works offline.
+  </div>
+</header>
+
+<main>
+
+  <!-- =========================
+       (1) LEFT: CONTROLS PANEL
+       ========================= -->
+  <section class="card">
+    <div class="title">
+      <h2>Controls</h2>
+      <span class="pill" id="statusPill">Ready</span>
+    </div>
+
+    <div class="controls">
+
+      <!-- (1.1) Fibre type -->
+      <div class="toggle">
+        <p class="t1"><strong>Part 2:</strong> Fibre type</p>
+        <label><input type="radio" name="fibreType" value="step" checked> Step-index (bigger modal spread)</label>
+        <label><input type="radio" name="fibreType" value="graded"> Graded-index (modal compensation)</label>
+      </div>
+
+      <!-- (1.2) Dispersion sources -->
+      <div class="toggles">
+        <div class="toggle">
+          <p class="t1"><strong>Part 1:</strong> Dispersion sources</p>
+          <label><input type="checkbox" id="useModal" checked> Modal dispersion (many paths)</label>
+          <label><input type="checkbox" id="useMaterial"> Material dispersion (many wavelengths)</label>
+        </div>
+        <div class="toggle">
+          <p class="t1"><strong>Visuals</strong></p>
+          <label><input type="checkbox" id="showRays" checked> Show ray paths</label>
+          <label><input type="checkbox" id="showHistogram" checked> Show arrival histogram</label>
+        </div>
+      </div>
+
+      <!-- (1.3) Sliders -->
+      <div class="row">
+        <label for="lengthKm">Fibre length</label>
+        <div class="val" id="lengthKmVal">2.0 km</div>
+      </div>
+      <input id="lengthKm" type="range" min="0.1" max="10" step="0.1" value="2.0">
+
+      <div class="row">
+        <label for="modes">Number of modes (rays)</label>
+        <div class="val" id="modesVal">40</div>
+      </div>
+      <input id="modes" type="range" min="2" max="120" step="1" value="40">
+
+      <div class="row">
+        <label for="pulseWidth">Input pulse width (σ)</label>
+        <div class="val" id="pulseWidthVal">8.0 ns</div>
+      </div>
+      <input id="pulseWidth" type="range" min="2" max="30" step="0.5" value="8.0">
+
+      <div class="row">
+        <label for="bandwidth">Spectral width (material)</label>
+        <div class="val" id="bandwidthVal">0 nm</div>
+      </div>
+      <input id="bandwidth" type="range" min="0" max="40" step="1" value="0">
+
+      <div class="row">
+        <label for="material">Core material dispersion strength</label>
+        <div class="val" id="materialVal">0.0×</div>
+      </div>
+      <input id="material" type="range" min="0" max="3" step="0.05" value="0">
+
+      <div class="row">
+        <label for="na">Numerical aperture (modal strength)</label>
+        <div class="val" id="naVal">0.20</div>
+      </div>
+      <input id="na" type="range" min="0.05" max="0.35" step="0.01" value="0.20">
+
+      <!-- (1.4) Buttons -->
+      <div class="btns">
+        <button id="startBtn">Start</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="resetBtn" class="danger">Reset</button>
+      </div>
+
+      <!-- (1.5) Teaching prompts -->
+      <div class="toggle">
+        <p class="t1"><strong>Quick prompts (for you)</strong></p>
+        <div class="mono" style="font-size:12px; color:var(--muted); line-height:1.35;">
+          • Modal only: set Bandwidth=0, Material=0, Modal ON.<br>
+          • Material only: Modal OFF, Material ON, raise Bandwidth and Material.<br>
+          • Step vs graded: keep same settings, just switch fibre type.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="foot">
+      Model is simplified but physically truthful: modal spread comes from different path lengths; material spread comes
+      from wavelength-dependent speed. Graded-index reduces modal spread by giving off-axis rays a higher average speed.
+    </div>
+  </section>
+
+  <!-- =========================
+       (2) RIGHT: VISUALISATIONS
+       ========================= -->
+  <section class="right">
+
+    <div class="card">
+      <div class="title">
+        <h2>Ray view + arrival spread</h2>
+        <span class="pill">Concept view (not to scale)</span>
+      </div>
+      <div class="viz" style="height:320px;">
+        <canvas id="rayCanvas"></canvas>
+        <canvas id="histCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="card" style="min-height:0;">
+      <div class="title">
+        <h2>Input pulse vs output pulse</h2>
+        <span class="pill">Broadening destroys information</span>
+      </div>
+      <div class="viz" style="grid-template-columns: 1fr; height:100%; min-height:260px;">
+        <canvas id="pulseCanvas"></canvas>
+      </div>
+      <div class="foot">
+        Tip: ask “Is energy conserved here?” (mostly yes) then “So why does the message get ruined?”
+        → because the pulse spreads in time.
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+/* ============================================================
+   (0) OVERVIEW OF THE PHYSICS MODEL (A-level friendly)
+   ============================================================
+   We simulate a short pulse launched into a fibre.
+
+   Two independent broadening mechanisms:
+
+   (A) MODAL DISPERSION (multimode):
+       - Different rays travel different path lengths.
+       - Arrival time depends on angle: longer geometric path -> later arrival.
+       - Strength controlled by "NA" and by fibre type:
+           Step-index: large spread
+           Graded-index: smaller spread (compensation)
+
+   (B) MATERIAL DISPERSION (chromatic):
+       - The pulse has a finite spectral width (bandwidth in nm).
+       - Different wavelengths have slightly different group speeds.
+       - Strength controlled by "material dispersion strength".
+
+   Output pulse is formed by summing many small pulses arriving at different times.
+   We show:
+       - Ray paths (conceptual)
+       - Histogram of arrival times
+       - Input vs output waveform
+*/
+
+/* ============================================================
+   (1) DOM HOOKUP
+   ============================================================ */
+const el = (id)=>document.getElementById(id);
+
+const rayCanvas   = el('rayCanvas');
+const histCanvas  = el('histCanvas');
+const pulseCanvas = el('pulseCanvas');
+
+const statusPill = el('statusPill');
+
+const lengthKm = el('lengthKm');
+const modes = el('modes');
+const pulseWidth = el('pulseWidth');
+const bandwidth = el('bandwidth');
+const material = el('material');
+const na = el('na');
+
+const lengthKmVal = el('lengthKmVal');
+const modesVal = el('modesVal');
+const pulseWidthVal = el('pulseWidthVal');
+const bandwidthVal = el('bandwidthVal');
+const materialVal = el('materialVal');
+const naVal = el('naVal');
+
+const useModal = el('useModal');
+const useMaterial = el('useMaterial');
+const showRays = el('showRays');
+const showHistogram = el('showHistogram');
+
+const startBtn = el('startBtn');
+const pauseBtn = el('pauseBtn');
+const resetBtn = el('resetBtn');
+
+let fibreType = 'step';
+document.querySelectorAll('input[name="fibreType"]').forEach(r=>{
+  r.addEventListener('change', ()=>{ fibreType = r.value; recompute(); });
+});
+
+/* ============================================================
+   (2) CANVAS UTILS (HiDPI)
+   ============================================================ */
+function fitCanvas(c){
+  const dpr = window.devicePixelRatio || 1;
+  const rect = c.getBoundingClientRect();
+  const w = Math.max(1, Math.floor(rect.width * dpr));
+  const h = Math.max(1, Math.floor(rect.height * dpr));
+  if(c.width !== w || c.height !== h){
+    c.width = w; c.height = h;
+  }
+  return {ctx: c.getContext('2d'), w, h, dpr};
+}
+window.addEventListener('resize', ()=>{ recompute(); });
+
+/* ============================================================
+   (3) MODEL PARAMETERS + STATE
+   ============================================================ */
+const C = 299792458;              // m/s
+const N0 = 1.48;                  // typical fibre core refractive index (rough)
+const LAMBDA0 = 850;              // nm centre wavelength (just for display)
+let running = false;
+let t = 0;                        // animation time (ns in our plotted domain)
+let lastTS = null;
+
+let arrivals = [];                // array of arrival times (ns) for tiny sub-pulses
+let arrivalWeights = [];          // weights (sum to ~1)
+let raysForDraw = [];             // rays (angles) used for ray view
+let outputWave = [];              // sampled output pulse (arbitrary units)
+let inputWave = [];               // sampled input pulse
+let timeAxis = [];                // ns axis for waveforms
+let histBins = [];                // histogram counts
+
+// Waveform sampling window (ns)
+const TMIN = -60;
+const TMAX = 180;
+const NSAMPLES = 800;
+
+/* ============================================================
+   (4) HELPERS: GAUSSIAN, CLAMP, etc.
+   ============================================================ */
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function gaussian(x, mu, sigma){
+  const z = (x-mu)/sigma;
+  return Math.exp(-0.5*z*z);
+}
+
+/* ============================================================
+   (5) CORE: COMPUTE ARRIVAL TIMES DISTRIBUTION
+   ============================================================ */
+function recompute(){
+  // (5.1) Update labels
+  lengthKmVal.textContent = `${Number(lengthKm.value).toFixed(1)} km`;
+  modesVal.textContent = `${modes.value}`;
+  pulseWidthVal.textContent = `${Number(pulseWidth.value).toFixed(1)} ns`;
+  bandwidthVal.textContent = `${bandwidth.value} nm`;
+  materialVal.textContent = `${Number(material.value).toFixed(2)}×`;
+  naVal.textContent = `${Number(na.value).toFixed(2)}`;
+
+  // (5.2) Build time axis
+  timeAxis = new Array(NSAMPLES);
+  const dt = (TMAX - TMIN) / (NSAMPLES-1);
+  for(let i=0;i<NSAMPLES;i++){
+    timeAxis[i] = TMIN + i*dt;
+  }
+
+  // (5.3) Input pulse (centred at 0 ns)
+  const sigmaIn = Number(pulseWidth.value);
+  inputWave = timeAxis.map(x => gaussian(x, 0, sigmaIn));
+
+  // (5.4) Generate arrival times list (ns) and weights
+  const L_m = Number(lengthKm.value) * 1000; // km -> m
+  const Nmodes = Number(modes.value);
+
+  const modalOn = useModal.checked;
+  const materialOn = useMaterial.checked;
+
+  const NA = Number(na.value);
+  const bw = Number(bandwidth.value);         // nm
+  const matStrength = Number(material.value); // dimensionless multiplier
+
+  arrivals = [];
+  arrivalWeights = [];
+  raysForDraw = [];
+
+  // (5.5) Fibre-type factor: graded reduces modal spread
+  // Step-index -> factor ~1.0 ; graded -> smaller (but not zero).
+  const gradedFactor = (fibreType === 'graded') ? 0.25 : 1.0;
+
+  // (5.6) Choose a base group speed (very rough)
+  const v0 = C / N0;
+
+  // (5.7) We create many "micro-components" each arriving at a time.
+  // For modal: many ray angles. For material: many wavelengths.
+  const rayCount = modalOn ? Nmodes : 1;
+  const wlCount  = materialOn ? Math.max(7, Math.min(41, Math.floor(bw/2)*2 + 7)) : 1;
+
+  // Wavelength sampling across [λ0 - bw/2, λ0 + bw/2]
+  // Weighted with a gaussian spectral envelope.
+  const wlList = [];
+  const wlWeights = [];
+  if(materialOn){
+    const half = bw/2;
+    const sigmaW = Math.max(3, bw/2.8); // spectral sigma (nm), arbitrary but plausible
+    for(let j=0;j<wlCount;j++){
+      const frac = (wlCount===1)?0.5 : j/(wlCount-1);
+      const lam = LAMBDA0 - half + frac*bw;
+      const w = gaussian(lam, LAMBDA0, sigmaW);
+      wlList.push(lam);
+      wlWeights.push(w);
+    }
+    // normalise
+    const s = wlWeights.reduce((a,b)=>a+b,0) || 1;
+    for(let j=0;j<wlWeights.length;j++) wlWeights[j] /= s;
+  }else{
+    wlList.push(LAMBDA0);
+    wlWeights.push(1);
+  }
+
+  // (5.8) Modal angles: map NA -> maximum internal angle.
+  // We use a conceptual "theta" from 0 to thetaMax, where larger theta => longer path.
+  // This is not a rigorous waveguide derivation; it is a controlled visual model.
+  const thetaMax = clamp(NA * 0.9, 0.02, 0.42); // radians-ish (small angles)
+  // Use a distribution biased towards smaller angles (more power near axis).
+  function sampleTheta(k){
+    const u = (rayCount===1)?0 : (k/(rayCount-1));
+    // Warp u to bias to small angles: u^p with p>1
+    const p = 1.8;
+    return thetaMax * Math.pow(u, p);
+  }
+
+  // (5.9) Material dispersion: model n(λ) slope as a small change in group speed
+  // v(λ) = v0 * [1 - matStrength * D * (λ-λ0)]
+  // D chosen to make effects visible at km scale without going silly.
+  const D = 2.5e-5; // per nm (tuned for classroom visibility)
+
+  // (5.10) Modal dispersion: time factor from path length ~ L / cos(theta)
+  // Δt_modal grows with theta^2 for small angles.
+  // Graded-index partially cancels by increasing average speed for off-axis rays:
+  // v_eff(theta) = v0 * [1 + gradedBoost * theta^2], which reduces arrival spread.
+  const gradedBoost = (fibreType === 'graded') ? 2.2 : 0.0; // tuned
+
+  for(let i=0;i<rayCount;i++){
+    const theta = modalOn ? sampleTheta(i) : 0;
+    raysForDraw.push(theta);
+
+    // geometric path factor (>=1)
+    const pathFactor = modalOn ? (1 / Math.cos(theta)) : 1;
+
+    // modal "extra delay" effectively scales with gradedFactor
+    const modalFactor = modalOn ? (1 + gradedFactor*(pathFactor - 1)) : 1;
+
+    // graded compensation: increase speed off-axis (conceptual)
+    const vTheta = v0 * (1 + gradedBoost * theta*theta);
+
+    for(let j=0;j<wlCount;j++){
+      const lam = wlList[j];
+      const wLam = wlWeights[j];
+
+      // wavelength-dependent speed
+      const vLam = materialOn ? (vTheta * (1 - matStrength * D * (lam - LAMBDA0))) : vTheta;
+
+      // travel time in seconds
+      const t_s = (L_m * modalFactor) / vLam;
+
+      // convert to ns
+      const t_ns = t_s * 1e9;
+
+      arrivals.push(t_ns);
+      arrivalWeights.push(wLam); // later normalised including ray power
+    }
+  }
+
+  // (5.11) Weight by ray power (more power near axis)
+  // We'll multiply each ray's wavelength weights by rayWeight and renormalise.
+  const rayWeights = [];
+  if(modalOn){
+    // simple decreasing power with theta (more in low-order modes)
+    const maxT = thetaMax || 1;
+    for(let i=0;i<rayCount;i++){
+      const th = raysForDraw[i];
+      const w = Math.exp(-2.2*(th/maxT)*(th/maxT));
+      rayWeights.push(w);
+    }
+    const sum = rayWeights.reduce((a,b)=>a+b,0) || 1;
+    for(let i=0;i<rayWeights.length;i++) rayWeights[i] /= sum;
+  }else{
+    rayWeights.push(1);
+  }
+
+  // Apply ray weights to arrivalWeights
+  if(rayCount > 1 || wlCount > 1){
+    let idx = 0;
+    for(let i=0;i<rayCount;i++){
+      for(let j=0;j<wlCount;j++){
+        arrivalWeights[idx] *= rayWeights[i];
+        idx++;
+      }
+    }
+  }
+
+  // Normalise arrivalWeights
+  let wSum = arrivalWeights.reduce((a,b)=>a+b,0) || 1;
+  arrivalWeights = arrivalWeights.map(w => w / wSum);
+
+  // (5.12) Build output waveform: sum many shifted gaussians
+  // To keep it A-level: output(t) = Σ w_k * exp(-(t - t_k)^2 / (2σ^2))
+  // We keep the same σ as input (real systems also broaden the envelope slightly; this suffices).
+  outputWave = timeAxis.map(x => 0);
+  const sigmaOut = sigmaIn;
+
+  for(let k=0;k<arrivals.length;k++){
+    const tk = arrivals[k];
+    const wk = arrivalWeights[k];
+
+    // Add gaussian centred at tk (relative to input centre at 0)
+    for(let i=0;i<NSAMPLES;i++){
+      outputWave[i] += wk * gaussian(timeAxis[i], tk, sigmaOut);
+    }
+  }
+
+  // (5.13) Histogram of arrival times
+  const NBINS = 48;
+  histBins = new Array(NBINS).fill(0);
+  const tLo = Math.min(...arrivals);
+  const tHi = Math.max(...arrivals);
+  const pad = Math.max(1, 0.10*(tHi - tLo));
+  const a = tLo - pad, b = tHi + pad;
+  for(let k=0;k<arrivals.length;k++){
+    const tk = arrivals[k];
+    const wk = arrivalWeights[k];
+    const u = (tk - a) / (b - a);
+    const bi = clamp(Math.floor(u*NBINS), 0, NBINS-1);
+    histBins[bi] += wk;
+  }
+
+  // (5.14) Reset animation time reference
+  t = 0;
+  lastTS = null;
+
+  // (5.15) Draw once
+  drawAll();
+}
+recompute();
+
+/* ============================================================
+   (6) DRAWING
+   ============================================================ */
+function drawAll(){
+  drawRays();
+  drawHistogram();
+  drawPulses();
+}
+
+function clear(ctx,w,h){
+  ctx.clearRect(0,0,w,h);
+}
+
+function drawRays(){
+  const {ctx,w,h} = fitCanvas(rayCanvas);
+  clear(ctx,w,h);
+
+  // Background grid glow
+  ctx.fillStyle = "rgba(2,6,23,0.85)";
+  ctx.fillRect(0,0,w,h);
+
+  const pad = 18;
+  const x0 = pad, y0 = pad;
+  const x1 = w - pad, y1 = h - pad;
+
+  // Draw "fibre" rectangle
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x0, y0, x1-x0, y1-y0);
+
+  // Title text
+  ctx.fillStyle = "rgba(229,231,235,0.95)";
+  ctx.font = `${Math.floor(h*0.06)}px system-ui,Segoe UI,Arial`;
+  ctx.fillText("Ray paths (concept)", x0+8, y0+22);
+
+  // If rays off
+  if(!showRays.checked){
+    ctx.fillStyle = "rgba(148,163,184,0.9)";
+    ctx.font = `${Math.floor(h*0.05)}px system-ui`;
+    ctx.fillText("Rays hidden (toggle in controls)", x0+8, y0+48);
+    return;
+  }
+
+  // Draw rays as zig-zags (step) or curves (graded)
+  const centreY = (y0+y1)/2;
+  const Lpx = (x1-x0) - 20;
+  const startX = x0 + 10;
+  const endX = startX + Lpx;
+
+  const nRaysDraw = Math.min(40, raysForDraw.length);
+  for(let i=0;i<nRaysDraw;i++){
+    const theta = raysForDraw.length ? raysForDraw[Math.floor(i*(raysForDraw.length-1)/Math.max(1,nRaysDraw-1))] : 0;
+    const amp = clamp(theta/0.42, 0, 1) * (h*0.38);
+
+    // Colour: bluer for near-axis, redder for off-axis (purely visual)
+    const a = 1 - amp/(h*0.38 + 1e-9);
+    const r = Math.floor(60 + (1-a)*160);
+    const g = Math.floor(90 + a*120);
+    const b = Math.floor(160 + a*80);
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.75)`;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(startX, centreY);
+
+    if(fibreType === 'step'){
+      // Zig-zag between boundaries
+      const top = y0 + 38;
+      const bot = y1 - 18;
+      const yA = clamp(centreY - amp, top, bot);
+      const yB = clamp(centreY + amp, top, bot);
+
+      const segments = 10;
+      for(let s=1;s<=segments;s++){
+        const x = startX + (Lpx)*(s/segments);
+        const y = (s%2===0) ? yA : yB;
+        ctx.lineTo(x, y);
+      }
+    }else{
+      // Graded: smooth curve (sinusoidal-ish), smaller amplitude because rays bend
+      const segments = 60;
+      for(let s=1;s<=segments;s++){
+        const u = s/segments;
+        const x = startX + Lpx*u;
+        const y = centreY + 0.65*amp*Math.sin(2*Math.PI*u);
+        ctx.lineTo(x, clamp(y, y0+38, y1-18));
+      }
+    }
+
+    ctx.stroke();
+  }
+
+  // Legend-ish hint
+  ctx.fillStyle = "rgba(148,163,184,0.9)";
+  ctx.font = `${Math.floor(h*0.045)}px system-ui`;
+  ctx.fillText(
+    fibreType === 'step'
+      ? "Step-index: zig-zag rays take longer paths → larger modal spread"
+      : "Graded-index: off-axis rays curve + travel faster on average → reduced modal spread",
+    x0+8, y1-12
+  );
+}
+
+function drawHistogram(){
+  const {ctx,w,h} = fitCanvas(histCanvas);
+  clear(ctx,w,h);
+
+  ctx.fillStyle = "rgba(2,6,23,0.85)";
+  ctx.fillRect(0,0,w,h);
+
+  ctx.fillStyle = "rgba(229,231,235,0.95)";
+  ctx.font = `${Math.floor(h*0.06)}px system-ui,Segoe UI,Arial`;
+  ctx.fillText("Arrival-time spread", 18, 28);
+
+  if(!showHistogram.checked){
+    ctx.fillStyle = "rgba(148,163,184,0.9)";
+    ctx.font = `${Math.floor(h*0.05)}px system-ui`;
+    ctx.fillText("Histogram hidden (toggle in controls)", 18, 56);
+    return;
+  }
+
+  const pad = 18;
+  const x0 = pad, y0 = 44;
+  const x1 = w - pad, y1 = h - pad;
+
+  // Axis box
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x0, y0, x1-x0, y1-y0);
+
+  const maxBin = Math.max(...histBins, 1e-9);
+  const nb = histBins.length;
+
+  // Bars
+  for(let i=0;i<nb;i++){
+    const u0 = i/nb;
+    const u1 = (i+1)/nb;
+    const bx0 = x0 + (x1-x0)*u0;
+    const bx1 = x0 + (x1-x0)*u1;
+    const bh = (y1-y0) * (histBins[i]/maxBin);
+    const by0 = y1 - bh;
+
+    ctx.fillStyle = "rgba(59,130,246,0.55)";
+    ctx.fillRect(bx0+1, by0, Math.max(1, bx1-bx0-2), bh);
+  }
+
+  // Caption: explain what’s on/off
+  const modalOn = useModal.checked;
+  const materialOn = useMaterial.checked;
+  let msg = "";
+  if(modalOn && materialOn) msg = "Both: modes + wavelengths contribute";
+  else if(modalOn) msg = "Modal only: different path lengths";
+  else if(materialOn) msg = "Material only: different speeds for different λ";
+  else msg = "No dispersion selected → arrivals nearly identical";
+
+  ctx.fillStyle = "rgba(148,163,184,0.95)";
+  ctx.font = `${Math.floor(h*0.045)}px system-ui`;
+  ctx.fillText(msg, x0+6, y0-10);
+}
+
+function drawPulses(){
+  const {ctx,w,h} = fitCanvas(pulseCanvas);
+  clear(ctx,w,h);
+
+  ctx.fillStyle = "rgba(2,6,23,0.85)";
+  ctx.fillRect(0,0,w,h);
+
+  const pad = 18;
+  const x0 = pad, y0 = pad;
+  const x1 = w - pad, y1 = h - pad;
+
+  // Axes
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x0, y0, x1-x0, y1-y0);
+
+  // Title
+  ctx.fillStyle = "rgba(229,231,235,0.95)";
+  ctx.font = `${Math.floor(h*0.06)}px system-ui,Segoe UI,Arial`;
+  ctx.fillText("Pulse broadening", x0+8, y0+24);
+
+  // Normalise waves for display
+  const maxIn = Math.max(...inputWave, 1e-9);
+  const maxOut = Math.max(...outputWave, 1e-9);
+
+  // Choose a time marker that advances when running: we show "packet" moving left->right
+  // purely for visual engagement; the actual broadening is in the output curve.
+  const tMarker = t; // ns
+
+  function plotWave(wave, norm, stroke, label){
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for(let i=0;i<NSAMPLES;i++){
+      const u = i/(NSAMPLES-1);
+      const x = x0 + (x1-x0)*u;
+      const y = y1 - (y1-y0) * (wave[i]/norm) * 0.82 - 10;
+      if(i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = stroke;
+    ctx.font = `${Math.floor(h*0.045)}px system-ui`;
+    ctx.fillText(label, x0+10, (label==="Input")? (y0+54) : (y0+74));
+  }
+
+  // Input in muted grey, output in blue
+  plotWave(inputWave, maxIn, "rgba(148,163,184,0.85)", "Input");
+  plotWave(outputWave, maxOut, "rgba(59,130,246,0.95)", "Output");
+
+  // Time marker (visual cue)
+  const uMarker = clamp((tMarker - TMIN)/(TMAX - TMIN), 0, 1);
+  const xM = x0 + (x1-x0)*uMarker;
+  ctx.strokeStyle = "rgba(34,197,94,0.65)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xM, y0);
+  ctx.lineTo(xM, y1);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(34,197,94,0.9)";
+  ctx.font = `${Math.floor(h*0.04)}px system-ui`;
+  ctx.fillText("time →", x1-74, y1-12);
+
+  // Quick metrics: output width estimate (rough FWHM-ish using second moment)
+  const mu = momentMean(outputWave);
+  const sig = Math.sqrt(momentVar(outputWave, mu));
+  ctx.fillStyle = "rgba(148,163,184,0.95)";
+  ctx.font = `${Math.floor(h*0.045)}px system-ui`;
+  ctx.fillText(`Output spread (σ) ≈ ${sig.toFixed(1)} ns`, x0+10, y1-12);
+}
+
+// Weighted mean/variance in time using outputWave as weights
+function momentMean(w){
+  let num=0, den=0;
+  for(let i=0;i<w.length;i++){ num += timeAxis[i]*w[i]; den += w[i]; }
+  return num/(den||1);
+}
+function momentVar(w, mu){
+  let num=0, den=0;
+  for(let i=0;i<w.length;i++){
+    const d = timeAxis[i]-mu;
+    num += d*d*w[i];
+    den += w[i];
+  }
+  return num/(den||1);
+}
+
+/* ============================================================
+   (7) ANIMATION LOOP
+   ============================================================ */
+function tick(ts){
+  if(!running){ lastTS=null; return; }
+  if(lastTS==null) lastTS = ts;
+  const dtMs = ts - lastTS;
+  lastTS = ts;
+
+  // advance "time marker" slowly across window
+  const speed = 22; // ns per second (visual only)
+  t += speed * (dtMs/1000);
+  if(t > TMAX) t = TMIN;
+
+  drawAll();
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   (8) BUTTONS + UI WIRING
+   ============================================================ */
+function setStatus(txt, colour){
+  statusPill.textContent = txt;
+  statusPill.style.borderColor = colour;
+  statusPill.style.color = colour;
+}
+
+[startBtn, pauseBtn, resetBtn].forEach(b=>b.addEventListener('click', ()=>b.blur()));
+
+startBtn.addEventListener('click', ()=>{
+  running = true;
+  setStatus("Running", "rgba(34,197,94,0.9)");
+  requestAnimationFrame(tick);
+});
+
+pauseBtn.addEventListener('click', ()=>{
+  running = false;
+  setStatus("Paused", "rgba(245,158,11,0.95)");
+  drawAll();
+});
+
+resetBtn.addEventListener('click', ()=>{
+  running = false;
+  setStatus("Ready", "rgba(148,163,184,0.9)");
+  // Reset defaults that make a good modal-dispersion start
+  useModal.checked = true;
+  useMaterial.checked = false;
+  bandwidth.value = 0;
+  material.value = 0;
+  lengthKm.value = 2.0;
+  modes.value = 40;
+  pulseWidth.value = 8.0;
+  na.value = 0.20;
+  document.querySelector('input[name="fibreType"][value="step"]').checked = true;
+  fibreType = 'step';
+  recompute();
+});
+
+// Slider changes recompute immediately
+[lengthKm, modes, pulseWidth, bandwidth, material, na].forEach(s=>{
+  s.addEventListener('input', recompute);
+});
+
+// Checkbox changes recompute
+[useModal, useMaterial, showRays, showHistogram].forEach(c=>{
+  c.addEventListener('change', recompute);
+});
+
+// If material dispersion turned on, auto-give a little bandwidth if currently zero (quality of life)
+useMaterial.addEventListener('change', ()=>{
+  if(useMaterial.checked && Number(bandwidth.value)===0){
+    bandwidth.value = 20;
+    material.value = Math.max(Number(material.value), 1.0);
+  }
+  recompute();
+});
+
+// Initial status
+setStatus("Ready", "rgba(148,163,184,0.9)");
+drawAll();
+
+</script>
+</body>
+</html>

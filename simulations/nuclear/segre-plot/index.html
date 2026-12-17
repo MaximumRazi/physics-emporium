@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Mr Hassan’s Segrè Plot Lab</title>
+
+  <style>
+    :root{
+      --bg0:#070a12;
+      --bg1:#101a35;
+      --panel: rgba(8, 10, 18, 0.86);
+      --ink:#eaf0ff;
+      --muted:#aab7df;
+      --border: rgba(255,255,255,0.12);
+      --shadow: 0 18px 45px rgba(0,0,0,0.45);
+
+      /* Decay colours */
+      --c-stable: #0b0b0f;
+      --c-alpha:  #f6ea4b;
+      --c-bplus:  #4fc3d9;
+      --c-bminus: #e77ab7;
+      --c-fission:#58b957;
+      --c-other:  #8d8aa6;
+      --c-unknown:#b9bfd6;
+
+      /* Half-life palette */
+      --hl-cold: #4fc3d9;
+      --hl-mid:  #f6ea4b;
+      --hl-hot:  #ff6b8a;
+
+      --accent:#67b7ff;
+
+      /* Radioactive green */
+      --rad:#39ff14;
+      --rad2:#a6ff6b;
+    }
+
+    html, body{
+      height:100%;
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: radial-gradient(1200px 900px at 20% 10%, var(--bg1), var(--bg0));
+      overflow:hidden;
+    }
+
+    /* Page shimmer */
+    body::before{
+      content:"";
+      position:fixed;
+      inset:-40%;
+      background:
+        radial-gradient(900px 520px at 20% 30%, rgba(103,183,255,0.10), transparent 60%),
+        radial-gradient(680px 520px at 75% 55%, rgba(246,234,75,0.08), transparent 62%),
+        radial-gradient(820px 520px at 50% 85%, rgba(255,107,138,0.07), transparent 65%);
+      filter: blur(22px);
+      opacity:0.75;
+      animation: shimmer 14s ease-in-out infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes shimmer{
+      0%   { transform: translate3d(-2%, -1%, 0) rotate(0.6deg) scale(1.02); }
+      50%  { transform: translate3d( 2%,  1%, 0) rotate(-0.6deg) scale(1.05); }
+      100% { transform: translate3d(-2%, -1%, 0) rotate(0.6deg) scale(1.02); }
+    }
+
+    .wrap{
+      position:fixed;
+      inset:0;
+      display:grid;
+      grid-template-rows: auto 1fr;
+      gap:14px;
+      padding:14px;
+      box-sizing:border-box;
+      z-index:1;
+    }
+
+    /* TOP BAR — scaled up */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      padding:18px 18px;
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(8,10,18,0.92), rgba(8,10,18,0.74));
+      border-radius:18px;
+      box-shadow: 0 22px 55px rgba(0,0,0,0.55);
+      backdrop-filter: blur(12px);
+      min-height: 96px;
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-width: 320px;
+    }
+
+    /* Radioactive green shimmering title */
+    .title h1{
+      margin:0;
+      font-size:32px;
+      font-weight:1000;
+      letter-spacing:0.3px;
+      color: transparent;
+      background: linear-gradient(90deg,
+        rgba(57,255,20,0.65),
+        rgba(166,255,107,1),
+        rgba(57,255,20,1),
+        rgba(166,255,107,0.9),
+        rgba(57,255,20,0.75));
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      text-shadow:
+        0 0 10px rgba(57,255,20,0.20),
+        0 0 28px rgba(57,255,20,0.18);
+      animation: radSweep 3.8s ease-in-out infinite;
+    }
+    @keyframes radSweep{
+      0%   { background-position: 0% 50%; filter: drop-shadow(0 0 0 rgba(57,255,20,0.0)); }
+      50%  { background-position: 100% 50%; filter: drop-shadow(0 0 10px rgba(57,255,20,0.25)); }
+      100% { background-position: 0% 50%; filter: drop-shadow(0 0 0 rgba(57,255,20,0.0)); }
+    }
+
+    .title p{
+      margin:0;
+      font-size:15px;
+      color: rgba(234,240,255,0.82);
+      letter-spacing:0.1px;
+    }
+
+    .controls{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .chip{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:12px 14px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      background: rgba(255,255,255,0.05);
+      user-select:none;
+      font-size:15px;
+      color: var(--ink);
+    }
+    .chip input[type="checkbox"]{ transform: translateY(1px) scale(1.15); }
+
+    .btn{
+      padding:12px 14px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(103,183,255,0.10);
+      color: var(--ink);
+      cursor:pointer;
+      font-weight:900;
+      font-size:15px;
+    }
+    .btn:hover{ background: rgba(103,183,255,0.16); }
+
+    .select{
+      padding:12px 14px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--ink);
+      font-weight:900;
+      font-size:15px;
+      outline:none;
+      max-width: 300px;
+    }
+
+    .zoomBox{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:12px 14px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      background: rgba(255,255,255,0.05);
+      user-select:none;
+      font-size:15px;
+      color: var(--ink);
+    }
+    .zoomBox input[type="range"]{
+      width: 260px;
+      accent-color: var(--accent);
+    }
+    .zoomLabel{
+      font-weight:1000;
+      min-width: 46px;
+      text-align:right;
+      color: rgba(234,240,255,0.92);
+    }
+
+    .main{
+      min-height:0;
+      display:grid;
+      grid-template-columns: 1fr minmax(340px, 460px);
+      gap:12px;
+    }
+
+    .stage{
+      position:relative;
+      width:100%;
+      height:100%;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: rgba(0,0,0,0.10);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      overscroll-behavior: contain;
+      cursor: crosshair;
+      backdrop-filter: blur(4px);
+    }
+    .stage.dragging{ cursor: grabbing; }
+
+    /* Stage gloss + shimmer */
+    .stage::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(135deg,
+          rgba(255,255,255,0.10) 0%,
+          rgba(255,255,255,0.03) 22%,
+          rgba(255,255,255,0.00) 45%,
+          rgba(103,183,255,0.05) 62%,
+          rgba(255,255,255,0.00) 78%,
+          rgba(246,234,75,0.04) 100%);
+      opacity:0.55;
+      mix-blend-mode: screen;
+      pointer-events:none;
+      z-index:2;
+      animation: stageGloss 10s ease-in-out infinite;
+    }
+    .stage::after{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:
+        radial-gradient(900px 620px at 20% 35%, rgba(103,183,255,0.18), transparent 60%),
+        radial-gradient(760px 620px at 70% 60%, rgba(246,234,75,0.12), transparent 62%),
+        radial-gradient(820px 620px at 55% 85%, rgba(255,107,138,0.10), transparent 65%);
+      filter: blur(20px);
+      opacity:0.35;
+      pointer-events:none;
+      z-index:2;
+      animation: stageShimmer 12s ease-in-out infinite;
+    }
+    @keyframes stageGloss{
+      0%   { transform: translate3d(-1.5%, -1%, 0) rotate(0.5deg); opacity:0.48; }
+      50%  { transform: translate3d( 1.5%,  1%, 0) rotate(-0.5deg); opacity:0.62; }
+      100% { transform: translate3d(-1.5%, -1%, 0) rotate(0.5deg); opacity:0.48; }
+    }
+    @keyframes stageShimmer{
+      0%   { transform: translate3d(-2%, -2%, 0) scale(1.02); }
+      50%  { transform: translate3d( 2%,  2%, 0) scale(1.06); }
+      100% { transform: translate3d(-2%, -2%, 0) scale(1.02); }
+    }
+
+    #cvMain{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      display:block;
+      image-rendering: pixelated;
+      z-index:1;
+    }
+
+    #cvAxisX{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height: 72px;
+      width:100%;
+      pointer-events:none;
+      z-index:4;
+      backdrop-filter: blur(10px);
+    }
+
+    #cvAxisY{
+      position:absolute;
+      top:0;
+      bottom:0;
+      left:0;
+      width: 72px;
+      height:100%;
+      pointer-events:none;
+      z-index:4;
+      backdrop-filter: blur(10px);
+    }
+
+    #axisCorner{
+      position:absolute;
+      left:0;
+      bottom:0;
+      width:72px;
+      height:72px;
+      z-index:5;
+      pointer-events:none;
+      background: rgba(8,10,18,0.82);
+      border-top:1px solid rgba(255,255,255,0.12);
+      border-right:1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(10px);
+    }
+
+    .side{
+      height:100%;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:auto;
+      min-height:0;
+    }
+
+    .sideInner{
+      padding:16px 16px 18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .side h2{
+      margin:0;
+      font-size:18px;
+      font-weight:950;
+      letter-spacing:0.2px;
+    }
+
+    .card{
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius:14px;
+      background: rgba(255,255,255,0.04);
+      padding:14px 14px;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.25);
+    }
+
+    .k{ font-weight:950; color: rgba(234,240,255,0.96); }
+
+    .mini{
+      color: rgba(234,240,255,0.88);
+      font-size:15px;
+      line-height:1.55;
+      margin:0;
+    }
+
+    .mini small{
+      display:block;
+      color: var(--muted);
+      font-size:13px;
+      line-height:1.45;
+      margin-top:6px;
+    }
+
+    .legend{
+      display:grid;
+      grid-template-columns: 14px 1fr;
+      gap:10px 12px;
+      align-items:center;
+      font-size:15px;
+      line-height:1.35;
+      margin-top:12px;
+    }
+
+    .sw{
+      width:14px; height:14px;
+      border-radius:4px;
+      border:1px solid rgba(255,255,255,0.20);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    }
+
+    .hint{
+      position:absolute;
+      left:84px;
+      bottom:84px;
+      display:inline-block;
+      color: rgba(234,240,255,0.86);
+      font-size:13px;
+      background: rgba(8,10,18,0.62);
+      border:1px solid rgba(255,255,255,0.12);
+      border-radius:12px;
+      padding:9px 11px;
+      z-index:6;
+      pointer-events:none;
+      backdrop-filter: blur(10px);
+    }
+
+    .tip{
+      position:absolute;
+      pointer-events:none;
+      z-index:6;
+      min-width: 240px;
+      max-width: 380px;
+      padding:11px 13px;
+      border-radius:13px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,0.84);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      opacity:0;
+      transition: opacity 60ms linear;
+      font-size:13px;
+      line-height:1.25;
+      backdrop-filter: blur(8px);
+    }
+    .tip .big{ font-size:14px; font-weight:950; margin-bottom:6px; letter-spacing:0.2px; }
+    .tip .row{ display:flex; justify-content:space-between; gap:10px; color: var(--muted); }
+    .tip .row span:last-child{ color: var(--ink); }
+    .tip .em{ color: var(--ink); font-weight:900; }
+
+    @media (max-width: 980px){
+      .main{ grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .side{ height: auto; max-height: 42vh; }
+      .sideInner{ padding:14px 14px 16px; }
+      .topbar{ min-height: 108px; }
+      .title h1{ font-size: 28px; }
+      .zoomBox input[type="range"]{ width: 200px; }
+    }
+  </style>
+</head>
+
+<body>
+  <script src="assets/isotopes.js"></script>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>Mr Hassan’s Segrè Lab</h1>
+        <p>Zoom in, pan around, and explore how nuclides transform.</p>
+      </div>
+
+      <div class="controls">
+        <label class="chip">
+          <input id="chkLabels" type="checkbox" checked />
+          Labels
+        </label>
+
+        <label class="chip">
+          <input id="chkNZ" type="checkbox" checked />
+          N = Z
+        </label>
+
+        <select id="selColour" class="select">
+          <option value="decay" selected>Colour: decay mode</option>
+          <option value="halflife">Colour: half-life</option>
+        </select>
+
+        <div class="zoomBox" title="Zoom level">
+          <button id="btnZoomOut" class="btn" style="padding:10px 14px;">−</button>
+          <span class="zoomLabel" id="zoomLabel">10</span>
+          <input id="rngZoom" type="range" min="6" max="100" step="1" value="10" />
+          <button id="btnZoomIn" class="btn" style="padding:10px 14px;">+</button>
+        </div>
+
+        <button id="btnHome" class="btn">Home</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="stage" id="stage">
+        <canvas id="cvMain"></canvas>
+        <canvas id="cvAxisY"></canvas>
+        <canvas id="cvAxisX"></canvas>
+        <div id="axisCorner"></div>
+        <div class="tip" id="tip"></div>
+        <div class="hint">Drag to move · Scroll to zoom · Hover a nuclide for details</div>
+      </div>
+
+      <aside class="side" aria-label="Student explanation">
+        <div class="sideInner">
+          <h2>Student guide</h2>
+
+          <div class="card">
+            <p class="mini">
+              <span class="k">What you’re seeing</span><br/>
+              Each square is one nuclide. The horizontal axis is <span class="k">Z</span> (protons) and the vertical axis is
+              <span class="k">N</span> (neutrons).
+              <small>Moves right add protons; moves up add neutrons.</small>
+            </p>
+          </div>
+
+          <div class="card">
+            <p class="mini">
+              <span class="k">Decay is a step on the map</span><br/>
+              Hover an unstable nuclide to see an arrow to its daughter (when applicable).
+              <small>
+                β⁻: Z + 1, N − 1 · β⁺ / EC: Z − 1, N + 1 · α: Z − 2, N − 2
+              </small>
+            </p>
+          </div>
+
+          <div class="card">
+            <p class="mini"><span class="k">Colour key (decay mode)</span></p>
+            <div class="legend">
+              <div class="sw" style="background: var(--c-stable);"></div><div>Stable</div>
+              <div class="sw" style="background: var(--c-alpha);"></div><div>α decay</div>
+              <div class="sw" style="background: var(--c-bminus);"></div><div>β⁻ decay</div>
+              <div class="sw" style="background: var(--c-bplus);"></div><div>β⁺ / electron capture</div>
+              <div class="sw" style="background: var(--c-fission);"></div><div>Spontaneous fission</div>
+              <div class="sw" style="background: var(--c-other);"></div><div>Other</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="mini">
+              <span class="k">Half-life colouring</span><br/>
+              In half-life mode, the colours represent the half-life on a logarithmic scale.
+              <small>Short half-lives look “hotter”; long half-lives look “colder”. Stable stays dark.</small>
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    const DATA = (typeof isotopeData !== "undefined") ? isotopeData : window.isotopeData;
+    if (!DATA || !Array.isArray(DATA)) {
+      alert("Could not find isotopeData. Check assets/isotopes.js.");
+      throw new Error("isotopeData not found");
+    }
+
+    const byZN = new Map();
+    for (const d of DATA) byZN.set(`${d.z},${d.n}`, d);
+
+    const Z_MIN = 0, Z_MAX = 120;
+    const N_MIN = 0, N_MAX = 200;
+
+    const stage = document.getElementById("stage");
+    const cvMain = document.getElementById("cvMain");
+    const g = cvMain.getContext("2d");
+
+    const cvAxisX = document.getElementById("cvAxisX");
+    const gx = cvAxisX.getContext("2d");
+
+    const cvAxisY = document.getElementById("cvAxisY");
+    const gy = cvAxisY.getContext("2d");
+
+    const tip = document.getElementById("tip");
+
+    const chkLabels = document.getElementById("chkLabels");
+    const chkNZ = document.getElementById("chkNZ");
+    const selColour = document.getElementById("selColour");
+    const rngZoom = document.getElementById("rngZoom");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const btnZoomIn = document.getElementById("btnZoomIn");
+    const btnZoomOut = document.getElementById("btnZoomOut");
+    const btnHome = document.getElementById("btnHome");
+
+    const padL = 68;
+    const padB = 56;
+    const padT = 18;
+    const padR = 18;
+
+    const AXIS_H = 72;
+    const AXIS_W = 72;
+
+    let CELL = Number(rngZoom.value);
+    let dpr = 1;
+
+    let camX = 0;
+    let camY = 0;
+
+    function worldSize(){
+      const W = padL + (Z_MAX - Z_MIN + 1) * CELL + padR;
+      const H = padT + (N_MAX - N_MIN + 1) * CELL + padB;
+      return {W, H};
+    }
+
+    function clampCam(){
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+      const {W, H} = worldSize();
+
+      const m = Math.max(40, CELL * 1.2);
+      const minX = -m, minY = -m;
+      const maxX = Math.max(minX, W - vw + m);
+      const maxY = Math.max(minY, H - vh + m);
+
+      camX = Math.max(minX, Math.min(maxX, camX));
+      camY = Math.max(minY, Math.min(maxY, camY));
+    }
+
+    function resizeCanvases(){
+      dpr = window.devicePixelRatio || 1;
+
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+
+      cvMain.width = Math.floor(vw * dpr);
+      cvMain.height = Math.floor(vh * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cvAxisX.width = Math.floor(vw * dpr);
+      cvAxisX.height = Math.floor(AXIS_H * dpr);
+      gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      cvAxisY.width = Math.floor(AXIS_W * dpr);
+      cvAxisY.height = Math.floor(vh * dpr);
+      gy.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      clampCam();
+      requestDraw();
+    }
+
+    function getCSS(varName){
+      return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    }
+    function colourForType(type){
+      switch(type){
+        case "stable":               return getCSS("--c-stable");
+        case "unstable-alpha":       return getCSS("--c-alpha");
+        case "unstable-beta-plus":   return getCSS("--c-bplus");
+        case "unstable-beta-minus":  return getCSS("--c-bminus");
+        case "unstable-fission":     return getCSS("--c-fission");
+        case "unstable-other":       return getCSS("--c-other");
+        default:                     return getCSS("--c-unknown");
+      }
+    }
+    function textColourForType(type){ return (type === "stable") ? "#ffffff" : "#0b0b0f"; }
+    function prettyType(type){
+      switch(type){
+        case "stable": return "Stable";
+        case "unstable-alpha": return "α decay";
+        case "unstable-beta-minus": return "β⁻ decay";
+        case "unstable-beta-plus": return "β⁺ / electron capture";
+        case "unstable-fission": return "Spontaneous fission";
+        case "unstable-other": return "Other / prompt emission";
+        default: return type || "Unknown";
+      }
+    }
+
+    function numberWithUnitToSeconds(value, unitRaw){
+      if (!Number.isFinite(value)) return null;
+      const u = unitRaw.replace("μ","µ").toLowerCase();
+      if (u === "s" || u === "sec" || u === "secs") return value;
+      if (u === "ms") return value * 1e-3;
+      if (u === "µs" || u === "us") return value * 1e-6;
+      if (u === "ns") return value * 1e-9;
+      if (u === "ps") return value * 1e-12;
+      if (u === "m" || u === "min" || u === "mins") return value * 60;
+      if (u === "h" || u === "hr" || u === "hrs") return value * 3600;
+      if (u === "d" || u === "day" || u === "days") return value * 86400;
+      if (u === "y" || u === "yr" || u === "yrs") return value * 365.25 * 86400;
+      return null;
+    }
+    function parseHalfLifeToSeconds(hlRaw){
+      if (!hlRaw) return null;
+      const s = String(hlRaw).trim();
+      if (!s) return null;
+      if (/stable/i.test(s)) return null;
+      const lt = s.match(/^<\s*([0-9.]+)\s*([a-zA-Zµμ]+)$/);
+      if (lt) return numberWithUnitToSeconds(Number(lt[1]), lt[2]);
+      const m = s.match(/^([0-9.]+(?:E[+\-]?[0-9]+)?)\s*([a-zA-Zµμ]+)$/);
+      if (m) return numberWithUnitToSeconds(Number(m[1]), m[2]);
+      return null;
+    }
+    function hexToRgb(hex){
+      const h = hex.replace("#","").trim();
+      if (h.length !== 6) return {r:185,g:191,b:214};
+      return { r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16) };
+    }
+    function lerp(a,b,t){ return a+(b-a)*t; }
+    function lerpRgb(c1,c2,t){
+      return { r:Math.round(lerp(c1.r,c2.r,t)), g:Math.round(lerp(c1.g,c2.g,t)), b:Math.round(lerp(c1.b,c2.b,t)) };
+    }
+
+    const coldRGB = hexToRgb(getCSS("--hl-cold"));
+    const midRGB  = hexToRgb(getCSS("--hl-mid"));
+    const hotRGB  = hexToRgb(getCSS("--hl-hot"));
+
+    for (const d of DATA){
+      d._hlSec = (d.type === "stable") ? null : parseHalfLifeToSeconds(d.halfLife);
+    }
+    function colourForHalfLife(d){
+      if (!d || d.type === "stable") return getCSS("--c-stable");
+      const sec = d._hlSec;
+      if (sec == null) return getCSS("--c-unknown");
+
+      const lo = -9, hi = 17;
+      const t = Math.max(0, Math.min(1, (Math.log10(sec) - lo) / (hi - lo)));
+      const u = 1 - t;
+
+      const c = (u < 0.5)
+        ? lerpRgb(coldRGB, midRGB, u/0.5)
+        : lerpRgb(midRGB, hotRGB, (u-0.5)/0.5);
+
+      return `rgb(${c.r},${c.g},${c.b})`;
+    }
+
+    function plotBottomWorldY(){
+      return padT + (N_MAX - N_MIN + 1) * CELL;
+    }
+    function ZN_to_worldXY(Z, N){
+      const x = padL + (Z - Z_MIN) * CELL;
+      const yBottom = plotBottomWorldY();
+      const y = yBottom - (N - N_MIN) * CELL;
+      return {x, y};
+    }
+    function worldXY_to_ZN(x, y){
+      const yBottom = plotBottomWorldY();
+      const Z = Z_MIN + (x - padL) / CELL;
+      const N = N_MIN + (yBottom - y) / CELL;
+      return {Z, N};
+    }
+    function world_to_screen(xw, yw){ return { xs: xw - camX, ys: yw - camY }; }
+    function screen_to_world(xs, ys){ return { xw: xs + camX, yw: ys + camY }; }
+
+    function daughterOf(iso){
+      if (!iso) return null;
+      let dZ=0, dN=0;
+      if (iso.type === "unstable-beta-minus"){ dZ = +1; dN = -1; }
+      else if (iso.type === "unstable-beta-plus"){ dZ = -1; dN = +1; }
+      else if (iso.type === "unstable-alpha"){ dZ = -2; dN = -2; }
+      else return null;
+      return byZN.get(`${iso.z + dZ},${iso.n + dN}`) || null;
+    }
+
+    let hovered = null;
+
+    let rafPending = false;
+    function requestDraw(){
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        draw();
+      });
+    }
+
+    function draw(){
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+
+      g.clearRect(0, 0, vw, vh);
+
+      const margin = Math.max(CELL * 1.2, 60);
+      const xw0 = camX - margin;
+      const yw0 = camY - margin;
+      const xw1 = camX + vw + margin;
+      const yw1 = camY + vh + margin;
+
+      const plotW = (Z_MAX - Z_MIN + 1) * CELL;
+      const plotH = (N_MAX - N_MIN + 1) * CELL;
+      const bg = world_to_screen(padL, padT);
+
+      g.save();
+      g.fillStyle = "rgba(0,0,0,0.10)";
+      g.fillRect(bg.xs, bg.ys, plotW, plotH);
+      g.restore();
+
+      const mode = selColour.value;
+
+      for (const d of DATA){
+        if (d.z < Z_MIN || d.z > Z_MAX || d.n < N_MIN || d.n > N_MAX) continue;
+
+        const wp = ZN_to_worldXY(d.z, d.n);
+        const xw = wp.x;
+        const yw = wp.y;
+
+        if (xw > xw1 || (xw + CELL) < xw0 || yw > yw1 || (yw - CELL) < yw0) continue;
+
+        const sp = world_to_screen(xw, yw);
+        const xs = sp.xs, ys = sp.ys;
+
+        const fill = (mode === "halflife") ? colourForHalfLife(d) : colourForType(d.type);
+        g.fillStyle = fill;
+        g.fillRect(xs, ys - CELL, CELL, CELL);
+
+        g.strokeStyle = "rgba(255,255,255,0.12)";
+        g.lineWidth = 1;
+        g.strokeRect(xs, ys - CELL, CELL, CELL);
+
+        if (chkLabels.checked && CELL >= 18){
+          drawNuclideLabel(d, xs, ys);
+        }
+      }
+
+      if (chkNZ.checked){
+        const M = Math.min(Z_MAX, N_MAX);
+        const a = ZN_to_worldXY(0, 0);
+        const b = ZN_to_worldXY(M, M);
+        const sa = world_to_screen(a.x, a.y);
+        const sb = world_to_screen(b.x, b.y);
+
+        g.save();
+        g.strokeStyle = "rgba(255,255,255,0.92)";
+        g.setLineDash([10, 8]);
+        g.lineWidth = Math.max(2, 4*(10/CELL));
+        g.beginPath();
+        g.moveTo(sa.xs, sa.ys);
+        g.lineTo(sb.xs, sb.ys);
+        g.stroke();
+
+        g.setLineDash([]);
+        g.fillStyle = "rgba(255,255,255,0.92)";
+        g.font = "950 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+        g.fillText("N = Z", sb.xs - 56, sb.ys + 20);
+        g.restore();
+      }
+
+      if (hovered){
+        const d = daughterOf(hovered);
+        if (d){
+          const a = ZN_to_worldXY(hovered.z, hovered.n);
+          const b = ZN_to_worldXY(d.z, d.n);
+          const sa = world_to_screen(a.x + CELL/2, a.y - CELL/2);
+          const sb = world_to_screen(b.x + CELL/2, b.y - CELL/2);
+
+          g.save();
+          g.strokeStyle = "rgba(255,255,255,0.92)";
+          g.setLineDash([10, 8]);
+          g.lineWidth = Math.max(2, 4*(10/CELL));
+          g.beginPath();
+          g.moveTo(sa.xs, sa.ys);
+          g.lineTo(sb.xs, sb.ys);
+          g.stroke();
+          g.restore();
+        }
+      }
+
+      drawFrozenXAxis();
+      drawFrozenYAxis();
+    }
+
+    function drawNuclideLabel(d, xs, ys){
+      const pad = Math.max(1, Math.floor(CELL * 0.10));
+      const x0 = xs + pad;
+      const y0 = ys - CELL + pad;
+      const x1 = xs + CELL - pad;
+      const y1 = ys - pad;
+
+      const small = Math.max(9, Math.floor(CELL * 0.30));
+      const big   = Math.max(12, Math.floor(CELL * 0.46));
+
+      g.fillStyle = textColourForType(d.type);
+
+      g.font = `950 ${small}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
+      g.textAlign = "left";
+      g.textBaseline = "top";
+      g.fillText(String(d.a), x0, y0);
+
+      g.textBaseline = "bottom";
+      g.fillText(String(d.z), x0, y1);
+
+      g.font = `950 ${big}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
+      g.textAlign = "right";
+      g.textBaseline = "middle";
+      g.fillText(String(d.symbol), x1, (y0 + y1)/2);
+    }
+
+    function drawFrozenXAxis(){
+      const vw = stage.clientWidth;
+
+      gx.clearRect(0, 0, vw, AXIS_H);
+
+      gx.save();
+      gx.fillStyle = "rgba(8,10,18,0.72)";
+      gx.fillRect(0, 0, vw, AXIS_H);
+      gx.strokeStyle = "rgba(255,255,255,0.12)";
+      gx.lineWidth = 1;
+      gx.beginPath();
+      gx.moveTo(0, 0.5);
+      gx.lineTo(vw, 0.5);
+      gx.stroke();
+      gx.restore();
+
+      const yLine = AXIS_H - 28;
+
+      gx.save();
+      gx.strokeStyle = "rgba(234,240,255,0.86)";
+      gx.lineWidth = 2;
+      gx.beginPath();
+      gx.moveTo(0, yLine);
+      gx.lineTo(vw, yLine);
+      gx.stroke();
+
+      gx.fillStyle = "rgba(234,240,255,0.94)";
+      gx.font = "950 15px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      gx.textAlign = "left";
+      gx.textBaseline = "top";
+      gx.fillText("Z (protons) →", 12, 10);
+
+      gx.strokeStyle = "rgba(234,240,255,0.55)";
+      gx.fillStyle = "rgba(234,240,255,0.86)";
+      gx.lineWidth = 1;
+      gx.textAlign = "center";
+      gx.textBaseline = "top";
+      gx.font = "950 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+
+      for (let Z=0; Z<=Z_MAX; Z+=10){
+        const xwCentre = padL + (Z - Z_MIN) * CELL + CELL/2;
+        const xs = xwCentre - camX;
+        if (xs < -80 || xs > vw + 80) continue;
+
+        gx.beginPath();
+        gx.moveTo(xs, yLine);
+        gx.lineTo(xs, yLine + 9);
+        gx.stroke();
+
+        gx.fillText(String(Z), xs, yLine + 11);
+      }
+
+      const xAxisXs = padL - camX;
+      if (xAxisXs > -40 && xAxisXs < vw + 40){
+        gx.strokeStyle = "rgba(234,240,255,0.28)";
+        gx.beginPath();
+        gx.moveTo(xAxisXs, 0);
+        gx.lineTo(xAxisXs, AXIS_H);
+        gx.stroke();
+      }
+
+      gx.restore();
+    }
+
+    function drawFrozenYAxis(){
+      const vh = stage.clientHeight;
+
+      gy.clearRect(0, 0, AXIS_W, vh);
+
+      gy.save();
+      gy.fillStyle = "rgba(8,10,18,0.72)";
+      gy.fillRect(0, 0, AXIS_W, vh);
+      gy.strokeStyle = "rgba(255,255,255,0.12)";
+      gy.lineWidth = 1;
+      gy.beginPath();
+      gy.moveTo(AXIS_W - 0.5, 0);
+      gy.lineTo(AXIS_W - 0.5, vh);
+      gy.stroke();
+      gy.restore();
+
+      const xLine = AXIS_W - 28;
+
+      gy.save();
+      gy.strokeStyle = "rgba(234,240,255,0.86)";
+      gy.lineWidth = 2;
+      gy.beginPath();
+      gy.moveTo(xLine, 0);
+      gy.lineTo(xLine, vh);
+      gy.stroke();
+
+      gy.fillStyle = "rgba(234,240,255,0.94)";
+      gy.font = "950 15px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      gy.save();
+      gy.translate(20, vh - 14);
+      gy.rotate(-Math.PI/2);
+      gy.textAlign = "left";
+      gy.textBaseline = "top";
+      gy.fillText("N (neutrons) →", 0, 0);
+      gy.restore();
+
+      gy.strokeStyle = "rgba(234,240,255,0.55)";
+      gy.fillStyle = "rgba(234,240,255,0.86)";
+      gy.lineWidth = 1;
+      gy.textAlign = "right";
+      gy.textBaseline = "middle";
+      gy.font = "950 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+
+      for (let N=0; N<=N_MAX; N+=10){
+        const yBottom = plotBottomWorldY();
+        const ywCentre = yBottom - (N - N_MIN) * CELL - CELL/2;
+        const ys = ywCentre - camY;
+
+        if (ys < -80 || ys > vh + 80) continue;
+
+        gy.beginPath();
+        gy.moveTo(xLine, ys);
+        gy.lineTo(xLine - 9, ys);
+        gy.stroke();
+
+        gy.fillText(String(N), xLine - 11, ys);
+      }
+
+      gy.restore();
+    }
+
+    function showTip(d, sx, sy){
+      if (!d){ tip.style.opacity = 0; return; }
+
+      const typeLabel = prettyType(d.type);
+      const hl = d.halfLife || "—";
+      const daughter = daughterOf(d);
+
+      let daughterLine = "";
+      if (daughter){
+        daughterLine = `<div class="row"><span>Decays to</span><span class="em">${daughter.a}${daughter.symbol}</span></div>`;
+      }
+
+      tip.innerHTML = `
+        <div class="big">${d.info || (d.a + d.symbol)}</div>
+        <div class="row"><span>Z</span><span>${d.z}</span></div>
+        <div class="row"><span>N</span><span>${d.n}</span></div>
+        <div class="row"><span>Decay</span><span>${typeLabel}</span></div>
+        <div class="row"><span>Half-life</span><span>${hl}</span></div>
+        ${daughterLine}
+      `;
+
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+
+      const leftSafe = AXIS_W + 10;
+      const bottomSafe = AXIS_H + 10;
+
+      const ox = Math.max(leftSafe, Math.min(sx + 14, vw - 390));
+      const oy = Math.max(12, Math.min(sy + 14, vh - bottomSafe - 200));
+
+      tip.style.left = ox + "px";
+      tip.style.top  = oy + "px";
+      tip.style.opacity = 1;
+    }
+
+    function findIsotopeAtScreen(sx, sy){
+      const wp = screen_to_world(sx, sy);
+      const zn = worldXY_to_ZN(wp.xw, wp.yw);
+
+      const Zi = Math.round(zn.Z);
+      const Ni = Math.round(zn.N);
+
+      if (Zi < Z_MIN || Zi > Z_MAX || Ni < N_MIN || Ni > N_MAX) return null;
+
+      const cellTopLeft = ZN_to_worldXY(Zi, Ni);
+      const x0 = cellTopLeft.x;
+      const y0 = cellTopLeft.y - CELL;
+      const x1 = cellTopLeft.x + CELL;
+      const y1 = cellTopLeft.y;
+
+      if (wp.xw < x0 || wp.xw > x1 || wp.yw < y0 || wp.yw > y1) return null;
+      return byZN.get(`${Zi},${Ni}`) || null;
+    }
+
+    let mouseDown = false;
+    let isDragging = false;
+    let downX = 0, downY = 0;
+    let lastX = 0, lastY = 0;
+
+    stage.addEventListener("mousedown", (e) => {
+      mouseDown = true;
+      isDragging = false;
+      downX = lastX = e.clientX;
+      downY = lastY = e.clientY;
+    });
+
+    window.addEventListener("mouseup", () => {
+      mouseDown = false;
+      isDragging = false;
+      stage.classList.remove("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      const rect = stage.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (mouseDown){
+        const dx0 = e.clientX - downX;
+        const dy0 = e.clientY - downY;
+        const dist2 = dx0*dx0 + dy0*dy0;
+
+        if (!isDragging && dist2 > 16){
+          isDragging = true;
+          stage.classList.add("dragging");
+          hovered = null;
+          tip.style.opacity = 0;
+        }
+
+        if (isDragging){
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+
+          camX -= dx;
+          camY -= dy;
+          clampCam();
+          requestDraw();
+        }
+        return;
+      }
+
+      if (sx < 0 || sy < 0 || sx > rect.width || sy > rect.height) return;
+
+      hovered = findIsotopeAtScreen(sx, sy);
+      showTip(hovered, sx, sy);
+      requestDraw();
+    }, {passive:true});
+
+    stage.addEventListener("mouseleave", () => {
+      hovered = null;
+      tip.style.opacity = 0;
+      requestDraw();
+    });
+
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+
+      const rect = stage.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      const wp0 = screen_to_world(sx, sy);
+      const zn0 = worldXY_to_ZN(wp0.xw, wp0.yw);
+
+      const direction = Math.sign(e.deltaY);
+      const factor = Math.exp(-direction * 0.12);
+      const target = CELL * factor;
+
+      const newCELL = Math.max(6, Math.min(100, Math.round(target)));
+      if (newCELL === CELL) return;
+
+      CELL = newCELL;
+      rngZoom.value = String(CELL);
+      zoomLabel.textContent = String(CELL);
+
+      const wp1 = ZN_to_worldXY(zn0.Z, zn0.N);
+      camX = wp1.x - sx;
+      camY = wp1.y - sy;
+
+      clampCam();
+      requestDraw();
+    }, {passive:false});
+
+    function centreOn(Zc, Nc){
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+      const wp = ZN_to_worldXY(Zc, Nc);
+      camX = wp.x - vw/2;
+      camY = wp.y - vh/2;
+      clampCam();
+    }
+
+    function setCell(newCell){
+      newCell = Math.max(6, Math.min(100, newCell));
+      if (newCell === CELL) return;
+
+      const vw = stage.clientWidth;
+      const vh = stage.clientHeight;
+
+      const centreWorld = screen_to_world(vw/2, vh/2);
+      const centreZN = worldXY_to_ZN(centreWorld.xw, centreWorld.yw);
+
+      CELL = newCell;
+      rngZoom.value = String(CELL);
+      zoomLabel.textContent = String(CELL);
+
+      const wp = ZN_to_worldXY(centreZN.Z, centreZN.N);
+      camX = wp.x - vw/2;
+      camY = wp.y - vh/2;
+
+      clampCam();
+      requestDraw();
+    }
+
+    rngZoom.addEventListener("input", () => setCell(Number(rngZoom.value)));
+    btnZoomIn.addEventListener("click", () => setCell(CELL + 1));
+    btnZoomOut.addEventListener("click", () => setCell(CELL - 1));
+
+    btnHome.addEventListener("click", () => {
+      centreOn(50, 60);
+      hovered = null;
+      tip.style.opacity = 0;
+      requestDraw();
+    });
+
+    chkLabels.addEventListener("change", requestDraw);
+    chkNZ.addEventListener("change", requestDraw);
+    selColour.addEventListener("change", requestDraw);
+
+    zoomLabel.textContent = String(CELL);
+    resizeCanvases();
+
+    requestAnimationFrame(() => {
+      centreOn(50, 60);
+      requestDraw();
+    });
+
+    window.addEventListener("resize", resizeCanvases);
+  </script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Rutherford Scattering: Master Layout</title>
+<style>
+  :root {
+    --bg-dark: #02040a;
+    --panel-bg: #0f172a;
+    --accent: #38bdf8;
+    --border: #1e293b;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* --- HEADER --- */
+  header {
+    height: 48px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-bg);
+    flex-shrink: 0;
+  }
+  h1 { font-size: 0.95rem; font-weight: 600; margin: 0; color: var(--accent); letter-spacing: 0.02em; }
+  
+  .stats-display {
+    display: flex;
+    gap: 20px;
+    font-size: 0.8rem;
+    font-family: 'SF Mono', 'Menlo', monospace;
+  }
+  .stat-val { color: #fff; font-weight: bold; }
+  .stat-label { color: var(--text-muted); margin-right: 5px; }
+
+  /* --- MAIN GRID --- */
+  .layout-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 48px);
+    width: 100%;
+  }
+
+  /* --- SIDEBAR --- */
+  aside {
+    background: var(--panel-bg);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .control-section h3 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 12px 0;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+  }
+
+  .input-row { margin-bottom: 16px; }
+  .input-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+  .input-val { color: var(--accent); font-family: monospace; }
+  
+  input[type="range"] { width: 100%; cursor: pointer; accent-color: var(--accent); }
+  select { width: 100%; padding: 8px; background: #1e293b; color: white; border: 1px solid #334155; border-radius: 4px; }
+  
+  .checkbox-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; }
+  .desc { font-size: 0.75rem; color: #64748b; margin-top: 5px; line-height: 1.4; }
+
+  .actions { margin-top: auto; display: grid; gap: 10px; }
+  button {
+    padding: 10px; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  button:hover { opacity: 0.9; }
+
+  /* --- VISUALIZATION AREA --- */
+  main {
+    display: grid;
+    grid-template-rows: 55% 45%; /* Explicit split */
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .canvas-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Specific background for graphs to separate them visually */
+  #graphWrapper {
+    border-top: 1px solid var(--border);
+    background: #020617; 
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .overlay-label {
+    position: absolute;
+    top: 12px; left: 12px;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(4px);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    border-left: 2px solid var(--accent);
+    pointer-events: none;
+  }
+
+  @media (max-width: 900px) {
+    .layout-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { display: none; } /* Hide controls on mobile for clean view */
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rutherford Scattering Lab</h1>
+  <div class="stats-display">
+    <div><span class="stat-label">Particles:</span><span class="stat-val" id="dispTotal">0</span></div>
+    <div><span class="stat-label">Back-Scatter:</span><span class="stat-val" id="dispBack" style="color:#f87171">0</span></div>
+  </div>
+</header>
+
+<div class="layout-grid">
+  <aside>
+    <div class="control-section">
+      <h3>Experimental Setup</h3>
+      <div class="input-row">
+        <div class="input-label">Alpha Energy <span class="input-val" id="valE">5.0 MeV</span></div>
+        <input type="range" id="inE" min="1" max="10" step="0.1" value="5.0">
+      </div>
+      <div class="input-row">
+        <div class="input-label">Beam Intensity <span class="input-val" id="valRate">High</span></div>
+        <input type="range" id="inRate" min="10" max="1000" step="10" value="300">
+      </div>
+      <div class="input-row">
+        <div class="input-label">Target Material</div>
+        <select id="inZ">
+          <option value="79">Gold (Au, Z=79)</option>
+          <option value="47">Silver (Ag, Z=47)</option>
+          <option value="13">Aluminum (Al, Z=13)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="control-section">
+      <h3>Data Collection</h3>
+      <div class="checkbox-row">
+        <span>Boost Rare Events</span>
+        <input type="checkbox" id="inBoost" checked>
+      </div>
+      <div class="desc">
+        Uses importance sampling to increase the frequency of head-on collisions, making back-scattering visible in real-time.
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="btnPause">Pause Simulation</button>
+      <button class="btn-danger" id="btnReset">Reset Detectors</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="canvas-wrapper" id="simWrapper">
+      <div class="overlay-label">Chamber View (15,000 fm width)</div>
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="canvas-wrapper" id="graphWrapper">
+      <div class="overlay-label">Detectors: Linear (Top) & Logarithmic (Bottom)</div>
+      <canvas id="graphCanvas"></canvas>
+    </div>
+  </main>
+</div>
+
+<script>
+/**
+ * RUTHERFORD SCATTERING - MASTER LAYOUT
+ */
+
+// --- STATE ---
+const state = {
+  running: true,
+  Z: 79,
+  E: 5.0,
+  rate: 300,
+  boost: true,
+  particles: [],
+  bins: new Float64Array(90), // 0-180 deg, 2 deg per bin
+  total: 0,
+  back: 0
+};
+
+// --- CONSTANTS ---
+const K_C = 8.987e9;
+const Q_E = 1.602e-19;
+const MEV_J = 1.602e-13;
+const FM = 1e-15;
+
+// --- DOM ---
+const cvSim = document.getElementById('simCanvas');
+const ctxSim = cvSim.getContext('2d', { alpha: false });
+const cvGraph = document.getElementById('graphCanvas');
+const ctxGraph = cvGraph.getContext('2d');
+
+// --- RESIZING ENGINE ---
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  
+  // Sim Canvas
+  const bSim = document.getElementById('simWrapper').getBoundingClientRect();
+  cvSim.width = bSim.width * dpr;
+  cvSim.height = bSim.height * dpr;
+  ctxSim.scale(dpr, dpr);
+  
+  // Graph Canvas
+  const bGraph = document.getElementById('graphWrapper').getBoundingClientRect();
+  cvGraph.width = bGraph.width * dpr;
+  cvGraph.height = bGraph.height * dpr;
+  ctxGraph.scale(dpr, dpr);
+}
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(resize, 50);
+});
+resize(); // Init
+
+// --- PHYSICS HELPER ---
+function getScatteringAngle(b_fm) {
+  if (b_fm === 0) return 180;
+  // theta = 2 * atan( (k * Z * 2e^2) / (2 * E * b) )
+  const numer = K_C * state.Z * 2 * (Q_E**2);
+  const denom = 2 * (state.E * MEV_J) * (b_fm * FM);
+  return 2 * Math.atan(numer / denom) * (180 / Math.PI);
+}
+
+function getColor(deg) {
+  // 0 -> Blue/Gray, 180 -> Bright Red
+  if(deg < 5) return 'rgba(148, 163, 184, 0.3)'; // Ghostly blue for straight through
+  const t = Math.min(1, deg / 150);
+  const hue = 200 - (t * 200); // 200 (Blue) -> 0 (Red)
+  const light = 50 + t*20;
+  return `hsl(${hue}, 90%, ${light}%)`;
+}
+
+// --- PARTICLE SYSTEM ---
+function spawn() {
+  const viewH_fm = 15000; 
+  
+  let b, weight;
+  
+  if(state.boost) {
+    // Importance Sampling: 
+    // 25% chance to aim very close (high scatter), 75% uniform
+    if(Math.random() < 0.25) {
+      b = (Math.random() - 0.5) * 600; // +/- 300fm target
+      weight = (600 / viewH_fm) / 0.25; // Corrective weight (small)
+    } else {
+      b = (Math.random() - 0.5) * viewH_fm;
+      weight = 1;
+    }
+  } else {
+    b = (Math.random() - 0.5) * viewH_fm;
+    weight = 1;
+  }
+
+  const theta = getScatteringAngle(Math.abs(b));
+  const sign = b >= 0 ? 1 : -1;
+  const finalTheta = theta * sign;
+
+  state.particles.push({
+    x: -8000,
+    y: b,
+    vx: 300 + Math.random()*50, // Screen pixels per second approximation
+    finalTheta: finalTheta,
+    history: [],
+    deg: theta,
+    color: getColor(theta),
+    weight: weight
+  });
+
+  // Binning immediately (Monte Carlo)
+  // We use the weight for the stats to be scientifically accurate-ish
+  // but for the visual "Log" graph to pop, we add at least 1 count visually usually.
+  // Here we just add weight.
+  const bin = Math.min(89, Math.floor(theta / 2));
+  state.bins[bin] += weight; 
+  
+  state.total++;
+  if(theta > 90) state.back++;
+}
+
+function update() {
+  if(!state.running) return;
+  
+  // Spawn batch
+  const count = Math.ceil(state.rate / 60);
+  for(let i=0; i<count; i++) {
+    if(state.particles.length < 1500) spawn();
+  }
+
+  // Move
+  for(let i=state.particles.length-1; i>=0; i--) {
+    const p = state.particles[i];
+    
+    // Trail logic
+    p.history.push({x:p.x, y:p.y});
+    if(p.history.length > 12) p.history.shift();
+
+    // Movement: Simply translate X, bend Y near 0
+    p.x += p.vx;
+    
+    // Deflection Zone approx
+    if(p.x > -2000) {
+      const bend = (p.finalTheta * Math.PI / 180) * 0.06;
+      p.y += p.vx * Math.tan(bend);
+    }
+    
+    // Bounds check
+    if(p.x > 8000 || Math.abs(p.y) > 8000) {
+      state.particles.splice(i, 1);
+    }
+  }
+}
+
+// --- RENDERING ---
+function drawSim() {
+  const w = cvSim.width / window.devicePixelRatio;
+  const h = cvSim.height / window.devicePixelRatio;
+  
+  // Clear
+  ctxSim.fillStyle = '#02040a';
+  ctxSim.fillRect(0, 0, w, h);
+  
+  const cx = w/2; 
+  const cy = h/2;
+  const scale = h / 15000; 
+
+  // Nucleus
+  ctxSim.beginPath();
+  ctxSim.arc(cx, cy, 5, 0, Math.PI*2);
+  ctxSim.fillStyle = '#fbbf24';
+  ctxSim.shadowColor = '#fbbf24';
+  ctxSim.shadowBlur = 10;
+  ctxSim.fill();
+  ctxSim.shadowBlur = 0;
+
+  // Particles
+  ctxSim.lineWidth = 2;
+  state.particles.forEach(p => {
+    ctxSim.beginPath();
+    ctxSim.strokeStyle = p.color;
+    
+    // Draw from history
+    if(p.history.length > 0) {
+      const start = p.history[0];
+      ctxSim.moveTo(cx + start.x * scale, cy + start.y * scale);
+      for(let pt of p.history) {
+        ctxSim.lineTo(cx + pt.x * scale, cy + pt.y * scale);
+      }
+      ctxSim.stroke();
+    }
+  });
+}
+
+function drawGraphs() {
+  const w = cvGraph.width / window.devicePixelRatio;
+  const h = cvGraph.height / window.devicePixelRatio;
+  
+  ctxGraph.clearRect(0,0,w,h);
+  
+  // Layout: Top Half (Linear), Bottom Half (Log)
+  const midY = h / 2;
+  const pad = 25;
+  
+  // --- BACKGROUNDS & LABELS ---
+  // Divider
+  ctxGraph.strokeStyle = '#334155';
+  ctxGraph.lineWidth = 1;
+  ctxGraph.beginPath(); ctxGraph.moveTo(0, midY); ctxGraph.lineTo(w, midY); ctxGraph.stroke();
+  
+  // Labels
+  ctxGraph.fillStyle = '#64748b';
+  ctxGraph.font = '10px sans-serif';
+  ctxGraph.fillText("Linear Scale", 10, pad);
+  ctxGraph.fillText("Log10 Scale", 10, midY + pad);
+  
+  // Axis Labels
+  ctxGraph.textAlign = 'center';
+  ctxGraph.fillText("0°", pad, h-5);
+  ctxGraph.fillText("90°", w/2, h-5);
+  ctxGraph.fillText("180°", w-pad, h-5);
+  ctxGraph.textAlign = 'left';
+
+  // --- DATA PREP ---
+  let maxVal = 0;
+  // Find max ignoring the 0-degree beam (index 0)
+  for(let i=1; i<90; i++) maxVal = Math.max(maxVal, state.bins[i]);
+  if(maxVal === 0) maxVal = 1;
+  
+  const binW = (w - pad*2) / 90;
+  
+  // --- DRAW LOOP ---
+  for(let i=0; i<90; i++) {
+    const val = state.bins[i];
+    const x = pad + i*binW;
+    const color = getColor(i*2);
+    ctxGraph.fillStyle = color;
+    
+    // 1. LINEAR (Top Half)
+    // Draw Area: 0 to midY
+    // Base: midY - 10
+    if(val > 0) {
+      let norm = val / maxVal;
+      if(i < 2) norm = 1; // Cap the main beam visually
+      if(norm > 1) norm = 1;
+      
+      const barH = norm * (midY - pad*2);
+      ctxGraph.fillRect(x, (midY - 10) - barH, binW+0.5, barH);
+    }
+    
+    // 2. LOG (Bottom Half)
+    // Draw Area: midY to h
+    // Base: h - 15
+    if(val > 0) {
+      const logMax = Math.log10(maxVal);
+      const logVal = Math.log10(val);
+      // Ensure positive height
+      let hLog = 0;
+      if(logVal > 0) hLog = (logVal / logMax) * (midY - pad*2);
+      // Boost tiny values visually so 1 count is visible
+      if(val > 0 && hLog < 2) hLog = 2; 
+      
+      ctxGraph.fillRect(x, (h - 15) - hLog, binW+0.5, hLog);
+    }
+  }
+  
+  // --- THEORY CURVE (Linear Only) ---
+  ctxGraph.beginPath();
+  ctxGraph.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  ctxGraph.lineWidth = 1.5;
+  
+  // Normalize at 30 degrees (bin 15)
+  const refBin = 15;
+  const refVal = state.bins[refBin] > 0 ? state.bins[refBin] : maxVal * 0.1;
+  const refTheory = 1 / Math.pow(Math.sin((refBin*2)*Math.PI/360), 4);
+  const scaleT = refVal / refTheory;
+  
+  let first = true;
+  for(let i=5; i<88; i++) {
+    const rad = (i*2) * Math.PI / 180;
+    const tVal = scaleT * (1 / Math.pow(Math.sin(rad/2), 4));
+    let norm = tVal / maxVal;
+    if(norm > 1) norm = 1;
+    
+    const px = pad + i*binW + binW/2;
+    const py = (midY - 10) - (norm * (midY - pad*2));
+    
+    if(first) { ctxGraph.moveTo(px, py); first=false; }
+    else ctxGraph.lineTo(px, py);
+  }
+  ctxGraph.stroke();
+}
+
+// --- CONTROL HANDLERS ---
+function bind(id, evt, cb) { document.getElementById(id).addEventListener(evt, cb); }
+bind('inE', 'input', e => { state.E = parseFloat(e.target.value); document.getElementById('valE').innerText = state.E.toFixed(1) + " MeV"; resetData(); });
+bind('inRate', 'input', e => { state.rate = parseInt(e.target.value); });
+bind('inZ', 'change', e => { state.Z = parseInt(e.target.value); resetData(); });
+bind('inBoost', 'change', e => { state.boost = e.target.checked; });
+bind('btnPause', 'click', e => { state.running = !state.running; e.target.innerText = state.running ? "Pause Simulation" : "Resume"; });
+bind('btnReset', 'click', resetData);
+
+function resetData() {
+  state.bins.fill(0);
+  state.total = 0;
+  state.back = 0;
+  state.particles = [];
+}
+
+// --- MAIN LOOP ---
+function loop() {
+  update();
+  drawSim();
+  drawGraphs();
+  
+  // UI Updates
+  document.getElementById('dispTotal').innerText = state.total.toLocaleString();
+  document.getElementById('dispBack').innerText = state.back.toLocaleString();
+  
+  requestAnimationFrame(loop);
+}
+loop();
+
+</script>
+</body>
+</html>

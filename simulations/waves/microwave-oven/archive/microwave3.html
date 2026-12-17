@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Microwave Physics Lab</title>
+<style>
+  :root { --primary: #2563eb; --bg: #f8fafc; --panel: #ffffff; --border: #e2e8f0; --text: #334155; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: var(--bg); color: var(--text); line-height: 1.4; }
+  
+  .layout { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+  
+  /* Left Panel: Controls */
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  
+  h1 { font-size: 1.25rem; margin: 0 0 10px 0; color: #0f172a; }
+  h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin: 0 0 12px 0; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  
+  /* Control Widgets */
+  .control-group { display: grid; gap: 12px; margin-bottom: 16px; }
+  label { font-size: 0.85rem; font-weight: 500; display: flex; flex-direction: column; gap: 4px; }
+  .val { font-family: monospace; color: var(--primary); float: right; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  
+  /* Quick Action Buttons (Presets) */
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { 
+    border: 1px solid var(--border); background: #f1f5f9; padding: 8px; border-radius: 6px; 
+    font-size: 0.8rem; cursor: pointer; transition: all 0.2s; text-align: left; font-weight: 600;
+  }
+  .btn:hover { background: #e2e8f0; border-color: #cbd5e1; }
+  .btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+  /* Right Panel: Visualization */
+  .main-stage { display: flex; flex-direction: column; gap: 16px; }
+  canvas { width: 100%; height: 550px; background: #000; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); touch-action: none; }
+  
+  /* Metrics Bar */
+  .metrics { display: flex; gap: 20px; align-items: center; background: #1e293b; color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.9rem; }
+  .metric-val { font-family: monospace; font-size: 1.1rem; color: #4ade80; margin-left: 8px; }
+
+  /* Mode Toggles */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; margin-bottom: 8px; }
+  .switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 34px; }
+  .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--primary); }
+  input:checked + .slider:before { transform: translateX(14px); }
+
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } canvas { height: 400px; } }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="panel">
+      <h1>Microwave Simulator</h1>
+      <p style="font-size: 0.85rem; color: #666; margin-bottom: 16px;">
+        Explore how standing waves heat food. Use presets to jump to key concepts.
+      </p>
+      
+      <h2>Lesson Presets</h2>
+      <div class="presets">
+        <button class="btn" onclick="setPreset('standing')">❄️ Cold Spots</button>
+        <button class="btn" onclick="setPreset('stirrer')">🌀 Mode Stirrer</button>
+        <button class="btn" onclick="setPreset('highfreq')">📡 High Freq</button>
+        <button class="btn" onclick="setPreset('turntable')">🍽️ Turntable Logic</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Oven Settings</h2>
+      
+      <div class="control-group">
+        <label>Z-Slice Height <span id="zval" class="val">0.50</span>
+          <input id="z" type="range" min="0" max="1" step="0.01" value="0.5" />
+        </label>
+        <label>Animation Speed <span id="speedval" class="val">1.0x</span>
+          <input id="speed" type="range" min="0" max="3" step="0.1" value="1.0" />
+        </label>
+        <div class="toggle-row">
+          <span>Show Turntable Overlay</span>
+          <label class="switch"><input id="showTurntable" type="checkbox" checked><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <h2>Wave Modes</h2>
+      
+      <div class="control-group">
+        <div class="toggle-row">
+          <strong>Mode 1 (Main)</strong>
+          <span id="mnp1" class="val" style="font-size:0.8rem">3, 2, 1</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
+          <input id="m1" type="range" min="1" max="8" step="1" value="3" title="X-nodes">
+          <input id="n1" type="range" min="1" max="8" step="1" value="2" title="Y-nodes">
+          <input id="p1" type="range" min="1" max="8" step="1" value="1" title="Z-nodes">
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="toggle-row">
+          <strong>Mode 2 (Mix)</strong>
+          <label class="switch"><input id="mixOn" type="checkbox"><span class="slider"></span></label>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
+          <input id="m2" type="range" min="1" max="8" step="1" value="4">
+          <input id="n2" type="range" min="1" max="8" step="1" value="3">
+          <input id="p2" type="range" min="1" max="8" step="1" value="2">
+        </div>
+        <label style="margin-top:8px">Stirrer (Auto-vary Phase)
+          <div class="toggle-row" style="margin:0">
+            <span style="font-size:0.8rem; color:#666">Simulates fan/wall movement</span>
+            <label class="switch"><input id="stir" type="checkbox"><span class="slider"></span></label>
+          </div>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-stage">
+    <div class="metrics">
+      <div>Current View: <strong style="color:white">Vertical Cross-Section (Top) & Heating Map (Bottom)</strong></div>
+      <div style="margin-left:auto; display:flex; align-items:center;">
+        Uniformity Score: <span id="uniScore" class="metric-val">--</span>
+        <span style="font-size:0.7rem; color:#94a3b8; margin-left:6px">(0% = uneven, 100% = perfect)</span>
+      </div>
+    </div>
+    <canvas id="c"></canvas>
+    <p style="font-size: 0.9rem; color: #555; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #eee;">
+      <strong>Teacher Tip:</strong> The "Uniformity Score" measures how evenly heat is distributed across the turntable area. 
+      Challenge students to find the combination of modes ($m,n,p$) that yields the highest score!
+    </p>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const canvas = $("c");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+// State
+const state = {
+  Lx: 1.0, Ly: 0.75, Lz: 0.6, // Cavity Aspect Ratio
+  z: 0.5, speed: 1.0,
+  m1: 3, n1: 2, p1: 1,
+  mixOn: false, m2: 4, n2: 3, p2: 2,
+  stir: false,
+  showTurntable: true,
+  t: 0,
+  heatMap: null, // Float32Array
+  instMap: null  // Float32Array
+};
+
+// Config
+const NX = 160;
+let NY = 120; // set dynamically
+const TURNTABLE_R = 0.35; // Normalized radius relative to Lx
+
+// Init Arrays
+function initArrays() {
+  const aspect = state.Ly / state.Lx;
+  NY = Math.floor(NX * aspect);
+  state.heatMap = new Float32Array(NX * NY);
+  state.instMap = new Float32Array(NX * NY);
+}
+initArrays();
+
+// UI Elements Map
+const ui = {
+  z: $("z"), speed: $("speed"),
+  m1: $("m1"), n1: $("n1"), p1: $("p1"),
+  mixOn: $("mixOn"), m2: $("m2"), n2: $("n2"), p2: $("p2"),
+  stir: $("stir"), showTurntable: $("showTurntable"),
+  vals: { z: $("zval"), speed: $("speedval"), mnp1: $("mnp1") },
+  score: $("uniScore")
+};
+
+// Presets Logic
+const presets = {
+  standing: { m1: 2, n1: 2, p1: 1, mixOn: false, stir: false, z: 0.5 },
+  stirrer:  { m1: 3, n1: 2, p1: 1, mixOn: true, m2: 4, n2: 1, p2: 2, stir: true, z: 0.5 },
+  highfreq: { m1: 6, n1: 5, p1: 3, mixOn: false, stir: false, z: 0.5 },
+  turntable: { m1: 2, n1: 1, p1: 1, mixOn: false, stir: false, showTurntable: true, z: 0.5 }
+};
+
+window.setPreset = (name) => {
+  const p = presets[name];
+  if(!p) return;
+  
+  // Reset heat map on preset change for clarity
+  state.heatMap.fill(0);
+  
+  if(p.m1 !== undefined) ui.m1.value = p.m1;
+  if(p.n1 !== undefined) ui.n1.value = p.n1;
+  if(p.p1 !== undefined) ui.p1.value = p.p1;
+  if(p.mixOn !== undefined) ui.mixOn.checked = p.mixOn;
+  if(p.m2 !== undefined) ui.m2.value = p.m2;
+  if(p.stir !== undefined) ui.stir.checked = p.stir;
+  if(p.z !== undefined) ui.z.value = p.z;
+  
+  updateStateFromUI();
+};
+
+// Event Listeners
+["input", "change"].forEach(evt => {
+  document.querySelectorAll("input").forEach(el => {
+    el.addEventListener(evt, updateStateFromUI);
+  });
+});
+
+function updateStateFromUI() {
+  state.z = Number(ui.z.value);
+  state.speed = Number(ui.speed.value);
+  state.m1 = Number(ui.m1.value);
+  state.n1 = Number(ui.n1.value);
+  state.p1 = Number(ui.p1.value);
+  state.mixOn = ui.mixOn.checked;
+  state.m2 = Number(ui.m2.value);
+  state.n2 = Number(ui.n2.value);
+  state.p2 = Number(ui.p2.value);
+  state.stir = ui.stir.checked;
+  state.showTurntable = ui.showTurntable.checked;
+
+  // Text Updates
+  ui.vals.z.textContent = state.z.toFixed(2);
+  ui.vals.speed.textContent = state.speed.toFixed(1) + "x";
+  ui.vals.mnp1.textContent = `${state.m1}, ${state.n1}, ${state.p1}`;
+}
+
+// Physics Kernels
+function mode(m, n, p, x, y, z) {
+  return Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y) * Math.cos(p * Math.PI * z);
+}
+
+// Color Mappers
+function colormapE(v) { // Blue -> White -> Red
+  const t = (v + 1) / 2; // -1..1 -> 0..1
+  const r = Math.floor(255 * t);
+  const b = Math.floor(255 * (1 - t));
+  const g = Math.floor(255 * (1 - Math.abs(v))); 
+  return `rgb(${r},${g},${b})`;
+}
+
+function colormapHeat(v) { // Black -> Red -> Yellow -> White
+  // v is 0..1 (roughly)
+  let r=0, g=0, b=0;
+  if(v < 0.33) { // Black to Red
+    r = (v / 0.33) * 255;
+  } else if (v < 0.66) { // Red to Yellow
+    r = 255;
+    g = ((v-0.33)/0.33) * 255;
+  } else { // Yellow to White
+    r = 255; g = 255;
+    b = ((v-0.66)/0.34) * 255;
+  }
+  return `rgb(${Math.min(255,r)},${Math.min(255,g)},${Math.min(255,b)})`;
+}
+
+// Drawing Helpers
+function drawMap(ctx, arr, x, y, w, h, isHeat) {
+  const dx = w / NX;
+  const dy = h / NY;
+  
+  // Optimization: Draw larger blocks if resolution is high
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const val = arr[j*NX + i];
+      ctx.fillStyle = isHeat ? colormapHeat(Math.min(1, val*1.5)) : colormapE(Math.max(-1, Math.min(1, val)));
+      ctx.fillRect(x + i*dx, y + j*dy, dx+1, dy+1);
+    }
+  }
+}
+
+function drawTurntableOverlay(ctx, x, y, w, h) {
+  const cx = x + w/2;
+  const cy = y + h/2;
+  const rx = (w/2) * 0.8; // Radius relative to width
+  const ry = (h/2) * 0.8;
+  
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, 2*Math.PI);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// Main Loop
+let lastTime = 0;
+function loop(timestamp) {
+  const dt = (timestamp - lastTime) * 0.001;
+  lastTime = timestamp;
+  
+  // Update Physics
+  const simDt = 0.02 * state.speed;
+  state.t += simDt;
+  
+  // Phase for Mode 2 (Stirrer logic)
+  const phi = state.stir ? state.t * 0.5 : 0;
+  const weight2 = state.mixOn ? (state.stir ? 0.6 + 0.2*Math.sin(state.t*0.3) : 0.6) : 0;
+  
+  // Calculate Fields
+  let sumHeat = 0;
+  let maxHeat = 0.0001;
+  
+  // Uniformity Calculation Vars
+  let turntableSum = 0;
+  let turntableSqSum = 0;
+  let turntableCount = 0;
+
+  for(let j=0; j<NY; j++) {
+    const y = j / (NY-1); // Normalized 0..1
+    for(let i=0; i<NX; i++) {
+      const x = i / (NX-1); // Normalized 0..1
+      
+      const s1 = mode(state.m1, state.n1, state.p1, x, y, state.z);
+      const E1 = s1 * Math.cos(5 * state.t); // Arbitrary freq
+      
+      let E_total = E1;
+      
+      if(state.mixOn) {
+        const s2 = mode(state.m2, state.n2, state.p2, x, y, state.z);
+        const E2 = s2 * Math.cos(5.2 * state.t + phi); // Slightly diff freq + phase
+        E_total += weight2 * E2;
+      }
+      
+      const idx = j*NX + i;
+      
+      // Store Instantaneous
+      state.instMap[idx] = E_total;
+      
+      // Update Heat (Time Average)
+      // I_new = I_old * decay + E^2 * (1-decay)
+      const decay = 0.98; 
+      state.heatMap[idx] = state.heatMap[idx] * decay + (E_total * E_total) * (1-decay);
+      
+      const h = state.heatMap[idx];
+      if(h > maxHeat) maxHeat = h;
+      
+      // Turntable Uniformity Calculation
+      // Check if point is within ellipse of turntable
+      const dx = (x - 0.5);
+      const dy = (y - 0.5) * (state.Lx/state.Ly); // Aspect correction
+      if( (dx*dx + dy*dy) < 0.16 ) { // 0.4 radius squared
+         turntableSum += h;
+         turntableSqSum += h*h;
+         turntableCount++;
+      }
+    }
+  }
+
+  // Calculate Uniformity Score (CV based)
+  if(turntableCount > 0) {
+    const mean = turntableSum / turntableCount;
+    const variance = (turntableSqSum / turntableCount) - (mean * mean);
+    const stdDev = Math.sqrt(Math.max(0, variance));
+    const cv = stdDev / (mean || 1); // Coefficient of Variation
+    // Map CV to a score: CV=0 -> 100%, CV=1 -> 0%
+    const score = Math.max(0, 100 - (cv * 100));
+    ui.score.textContent = score.toFixed(1) + "%";
+    
+    // Color code the score
+    ui.score.style.color = score > 80 ? "#4ade80" : (score > 50 ? "#facc15" : "#f87171");
+  }
+
+  // Render
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight; // Responsive
+  
+  const H = canvas.height;
+  const W = canvas.width;
+  
+  // Background
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(0,0,W,H);
+  
+  // Viewports
+  const mapH = (H - 40) / 2;
+  const mapW = mapH * (state.Lx / state.Ly);
+  const mapX = (W - mapW) / 2;
+  
+  // 1. Instantaneous Map
+  drawMap(ctx, state.instMap, mapX, 10, mapW, mapH, false);
+  ctx.strokeStyle = "#475569"; ctx.strokeRect(mapX, 10, mapW, mapH);
+  ctx.fillStyle = "white"; ctx.font = "12px sans-serif"; ctx.fillText("Instantaneous Field (E)", mapX, 25);
+  if(state.showTurntable) drawTurntableOverlay(ctx, mapX, 10, mapW, mapH);
+
+  // 2. Heat Map
+  drawMap(ctx, state.heatMap, mapX, 20 + mapH, mapW, mapH, true);
+  ctx.strokeStyle = "#475569"; ctx.strokeRect(mapX, 20 + mapH, mapW, mapH);
+  ctx.fillStyle = "white"; ctx.fillText("Heating Pattern (Time Average)", mapX, 35 + mapH);
+  if(state.showTurntable) drawTurntableOverlay(ctx, mapX, 20+mapH, mapW, mapH);
+  
+  requestAnimationFrame(loop);
+}
+
+// Start
+updateStateFromUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

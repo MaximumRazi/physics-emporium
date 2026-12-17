@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mr Hassan’s Gravity Lab — Gradient & Dynamics</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#121b2e;
+      --text:#e6eefc;
+      --muted:#9bb0d0;
+      --border:rgba(255,255,255,0.10);
+
+      /* Visual languages */
+      --equipA: rgba(167, 139, 250, 0.72);    /* violet */
+      --field: rgba(251, 191, 36, 0.55);      /* amber */
+      --particle: #fbbf24;                    /* bright amber */
+      
+      /* Heatmap Gradient Colors (CSS vars for reference) */
+      --heatLow:  rgba(15, 23, 42, 0.0);
+      --heatHigh: rgba(220, 38, 38, 0.6);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 10%, #0e1a33, var(--bg));
+      color:var(--text);
+      overflow:hidden;
+      user-select: none;
+    }
+    .wrap{
+      height:100vh;
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap:12px;
+      padding:12px;
+      align-items:stretch;
+    }
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+      overflow:auto;
+      min-height:0;
+    }
+    .panel h1{ font-size:16px; margin:0 0 8px 0; }
+    .sub{ color:var(--muted); font-size:12px; line-height:1.35; margin:0 0 12px 0; }
+
+    /* Tabs */
+    .tabs{ display:flex; gap:8px; margin:8px 0 12px 0; }
+    .tabBtn{
+      flex:1; border:1px solid var(--border); background: rgba(0,0,0,0.20);
+      color: var(--muted); padding:8px 10px; border-radius:12px;
+      cursor:pointer; font-weight:800; font-size:12px;
+    }
+    .tabBtn.active{
+      background: rgba(255,255,255,0.08); color: var(--text);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
+    }
+    .tabPane{ display:none; }
+    .tabPane.active{ display:block; }
+
+    .group{
+      margin:10px 0 14px 0; padding:10px; border:1px solid var(--border);
+      border-radius:12px; background: rgba(0,0,0,0.18);
+    }
+    .group h2{ margin:0 0 8px 0; font-size:13px; color:#dbeafe; }
+
+    .row{ display:grid; grid-template-columns: 1fr auto; gap:8px; align-items:center; margin:8px 0; }
+    label{ font-size:12px; color:var(--muted); }
+    input[type="range"]{ width:100%; }
+    .val{
+      font-family: ui-monospace, monospace; font-size:12px; color:#e2e8f0;
+      min-width:92px; text-align:right;
+    }
+
+    .toggles{ display:grid; grid-template-columns: 1fr; gap:6px; margin-top:8px; }
+    .chk{
+      display:flex; align-items:center; gap:8px; padding:6px 10px;
+      border:1px solid var(--border); border-radius:8px;
+      background: rgba(0,0,0,0.18); font-size:12px; color:var(--muted); cursor:pointer;
+    }
+    .chk:hover{ background: rgba(255,255,255,0.05); }
+    .chk input{ margin:0; }
+
+    .btnrow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    button{
+      appearance:none; border:1px solid var(--border); background: rgba(255,255,255,0.06);
+      color: var(--text); padding:8px 12px; border-radius:12px; cursor:pointer;
+      font-weight:700; font-size:12px; flex:1;
+    }
+    button:hover{ background: rgba(255,255,255,0.10); }
+    button.toolBtn.active{
+      background: var(--field); color: #000; border-color:transparent;
+    }
+
+    .miniMath{
+      margin-top:10px; padding:10px; border:1px solid var(--border);
+      border-radius:12px; background: rgba(0,0,0,0.22); font-size:12px; color: var(--muted);
+      line-height:1.45;
+    }
+    .miniMath b{ color: var(--text); }
+
+    .stage{
+      position:relative; border-radius:14px; border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.12));
+      overflow:hidden; box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+      cursor: crosshair;
+    }
+    canvas{ width:100%; height:100%; display:block; }
+
+    .hud{
+      position:absolute; top:10px; right:10px; background: rgba(0,0,0,0.40);
+      border:1px solid var(--border); border-radius:12px; padding:10px 12px;
+      font-size:12px; color:var(--muted); max-width:560px;
+      backdrop-filter: blur(6px); pointer-events:none;
+    }
+    .hud b{ color:#e2e8f0; }
+    .legendLine{ display:flex; gap:8px; align-items:center; margin-top:6px; }
+    .swatch{ width:14px; height:4px; border-radius:999px; }
+    .heatGrad {
+        width: 60px; height: 6px; border-radius: 4px;
+        background: linear-gradient(90deg, transparent, rgba(34,211,238,0.5), rgba(251,191,36,0.8), rgba(220,38,38,0.9));
+    }
+
+    .probe{
+      position:absolute; left:12px; bottom:12px;
+      background: rgba(0,0,0,0.65); border:1px solid rgba(255,255,255,0.12);
+      border-radius:14px; padding:10px 12px; font-size:12px; color:var(--muted);
+      pointer-events:none; display:none; backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h1>Mr Hassan’s Gravity Lab</h1>
+      <p class="sub">
+        Visualize Field, Potential, and Gradient. Drop particles to see forces in action.
+      </p>
+
+      <div class="tabs">
+        <button class="tabBtn active" data-tab="controls">Controls</button>
+        <button class="tabBtn" data-tab="physics">Physics Tools</button>
+      </div>
+
+      <div class="tabPane active" id="tab-controls">
+        <div class="group">
+          <h2>Visualization Settings</h2>
+
+          <div class="toggles">
+            <label class="chk"><input id="showEquip" type="checkbox" checked /> Show Equipotentials (V)</label>
+            <label class="chk"><input id="showField" type="checkbox" checked /> Show Field Lines (g)</label>
+            <label class="chk"><input id="showHeatmap" type="checkbox" /> Show Gradient Heatmap |∇V|</label>
+            <label class="chk"><input id="showProbe" type="checkbox" checked /> Cursor Probe</label>
+          </div>
+
+          <div class="row" style="margin-top:12px"><label>Grid Resolution</label><div class="val" id="gridResVal">150</div></div>
+          <input id="gridRes" type="range" min="100" max="250" step="10" value="150" />
+          
+          <div class="row"><label>Equipotential Levels</label><div class="val" id="levelsVal">14</div></div>
+          <input id="levels" type="range" min="6" max="24" step="1" value="14" />
+        </div>
+
+        <div class="group">
+          <h2>Mass Controls</h2>
+          <div class="row"><label>Mass A</label><div class="val" id="mAVal">5.0</div></div>
+          <input id="mA" type="range" min="1.0" max="15.0" step="0.5" value="5.0" />
+          
+          <div class="row"><label>Mass B</label><div class="val" id="mBVal">8.0</div></div>
+          <input id="mB" type="range" min="1.0" max="15.0" step="0.5" value="8.0" />
+
+          <div class="btnrow">
+            <button id="regen">New Shapes</button>
+            <button id="reset">Reset Positions</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabPane" id="tab-physics">
+        <div class="group">
+          <h2>Test Particle Mode</h2>
+          <p class="sub">
+            Click anywhere on the canvas to release a test mass. It will accelerate according to <b>F = mg</b>.
+          </p>
+          
+          <div class="btnrow">
+            <button id="toolDrop" class="toolBtn active">Drop Particle</button>
+            <button id="toolDrag" class="toolBtn">Drag Objects</button>
+          </div>
+          
+          <div class="btnrow" style="margin-top:12px">
+            <button id="clearParticles" style="border-color: rgba(239,68,68,0.5); color: #fca5a5;">Clear Particles</button>
+          </div>
+
+          <div class="miniMath" style="margin-top:15px">
+            <b>Energy Conservation:</b><br>
+            As the particle falls "downhill" (V decreases), it loses Potential Energy and gains Kinetic Energy (speed increases).
+          </div>
+        </div>
+
+        <div class="group">
+           <h2>Gradient Visualization</h2>
+           <label class="chk"><input id="showHeatmap2" type="checkbox" /> <b>Overlay Heatmap</b></label>
+           <p class="sub" style="margin-top:8px">
+             Brighter areas = Steeper slope = Stronger Field.
+           </p>
+           <div style="display:flex; align-items:center; gap:10px; margin-top:5px; font-size:11px; color:var(--muted)">
+               <span>Weak</span>
+               <div class="heatGrad"></div>
+               <span>Strong</span>
+           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="c"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="probe" id="probe"></div>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   GRAVITY LAB: Gradient & Dynamics Edition
+   ============================================================ */
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+const probeEl = document.getElementById('probe');
+
+// UI State
+const ui = {
+  gridRes: document.getElementById('gridRes'),
+  levels: document.getElementById('levels'),
+  mA: document.getElementById('mA'),
+  mB: document.getElementById('mB'),
+  // Toggles
+  showEquip: document.getElementById('showEquip'),
+  showField: document.getElementById('showField'),
+  showHeatmap: document.getElementById('showHeatmap'),
+  showHeatmap2: document.getElementById('showHeatmap2'),
+  showProbe: document.getElementById('showProbe'),
+  // Buttons
+  toolDrop: document.getElementById('toolDrop'),
+  toolDrag: document.getElementById('toolDrag'),
+  clearParticles: document.getElementById('clearParticles'),
+  regen: document.getElementById('regen'),
+  reset: document.getElementById('reset'),
+};
+
+// Physics Constants
+const G_CONST = 1200; // Visual scaling constant
+const SOFTEN = 10;    // Softening length in px
+const TAU = Math.PI*2;
+
+let width, height;
+let grid = null;
+let mode = 'drop'; // 'drag' or 'drop'
+let particles = [];
+let dragging = null;
+let dragOff = {x:0, y:0};
+let mouse = {x:0, y:0, inside:false};
+
+// ---------- Objects ----------
+function makePoly(rBase){
+  const pts = [];
+  const n = 28;
+  for(let i=0; i<n; i++){
+    const ang = (i/n)*TAU;
+    const r = rBase * (0.8 + 0.4*Math.random()); 
+    pts.push({x: r*Math.cos(ang), y: r*Math.sin(ang)});
+  }
+  return pts;
+}
+
+const bodyA = { poly: makePoly(45), pos: {x:0,y:0}, mass: 5.0, color: '#60a5fa' };
+const bodyB = { poly: makePoly(55), pos: {x:0,y:0}, mass: 8.0, color: '#fb7185' };
+
+// ---------- Core Physics ----------
+
+function getField(x, y) {
+  let gx = 0, gy = 0;
+  
+  // Body A
+  let dx = x - bodyA.pos.x;
+  let dy = y - bodyA.pos.y;
+  let r2 = dx*dx + dy*dy + SOFTEN*SOFTEN;
+  let f = (G_CONST * bodyA.mass) / Math.pow(r2, 1.5); // F/r to get vector components
+  gx -= f * dx;
+  gy -= f * dy;
+
+  // Body B
+  dx = x - bodyB.pos.x;
+  dy = y - bodyB.pos.y;
+  r2 = dx*dx + dy*dy + SOFTEN*SOFTEN;
+  f = (G_CONST * bodyB.mass) / Math.pow(r2, 1.5);
+  gx -= f * dx;
+  gy -= f * dy;
+
+  return { x: gx, y: gy };
+}
+
+function getPotential(x, y) {
+  let V = 0;
+  // Body A
+  let dx = x - bodyA.pos.x;
+  let dy = y - bodyA.pos.y;
+  V -= (G_CONST * bodyA.mass) / Math.sqrt(dx*dx + dy*dy + SOFTEN*SOFTEN);
+
+  // Body B
+  dx = x - bodyB.pos.x;
+  dy = y - bodyB.pos.y;
+  V -= (G_CONST * bodyB.mass) / Math.sqrt(dx*dx + dy*dy + SOFTEN*SOFTEN);
+  
+  return V;
+}
+
+// ---------- Precompute Grid (Optimization) ----------
+function buildGrid() {
+  const res = +ui.gridRes.value;
+  const nx = res;
+  const ny = Math.floor(res * (height/width));
+  const dx = width / (nx-1);
+  const dy = height / (ny-1);
+  
+  const V = new Float32Array(nx*ny);
+  const Mag = new Float32Array(nx*ny); // Gradient magnitude
+  let vMin=0, vMax=-Infinity;
+  let magMax = 0;
+
+  for(let j=0; j<ny; j++){
+    for(let i=0; i<nx; i++){
+      const x = i*dx;
+      const y = j*dy;
+      
+      const pot = getPotential(x, y);
+      const field = getField(x, y);
+      const mag = Math.sqrt(field.x*field.x + field.y*field.y);
+
+      V[j*nx+i] = pot;
+      Mag[j*nx+i] = mag;
+
+      if(pot < vMin) vMin = pot; // Pot is negative
+      if(pot > vMax) vMax = pot;
+      if(mag > magMax) magMax = mag;
+    }
+  }
+
+  // Cap magMax visually to avoid singularties dominating the heatmap
+  magMax = Math.min(magMax, 30); 
+
+  grid = { nx, ny, dx, dy, V, Mag, vMin, vMax, magMax };
+}
+
+// ---------- Particle System ----------
+class Particle {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.trail = [];
+    this.life = 600; // Frames to live
+  }
+
+  update() {
+    // Verlet-ish integration
+    const g = getField(this.x, this.y);
+    
+    // F = ma => a = g
+    this.vx += g.x * 0.016; // dt approx
+    this.vy += g.y * 0.016;
+    
+    this.x += this.vx;
+    this.y += this.vy;
+
+    // Trail
+    if(this.life % 3 === 0) {
+      this.trail.push({x: this.x, y: this.y});
+      if(this.trail.length > 40) this.trail.shift();
+    }
+    
+    // Collision detection (simplified circular hit)
+    const hitA = (this.x - bodyA.pos.x)**2 + (this.y - bodyA.pos.y)**2 < 1600; // 40px radius sq
+    const hitB = (this.x - bodyB.pos.x)**2 + (this.y - bodyB.pos.y)**2 < 2500;
+    
+    if(hitA || hitB) this.life = 0;
+    this.life--;
+  }
+
+  draw(ctx) {
+    // Draw trail
+    if(this.trail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(this.trail[0].x, this.trail[0].y);
+      for(let p of this.trail) ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = `rgba(251, 191, 36, ${this.life/200})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Draw Head
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 3, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// ---------- Rendering ----------
+
+function drawHeatmap() {
+  if(!grid) return;
+  const { nx, ny, dx, dy, Mag, magMax } = grid;
+  
+  // Create an offscreen canvas or just draw rects (rects are fast enough at this res)
+  // For better performance, we'd use ImageData, but simpler here:
+  
+  for(let j=0; j<ny; j++) {
+    for(let i=0; i<nx; i++) {
+      const mag = Mag[j*nx+i];
+      const intensity = Math.min(mag / magMax, 1);
+      
+      if(intensity < 0.05) continue; // Optimization
+
+      // Heatmap Colors: Transparent -> Cyan -> Yellow -> Red
+      // Simple approximation logic
+      let r, g, b, a;
+      
+      if(intensity < 0.3) { // Cyan range
+        const t = intensity / 0.3;
+        r=0; g=Math.floor(255*t); b=Math.floor(255*t); a=t*0.3;
+      } else if (intensity < 0.6) { // Green/Yellow
+        const t = (intensity-0.3)/0.3;
+        r=Math.floor(255*t); g=255; b=Math.floor(255*(1-t)); a=0.3 + t*0.2;
+      } else { // Red
+        const t = (intensity-0.6)/0.4;
+        r=255; g=Math.floor(255*(1-t)); b=0; a=0.5 + t*0.3;
+      }
+      
+      ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+      // Draw slightly larger rect to overlap gaps
+      ctx.fillRect(i*dx, j*dy, dx+1, dy+1);
+    }
+  }
+}
+
+function drawEquipotentials() {
+  if(!grid) return;
+  const { nx, ny, dx, dy, V, vMin, vMax } = grid;
+  const nLevels = +ui.levels.value;
+  
+  // Non-linear distribution of levels to show detail near masses and far away
+  // Range usually -High to ~0.
+  
+  for(let k=0; k<nLevels; k++) {
+    const t = k / (nLevels-1);
+    // Exponential distribution of levels towards 0
+    // vMin is large negative. vMax is close to 0.
+    const val = vMin * (1 - Math.pow(t, 0.5)); 
+    
+    // Marching Squares (Simplified linear interp)
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(167, 139, 250, ${0.3 + 0.5*t})`; // Violet fade
+    ctx.lineWidth = 1.5;
+    
+    // (Standard Marching Squares implementation omitted for brevity, using simple trace)
+    // Actually, let's just do a threshold scan for lines (simpler code, good visual)
+    // Horizontal scan
+    for(let j=0; j<ny; j++) {
+      for(let i=0; i<nx-1; i++) {
+        const v1 = V[j*nx+i];
+        const v2 = V[j*nx+i+1];
+        if((v1 <= val && v2 > val) || (v1 >= val && v2 < val)) {
+          const f = (val - v1) / (v2 - v1);
+          ctx.rect((i+f)*dx, j*dy, 1, 1); // Dot method for speed
+        }
+      }
+    }
+    // Vertical scan
+    for(let j=0; j<ny-1; j++) {
+      for(let i=0; i<nx; i++) {
+        const v1 = V[j*nx+i];
+        const v2 = V[(j+1)*nx+i];
+        if((v1 <= val && v2 > val) || (v1 >= val && v2 < val)) {
+          const f = (val - v1) / (v2 - v1);
+          ctx.rect(i*dx, (j+f)*dy, 1, 1);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+}
+
+function drawFieldLines() {
+  const seeds = 20;
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+  ctx.lineWidth = 1;
+  
+  // Trace from screen edges INWARDS (following gravity)
+  const starts = [];
+  for(let i=0; i<seeds; i++) starts.push({x: i*width/seeds, y: 0});
+  for(let i=0; i<seeds; i++) starts.push({x: i*width/seeds, y: height});
+  for(let i=0; i<seeds; i++) starts.push({x: 0, y: i*height/seeds});
+  for(let i=0; i<seeds; i++) starts.push({x: width, y: i*height/seeds});
+
+  ctx.beginPath();
+  for(let s of starts) {
+    let x = s.x, y = s.y;
+    ctx.moveTo(x, y);
+    for(let step=0; step<200; step++) {
+      const g = getField(x, y);
+      const mag = Math.sqrt(g.x*g.x + g.y*g.y);
+      if(mag > 20 || mag < 0.1) break; // Hit mass or too weak
+      
+      const nx = g.x / mag;
+      const ny = g.y / mag;
+      
+      x += nx * 10;
+      y += ny * 10;
+      ctx.lineTo(x, y);
+      
+      // Stop if inside mass
+      if((x-bodyA.pos.x)**2 + (y-bodyA.pos.y)**2 < 1600) break;
+      if((x-bodyB.pos.x)**2 + (y-bodyB.pos.y)**2 < 2500) break;
+    }
+  }
+  ctx.stroke();
+}
+
+function drawBody(b, label) {
+  ctx.save();
+  ctx.translate(b.pos.x, b.pos.y);
+  
+  ctx.fillStyle = b.color + 'aa';
+  ctx.strokeStyle = b.color;
+  ctx.lineWidth = 2;
+  
+  ctx.beginPath();
+  ctx.moveTo(b.poly[0].x, b.poly[0].y);
+  for(let p of b.poly) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  
+  // Label
+  ctx.fillStyle = '#fff';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 0, 4);
+  
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0,0,width,height);
+  
+  // 1. Heatmap (Background)
+  if(ui.showHeatmap.checked || ui.showHeatmap2.checked) drawHeatmap();
+  
+  // 2. Field Data
+  if(ui.showEquip.checked) drawEquipotentials();
+  if(ui.showField.checked) drawFieldLines();
+  
+  // 3. Particles
+  particles.forEach((p, i) => {
+    p.update();
+    p.draw(ctx);
+    if(p.life <= 0) particles.splice(i, 1);
+  });
+  
+  // 4. Bodies
+  drawBody(bodyA, "A");
+  drawBody(bodyB, "B");
+  
+  // 5. HUD update
+  const hudText = `Particles: ${particles.length}`;
+  hud.innerHTML = `Mode: <b>${mode.toUpperCase()}</b> | ${hudText}`;
+
+  // 6. Probe
+  updateProbe();
+}
+
+function updateProbe() {
+    if(!ui.showProbe.checked || !mouse.inside) {
+        probeEl.style.display = 'none';
+        return;
+    }
+    const pot = getPotential(mouse.x, mouse.y);
+    const field = getField(mouse.x, mouse.y);
+    const mag = Math.sqrt(field.x*field.x + field.y*field.y);
+    
+    probeEl.style.display = 'block';
+    probeEl.innerHTML = `
+        <b>Cursor Probe</b><br>
+        Potential (V): ${pot.toFixed(1)}<br>
+        Field Strength |g|: ${mag.toFixed(2)}
+    `;
+}
+
+function loop() {
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ---------- Interaction ----------
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  width = r.width;
+  height = r.height;
+  canvas.width = width;
+  canvas.height = height;
+  
+  // Initial positions
+  if(bodyA.pos.x === 0) {
+      bodyA.pos = {x: width*0.3, y: height*0.5};
+      bodyB.pos = {x: width*0.7, y: height*0.5};
+  }
+  buildGrid();
+}
+
+canvas.addEventListener('mousedown', e => {
+  const r = canvas.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const y = e.clientY - r.top;
+  
+  if(mode === 'drop') {
+    particles.push(new Particle(x, y));
+  } else {
+    // Drag logic
+    const distA = Math.sqrt((x-bodyA.pos.x)**2 + (y-bodyA.pos.y)**2);
+    const distB = Math.sqrt((x-bodyB.pos.x)**2 + (y-bodyB.pos.y)**2);
+    if(distA < 50) { dragging = bodyA; dragOff = {x: x-bodyA.pos.x, y: y-bodyA.pos.y}; }
+    else if(distB < 60) { dragging = bodyB; dragOff = {x: x-bodyB.pos.x, y: y-bodyB.pos.y}; }
+  }
+});
+
+window.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left;
+  mouse.y = e.clientY - r.top;
+  mouse.inside = true;
+
+  if(dragging) {
+    dragging.pos.x = mouse.x - dragOff.x;
+    dragging.pos.y = mouse.y - dragOff.y;
+    buildGrid(); // Recompute field
+  }
+});
+
+window.addEventListener('mouseup', () => dragging = null);
+canvas.addEventListener('mouseleave', () => mouse.inside = false);
+
+// Event Bindings
+ui.gridRes.oninput = () => { document.getElementById('gridResVal').innerText = ui.gridRes.value; buildGrid(); };
+ui.levels.oninput = () => { document.getElementById('levelsVal').innerText = ui.levels.value; };
+ui.mA.oninput = () => { bodyA.mass = +ui.mA.value; document.getElementById('mAVal').innerText = ui.mA.value; buildGrid(); };
+ui.mB.oninput = () => { bodyB.mass = +ui.mB.value; document.getElementById('mBVal').innerText = ui.mB.value; buildGrid(); };
+
+// Sync Heatmap toggles
+ui.showHeatmap.onchange = () => { ui.showHeatmap2.checked = ui.showHeatmap.checked; };
+ui.showHeatmap2.onchange = () => { ui.showHeatmap.checked = ui.showHeatmap2.checked; };
+
+// Tools
+ui.toolDrop.onclick = () => { mode = 'drop'; ui.toolDrop.classList.add('active'); ui.toolDrag.classList.remove('active'); };
+ui.toolDrag.onclick = () => { mode = 'drag'; ui.toolDrag.classList.add('active'); ui.toolDrop.classList.remove('active'); };
+ui.clearParticles.onclick = () => { particles = []; };
+ui.reset.onclick = () => {
+    bodyA.pos = {x: width*0.3, y: height*0.5};
+    bodyB.pos = {x: width*0.7, y: height*0.5};
+    buildGrid();
+};
+
+// Tabs
+document.querySelectorAll('.tabBtn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tabBtn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tabPane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+// Init
+resize();
+window.onresize = resize;
+loop();
+
+</script>
+</body>
+</html>

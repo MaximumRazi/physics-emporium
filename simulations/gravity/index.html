@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gravity - Simulation Deck</title>
+
+  <!-- =============================================================================
+       0) FONTS
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0b1231;
+
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.42);
+      --shadow: 0 20px 55px rgba(0,0,0,0.58);
+
+      /* Gravity palette: colder, heavier, “deep space” */
+      --aether:#67b7ff;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+
+      --mass:#ffd36a;      /* “sun” core */
+      --massGlow: rgba(255,211,106,0.22);
+
+      --clickDelay: 260ms; /* delay before navigation so effects land */
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 12%, rgba(103,183,255,0.12), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.10), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(103,183,255,0.14), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.10), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.06)),
+        url("assets/gravity-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.07) contrast(1.09);
+      opacity: 1;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 52px 52px;
+      opacity:0.09;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.20;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.30) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(103,183,255,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.18) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(255,211,106,0.12) 0 1px, transparent 2px);
+      animation: motesDrift 16s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-28px); }
+    }
+
+    /* Subtle “orbital” overlay */
+    .orbitOverlay{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.15;
+      mix-blend-mode: screen;
+      background-image:
+        radial-gradient(circle at 50% 50%,
+          rgba(255,211,106,0.0) 0%,
+          rgba(255,211,106,0.0) 52%,
+          rgba(255,211,106,0.18) 54%,
+          rgba(255,211,106,0.0) 56%),
+        radial-gradient(circle at 50% 50%,
+          rgba(103,183,255,0.0) 0%,
+          rgba(103,183,255,0.0) 38%,
+          rgba(103,183,255,0.14) 40%,
+          rgba(103,183,255,0.0) 42%);
+      background-size: 520px 520px, 720px 720px;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(0.4px);
+      animation: orbitDrift 14s ease-in-out infinite;
+    }
+    @keyframes orbitDrift{
+      0%,100%{ transform: translate3d(0,0,0) rotate(-0.8deg) scale(1); }
+      50%    { transform: translate3d(0,0,0) rotate(0.9deg)  scale(1.02); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+      position:relative;
+    }
+
+    /* Canvas sits above everything to draw “action-at-a-distance” force lines */
+    canvas#forceCanvas{
+      position:absolute;
+      inset:0;
+      z-index:5;
+      pointer-events:none;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(103,183,255,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(167,139,250,0.12), transparent 55%),
+        rgba(0,0,0,0.24);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 28px rgba(103,183,255,0.14);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 84ch;
+      font-size: 14.5px;
+    }
+
+    /* The “central mass” in the header: our click target for force-lines */
+    .massCore{
+      position:absolute;
+      right: 18px;
+      top: 18px;
+      width: 70px;
+      height: 70px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background:
+        radial-gradient(circle at 35% 35%, rgba(255,255,255,0.40), transparent 35%),
+        radial-gradient(circle, rgba(255,211,106,0.96), rgba(255,211,106,0.22) 58%, rgba(0,0,0,0) 72%),
+        rgba(0,0,0,0.15);
+      box-shadow:
+        0 0 0 1px rgba(255,211,106,0.16),
+        0 0 40px var(--massGlow),
+        0 0 65px rgba(255,211,106,0.14);
+      filter: saturate(1.05);
+      opacity: 0.92;
+      pointer-events:none;
+    }
+    .massCore::after{
+      content:"";
+      position:absolute;
+      inset:-18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,211,106,0.10);
+      box-shadow: 0 0 32px rgba(255,211,106,0.10);
+      opacity:0.8;
+      animation: massBreath 2.2s ease-in-out infinite;
+    }
+    @keyframes massBreath{
+      0%,100%{ transform: scale(0.98); opacity:0.65; }
+      50%    { transform: scale(1.05); opacity:0.90; }
+    }
+
+    /* =============================================================================
+       4) TOOLBAR
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .toolbar::before{
+      content:"";
+      position:absolute;
+      inset:-60px -30px auto -30px;
+      height:140px;
+      background:
+        radial-gradient(520px 90px at 25% 60%, rgba(103,183,255,0.10), transparent 65%),
+        radial-gradient(520px 90px at 75% 60%, rgba(255,211,106,0.12), transparent 65%);
+      filter: blur(10px);
+      opacity:0.95;
+      pointer-events:none;
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      position:relative;
+      z-index:2;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      transform: translateZ(0);
+    }
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(255,211,106,0.90);
+      text-shadow: 0 0 12px rgba(255,211,106,0.20);
+      margin-right: 2px;
+    }
+    .pill::after{
+      content:"";
+      position:absolute;
+      top:-40%;
+      left:-30%;
+      width:55%;
+      height:180%;
+      transform: rotate(18deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      opacity:0;
+      transition: opacity 0.18s ease;
+      pointer-events:none;
+    }
+    .pill:hover{
+      filter: brightness(1.10);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(255,211,106,0.16), 0 18px 45px rgba(0,0,0,0.45);
+    }
+    .pill:hover::after{ opacity: 1; animation: shimmer 0.9s ease; }
+    @keyframes shimmer{
+      from{ transform: translateX(-40%) rotate(18deg); }
+      to{ transform: translateX(220%) rotate(18deg); }
+    }
+
+    .searchWrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex: 1 1 320px;
+      justify-content:flex-end;
+      position:relative;
+      z-index:2;
+    }
+
+    .searchLabel{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: rgba(230,237,247,0.70);
+      white-space:nowrap;
+    }
+
+    input[type="text"]{
+      width: min(420px, 100%);
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+    }
+    input[type="text"]::placeholder{ color: rgba(230,237,247,0.45); }
+    input[type="text"]:focus{
+      border-color: rgba(255,211,106,0.35);
+      box-shadow: 0 0 0 3px rgba(255,211,106,0.12);
+    }
+
+    /* =============================================================================
+       5) CARDS GRID
+       ============================================================================= */
+    .body{ padding: 18px 22px 14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 950px){ .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px){
+      .grid{ grid-template-columns: 1fr; }
+      .searchWrap{ justify-content:flex-start; }
+      .massCore{ display:none; } /* keeps small screens clean */
+    }
+
+    .card{
+      position:relative;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 136px;
+      transform: translateZ(0);
+    }
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.06);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.16;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,211,106,0.38), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(103,183,255,0.22), transparent 65%);
+      animation: drift 16s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    /* Orbital sweep on click: classical swirl */
+    .card::after{
+      content:"";
+      position:absolute;
+      inset:-55% -35%;
+      opacity:0;
+      pointer-events:none;
+      transform: translateX(-35%) rotate(-12deg);
+      background:
+        radial-gradient(closest-side at 38% 55%, rgba(255,211,106,0.16), transparent 62%),
+        radial-gradient(closest-side at 62% 48%, rgba(103,183,255,0.12), transparent 64%),
+        conic-gradient(from 120deg,
+          rgba(255,255,255,0.00) 0deg,
+          rgba(255,255,255,0.14) 35deg,
+          rgba(255,255,255,0.00) 80deg,
+          rgba(255,211,106,0.12) 120deg,
+          rgba(255,255,255,0.00) 170deg,
+          rgba(103,183,255,0.10) 210deg,
+          rgba(255,255,255,0.00) 360deg);
+      filter: blur(10px);
+      mix-blend-mode: screen;
+    }
+    .card.orbitKick::after{
+      opacity:1;
+      animation: orbitKick 560ms cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    @keyframes orbitKick{
+      0%   { transform: translateX(-55%) rotate(-26deg) scale(0.95); opacity:0.0; }
+      18%  { opacity:0.95; }
+      58%  { opacity:0.40; }
+      100% { transform: translateX(130%) rotate(18deg) scale(1.06); opacity:0.0; }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      position:relative;
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+      overflow:hidden;
+      transform: translateZ(0);
+      transform-origin: 50% 50%;
+      color: rgba(255,211,106,0.88);
+      border-color: rgba(255,211,106,0.28);
+    }
+
+    /* “Inverse-square pulse” on click: double-thump that decays */
+    .badge.pulse{
+      animation: invSqPulse 720ms cubic-bezier(.15,.9,.2,1) forwards;
+      box-shadow:
+        0 0 0 1px rgba(255,211,106,0.18),
+        0 0 40px rgba(255,211,106,0.14),
+        0 0 60px rgba(103,183,255,0.10);
+    }
+    @keyframes invSqPulse{
+      0%   { transform: scale(1); filter:none; }
+      14%  { transform: scale(1.26); }
+      26%  { transform: scale(0.94); }
+      40%  { transform: scale(1.14); }
+      56%  { transform: scale(0.98); }
+      72%  { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 68ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    .footerNote{
+      padding: 10px 22px 18px;
+      color: rgba(230,237,247,0.62);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .footerNote code{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    /* =============================================================================
+       6) CLICK RIPPLE (watery)
+       ============================================================================= */
+    .rippleClick{
+      position:absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      pointer-events:none;
+      transform: translate(-50%, -50%) scale(0.16);
+      opacity: 0;
+      z-index: 10;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(circle,
+          rgba(255,255,255,0.18) 0%,
+          rgba(255,211,106,0.14) 22%,
+          rgba(255,211,106,0.00) 56%),
+        radial-gradient(circle,
+          rgba(255,255,255,0.00) 52%,
+          rgba(255,255,255,0.44) 56%,
+          rgba(255,255,255,0.00) 64%),
+        radial-gradient(circle,
+          rgba(103,183,255,0.00) 58%,
+          rgba(103,183,255,0.24) 61%,
+          rgba(103,183,255,0.00) 70%);
+      filter: blur(0.35px);
+      animation: rippleClick 780ms ease-out forwards;
+    }
+    .rippleClick.isSecond{
+      animation-duration: 980ms;
+      filter: blur(0.55px);
+      opacity: 0;
+    }
+    @keyframes rippleClick{
+      0%   { opacity: 0;   transform: translate(-50%,-50%) scale(0.12); }
+      14%  { opacity: 0.95; }
+      60%  { opacity: 0.35; }
+      100% { opacity: 0;   transform: translate(-50%,-50%) scale(14.6); }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- =============================================================================
+       7) BACKGROUND LAYERS
+       ============================================================================= -->
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+  <div class="orbitOverlay"></div>
+
+  <!-- =============================================================================
+       8) MAIN CONTENT
+       ============================================================================= -->
+  <div class="wrap">
+    <main class="panel" id="panel" aria-label="Gravity Topic Hub">
+      <canvas id="forceCanvas"></canvas>
+
+      <section class="header" id="header">
+        <div class="kicker">Simulation Deck • Gravity</div>
+        <h1>Newton’s Gravity Chamber</h1>
+        <p class="sub">
+          No spacetime curvature here. Just a force that reaches across the void.
+          Click a spell and watch the pull snap into existence - instantly.
+        </p>
+        <div class="massCore" id="massCore" aria-hidden="true" title="Central mass"></div>
+      </section>
+
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Simulation Deck</a>
+          <a class="pill" href="../../laboratory.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+        </div>
+
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input id="searchBox" type="text" placeholder="e.g. fields, potential, orbits…" />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid" id="simGrid">
+
+          <!-- GRAVITATIONAL FIELDS SIM -->
+          <div class="card" data-title="gravitational-fields" data-tags="gravity gravitational field potential field lines asteroid g">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Gravitational fields</div>
+              <div class="badge">Live</div>
+            </div>
+            <div class="cardDesc">
+              Field strength and potential with visual intuition: see the landscape, then feel the pull.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- PLACEHOLDER 1 -->
+          <div class="card" data-title="orbits-coming" data-tags="orbits satellites kepler newton">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Orbits &amp; energy</div>
+              <div class="badge">Under construction</div>
+            </div>
+            <div class="cardDesc">
+              Vis-viva, escape speed, and why circular orbits are a special kind of compromise.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+          <!-- PLACEHOLDER 2 -->
+          <div class="card" data-title="tides-coming" data-tags="tides gradient force roche">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Tides &amp; gradients</div>
+              <div class="badge">Under construction</div>
+            </div>
+            <div class="cardDesc">
+              Same force law - new consequences. Differential pull becomes geometry.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </div>
+
+        </div>
+      </section>
+
+      
+
+    </main>
+  </div>
+
+  <script>
+    /* =============================================================================
+       9) JAVASCRIPT
+       ============================================================================= */
+
+    // Paths relative to /simulations/gravity/index.html
+    const PLACEHOLDER_PAGE = "../../under-construction.html";
+
+    // Routes
+    const ROUTES = {
+      "gravitational-fields": "gravitational-fields/gravitational-fields.html",
+      "orbits-coming": PLACEHOLDER_PAGE,
+      "tides-coming": PLACEHOLDER_PAGE
+    };
+
+    // Elements
+    const panel = document.getElementById("panel");
+    const header = document.getElementById("header");
+    const massCore = document.getElementById("massCore");
+    const canvas = document.getElementById("forceCanvas");
+    const ctx = canvas.getContext("2d");
+    const grid = document.getElementById("simGrid");
+    const cards = Array.from(grid.querySelectorAll(".card"));
+    const searchBox = document.getElementById("searchBox");
+
+    // Helpers
+    function norm(s){ return (s || "").toLowerCase().trim(); }
+    function cssVar(name){
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // 9.1) Resize canvas to panel
+    function resizeCanvas(){
+      const r = panel.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(r.width * devicePixelRatio));
+      canvas.height = Math.max(1, Math.floor(r.height * devicePixelRatio));
+      canvas.style.width = r.width + "px";
+      canvas.style.height = r.height + "px";
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // 9.2) Local coordinates inside panel for any element centre
+    function centreOf(el){
+      const pr = panel.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return {
+        x: (r.left - pr.left) + r.width/2,
+        y: (r.top  - pr.top ) + r.height/2
+      };
+    }
+
+    // 9.3) “Action-at-a-distance” force line animation (snap + glow + fade)
+    function drawForceSnap(fromEl){
+      if(!massCore) return;
+
+      const a = centreOf(fromEl);
+      const b = centreOf(massCore);
+
+      // A slight curve to make it feel “field-like” rather than laser
+      const mid = {
+        x: (a.x + b.x)/2 + (Math.random()*24 - 12),
+        y: (a.y + b.y)/2 - 42
+      };
+
+      const colour1 = "rgba(255,211,106,0.90)";
+      const colour2 = "rgba(103,183,255,0.35)";
+
+      const start = performance.now();
+      const dur = 520;
+
+      function frame(t){
+        const p = Math.min(1, (t - start)/dur);
+
+        // Ease out quickly (instant-ish force), then fade
+        const k = 1 - Math.pow(1 - p, 3);
+
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+
+        // Glow thickness decays (inverse-square-ish feel)
+        const thick = 6 - 4.2*k;
+        const alpha = (p < 0.55) ? 1 : (1 - (p - 0.55)/0.45);
+
+        // Draw multi-stroke for glow
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Outer glow
+        ctx.lineWidth = thick * 2.6;
+        ctx.strokeStyle = colour2;
+        ctx.shadowColor = "rgba(255,211,106,0.25)";
+        ctx.shadowBlur = 26;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(mid.x, mid.y, b.x, b.y);
+        ctx.stroke();
+
+        // Inner hot line
+        ctx.lineWidth = thick;
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = colour1;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo(mid.x, mid.y, b.x, b.y);
+        ctx.stroke();
+
+        // Tiny “spark” at the core
+        const sparkR = 10 + 18*(1-k);
+        ctx.fillStyle = "rgba(255,211,106," + (0.25*alpha).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, sparkR, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.restore();
+
+        if(p < 1){
+          requestAnimationFrame(frame);
+        }else{
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 9.4) Badge pulse
+    function pulseBadgeInside(el){
+      const badge = el.querySelector(".badge");
+      if(!badge) return;
+      badge.classList.remove("pulse");
+      void badge.offsetWidth;
+      badge.classList.add("pulse");
+      setTimeout(() => badge.classList.remove("pulse"), 900);
+    }
+
+    // 9.5) Orbital sweep on card
+    function orbitKick(el){
+      el.classList.remove("orbitKick");
+      void el.offsetWidth;
+      el.classList.add("orbitKick");
+      setTimeout(() => el.classList.remove("orbitKick"), 820);
+    }
+
+    // 9.6) Watery ripple + navigate
+    function rippleThenGo(el, e, href){
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const r1 = document.createElement("span");
+      r1.className = "rippleClick";
+      r1.style.left = x + "px";
+      r1.style.top  = y + "px";
+      el.appendChild(r1);
+
+      const r2 = document.createElement("span");
+      r2.className = "rippleClick isSecond";
+      r2.style.left = x + "px";
+      r2.style.top  = y + "px";
+      r2.style.animationDelay = "95ms";
+      el.appendChild(r2);
+
+      const delay = parseInt(cssVar("--clickDelay")) || 260;
+      setTimeout(() => { location.href = href; }, delay);
+
+      setTimeout(() => { r1.remove(); r2.remove(); }, 1300);
+    }
+
+    // 9.7) Cards: click → force snap + pulse + swirl + ripple → navigate
+    cards.forEach(card => {
+      const key = norm(card.dataset.title);
+      const target = ROUTES[key] || PLACEHOLDER_PAGE;
+
+      card.addEventListener("click", (e) => {
+        // Make sure canvas matches current layout
+        resizeCanvas();
+
+        // Newton gimmick: “instant pull” to the mass core
+        drawForceSnap(card);
+
+        // Classic mechanics flair
+        pulseBadgeInside(card);
+        orbitKick(card);
+
+        // Ripple + go
+        rippleThenGo(card, e, target);
+      });
+
+      // Keyboard activation should be instant
+      card.setAttribute("role","button");
+      card.setAttribute("tabindex","0");
+      card.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          location.href = target;
+        }
+      });
+    });
+
+    // 9.8) Pills: small ripple only (keep it classy)
+    document.querySelectorAll(".pill").forEach(pill => {
+      pill.addEventListener("click", (e) => {
+        const href = pill.getAttribute("href");
+        if(!href) return;
+        e.preventDefault();
+        rippleThenGo(pill, e, href);
+      });
+    });
+
+    // 9.9) Search filter
+    function applyFilter(){
+      const q = norm(searchBox.value);
+      cards.forEach(card => {
+        const title = norm(card.dataset.title);
+        const tags  = norm(card.dataset.tags);
+        const match = (q === "") || title.includes(q) || tags.includes(q);
+        card.style.display = match ? "" : "none";
+      });
+    }
+    searchBox.addEventListener("input", applyFilter);
+  </script>
+</body>
+</html>

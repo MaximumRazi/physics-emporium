@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Message sent - Physics Emporium</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg0:#050816;
+      --bg1:#0b122c;
+      --ink:#e6edf7;
+      --muted:#94a3b8;
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.48);
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 20px;
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      display:grid;
+      place-items:center;
+      padding:24px;
+      overflow:hidden;
+      background: var(--bg0);
+    }
+
+    /* ============================================================
+       VIDEO BACKGROUND LAYER (NEW)
+       ============================================================ */
+    .videoBg{
+      position:fixed;
+      inset:0;
+      z-index:-3;
+      overflow:hidden;
+    }
+
+    .videoBg video{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+
+    /* Dark + aurora overlay to preserve your palette */
+    .videoOverlay{
+      position:fixed;
+      inset:0;
+      z-index:-2;
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.12), transparent 55%),
+        radial-gradient(1000px 650px at 80% 15%, rgba(167,139,250,0.10), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,0.68), rgba(0,0,0,0.72));
+    }
+
+    /* ============================================================
+       SUBTLE GRID OVERLAY
+       ============================================================ */
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+      z-index:-1;
+    }
+
+    /* ============================================================
+       PANEL
+       ============================================================ */
+    .panel{
+      width:min(780px, 94vw);
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,0.12);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .panel::after{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:
+        radial-gradient(circle at 30% 35%, rgba(34,211,238,0.18), transparent 55%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.14), transparent 62%);
+      filter: blur(22px);
+      opacity:0.20;
+      animation: drift 14s linear infinite;
+      pointer-events:none;
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .content{
+      position:relative;
+      z-index:2;
+      padding: 26px 24px 22px;
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(230,237,247,0.70);
+    }
+
+    h1{
+      margin: 10px 0 10px;
+      font-family: Cinzel, serif;
+      letter-spacing: 0.02em;
+      font-size: clamp(26px, 3.1vw, 40px);
+      line-height: 1.1;
+    }
+
+    p{
+      margin: 10px 0;
+      line-height: 1.7;
+      color: rgba(230,237,247,0.84);
+      max-width: 72ch;
+      font-size: 14.2px;
+    }
+
+    .btnRow{
+      margin-top: 16px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.30);
+      font-size: 12.5px;
+      color: rgba(230,237,247,0.78);
+      text-decoration:none;
+      transition: transform 0.12s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill:hover{
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 18px 55px rgba(0,0,0,0.40), 0 0 40px rgba(34,211,238,0.10);
+    }
+
+    .pill.primary{
+      border-color: rgba(34,211,238,0.28);
+      background:
+        radial-gradient(circle at 35% 35%, rgba(34,211,238,0.16), transparent 60%),
+        rgba(0,0,0,0.38);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       VIDEO BACKGROUND (NEW)
+       ============================================================ -->
+  <div class="videoBg">
+    <video autoplay muted loop playsinline>
+      <source src="assets/thanks-bg.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="videoOverlay"></div>
+
+  <div class="gridOverlay"></div>
+
+  <main class="panel" aria-label="Message sent">
+    <div class="content">
+      <div class="kicker">Transmission complete</div>
+      <h1>Sent.</h1>
+      <p>Your message has been delivered. I’ll reply when I can.</p>
+
+      <div class="btnRow">
+        <a class="pill primary" href="/index.html">Back to Emporium</a>
+        <a class="pill" href="/about.html">Back to About</a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

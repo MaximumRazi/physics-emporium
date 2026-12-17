@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQA Physics: Dispersion & Bit Error Analyser</title>
+    <style>
+        :root {
+            --bg: #080808;
+            --panel: #141414;
+            --text: #e5e5e5;
+            --accent: #00e5ff;
+            --input-col: #fbbf24; /* Amber */
+            --output-col: #4ade80; /* Green */
+            --danger: #ff4757;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Control Bar */
+        .controls-bar {
+            background: var(--panel);
+            border-bottom: 1px solid #333;
+            padding: 10px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .control-group label { font-size: 0.75rem; color: #aaa; font-weight: 600; text-transform: uppercase;}
+
+        select, input[type="range"], button {
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+            padding: 6px 10px;
+            border-radius: 4px;
+            outline: none;
+            font-size: 0.9rem;
+        }
+        select:focus, input:focus { border-color: var(--accent); }
+
+        .action-btn {
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            padding: 8px 16px;
+            height: auto;
+            align-self: flex-end;
+        }
+        .action-btn:hover { filter: brightness(1.1); }
+
+        /* Main Visualization Views */
+        .main-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #000;
+            min-height: 0; /* Important for flex scrolling */
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .canvas-label {
+            position: absolute;
+            top: 8px; left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 4px 8px; border-radius: 4px;
+            font-size: 0.8rem; color: #888; pointer-events: none;
+            border: 1px solid #333;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* Bottom Analyser Panel */
+        .analyser-panel {
+            background: #111;
+            border-top: 1px solid #333;
+            padding: 15px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bit-display-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .row-label { width: 100px; font-size: 0.9rem; color: #aaa; text-align: right;}
+
+        .bit-container {
+            display: flex;
+            gap: 5px;
+            background: #222;
+            padding: 5px;
+            border-radius: 4px;
+        }
+        .bit-box {
+            width: 30px; height: 30px;
+            display: flex; align-items: center; justify-content: center;
+            background: #333;
+            border: 1px solid #555;
+            font-family: monospace; font-weight: bold;
+            border-radius: 3px;
+        }
+        .bit-input { color: var(--input-col); border-color: var(--input-col); }
+        .bit-match { color: var(--output-col); border-color: var(--output-col); background: rgba(74, 222, 128, 0.1); }
+        .bit-error { color: var(--danger); border-color: var(--danger); background: rgba(255, 71, 87, 0.1); text-decoration: line-through; }
+
+        .accuracy-score {
+            margin-left: auto;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="controls-bar">
+        <div style="font-weight:bold; font-size:1.1rem; margin-right:10px; color:var(--accent)">AQA Optics</div>
+        
+        <div class="control-group">
+            <label>Fibre Profile</label>
+            <select id="in-mode">
+                <option value="step">Step Index (High Modal Disp.)</option>
+                <option value="graded">Graded Index (Low Modal Disp.)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Light Source</label>
+            <select id="in-source">
+                <option value="laser">Laser (Monochromatic)</option>
+                <option value="led">LED (Polychromatic)</option>
+            </select>
+        </div>
+
+        <div class="control-group" style="width: 120px;">
+            <label>Length: <span id="val-len" style="color:var(--accent)">5km</span></label>
+            <input type="range" id="in-len" min="1" max="10" step="1" value="5">
+        </div>
+
+        <div class="control-group" style="width: 120px;">
+            <label>Data Rate: <span id="val-rate" style="color:var(--accent)">Low</span></label>
+            <input type="range" id="in-rate" min="1" max="5" step="1" value="3">
+        </div>
+
+        <button id="btn-byte" class="action-btn">Transmit Test Byte (8-bits)</button>
+        <button id="btn-stream" class="action-btn" style="background:#333; color:#fff">Continuous Stream</button>
+        <button id="btn-clear" style="margin-left:auto; background:transparent; border:1px solid #555; color:#aaa; cursor:pointer;">Clear Display</button>
+    </div>
+
+    <div class="main-view">
+        <div class="canvas-container" style="height: 35%; border-bottom:1px solid #333;">
+            <canvas id="fibreCanvas"></canvas>
+            <div class="canvas-label">Fibre Transmission Model (Particle View)</div>
+        </div>
+        <div class="canvas-container" style="height: 65%;">
+            <canvas id="scopeCanvas"></canvas>
+            <div class="canvas-label">Dual-Trace Scope (Yellow=Input Ideal, Green=Output Actual)</div>
+        </div>
+    </div>
+
+    <div class="analyser-panel">
+        <div class="bit-display-row">
+            <div class="row-label">Input Byte:</div>
+            <div class="bit-container" id="input-bits-container">
+                <span style="color:#666; font-size:0.9rem;">Waiting for transmission...</span>
+            </div>
+        </div>
+        <div class="bit-display-row">
+            <div class="row-label">Decoded Output:</div>
+            <div class="bit-container" id="output-bits-container">
+                </div>
+            <div class="accuracy-score" id="acc-score">--%</div>
+        </div>
+    </div>
+
+<script>
+/* =========================================
+   AQA Physics Engine V5: Byte Analyser
+   ========================================= */
+
+// Configuration constants
+const C_SPEED = 5; // Base pixels per frame
+const CORE_H = 100;
+const PARTICLES_PER_PULSE = 60;
+
+// DOM Refs
+const fibCan = document.getElementById('fibreCanvas');
+const scpCan = document.getElementById('scopeCanvas');
+const fibCtx = fibCan.getContext('2d');
+const scpCtx = scpCan.getContext('2d');
+const inputs = {
+    mode: document.getElementById('in-mode'),
+    source: document.getElementById('in-source'),
+    len: document.getElementById('in-len'),
+    rate: document.getElementById('in-rate'),
+};
+const ui = {
+    valLen: document.getElementById('val-len'),
+    valRate: document.getElementById('val-rate'),
+    inputBits: document.getElementById('input-bits-container'),
+    outputBits: document.getElementById('output-bits-container'),
+    accScore: document.getElementById('acc-score')
+};
+
+// Simulation State
+let particles = [];
+let scopeBuffer = [];
+let scopePaused = false;
+
+// Byte Transmission State
+let txState = {
+    sendingByte: false,
+    byteData: [],
+    currentBitIndex: 0,
+    timer: 0,
+    pulseInterval: 0,
+    
+    // Analysis
+    rxSamples: [], // Accumulate hits per bit slot
+    rxThreshold: 15 // Arbitrary threshold for detecting a '1'
+};
+
+// Continuous Stream State
+let streamState = {
+    active: false,
+    timer: 0
+};
+
+
+// --- Initialization & Sizing ---
+function resize() {
+    fibCan.width = fibCan.clientWidth;
+    fibCan.height = fibCan.clientHeight;
+    scpCan.width = scpCan.clientWidth;
+    scpCan.height = scpCan.clientHeight;
+    resetScope();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function resetScope() {
+    scopeBuffer = new Array(scpCan.width).fill(null).map(() => ({ inp: 0, out: 0 }));
+    particles = [];
+}
+
+// UI Listeners
+inputs.len.addEventListener('input', (e) => ui.valLen.textContent = e.target.value + "km");
+inputs.rate.addEventListener('input', (e) => {
+    const labels = ["Very Low", "Low", "Medium", "High", "Very High"];
+    ui.valRate.textContent = labels[e.target.value-1];
+});
+
+
+// --- THE PHYSICS PARTICLE ---
+class Photon {
+    constructor(angle, wavelengthDelta) {
+        this.x = 0;
+        this.midY = fibCan.height / 2;
+        this.y = this.midY;
+        
+        // MATERIAL DISPERSION (Speed depends on wavelength)
+        // Blue (negative delta) is faster than Red (positive delta)
+        let speed = C_SPEED - (wavelengthDelta * 0.3); 
+        
+        this.vx = speed * Math.cos(angle);
+        this.vy = speed * Math.sin(angle);
+        
+        this.isGraded = inputs.mode.value === 'graded';
+        this.phase = 0; // For graded sine path
+        
+        // Determine Color based on wavelength for LED visualization
+        if(inputs.source.value === 'led') {
+            // Map delta (-1 to 1) to Hue (approx Blue 240 to Red 0)
+            // Delta -1 (fast) -> Blue/Purple. Delta 1 (slow) -> Red/Orange
+            const hue = 200 - (wavelengthDelta + 1) * 100; 
+            this.color = `hsl(${hue}, 100%, 60%)`;
+        } else {
+            this.color = '#4ade80'; // Laser Green
+        }
+    }
+
+    update() {
+        this.x += this.vx;
+
+        if (this.isGraded) {
+            // Graded Index Physics: Faster near cladding
+            let displacement = Math.abs(this.y - this.midY);
+            // Add speed boost based on distance from center
+            this.x += (displacement / (CORE_H/2)) * 0.3;
+
+            // Sine path approximation
+            let amp = (this.vy / C_SPEED) * 600;
+            if(amp > CORE_H/2 - 5) amp = CORE_H/2 - 5;
+            this.phase += 0.08;
+            this.y = this.midY + Math.sin(this.phase) * amp;
+        } else {
+            // Step Index Physics: Constant speed, TIR bouncing
+            this.y += this.vy;
+            let top = this.midY - CORE_H/2 + 2;
+            let bot = this.midY + CORE_H/2 - 2;
+            if(this.y < top) { this.y = top; this.vy *= -1; }
+            if(this.y > bot) { this.y = bot; this.vy *= -1; }
+        }
+    }
+
+    draw(ctx) {
+        // Draw a faint trail
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = 0.4;
+        ctx.fillRect(this.x-this.vx, this.y-this.vy, 3, 3);
+        
+        // Draw head
+        ctx.globalAlpha = 1.0;
+        ctx.fillRect(this.x, this.y, 2, 2);
+    }
+}
+
+// --- TRANSMISSION LOGIC ---
+
+// Management for the Yellow Ideal Input Trace
+let pendingInputPulses = []; 
+
+function firePulse(isPartOfByte = false, bitIndex = -1) {
+    const lengthFactor = parseInt(inputs.len.value);
+    
+    // 1. Setup Ideal Input Trace (Yellow)
+    // Calculate ideal transit time to align input trace with fastest arrival
+    const detectorX = fibCan.width - 5;
+    // Ideal fastest speed (axial ray, short wavelength)
+    const maxSpeed = C_SPEED + (inputs.source.value==='led' ? 0.3 : 0);
+    const transitTicks = Math.floor(detectorX / maxSpeed);
+    
+    const pulseWidth = 60 / parseInt(inputs.rate.value); // Wider pulse for lower rates
+
+    pendingInputPulses.push({
+        startTick: transitTicks,
+        endTick: transitTicks + pulseWidth,
+        active: false
+    });
+
+    // 2. Spawn Physics Particles
+    for(let i=0; i<PARTICLES_PER_PULSE; i++) {
+        // Modal Spread (Angle) based on Length and Mode
+        let maxAngle = 0.1 + (lengthFactor * 0.03);
+        if(inputs.mode.value === 'graded') maxAngle *= 0.15; // Graded suppresses modal
+        let angle = (Math.random()*2 - 1) * maxAngle;
+        
+        // Material Spread (Wavelength) based on Length and Source
+        let wDelta = 0;
+        if(inputs.source.value === 'led') {
+             // Spread between -1 (Blue) and 1 (Red)
+            wDelta = (Math.random()*2 - 1) * (lengthFactor * 0.15);
+        }
+        
+        let p = new Photon(angle, wDelta);
+        // Tag particle if it belongs to a specific bit for analysis later
+        if(isPartOfByte) p.bitIndex = bitIndex;
+        particles.push(p);
+    }
+}
+
+
+// --- MAIN ANIMATION LOOP ---
+function animate() {
+    // 1. Update Fibre Canvas
+    fibCtx.fillStyle = '#050505'; fibCtx.fillRect(0,0,fibCan.width, fibCan.height);
+    drawFibreCore();
+
+    // 2. Handle Transmission State Machines
+    handleByteTransmission();
+    handleContinuousStream();
+
+    // 3. Update & Detect Particles
+    let currentOutputSignal = updateParticles();
+
+    // 4. Update Input Trace Logic
+    let currentInputSignal = updateInputTrace();
+
+    // 5. Update Scope Buffer (if not paused for analysis)
+    if(!scopePaused) {
+        scopeBuffer.shift();
+        // Scale signals for display height
+        scopeBuffer.push({
+            inp: currentInputSignal * (scpCan.height * 0.4), 
+            out: currentOutputSignal * (scpCan.height * 0.4 / PARTICLES_PER_PULSE) * 8 // Gain adjustment
+        });
+        drawScope();
+    }
+
+    requestAnimationFrame(animate);
+}
+
+// --- Helper Functions for Animation Loop ---
+
+function drawFibreCore() {
+    let mid = fibCan.height/2;
+    let h = CORE_H;
+    fibCtx.fillStyle = '#111'; fibCtx.fillRect(0, mid-h/2-5, fibCan.width, h+10); // Cladding
+    fibCtx.fillStyle = '#080808'; fibCtx.fillRect(0, mid-h/2, fibCan.width, h); // Core bg
+    fibCtx.strokeStyle = '#333'; fibCtx.lineWidth=2;
+    fibCtx.beginPath(); fibCtx.moveTo(0, mid-h/2); fibCtx.lineTo(fibCan.width, mid-h/2); fibCtx.stroke();
+    fibCtx.beginPath(); fibCtx.moveTo(0, mid+h/2); fibCtx.lineTo(fibCan.width, mid+h/2); fibCtx.stroke();
+}
+
+function handleByteTransmission() {
+    if(!txState.sendingByte) return;
+    
+    txState.timer++;
+    
+    // Time to send next bit?
+    if(txState.timer >= txState.pulseInterval) {
+        txState.timer = 0;
+        
+        if(txState.currentBitIndex < 8) {
+            let bit = txState.byteData[txState.currentBitIndex];
+            if(bit === 1) {
+                // Fire pulse tagged with current bit index
+                firePulse(true, txState.currentBitIndex);
+            }
+            // Highlight current bit in UI
+            renderInputBits(txState.currentBitIndex);
+            txState.currentBitIndex++;
+        } else {
+            // Finished sending all bits
+            txState.sendingByte = false;
+            renderInputBits(-1); // Remove highlight
+            // Wait for particles to arrive before analysing...
+            setTimeout(analyseReceivedByte, 3000); 
+        }
+    }
+}
+
+function handleContinuousStream() {
+    if(!streamState.active || txState.sendingByte) return;
+    
+    streamState.timer++;
+    let interval = 120 / parseInt(inputs.rate.value);
+    if(streamState.timer > interval) {
+        streamState.timer = 0;
+        if(Math.random()>0.5) firePulse();
+    }
+}
+
+function updateParticles() {
+    let detectorX = fibCan.width - 10;
+    let hitsThisFrame = 0;
+
+    for(let i=particles.length-1; i>=0; i--) {
+        let p = particles[i];
+        p.update();
+        p.draw(fibCtx);
+
+        // Detection Logic
+        if(p.x >= detectorX) {
+            hitsThisFrame++;
+            
+            // If we are analysing a byte, record which bit slot this particle hit
+            if(p.bitIndex !== undefined) {
+                txState.rxSamples[p.bitIndex]++;
+            }
+
+            // Visual Flash at detector
+            fibCtx.fillStyle = p.color;
+            fibCtx.globalAlpha = 1.0;
+            fibCtx.beginPath(); fibCtx.arc(detectorX, p.y, 4, 0, Math.PI*2); fibCtx.fill();
+            
+            particles.splice(i, 1);
+        }
+    }
+    return hitsThisFrame;
+}
+
+function updateInputTrace() {
+    let signal = 0;
+    for(let i=pendingInputPulses.length-1; i>=0; i--) {
+        let p = pendingInputPulses[i];
+        p.startTick--; p.endTick--;
+        if(p.startTick <= 0 && p.endTick > 0) signal = 1;
+        if(p.endTick <= 0) pendingInputPulses.splice(i, 1);
+    }
+    return signal;
+}
+
+function drawScope() {
+    scpCtx.clearRect(0,0,scpCan.width, scpCan.height);
+    
+    // Grid lines
+    scpCtx.strokeStyle = '#222'; scpCtx.lineWidth=1;
+    scpCtx.beginPath(); 
+    scpCtx.moveTo(0, scpCan.height*0.25); scpCtx.lineTo(scpCan.width, scpCan.height*0.25);
+    scpCtx.moveTo(0, scpCan.height*0.75); scpCtx.lineTo(scpCan.width, scpCan.height*0.75);
+    scpCtx.stroke();
+
+    let midY = scpCan.height * 0.75;
+
+    // Draw Output (Green) - Draw first so Yellow is on top
+    scpCtx.strokeStyle = 'var(--output-col)'; scpCtx.lineWidth=2; scpCtx.beginPath();
+    scpCtx.fillStyle = 'rgba(74, 222, 128, 0.1)';
+    for(let i=0; i<scopeBuffer.length; i++) {
+        let y = midY - scopeBuffer[i].out;
+        if(i===0) scpCtx.moveTo(i, y); else scpCtx.lineTo(i, y);
+    }
+    scpCtx.stroke();
+    scpCtx.lineTo(scpCan.width, midY); scpCtx.lineTo(0, midY); scpCtx.fill();
+
+    // Draw Input (Yellow)
+    scpCtx.strokeStyle = 'var(--input-col)'; scpCtx.lineWidth=2; scpCtx.beginPath();
+    for(let i=0; i<scopeBuffer.length; i++) {
+        let y = midY - scopeBuffer[i].inp;
+        if(i===0) scpCtx.moveTo(i, y); else scpCtx.lineTo(i, y);
+    }
+    scpCtx.stroke();
+}
+
+
+// --- BYTE ANALYSIS FEATURES ---
+
+function startByteTransmission() {
+    // Reset states
+    stopStream();
+    resetScope();
+    scopePaused = false;
+    particles = [];
+    pendingInputPulses = [];
+    
+    // Generate random byte (ensure at least some 1s)
+    txState.byteData = [1,0, Math.round(Math.random()), Math.round(Math.random()), 1, Math.round(Math.random()), 0, Math.round(Math.random())];
+    
+    // Setup analysis buffers
+    txState.rxSamples = new Array(8).fill(0);
+    
+    // Setup timing based on Data Rate slider
+    // Lower rate = longer interval between bits
+    txState.pulseInterval = 150 / parseInt(inputs.rate.value); 
+    
+    txState.currentBitIndex = 0;
+    txState.timer = txState.pulseInterval; // Fire first bit immediately
+    txState.sendingByte = true;
+    
+    // UI update
+    ui.outputBits.innerHTML = '<span style="color:#666;">Receiving...</span>';
+    ui.accScore.textContent = '--%';
+    renderInputBits(-1);
+}
+
+function renderInputBits(activeIndex) {
+    ui.inputBits.innerHTML = '';
+    txState.byteData.forEach((bit, i) => {
+        let el = document.createElement('div');
+        el.className = `bit-box bit-input ${i === activeIndex ? 'active-bit' : ''}`;
+        el.textContent = bit;
+        if(i === activeIndex) el.style.borderColor = '#fff';
+        ui.inputBits.appendChild(el);
+    });
+}
+
+function analyseReceivedByte() {
+    scopePaused = true; // Freeze scope for analysis
+    ui.outputBits.innerHTML = '';
+    
+    let errors = 0;
+    
+    for(let i=0; i<8; i++) {
+        // Decide bit value based on accumulated hits vs threshold
+        let receivedBit = txState.rxSamples[i] > txState.rxThreshold ? 1 : 0;
+        let sentBit = txState.byteData[i];
+        let isMatch = receivedBit === sentBit;
+        
+        if(!isMatch) errors++;
+        
+        let el = document.createElement('div');
+        el.className = `bit-box ${isMatch ? 'bit-match' : 'bit-error'}`;
+        el.textContent = receivedBit;
+        ui.outputBits.appendChild(el);
+    }
+    
+    let accuracy = ((8 - errors) / 8) * 100;
+    ui.accScore.textContent = accuracy.toFixed(0) + '%';
+    ui.accScore.style.color = accuracy === 100 ? 'var(--accent)' : (accuracy > 70 ? 'var(--output-col)' : 'var(--danger)');
+}
+
+
+// --- CONTROLS ---
+document.getElementById('btn-byte').onclick = startByteTransmission;
+
+document.getElementById('btn-stream').onclick = (e) => {
+    if(streamState.active) stopStream(); else startStream();
+};
+
+function startStream() {
+    streamState.active = true;
+    scopePaused = false;
+    document.getElementById('btn-stream').textContent = "Stop Stream";
+    document.getElementById('btn-stream').style.background = "var(--accent)";
+    document.getElementById('btn-stream').style.color = "#000";
+}
+
+function stopStream() {
+    streamState.active = false;
+    document.getElementById('btn-stream').textContent = "Continuous Stream";
+    document.getElementById('btn-stream').style.background = "#333";
+    document.getElementById('btn-stream').style.color = "#fff";
+}
+
+document.getElementById('btn-clear').onclick = () => {
+    resetScope(); scopePaused = false; particles = [];
+    ui.inputBits.innerHTML = '<span style="color:#666;">Waiting...</span>';
+    ui.outputBits.innerHTML = ''; ui.accScore.textContent = '--%';
+};
+
+// Start animation
+animate();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Microwave Lab: Thermal Edition</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --panel:rgba(20, 30, 50, 0.7);
+    --text:#e6eefc;
+    --muted:#9fb0d0;
+    --accent:#38bdf8; /* Sky blue accent */
+    --hot:#f43f5e;
+    --stroke: rgba(255,255,255,0.15);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 50% 30%, #1a2c50, #050810);
+    color:var(--text);
+    height:100vh; overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  
+  /* --- Header --- */
+  header{
+    height:60px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 20px; background: rgba(0,0,0,0.4);
+    border-bottom:1px solid var(--stroke); backdrop-filter: blur(10px);
+  }
+  header h1{margin:0; font-size:18px; display:flex; gap:12px; align-items:center; font-weight:600;}
+  .pill{font-size:11px; padding:3px 8px; border-radius:4px; background: var(--accent); color:#000; font-weight:800; text-transform:uppercase; letter-spacing:0.05em;}
+  
+  .equation-box {
+    font-family: 'Courier New', monospace;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--stroke);
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: var(--accent);
+    font-size: 14px;
+    display: none; /* Hidden on very small screens */
+  }
+  @media(min-width: 800px) { .equation-box { display: block; } }
+
+  .topBtns{display:flex; gap:12px;}
+  button.top{
+    border:1px solid var(--stroke);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    padding:8px 14px; border-radius:6px;
+    cursor:pointer; font-size:13px; font-weight:500;
+    transition: all 0.2s;
+  }
+  button.top:hover{background: rgba(255,255,255,0.15); border-color:var(--accent);}
+  
+  /* --- Layout --- */
+  .container{flex:1; display:flex; overflow:hidden;}
+  
+  /* Sidebar */
+  .sidebar{
+    width:340px; flex-shrink:0; overflow-y:auto;
+    padding:20px;
+    background: var(--panel);
+    border-right:1px solid var(--stroke);
+    backdrop-filter: blur(10px);
+    display:flex; flex-direction:column; gap:16px;
+  }
+  .section{
+    padding:16px; border:1px solid var(--stroke); border-radius:12px; 
+    background: rgba(0,0,0,0.2); 
+  }
+  .section h3{
+    margin:0 0 12px 0; font-size:13px; letter-spacing:0.1em; 
+    text-transform:uppercase; color:var(--muted); font-weight:700;
+    display:flex; align-items:center; gap:8px;
+  }
+  
+  label{display:block; font-size:14px; margin-top:12px; color:#ccd6ea;}
+  select, input[type=range]{width:100%; margin-top:6px;}
+  select{
+    background: #0f172a; color: white; border:1px solid var(--stroke);
+    padding:10px; border-radius:8px; outline:none; cursor:pointer;
+  }
+  input[type=range]{accent-color: var(--accent); cursor:pointer;}
+  
+  .row{display:flex; justify-content:space-between; font-size:13px; color:var(--accent); font-family:monospace;}
+  .note{font-size:12px; line-height:1.5; color:#8aa2c9; margin-top:8px;}
+  .note b{color:#fff;}
+
+  .toggles{display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:12px;}
+  .toggle{
+    display:flex; align-items:center; justify-content:space-between;
+    background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; border:1px solid var(--stroke);
+    font-size:13px;
+  }
+
+  /* Main Stage */
+  .stage{flex:1; display:flex; align-items:center; justify-content:center; padding:20px; position:relative;}
+  
+  .microwave-case {
+    position: relative;
+    width: min(100%, 800px);
+    aspect-ratio: 4/3;
+    background: #1e1e1e;
+    border-radius: 20px;
+    box-shadow: 
+      0 0 0 1px rgba(255,255,255,0.1),
+      0 20px 50px rgba(0,0,0,0.6);
+    display:flex;
+    overflow: hidden;
+  }
+
+  .cavity-view {
+    flex: 1;
+    position: relative;
+    background: #000;
+    margin: 10px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #333;
+  }
+  
+  canvas { width: 100%; height: 100%; display: block; }
+
+  /* Overlays on canvas */
+  .overlay-info {
+    position: absolute; top: 12px; left: 12px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    pointer-events: none;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  
+  .legend {
+    position: absolute; bottom: 12px; left: 12px;
+    background: rgba(0, 0, 0, 0.75);
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none;
+  }
+  .gradient-bar {
+    width: 140px; height: 12px;
+    background: linear-gradient(to right, #000080, #0000ff, #00ffff, #00ff00, #ffff00, #ff0000, #ffffff);
+    border-radius: 2px;
+  }
+  .legend-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: #ccc; font-family: sans-serif;
+  }
+
+  /* Right Control Panel (LCD) */
+  .controls-right {
+    width: 130px;
+    background: #151515;
+    border-left: 2px solid #2a2a2a;
+    display: flex; flex-direction: column;
+    padding: 15px 10px;
+    gap: 15px;
+  }
+  
+  .lcd {
+    background: #051a05;
+    color: #3f3;
+    font-family: 'Courier New', monospace;
+    font-size: 20px;
+    text-align: center;
+    padding: 12px 0;
+    border-radius: 6px;
+    border: 2px solid #333;
+    text-shadow: 0 0 5px #3f3;
+  }
+
+  .meter-box {
+    background: #222;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    margin-top: auto;
+  }
+  .meter-val { font-size: 24px; font-weight: 800; color: #fff; margin: 4px 0; }
+  .meter-lbl { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* Mobile tweaks */
+  @media (max-width: 900px){
+    .container{flex-direction:column-reverse;}
+    .sidebar{width:100%; height:40%;}
+    .microwave-case { width:100%; border-radius:0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☢️ Microwave Physics <span class="pill">A-Level</span></h1>
+  <div class="equation-box" id="eqDisplay">E ∝ sin(3πx)sin(2πy)</div>
+  <div class="topBtns">
+    <button class="top" id="btnMode">View: Thermal Heat</button>
+    <button class="top" id="btnReset">↺ Reset</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+    
+    <div class="section">
+      <h3>1. Material Physics</h3>
+      <label>Food Type</label>
+      <select id="food">
+        <option value="pizza">🍕 Pizza (Avg Absorption, Avg Diffusion)</option>
+        <option value="mallows">🍬 Marshmallows (High Abs, Low Diff)</option>
+        <option value="soup">🥣 Soup (High Abs, High Diff)</option>
+        <option value="ceramic">⬜ Ceramic Plate (Low Abs, Low Diff)</option>
+      </select>
+      <div class="note">
+        <b>Absorption:</b> How much wave energy converts to heat.<br>
+        <b>Diffusion:</b> How fast heat spreads to cold spots.
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>2. Standing Wave Modes</h3>
+      <label>
+        <div class="row"><span>Mode m (Width)</span><span id="mVal">3</span></div>
+        <input id="m" type="range" min="1" max="6" step="1" value="3">
+      </label>
+      <label>
+        <div class="row"><span>Mode n (Depth)</span><span id="nVal">2</span></div>
+        <input id="n" type="range" min="1" max="6" step="1" value="2">
+      </label>
+      <div class="note">
+        Higher modes = more nodes/antinodes packed into the box.
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>3. Interference & Motion</h3>
+      <label>Magnetron Source</label>
+      <select id="drive">
+        <option value="single">Single Frequency (Static Hot Spots)</option>
+        <option value="beats">Two Frequencies (Beating/Moving)</option>
+      </select>
+      
+      <div class="toggles">
+        <div class="toggle">
+          <span>Turntable</span>
+          <input id="turn" type="checkbox" checked>
+        </div>
+        <div class="toggle">
+          <span>Stirrer</span>
+          <input id="stir" type="checkbox">
+        </div>
+      </div>
+      <div class="note">
+        Turn off the turntable to see exactly where the <b>Antinodes</b> (Hot) and <b>Nodes</b> (Cold) are located.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <div class="microwave-case">
+      <div class="cavity-view">
+        <canvas id="simCanvas"></canvas>
+        <div class="overlay-info" id="overlayMode">Thermal View (Accumulated Heat)</div>
+        
+        <div class="legend" id="heatLegend">
+          <div class="gradient-bar"></div>
+          <div class="legend-labels">
+            <span>Cold (20°C)</span>
+            <span>Hot (>100°C)</span>
+          </div>
+        </div>
+
+      </div>
+      <div class="controls-right">
+        <div class="lcd" id="timer">00:00</div>
+        
+        <div class="meter-box">
+          <div class="meter-lbl">Cooking Score</div>
+          <div class="meter-val" id="score">0%</div>
+          <div class="meter-lbl" style="font-size:9px; color:#666;">Based on uniformity</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * MICROWAVE SIMULATION - EDUCATIONAL EDITION
+ * Focus: Clear visualization of Standing Waves, Nodes/Antinodes, and Heat Diffusion.
+ */
+
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+// Configuration
+const SIM_RES = 160; // Grid resolution (sim calculation)
+const ASPECT = 3/4;  // Cavity aspect ratio
+const NX = SIM_RES;
+const NY = Math.round(SIM_RES * ASPECT);
+
+// State Arrays
+let heatMap = new Float32Array(NX * NY); // Temperature of food
+let fieldMap = new Float32Array(NX * NY); // Instantaneous E-field
+
+// Simulation State
+const state = {
+  t: 0,
+  angle: 0,
+  running: true,
+  viewMode: 'heat', // 'heat' or 'field'
+  maxTemp: 0.1 // Auto-scaling factor
+};
+
+// UI Elements
+const ui = {
+  m: document.getElementById('m'),
+  n: document.getElementById('n'),
+  mVal: document.getElementById('mVal'),
+  nVal: document.getElementById('nVal'),
+  food: document.getElementById('food'),
+  drive: document.getElementById('drive'),
+  turn: document.getElementById('turn'),
+  stir: document.getElementById('stir'),
+  timer: document.getElementById('timer'),
+  score: document.getElementById('score'),
+  eq: document.getElementById('eqDisplay'),
+  overlay: document.getElementById('overlayMode'),
+  legend: document.getElementById('heatLegend'),
+  reset: document.getElementById('btnReset'),
+  modeBtn: document.getElementById('btnMode')
+};
+
+// Material Properties
+// Abs: How fast it heats. Diff: How much it blurs.
+const MATERIALS = {
+  pizza:   { abs: 1.0, diff: 0.08, baseColor: [200, 160, 120] },
+  mallows: { abs: 1.5, diff: 0.02, baseColor: [220, 220, 230] }, // Heats fast, spots stay sharp
+  soup:    { abs: 1.2, diff: 0.18, baseColor: [100, 150, 200] }, // Heats fast, blurs heavily
+  ceramic: { abs: 0.2, diff: 0.05, baseColor: [240, 240, 245] }  // Barely heats
+};
+
+// --- Utilities ---
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Physics Engine ---
+
+function getField(x, y, t, m, n) {
+  // Standing wave equation: E(x,y,t) = E0 * sin(mπx)sin(nπy)cos(ωt)
+  const omega = 5.0; // Visual frequency
+  
+  // Main mode
+  let E = Math.sin(m * Math.PI * x) * Math.sin(n * Math.PI * y) * Math.cos(omega * t);
+
+  // Beats (Interference)
+  if (ui.drive.value === 'beats') {
+    // Add a second wave slightly off-frequency
+    E += 0.8 * Math.sin(m * Math.PI * x) * Math.sin(n * Math.PI * y) * Math.cos((omega + 0.8) * t);
+  }
+
+  // Stirrer (Perturbation)
+  if (ui.stir.checked) {
+    // Adds a chaotic shifting mode
+    const phase = t * 0.5;
+    E += 0.4 * Math.sin((m+1) * Math.PI * x) * Math.sin((n+1) * Math.PI * y) * Math.cos(omega*t + phase);
+  }
+
+  return E;
+}
+
+function updateSim(dt) {
+  state.t += dt;
+  if (ui.turn.checked) state.angle += dt * 0.5;
+
+  const m = parseInt(ui.m.value);
+  const n = parseInt(ui.n.value);
+  const mat = MATERIALS[ui.food.value];
+  
+  // Coordinate Transforms
+  const foodRadius = 0.35; // Normalized to width
+  const cx = 0.5; 
+  const cy = 0.5;
+
+  // 1. Calculate Field & Add Heat
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NX; i++) {
+      const u = i / NX; // Cavity Coords (0..1)
+      const v = j / NY;
+
+      // Compute Field at this point in the box
+      const E = getField(u, v, state.t, m, n);
+      fieldMap[j*NX + i] = E;
+
+      // Inverse rotate to find where this point lies on the food
+      // Aspect ratio correction needed for rotation
+      const dx = u - cx;
+      const dy = (v - cy) * ASPECT; // make units square
+      
+      const cosA = Math.cos(-state.angle);
+      const sinA = Math.sin(-state.angle);
+      
+      const rx = dx * cosA - dy * sinA;
+      const ry = dx * sinA + dy * cosA;
+
+      // Check if inside food circle
+      if (rx*rx + ry*ry < foodRadius*foodRadius) {
+        // Map back to array index (nearest neighbor)
+        // Food coords: 0..1 inside the simulation grid
+        const fu = rx + 0.5;
+        const fv = (ry / ASPECT) + 0.5;
+        
+        const fi = Math.floor(fu * NX);
+        const fj = Math.floor(fv * NY);
+
+        if (fi >= 0 && fi < NX && fj >= 0 && fj < NY) {
+          const idx = fj * NX + fi;
+          // Heating is proportional to E^2 (Intensity)
+          // Add heat to the food's memory map
+          heatMap[idx] += (E * E) * mat.abs * dt * 0.5;
+        }
+      }
+    }
+  }
+
+  // 2. Heat Diffusion (Blur)
+  // Simple kernel to spread heat
+  if (mat.diff > 0) {
+    const tempMap = new Float32Array(heatMap);
+    for (let j = 1; j < NY-1; j++) {
+      for (let i = 1; i < NX-1; i++) {
+        const idx = j*NX+i;
+        if (heatMap[idx] > 0) { // optimization
+            const avg = (
+            tempMap[idx-1] + tempMap[idx+1] + 
+            tempMap[idx-NX] + tempMap[idx+NX]
+            ) * 0.25;
+            // Linear interpolate towards average
+            heatMap[idx] = tempMap[idx] * (1 - mat.diff) + avg * mat.diff;
+        }
+      }
+    }
+  }
+}
+
+// --- Rendering ---
+
+// Scientific Thermal Colormap (Blue -> Cyan -> Green -> Yellow -> Red -> White)
+function getThermalColor(val) {
+  // Clamp val 0..1
+  if (val <= 0) return [0,0,50,0]; // Transparent/Dark Blue base
+  if (val > 1) val = 1;
+
+  let r=0, g=0, b=0;
+  
+  // 5 distinct segments
+  if (val < 0.2) { // Deep Blue to Cyan
+    const t = val / 0.2;
+    r=0; g=Math.floor(255*t); b=255;
+  } else if (val < 0.4) { // Cyan to Green
+    const t = (val - 0.2) / 0.2;
+    r=0; g=255; b=Math.floor(255*(1-t));
+  } else if (val < 0.6) { // Green to Yellow
+    const t = (val - 0.4) / 0.2;
+    r=Math.floor(255*t); g=255; b=0;
+  } else if (val < 0.8) { // Yellow to Red
+    const t = (val - 0.6) / 0.2;
+    r=255; g=Math.floor(255*(1-t)); b=0;
+  } else { // Red to White
+    const t = (val - 0.8) / 0.2;
+    r=255; g=Math.floor(255*t); b=Math.floor(255*t);
+  }
+  return [r,g,b, 255];
+}
+
+function render() {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // We draw to a small offscreen buffer then scale up for that "pixelated scientific" look
+  // or use the context transform. Let's use direct pixel manipulation for the map.
+  
+  // Create an ImageData for the sim resolution
+  const imgData = ctx.createImageData(NX, NY);
+  const data = imgData.data;
+
+  // Auto-exposure for visualization
+  // Find max heat to scale colors nicely
+  let currentMax = 0.1;
+  for(let k=0; k<heatMap.length; k++) if(heatMap[k]>currentMax) currentMax = heatMap[k];
+  // Smoothly adjust global max to avoid flickering
+  state.maxTemp = state.maxTemp * 0.95 + currentMax * 0.05;
+
+  const mat = MATERIALS[ui.food.value];
+
+  // Draw Pixels
+  for (let j = 0; j < NY; j++) {
+    for (let i = 0; i < NX; i++) {
+      const idx = j * NX + i;
+      const pxIdx = idx * 4;
+
+      // Determine rotation for food rendering
+      // We need to render the food "rotated" relative to the screen
+      const u = i/NX - 0.5;
+      const v = (j/NY - 0.5)*ASPECT;
+      const foodRadius = 0.35;
+      
+      // Is this pixel part of the food (geometrically)?
+      // Note: heatMap is stored in food-local coords. We need to fetch the pixel 
+      // from the heatMap that corresponds to this screen location.
+      
+      const cosA = Math.cos(-state.angle);
+      const sinA = Math.sin(-state.angle);
+      const rx = u * cosA - v * sinA;
+      const ry = u * sinA + v * cosA;
+      
+      const insideFood = (rx*rx + ry*ry < foodRadius*foodRadius);
+
+      if (insideFood) {
+        // Map back to heatMap index
+        const fi = Math.floor((rx + 0.5) * NX);
+        const fj = Math.floor((ry/ASPECT + 0.5) * NY);
+        const heatIdx = fj * NX + fi;
+        
+        const temp = (heatIdx >= 0 && heatIdx < heatMap.length) ? heatMap[heatIdx] : 0;
+        
+        if (state.viewMode === 'heat') {
+          // Heat View: Use Thermal Scale
+          // Base food color is mixed with thermal color
+          const normTemp = temp / (state.maxTemp * 1.2); // 1.2 provides headroom
+          const thermal = getThermalColor(normTemp);
+          
+          // Blend base color with thermal
+          // Low heat = mostly base color. High heat = thermal color.
+          const alpha = Math.min(1, normTemp * 2); // Transition opacity
+          
+          data[pxIdx] = mat.baseColor[0] * (1-alpha) + thermal[0] * alpha;
+          data[pxIdx+1] = mat.baseColor[1] * (1-alpha) + thermal[1] * alpha;
+          data[pxIdx+2] = mat.baseColor[2] * (1-alpha) + thermal[2] * alpha;
+          data[pxIdx+3] = 255;
+        } else {
+          // Field View: Show E-Field waves on top of food
+          const E = fieldMap[idx]; // Field is in screen coords
+          const val = (E + 1) / 2; // 0..1
+          // Green/Purple waves
+          data[pxIdx] = val * 255; 
+          data[pxIdx+1] = mat.baseColor[1] * 0.5; 
+          data[pxIdx+2] = (1-val) * 255;
+          data[pxIdx+3] = 255;
+        }
+      } else {
+        // Background / Air
+        if (state.viewMode === 'field') {
+          const E = fieldMap[idx];
+          const intensity = Math.abs(E);
+          data[pxIdx]   = 50 * intensity;
+          data[pxIdx+1] = 100 * intensity;
+          data[pxIdx+2] = 255 * intensity;
+          data[pxIdx+3] = 255;
+        } else {
+          // Dark background
+          data[pxIdx] = 10; data[pxIdx+1] = 10; data[pxIdx+2] = 15; data[pxIdx+3] = 255;
+        }
+      }
+    }
+  }
+
+  // Blit sim to full canvas
+  // We use a temp canvas to scale up without blurring too much if we want retro look, 
+  // but smooth is better for heat maps.
+  const tempC = document.createElement('canvas');
+  tempC.width = NX; tempC.height = NY;
+  tempC.getContext('2d').putImageData(imgData, 0, 0);
+  
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(tempC, 0, 0, w, h);
+
+  // Overlay Geometry (Turntable ring)
+  ctx.strokeStyle = "rgba(255,255,255,0.2)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const scale = h; // Aspect handled by canvas dim
+  // Aspect correction for circle drawing
+  // Center x,y is w/2, h/2
+  // Radius is 0.35 * width-of-simulation-space
+  // Simulation space maps to canvas size
+  const rPixels = (0.35 * w); 
+  ctx.ellipse(w/2, h/2, rPixels, rPixels * (w/h * ASPECT), 0, 0, Math.PI*2);
+  ctx.stroke();
+}
+
+function calculateScore() {
+  // Calculate Coefficient of Variation (CV) of heat inside food
+  // Lower CV = Better Uniformity
+  let sum = 0, count = 0, sumSq = 0;
+  
+  // Iterate food pixels
+  const foodRadius = 0.35;
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const u = i/NX - 0.5; 
+      const v = (j/NY - 0.5)*ASPECT;
+      if(u*u + v*v < foodRadius*foodRadius) {
+        const val = heatMap[j*NX+i];
+        sum += val;
+        sumSq += val*val;
+        count++;
+      }
+    }
+  }
+  
+  if (count === 0 || sum === 0) return 0;
+  const mean = sum / count;
+  const variance = (sumSq / count) - (mean * mean);
+  const stdDev = Math.sqrt(Math.max(0, variance));
+  const cv = stdDev / mean;
+  
+  // Map CV to % (CV of 0.5 is terrible, 0 is perfect)
+  let score = 100 - (cv * 150); 
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+// --- Loop ---
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  if (state.running) {
+    updateSim(dt);
+  }
+  render();
+
+  // Slow UI updates
+  if (Math.floor(now) % 10 === 0) {
+    const sec = Math.floor(state.t);
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = (sec%60).toString().padStart(2,'0');
+    ui.timer.innerText = `${m}:${s}`;
+    
+    const sc = calculateScore();
+    ui.score.innerText = `${sc}%`;
+    ui.score.style.color = sc > 80 ? '#4ade80' : (sc > 50 ? '#facc15' : '#f87171');
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// --- Events ---
+ui.m.addEventListener('input', () => { ui.mVal.innerText = ui.m.value; updateEq(); });
+ui.n.addEventListener('input', () => { ui.nVal.innerText = ui.n.value; updateEq(); });
+ui.reset.addEventListener('click', () => {
+  heatMap.fill(0);
+  state.t = 0;
+  state.angle = 0;
+});
+ui.modeBtn.addEventListener('click', () => {
+  state.viewMode = state.viewMode === 'heat' ? 'field' : 'heat';
+  ui.modeBtn.innerText = state.viewMode === 'heat' ? 'View: Thermal Heat' : 'View: E-Field';
+  ui.overlay.innerText = state.viewMode === 'heat' ? 'Thermal View (Accumulated Heat)' : 'Field View (Instantaneous)';
+  ui.legend.style.display = state.viewMode === 'heat' ? 'flex' : 'none';
+});
+
+function updateEq() {
+  ui.eq.innerText = `E ∝ sin(${ui.m.value}πx)sin(${ui.n.value}πy)`;
+}
+
+// Init
+updateEq();
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mechanics - The Laboratory | Physics Emporium</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ========================================================================================
+       1) DESIGN TOKENS (Emporium-ish, consistent with your other pages)
+       ======================================================================================== */
+    :root{
+      --bg0:#040611;
+      --bg1:#0a1230;
+
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.38);
+
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+      --good:#22c55e;
+
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 20px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* ========================================================================================
+       2) BACKDROP (topic-specific background image)
+       ======================================================================================== */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(34,211,238,0.14), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.12), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.62)),
+        url("assets/mechanics-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.05) contrast(1.05);
+      opacity: 0.95;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.20;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(34,211,238,0.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.20) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.16) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* ========================================================================================
+       3) LAYOUT
+       ======================================================================================== */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(34,211,238,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(167,139,250,0.14), transparent 55%),
+        rgba(0,0,0,0.22);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      position:relative;
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 8px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(34,211,238,0.12);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 78ch;
+      font-size: 14.5px;
+    }
+
+    /* ========================================================================================
+       4) TOOLBAR
+       ======================================================================================== */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .toolbar::before{
+      content:"";
+      position:absolute;
+      inset:-60px -30px auto -30px;
+      height:140px;
+      background:
+        radial-gradient(520px 90px at 25% 60%, rgba(34,211,238,0.10), transparent 65%),
+        radial-gradient(520px 90px at 75% 60%, rgba(167,139,250,0.10), transparent 65%);
+      filter: blur(10px);
+      opacity:0.95;
+      pointer-events:none;
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      position:relative;
+      z-index:2;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position:relative;
+      overflow:hidden;
+      white-space:nowrap;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(34,211,238,0.88);
+      text-shadow: 0 0 10px rgba(34,211,238,0.22);
+      margin-right: 2px;
+    }
+
+    .pill:hover{
+      filter: brightness(1.09);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(34,211,238,0.18), 0 18px 45px rgba(0,0,0,0.45);
+    }
+
+    .searchWrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex: 1 1 320px;
+      justify-content:flex-end;
+      position:relative;
+      z-index:2;
+    }
+
+    .searchLabel{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: rgba(230,237,247,0.70);
+      white-space:nowrap;
+    }
+
+    input[type="text"]{
+      width: min(420px, 100%);
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+    }
+    input[type="text"]::placeholder{ color: rgba(230,237,247,0.45); }
+    input[type="text"]:focus{
+      border-color: rgba(34,211,238,0.35);
+      box-shadow: 0 0 0 3px rgba(34,211,238,0.12);
+    }
+
+    /* ========================================================================================
+       5) GRID + CARDS
+       ======================================================================================== */
+    .body{ padding: 18px 22px 22px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 950px){
+      .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px){
+      .grid{ grid-template-columns: 1fr; }
+      .searchWrap{ justify-content:flex-start; }
+    }
+
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 140px;
+      text-decoration:none;
+      color: inherit;
+    }
+
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(34,211,238,0.40), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.26), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.soon{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 68ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    /* ========================================================================================
+       6) SPARK (tiny, tasteful)
+       ======================================================================================== */
+    .spark{
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      pointer-events:none;
+      z-index: 5;
+      background: rgba(34,211,238,0.9);
+      box-shadow: 0 0 12px rgba(34,211,238,0.35);
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      animation: pop 520ms ease forwards;
+    }
+    @keyframes pop{
+      0%   { opacity:0; transform: translate(-50%,-50%) scale(0.3); }
+      20%  { opacity:0.95; }
+      100% { opacity:0; transform: translate(-50%,-50%) scale(1.7); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Mechanics topic hub">
+
+      <section class="header">
+        <div class="kicker">The Laboratory • Mechanics</div>
+        <h1>Mechanics</h1>
+        <p class="sub">
+          Kinematics, forces, energy, momentum - and the simulations that make the maths feel inevitable.
+        </p>
+      </section>
+
+      <section class="toolbar" aria-label="Tools">
+        <div class="pills">
+          <a class="pill" href="/simulations/">Back to the Simulation Deck</a>
+          <a class="pill" href="/index.html">Return to the Emporium</a>
+          <a class="pill" href="/sanctum/index.html">The Sanctum</a>
+        </div>
+
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input id="searchBox" type="text" placeholder="e.g. projectile, momentum, terminal velocity…" />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid" id="simGrid">
+
+          <!-- ✅ YOUR NEW SIM -->
+          <a class="card" href="basketball/" data-title="basketball" data-tags="basketball bouncing ball terminal velocity drag air resistance kinematics energy">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Basketball: bounce + terminal velocity</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              A single sim that lets you feel the difference between “constant acceleration” and “drag-dominated motion”.
+            </div>
+            <div class="cardFoot"><span>Open simulation</span><span>→</span></div>
+          </a>
+
+          <!-- Placeholder cards for future mechanics sims (keeps the layout looking intentional) -->
+          <a class="card" href="/under-construction.html" data-title="projectiles" data-tags="projectiles launch angle range kinematics">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Projectiles</div>
+              <div class="badge soon">Coming soon</div>
+            </div>
+            <div class="cardDesc">Angle, range, time-of-flight - then the moment we turn drag back on.</div>
+            <div class="cardFoot"><span>Under construction</span><span>→</span></div>
+          </a>
+
+          <a class="card" href="/under-construction.html" data-title="momentum" data-tags="momentum collisions impulse conservation">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Momentum & collisions</div>
+              <div class="badge soon">Coming soon</div>
+            </div>
+            <div class="cardDesc">Elastic vs inelastic, impulse, and why “area under the graph” matters.</div>
+            <div class="cardFoot"><span>Under construction</span><span>→</span></div>
+          </a>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /*
+      ==========================================================================================
+      JS: SEARCH FILTER (simple and robust)
+      ==========================================================================================
+    */
+    const searchBox = document.getElementById("searchBox");
+    const grid = document.getElementById("simGrid");
+    const cards = Array.from(grid.querySelectorAll(".card"));
+
+    function norm(s){ return (s || "").toLowerCase().trim(); }
+
+    function applyFilter(){
+      const q = norm(searchBox.value);
+      cards.forEach(card => {
+        const title = norm(card.dataset.title);
+        const tags  = norm(card.dataset.tags);
+        const match = (q === "") || title.includes(q) || tags.includes(q);
+        card.style.display = match ? "" : "none";
+      });
+    }
+    searchBox.addEventListener("input", applyFilter);
+
+    // Tiny sparkle on pill hover (same taste as your other pages)
+    function spawnSpark(x, y){
+      const s = document.createElement("div");
+      s.className = "spark";
+      s.style.left = x + "px";
+      s.style.top  = y + "px";
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 600);
+    }
+
+    document.querySelectorAll(".pill").forEach(pill => {
+      pill.addEventListener("mousemove", (e) => {
+        if(Math.random() < 0.08){
+          spawnSpark(e.clientX, e.clientY);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fizeau’s Determination of c | Mr Hassan’s Emporium</title>
+
+  <!-- Emporium house style -->
+  <link rel="stylesheet" href="assets/emporium-ui.css" />
+
+  <!-- MathJax config BEFORE load -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$','$$'], ['\\[','\\]']],
+        processEscapes: true
+      },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    body{
+      background:
+        radial-gradient(1200px 600px at 25% -10%, rgba(103,183,255,0.10), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(212,175,106,0.08), transparent 55%),
+        var(--bg);
+    }
+
+    .emporium-wrap{ max-width: var(--maxw, 1000px); margin: 0 auto; padding: var(--sp-6, 32px) var(--sp-5, 24px); }
+
+    .emporium-panel{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl, 24px);
+      box-shadow: var(--shadow-m);
+      padding: var(--panel-pad, 22px);
+      margin-bottom: var(--sp-6, 32px);
+    }
+
+    header.hero{ text-align:center; }
+    .kicker{
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: var(--fs-tiny);
+      margin-bottom: 10px;
+    }
+    h1,h2,h3{ font-family: var(--font-display); letter-spacing: var(--ls-title); margin-top: 0; }
+    h1{ color: var(--accent); text-shadow: var(--glow-blue); font-size: var(--fs-h1); }
+    h2{ font-size: var(--fs-h2); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-3, 14px); margin-top: var(--sp-5, 24px); }
+    h3{ font-size: var(--fs-h3); margin-top: var(--sp-5, 24px); }
+    .muted{ color: var(--muted); font-size: var(--fs-small); }
+    strong{ color: var(--brass); font-weight: 700; }
+    .mini{ color: var(--muted); font-size: var(--fs-small); font-family: var(--font-ui); line-height: 1.5; }
+    .note{ color: var(--muted); font-size: var(--fs-small); font-family: var(--font-ui); }
+
+    /* Tabs */
+    .tabbar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom: var(--sp-4, 18px); }
+    .tabbtn{
+      font-family: var(--font-ui);
+      letter-spacing: var(--ls-ui, 0.02em);
+      background: rgba(16,26,46,0.70);
+      border: 1px solid rgba(103,183,255,0.22);
+      color: var(--ink);
+      padding: 10px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 160ms ease;
+      user-select:none;
+    }
+    .tabbtn:hover{ background: rgba(16,26,46,0.86); }
+    .tabbtn[aria-selected="true"]{
+      border-color: rgba(124,255,178,0.40);
+      box-shadow: 0 0 18px rgba(124,255,178,0.10);
+    }
+    .tabpanel{ display:none; }
+    .tabpanel.active{ display:block; }
+
+    /* Simulation layout */
+    .sim-grid{
+      display:grid;
+      grid-template-columns: 2.1fr 1fr;
+      gap: var(--sp-5, 24px);
+      align-items: start;
+    }
+    @media (max-width: 900px){ .sim-grid{ grid-template-columns: 1fr; } }
+
+    /* Main canvas container stays DARK */
+    .canvas-container{
+      position: relative;
+      background: linear-gradient(180deg, rgba(11,18,32,0.92), rgba(11,18,32,0.62));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-m, 14px);
+      overflow: hidden;
+      box-shadow: var(--shadow-m);
+      min-height: 440px;
+    }
+    canvas{ display:block; width:100%; height: 440px; }
+
+    .overlay-legend{
+      position:absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 5;
+      pointer-events:none;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.10);
+      padding: 8px 10px;
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      opacity: 0.94;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+    .overlay-legend b{ color: var(--ink); font-weight: 700; }
+
+    /* Eyepiece inset UNDER the note */
+    .inset-wrap{
+      margin-top: 12px;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.35);
+    }
+    .inset-title{
+      font-family: var(--font-ui);
+      color: var(--muted);
+      font-size: 0.90rem;
+      margin-bottom: 8px;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #insetCanvas{
+      width: 100%;
+      height: 220px;
+      display:block;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.20);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .controls{ display:flex; flex-direction:column; gap: var(--sp-4, 18px); }
+
+    label{
+      display:block;
+      font-family: var(--font-ui);
+      font-size: var(--fs-small);
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    input[type="range"]{ width: 100%; cursor:pointer; accent-color: var(--accent); }
+    input[type="number"]{
+      width:100%;
+      box-sizing:border-box;
+      padding: 10px 12px;
+      border-radius: var(--radius-m, 14px);
+      border: 1px solid rgba(255,255,255,0.10);
+      background: var(--input-bg, rgba(7,10,18,0.55));
+      color: var(--ink);
+      font-family: var(--font-ui);
+      outline: none;
+    }
+    .readout{
+      font-family: var(--font-mono);
+      color: var(--accent2);
+      font-size: 1.05rem;
+      margin-top: 6px;
+    }
+
+    /* Intensity meter */
+    .meter{
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .meterTop{
+      display:flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--font-ui);
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 10px;
+    }
+    .meterTop strong{ color: var(--brass); }
+    .bar{
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      overflow:hidden;
+      position: relative;
+    }
+    .barFill{
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,107,138,0.85), rgba(255,205,102,0.85), rgba(124,255,178,0.85));
+      filter: saturate(1.05);
+    }
+    .statusLine{
+      margin-top: 10px;
+      font-family: var(--font-ui);
+      font-weight: 650;
+    }
+
+    .toggleline{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .toggleline label{
+      margin:0;
+      font-size: 0.90rem;
+      color: var(--muted);
+      display:flex;
+      gap: 8px;
+      align-items:center;
+      user-select:none;
+      cursor:pointer;
+    }
+    .toggleline input{ transform: translateY(1px); }
+
+    .pill{
+      display:flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .pill strong{ color: var(--brass); font-weight: 800; }
+
+    .divider{
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+      margin: 8px 0;
+    }
+
+    .math-block{
+      background: rgba(0,0,0,0.20);
+      border-radius: var(--radius-m, 14px);
+      padding: var(--sp-3, 14px);
+      border-left: 3px solid var(--brass);
+      margin: var(--sp-3, 14px) 0;
+      overflow-x:auto;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="emporium-wrap">
+
+    <header class="hero emporium-panel">
+      <div class="kicker">A-Level Physics • Light • Measurement</div>
+      <h1>Fizeau’s Terrestrial Measurement of $c$</h1>
+      <p class="muted">Paris, 1849: a cogwheel becomes a stopwatch — fast enough to “time” light.</p>
+    </header>
+
+    <section class="emporium-panel">
+      <h2>I. The Hinterland: A Very French Race</h2>
+
+      <p>
+        Fizeau wasn’t just “the cogwheel guy”. Before the speed-of-light work, he and Léon Foucault helped push early
+        photography forward — including the first photograph of the Sun, with sunspots visible.
+      </p>
+
+      <p>
+        In 1848 he suggested something conceptually modern: if a star is moving towards or away from us, its light should
+        shift in colour (spectral lines shift), turning light into a velocity probe — an early form of what we now call the
+        Doppler effect for light.
+      </p>
+
+      <p>
+        Then in 1849 he went after the headline: a terrestrial value of <strong>$c$</strong> using a rotating toothed wheel and a distant mirror about
+        <strong>8.6 km</strong> away, so the beam travelled about <strong>17 km</strong> on the round trip.
+      </p>
+
+      <div class="divider"></div>
+
+      <p class="mini">
+        <strong>What he actually observed:</strong> in an eyepiece, the returning light was bright at low wheel speed. As he increased the rotation
+        rate, the returning light dimmed to (near) darkness at a particular speed (first eclipse), then reappeared at a higher speed, then dimmed again (higher orders).
+        The observable is <strong>brightness</strong> (time-averaged intensity) — but near the transition you’d also notice <strong>flicker</strong>.
+      </p>
+    </section>
+
+    <!-- Tabs -->
+    <section class="emporium-panel">
+      <div class="tabbar" role="tablist" aria-label="Fizeau sections">
+        <button class="tabbtn" role="tab" id="tabSim" aria-selected="true" aria-controls="panelSim">Simulation</button>
+        <button class="tabbtn" role="tab" id="tabDer" aria-selected="false" aria-controls="panelDer">Derivation</button>
+      </div>
+
+      <!-- ============================
+           SIMULATION TAB
+           ============================ -->
+      <div id="panelSim" class="tabpanel active" role="tabpanel" aria-labelledby="tabSim">
+
+        <div class="sim-grid">
+
+          <div>
+            <div class="canvas-container">
+              <canvas id="fizeauCanvas"></canvas>
+
+              <div class="overlay-legend">
+                <div><b>Legend</b></div>
+                <div><span style="color:var(--accent)">●</span> Source</div>
+                <div><span style="color:var(--brass)">◴</span> Wheel (representative)</div>
+                <div><span style="color:var(--accent2)">▮</span> Distant mirror</div>
+                <div><span style="color:#ffe59a">—</span> Pulse (visual guide)</div>
+              </div>
+            </div>
+
+            <p class="note" style="text-align:center; margin-top: 10px;">
+              The sim shows <strong>intensity</strong> (what the observer judges). The pulse is just a visual guide.
+            </p>
+
+            <!-- Eyepiece inset: brightness + gate trace -->
+            <div class="inset-wrap">
+              <div class="inset-title">
+                <span><strong>Eyepiece:</strong> brightness (with flicker) • <span class="muted">below: return-gate trace</span></span>
+                <span class="muted" id="insetPct">—%</span>
+              </div>
+              <canvas id="insetCanvas"></canvas>
+              <div class="mini" style="margin-top:8px;">
+                100% = sunlight-bright glare. 0% = pitch black. The trace shows “gap open” vs “tooth blocks”.
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+
+            <div class="meter">
+              <div class="meterTop">
+                <span>Observed intensity</span>
+                <strong id="intensityPct">—%</strong>
+              </div>
+              <div class="bar"><div class="barFill" id="barFill"></div></div>
+              <div class="statusLine" id="statusLine">—</div>
+              <div class="mini" style="margin-top:8px;">
+                Intensity = fraction of emission times that land in a gap on return.
+              </div>
+            </div>
+
+            <div>
+              <label title="Physical wheel tooth count used in the logic.">
+                Number of teeth $N$
+              </label>
+              <input id="teethInput" type="number" min="4" max="2000" step="1" value="720" />
+              <div class="readout" id="teethReadout">N = 720</div>
+            </div>
+
+            <div>
+              <label title="One-way distance to the mirror in metres. Light travels 2D round trip.">
+                Mirror distance $D$ (m)
+              </label>
+              <input id="distInput" type="number" min="10" max="30000" step="1" value="8633" />
+              <div class="readout" id="distReadout">D = 8633 m</div>
+            </div>
+
+            <div>
+              <label title="Wheel frequency in revolutions per second.">
+                Wheel frequency $f$ (rev/s)
+              </label>
+              <input id="freqSlider" type="range" min="0" max="40" step="0.05" value="0" />
+              <div class="readout" id="freqReadout">f = 0.00 rev/s</div>
+              <div class="mini"><span id="omegaOut">$\omega = 0$ rad s$^{-1}$</span></div>
+            </div>
+
+            <div class="toggleline">
+              <label title="Shows the travelling pulse on the axis.">
+                <input type="checkbox" id="beamToggle" checked />
+                Show pulse
+              </label>
+              <label title="Slows visuals only (logic unchanged).">
+                <input type="checkbox" id="slowToggle" />
+                Slow mode
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="pill" title="Light round-trip time uses c = 2.99792458×10^8 m/s">
+              <span>Round-trip time</span>
+              <strong id="tLightOut">—</strong>
+            </div>
+
+            <div class="pill" title="First eclipse: ω t_light = π/N, i.e. f_crit = c/(4DN).">
+              <span>First-eclipse prediction</span>
+              <strong id="fCritOut">—</strong>
+            </div>
+
+            <div class="pill" title="If exactly at first eclipse, c = 4DNf (shown as a guide).">
+              <span>$c$ from $4DNf$</span>
+              <strong id="cEstOut">—</strong>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================
+           DERIVATION TAB
+           ============================ -->
+      <div id="panelDer" class="tabpanel" role="tabpanel" aria-labelledby="tabDer">
+
+        <h2>II. The Derivation: Timing by Geometry</h2>
+
+        <h3>Step 1: Round-trip light time</h3>
+        <p>The light travels to the mirror and back, total distance $2D$.</p>
+        <div class="math-block">
+          $$ t_{\text{light}}=\frac{2D}{c}. $$
+        </div>
+
+        <h3>Step 2: Tooth/gap step angle</h3>
+        <p>
+          A wheel with $N$ teeth has $N$ gaps, so there are $2N$ equal rim segments. One segment corresponds to
+        </p>
+        <div class="math-block">
+          $$ \Delta\theta_{\text{seg}}=\frac{2\pi}{2N}=\frac{\pi}{N}. $$
+        </div>
+
+        <h3>Step 3: First eclipse condition</h3>
+        <p>
+          The <strong>first</strong> eclipse happens when the wheel turns by exactly one segment while the light is away (gap $\rightarrow$ adjacent tooth):
+        </p>
+        <div class="math-block">
+          $$ \omega\,t_{\text{light}}=\frac{\pi}{N}. $$
+        </div>
+
+        <p>Using $t_{\text{light}}=2D/c$ and $\omega=2\pi f$:</p>
+        <div class="math-block" style="border-left-color: var(--accent);">
+          $$ 2\pi f\left(\frac{2D}{c}\right)=\frac{\pi}{N}\quad\Rightarrow\quad c=4DNf. $$
+        </div>
+
+        <p class="note">
+          The eyepiece shows brightness (time-averaged intensity). Near the transition, the chopping can produce noticeable flicker.
+        </p>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ======================================================================
+    // FIZEAU SIM — dark main + eyepiece brightness (mean I + cog-linked flicker)
+    // plus a scrolling return-gate trace (gap open vs tooth blocks).
+    // ======================================================================
+
+    // ----------------------------
+    // 1) Canvas setup (retina-safe)
+    // ----------------------------
+    const mainCanvas = document.getElementById("fizeauCanvas");
+    const mainCtx = mainCanvas.getContext("2d");
+
+    const insetCanvas = document.getElementById("insetCanvas");
+    const insetCtx = insetCanvas.getContext("2d");
+
+    function fitAnyCanvas(c, ctx){
+      const dpr = window.devicePixelRatio || 1;
+      const rect = c.getBoundingClientRect();
+      c.width  = Math.floor(rect.width  * dpr);
+      c.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height, dpr };
+    }
+
+    let mainView = fitAnyCanvas(mainCanvas, mainCtx);
+    let insetView = fitAnyCanvas(insetCanvas, insetCtx);
+
+    window.addEventListener("resize", () => {
+      mainView = fitAnyCanvas(mainCanvas, mainCtx);
+      insetView = fitAnyCanvas(insetCanvas, insetCtx);
+      // resize gate buffer to new inset width
+      initGateTrace();
+    });
+
+    // ----------------------------
+    // 2) Tabs logic
+    // ----------------------------
+    const tabSim = document.getElementById("tabSim");
+    const tabDer = document.getElementById("tabDer");
+    const panelSim = document.getElementById("panelSim");
+    const panelDer = document.getElementById("panelDer");
+
+    function activateTab(which){
+      const sim = (which === "sim");
+      tabSim.setAttribute("aria-selected", sim ? "true" : "false");
+      tabDer.setAttribute("aria-selected", sim ? "false" : "true");
+      panelSim.classList.toggle("active", sim);
+      panelDer.classList.toggle("active", !sim);
+      if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise();
+    }
+    tabSim.addEventListener("click", () => activateTab("sim"));
+    tabDer.addEventListener("click", () => activateTab("der"));
+
+    // ----------------------------
+    // 3) DOM elements
+    // ----------------------------
+    const teethInput  = document.getElementById("teethInput");
+    const distInput   = document.getElementById("distInput");
+    const freqSlider  = document.getElementById("freqSlider");
+    const beamToggle  = document.getElementById("beamToggle");
+    const slowToggle  = document.getElementById("slowToggle");
+
+    const teethReadout = document.getElementById("teethReadout");
+    const distReadout  = document.getElementById("distReadout");
+    const freqReadout  = document.getElementById("freqReadout");
+    const omegaOut     = document.getElementById("omegaOut");
+
+    const tLightOut = document.getElementById("tLightOut");
+    const fCritOut  = document.getElementById("fCritOut");
+    const cEstOut   = document.getElementById("cEstOut");
+
+    const intensityPct = document.getElementById("intensityPct");
+    const barFill = document.getElementById("barFill");
+    const statusLine = document.getElementById("statusLine");
+    const insetPct = document.getElementById("insetPct");
+
+    // ----------------------------
+    // 4) Physics constants
+    // ----------------------------
+    const C = 299792458;
+
+    // ----------------------------
+    // 5) Helpers
+    // ----------------------------
+    function clampFloat(v, lo, hi){
+      const x = Number(v);
+      if (!Number.isFinite(x)) return lo;
+      return Math.max(lo, Math.min(hi, x));
+    }
+    function clampInt(v, lo, hi){
+      const x = Math.round(Number(v));
+      if (!Number.isFinite(x)) return lo;
+      return Math.max(lo, Math.min(hi, x));
+    }
+    function fmtTimeSeconds(t){
+      const abs = Math.abs(t);
+      if (abs < 1e-6) return `${(t*1e9).toFixed(2)} ns`;
+      if (abs < 1e-3) return `${(t*1e6).toFixed(2)} µs`;
+      if (abs < 1)    return `${(t*1e3).toFixed(2)} ms`;
+      return `${t.toFixed(3)} s`;
+    }
+
+    // ----------------------------
+    // 6) Scene geometry (main canvas)
+    // ----------------------------
+    function scene(){
+      const w = mainView.w, h = mainView.h;
+      const centerY = h * 0.56;
+      const xEye    = 56;
+      const xWheel  = 180;
+      const xMirror = w - 84;
+      return { w, h, centerY, xEye, xWheel, xMirror };
+    }
+
+    // ----------------------------
+    // 7) Intensity logic (mean observable)
+    // ----------------------------
+    function segWidth(N){ return Math.PI / N; }
+
+    function inGap(theta, seg, edge){
+      const period = 2 * seg;
+      let a = theta % period;
+      if (a < 0) a += period;
+      return (a >= edge && a <= (seg - edge));
+    }
+
+    function computeIntensity(N, D, omega){
+      const seg = segWidth(N);
+      const tLight = (2 * D) / C;
+      const delta = omega * tLight;
+
+      // Tiny epsilon only to avoid boundary flicker
+      const edge = 1e-6 * seg;
+
+      // emission phase uniformly within a gap segment
+      const a0 = edge;
+      const a1 = seg - edge;
+      const width = Math.max(1e-12, a1 - a0);
+
+      const S = 320;
+      let good = 0;
+      for (let i = 0; i < S; i++){
+        const u = (i + 0.5) / S;
+        const phi = a0 + u * width;       // emission within a gap
+        const thetaRet = phi + delta;     // phase at return
+        if (inGap(thetaRet, seg, edge)) good++;
+      }
+      return good / S;
+    }
+
+    // ----------------------------
+    // 8) Instantaneous gate (for flicker + trace)
+    //     We deliberately keep this as a "representative ray" model:
+    //     - Take an emission through the *centre* of a gap.
+    //     - Decide whether it is blocked on return at the current wheel phase.
+    //     This produces a cog-linked open/closed pattern without messing with mean intensity.
+    // ----------------------------
+    function instantGateOpen(N, D, omega, wheelAngleNow){
+      const seg = segWidth(N);
+      const tLight = (2 * D) / C;
+      const delta = omega * tLight;
+
+      // "centre of a gap" phase
+      const phi0 = 0.5 * seg;
+
+      // Return angle for that representative emission
+      // (wheelAngleNow is "now"; the only thing that matters for the return aperture is phase modulo 2seg)
+      const thetaRet = (wheelAngleNow + phi0 + delta);
+
+      // Slight edge to stop jitter
+      const edge = 1e-6 * seg;
+      return inGap(thetaRet, seg, edge);
+    }
+
+    // ----------------------------
+    // 9) Visual pulse (guide only)
+    // ----------------------------
+    const pulses = [];
+    const VIS_V = 560;
+    const EMIT_PERIOD = 1.10;
+    let emitTimer = 0;
+
+    function spawnPulse(){
+      const { xWheel, centerY } = scene();
+      pulses.push({ x: xWheel, y: centerY, dir: +1, stage: "out", alive: true });
+    }
+
+    // ----------------------------
+    // 10) UI readouts
+    // ----------------------------
+    let wheelOmega = 0;
+function formatSciHTML(x, sigFigs = 4){
+  // Returns HTML like: 2.474&times;10<sup>8</sup>
+  if (!Number.isFinite(x) || x === 0) return "0";
+
+  const sign = x < 0 ? "-" : "";
+  x = Math.abs(x);
+
+  const exp = Math.floor(Math.log10(x));
+  const mant = x / Math.pow(10, exp);
+
+  // Round mantissa to sig figs
+  const mantRounded = Number(mant.toPrecision(sigFigs));
+
+  // If rounding pushed mantissa to 10, renormalise
+  if (mantRounded >= 10){
+    const m2 = mantRounded / 10;
+    return `${sign}${m2.toPrecision(sigFigs)}&times;10<sup>${exp + 1}</sup>`;
+  }
+
+  // Trim trailing zeros nicely (toPrecision can leave them)
+  const mantStr = String(mantRounded);
+  return `${sign}${mantStr}&times;10<sup>${exp}</sup>`;
+}
+
+    function refreshReadouts(){
+      const N = clampInt(teethInput.value, 4, 2000);
+      const D = clampFloat(distInput.value, 10, 30000);
+      const f = clampFloat(freqSlider.value, 0, 40);
+
+      teethInput.value = N;
+      distInput.value = D;
+
+      const omega = 2 * Math.PI * f;
+      wheelOmega = omega;
+
+      teethReadout.textContent = `N = ${N}`;
+      distReadout.textContent  = `D = ${D} m`;
+      freqReadout.textContent  = `f = ${Number(f).toFixed(2)} rev/s`;
+      omegaOut.textContent     = `\\(\\omega = ${omega.toFixed(2)}\\ \\text{rad s}^{-1}\\)`;
+
+      const tLight = (2 * D) / C;
+      tLightOut.textContent = fmtTimeSeconds(tLight);
+
+      const fCrit = C / (4 * D * N);
+      fCritOut.textContent = `${fCrit.toFixed(2)} rev/s`;
+
+      const cEst = 4 * D * N * f;
+      cEstOut.innerHTML = `${formatSciHTML(cEst, 4)} m/s`;
+
+      if (window.MathJax?.typesetPromise) window.MathJax.typesetPromise([omegaOut]);
+    }
+
+    teethInput.addEventListener("input", refreshReadouts);
+    distInput.addEventListener("input", refreshReadouts);
+    freqSlider.addEventListener("input", refreshReadouts);
+    refreshReadouts();
+
+    // ----------------------------
+    // 11) Main (dark) drawing helpers
+    // ----------------------------
+    function clearMain(){ mainCtx.clearRect(0, 0, mainView.w, mainView.h); }
+    function clearInset(){ insetCtx.clearRect(0, 0, insetView.w, insetView.h); }
+
+    function drawDarkLabBackground(){
+      const { w, h } = scene();
+      mainCtx.save();
+
+      mainCtx.fillStyle = "rgba(7,10,18,1)";
+      mainCtx.fillRect(0,0,w,h);
+
+      const g1 = mainCtx.createRadialGradient(w*0.25, h*0.15, 20, w*0.25, h*0.15, Math.max(w,h)*0.9);
+      g1.addColorStop(0, "rgba(103,183,255,0.12)");
+      g1.addColorStop(1, "rgba(103,183,255,0)");
+      mainCtx.fillStyle = g1;
+      mainCtx.fillRect(0,0,w,h);
+
+      const g2 = mainCtx.createRadialGradient(w*0.90, h*0.25, 20, w*0.90, h*0.25, Math.max(w,h)*0.8);
+      g2.addColorStop(0, "rgba(212,175,106,0.10)");
+      g2.addColorStop(1, "rgba(212,175,106,0)");
+      mainCtx.fillStyle = g2;
+      mainCtx.fillRect(0,0,w,h);
+
+      // faint grid
+      mainCtx.globalAlpha = 0.35;
+      mainCtx.strokeStyle = "rgba(103,183,255,0.10)";
+      mainCtx.lineWidth = 1;
+      const step = 42;
+      for (let x=0; x<=w; x+=step){ mainCtx.beginPath(); mainCtx.moveTo(x,0); mainCtx.lineTo(x,h); mainCtx.stroke(); }
+      for (let y=0; y<=h; y+=step){ mainCtx.beginPath(); mainCtx.moveTo(0,y); mainCtx.lineTo(w,y); mainCtx.stroke(); }
+      mainCtx.globalAlpha = 1;
+
+      mainCtx.restore();
+    }
+
+    function drawOpticalAxis(){
+      const { xEye, xMirror, centerY } = scene();
+      mainCtx.save();
+      mainCtx.strokeStyle = "rgba(255,255,255,0.08)";
+      mainCtx.lineWidth = 1;
+      mainCtx.beginPath();
+      mainCtx.moveTo(xEye, centerY);
+      mainCtx.lineTo(xMirror, centerY);
+      mainCtx.stroke();
+      mainCtx.restore();
+    }
+
+    function drawEye(I){
+      const { xEye, centerY } = scene();
+      mainCtx.save();
+      mainCtx.translate(xEye, centerY);
+
+      mainCtx.strokeStyle = "rgba(234,240,255,0.78)";
+      mainCtx.lineWidth = 2;
+      mainCtx.beginPath();
+      mainCtx.ellipse(0, 0, 16, 10, 0, 0, Math.PI*2);
+      mainCtx.stroke();
+
+      mainCtx.fillStyle = `rgba(124,255,178,${0.20 + 0.70*I})`;
+      mainCtx.shadowBlur = 10 + 24*I;
+      mainCtx.shadowColor = "rgba(124,255,178,0.40)";
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, 4, 0, Math.PI*2);
+      mainCtx.fill();
+
+      mainCtx.restore();
+    }
+
+    function drawMirror(){
+      const { xMirror, centerY } = scene();
+      mainCtx.save();
+      mainCtx.translate(xMirror, centerY);
+
+      mainCtx.fillStyle = "rgba(255,255,255,0.12)";
+      mainCtx.fillRect(-2, -38, 4, 76);
+
+      mainCtx.strokeStyle = "rgba(124,255,178,0.92)";
+      mainCtx.lineWidth = 6;
+      mainCtx.shadowBlur = 18;
+      mainCtx.shadowColor = "rgba(124,255,178,0.45)";
+      mainCtx.beginPath();
+      mainCtx.moveTo(0, -36);
+      mainCtx.lineTo(0, 36);
+      mainCtx.stroke();
+
+      mainCtx.restore();
+    }
+
+    let wheelAngle = 0;
+
+    function drawWheel(N){
+      const { xWheel, centerY } = scene();
+      const Ndraw = Math.min(56, Math.max(12, Math.round(N/18)));
+      const R = 58;
+
+      mainCtx.save();
+      mainCtx.translate(xWheel, centerY);
+
+      mainCtx.fillStyle = "rgba(16,26,46,0.95)";
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, R, 0, Math.PI*2);
+      mainCtx.fill();
+
+      mainCtx.strokeStyle = "rgba(212,175,106,0.86)";
+      mainCtx.lineWidth = 2;
+      mainCtx.shadowBlur = 10;
+      mainCtx.shadowColor = "rgba(212,175,106,0.25)";
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, R, 0, Math.PI*2);
+      mainCtx.stroke();
+      mainCtx.shadowBlur = 0;
+
+      mainCtx.rotate(wheelAngle);
+      mainCtx.fillStyle = "rgba(212,175,106,0.92)";
+      for (let i=0; i<Ndraw; i++){
+        mainCtx.save();
+        mainCtx.rotate((Math.PI*2/Ndraw)*i);
+        mainCtx.fillRect(R-2, -6, 14, 12);
+        mainCtx.restore();
+      }
+
+      mainCtx.fillStyle = "rgba(255,255,255,0.10)";
+      mainCtx.beginPath();
+      mainCtx.arc(0, 0, 10, 0, Math.PI*2);
+      mainCtx.fill();
+
+      mainCtx.restore();
+
+      mainCtx.save();
+      mainCtx.font = `600 12px ${getComputedStyle(document.documentElement).getPropertyValue('--font-ui')}`;
+      mainCtx.fillStyle = "rgba(170,183,223,0.85)";
+      mainCtx.fillText(`wheel visualised ≈ ${Ndraw} teeth (physics uses N=${N})`, xWheel - 112, centerY + 118);
+      mainCtx.restore();
+    }
+
+    function drawPulse(p){
+      if (!beamToggle.checked) return;
+
+      const glow = "rgba(255,229,154,0.78)";
+      const core = "rgba(255,229,154,0.95)";
+
+      mainCtx.save();
+      mainCtx.strokeStyle = glow;
+      mainCtx.lineWidth = 4;
+      mainCtx.shadowBlur = 18;
+      mainCtx.shadowColor = "rgba(255,229,154,0.32)";
+      mainCtx.beginPath();
+      mainCtx.moveTo(p.dir > 0 ? p.x - 26 : p.x + 26, p.y);
+      mainCtx.lineTo(p.x, p.y);
+      mainCtx.stroke();
+
+      mainCtx.fillStyle = core;
+      mainCtx.shadowBlur = 18;
+      mainCtx.shadowColor = "rgba(255,229,154,0.35)";
+      mainCtx.beginPath();
+      mainCtx.arc(p.x, p.y, 5, 0, Math.PI*2);
+      mainCtx.fill();
+
+      mainCtx.restore();
+    }
+
+    // ----------------------------
+    // 12) Gate trace buffer (scrolling)
+    // ----------------------------
+    let gateTrace = [];
+    let gateW = 0;
+
+    function initGateTrace(){
+      gateW = Math.max(80, Math.floor(insetView.w));
+      gateTrace = new Array(gateW).fill(1); // start open
+    }
+    initGateTrace();
+
+    // We sample the gate at a fixed "trace rate" so it looks clean.
+    const TRACE_HZ = 120; // samples per second
+    let traceAccum = 0;
+
+    function pushGateSample(open){
+      gateTrace.push(open ? 1 : 0);
+      while (gateTrace.length > gateW) gateTrace.shift();
+    }
+
+    // ----------------------------
+    // 13) Eyepiece drawing: mean intensity + flicker mod (cog-linked) + trace
+    // ----------------------------
+    let eyeBrightnessSmoothed = 0; // low-pass filtered brightness
+
+    function drawEyepiece(Imean, gateOpenNow, dt){
+      clearInset();
+
+      const w = insetView.w, h = insetView.h;
+
+      // Split: top = eyepiece brightness, bottom = trace
+      const traceH = Math.max(48, Math.floor(h * 0.30));
+      const eyeH = h - traceH;
+
+      // Flicker amplitude:
+      // strongest when I is intermediate, and when f is not tiny.
+      const f = clampFloat(freqSlider.value, 0, 40);
+      const I = Math.max(0, Math.min(1, Imean));
+
+      const midBoost = 4 * I * (1 - I);            // 0..1, peak at 0.5
+      const speedBoost = 1 - Math.exp(-f / 3.0);   // rises with speed then saturates
+      const Amax = 0.92;
+      const A = Amax * midBoost * speedBoost;
+
+      // Gate-centred instantaneous brightness, but mean-preserving:
+      // B_inst = I + A*(g - I)
+      const g = gateOpenNow ? 1 : 0;
+      let Binst = I + A * (g - I);
+
+      // Clamp and low-pass filter (eye integration)
+      Binst = Math.max(0, Math.min(1, Binst));
+      const tau = 0.070; // ~70 ms "eye" integration feel
+      const alpha = 1 - Math.exp(-dt / Math.max(1e-6, tau));
+      eyeBrightnessSmoothed = eyeBrightnessSmoothed + alpha * (Binst - eyeBrightnessSmoothed);
+      const B = Math.max(0, Math.min(1, eyeBrightnessSmoothed));
+
+      // Map brightness to "sunlight-glare" look.
+      // gamma < 1 makes mid-high values look much brighter (sun-glare feel).
+      const gamma = 0.55;
+      const Bb = Math.pow(B, gamma);
+
+      insetCtx.save();
+
+      // --- TOP: eyepiece brightness field ---
+      // Base: from black to white
+      const base = 0.02 + 0.98 * Bb;
+      insetCtx.fillStyle = `rgba(255,255,255,${base})`;
+      insetCtx.fillRect(0, 0, w, eyeH);
+
+      // Glare bloom (strongly non-linear)
+      const glare = Math.pow(Bb, 1.9);
+      const gx = w * 0.58, gy = eyeH * 0.45;
+      const rg = insetCtx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(w,eyeH)*0.95);
+      rg.addColorStop(0, `rgba(255,255,255,${0.90*glare})`);
+      rg.addColorStop(0.20, `rgba(255,255,255,${0.30*glare})`);
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      insetCtx.fillStyle = rg;
+      insetCtx.fillRect(0, 0, w, eyeH);
+
+      // Lens vignette: outside stays darker, especially when dim
+      const vg = insetCtx.createRadialGradient(w*0.5, eyeH*0.52, Math.min(w,eyeH)*0.16, w*0.5, eyeH*0.52, Math.max(w,eyeH)*0.75);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, `rgba(0,0,0,${0.55*(1-Bb) + 0.12})`);
+      insetCtx.fillStyle = vg;
+      insetCtx.fillRect(0, 0, w, eyeH);
+
+      // Tiny optical "specks" only when bright (subtle realism)
+      if (Bb > 0.35){
+        insetCtx.globalAlpha = 0.08 * Bb;
+        insetCtx.fillStyle = "rgba(0,0,0,1)";
+        for (let i=0; i<18; i++){
+          const x = (Math.sin((i+1)*91.7) * 0.5 + 0.5) * w;
+          const y = (Math.cos((i+1)*57.3) * 0.5 + 0.5) * eyeH;
+          const r = 0.6 + (i % 3) * 0.35;
+          insetCtx.beginPath();
+          insetCtx.arc(x, y, r, 0, Math.PI*2);
+          insetCtx.fill();
+        }
+        insetCtx.globalAlpha = 1;
+      }
+
+      // Crosshair hint (faint)
+      insetCtx.globalAlpha = 0.08 + 0.12*Bb;
+      insetCtx.strokeStyle = "rgba(0,0,0,0.7)";
+      insetCtx.lineWidth = 1;
+      insetCtx.beginPath();
+      insetCtx.moveTo(w*0.5, eyeH*0.18);
+      insetCtx.lineTo(w*0.5, eyeH*0.86);
+      insetCtx.moveTo(w*0.35, eyeH*0.52);
+      insetCtx.lineTo(w*0.65, eyeH*0.52);
+      insetCtx.stroke();
+      insetCtx.globalAlpha = 1;
+
+      // --- Divider line between eyepiece and trace ---
+      insetCtx.strokeStyle = "rgba(0,0,0,0.35)";
+      insetCtx.lineWidth = 2;
+      insetCtx.beginPath();
+      insetCtx.moveTo(0, eyeH);
+      insetCtx.lineTo(w, eyeH);
+      insetCtx.stroke();
+
+      // --- BOTTOM: gate trace strip ---
+      // Background (dark)
+      insetCtx.fillStyle = "rgba(7,10,18,0.95)";
+      insetCtx.fillRect(0, eyeH, w, traceH);
+
+      // Trace: open = bright (slightly green), blocked = dim
+      // We draw one vertical column per sample.
+      const cols = gateTrace.length;
+      const xScale = w / cols;
+
+      for (let i=0; i<cols; i++){
+        const open = gateTrace[i] > 0.5;
+
+        // Brightness of "open" stripes also depends a bit on mean intensity (nice coherence)
+        const openA = 0.22 + 0.55 * I;  // 0.22..0.77
+        const closedA = 0.06;           // nearly black
+
+        if (open){
+          insetCtx.fillStyle = `rgba(124,255,178,${openA})`;
+        } else {
+          insetCtx.fillStyle = `rgba(255,255,255,${closedA})`;
+        }
+
+        const x0 = i * xScale;
+        insetCtx.fillRect(x0, eyeH + 6, Math.max(1, xScale), traceH - 12);
+      }
+
+      // "Now" marker at right edge
+      insetCtx.strokeStyle = "rgba(255,255,255,0.45)";
+      insetCtx.lineWidth = 1;
+      insetCtx.beginPath();
+      insetCtx.moveTo(w - 1, eyeH + 4);
+      insetCtx.lineTo(w - 1, eyeH + traceH - 4);
+      insetCtx.stroke();
+
+      // Labels (tiny)
+      insetCtx.font = `700 11px ${getComputedStyle(document.documentElement).getPropertyValue('--font-ui')}`;
+      insetCtx.fillStyle = "rgba(234,240,255,0.75)";
+      insetCtx.fillText("return gate", 10, eyeH + traceH - 10);
+
+      // Current gate state indicator
+      insetCtx.font = `800 11px ${getComputedStyle(document.documentElement).getPropertyValue('--font-ui')}`;
+      insetCtx.fillStyle = gateOpenNow ? "rgba(124,255,178,0.95)" : "rgba(255,107,138,0.95)";
+      insetCtx.fillText(gateOpenNow ? "OPEN (gap)" : "CLOSED (tooth)", w - 120, eyeH + traceH - 10);
+
+      insetCtx.restore();
+
+      return B; // (for debugging if needed)
+    }
+
+    // ----------------------------
+    // 14) Intensity UI
+    // ----------------------------
+    function updateIntensityUI(I){
+      const pct = Math.max(0, Math.min(100, I*100));
+      intensityPct.textContent = `${pct.toFixed(1)}%`;
+      insetPct.textContent = `${pct.toFixed(1)}%`;
+      barFill.style.width = `${pct.toFixed(1)}%`;
+
+      if (pct < 2){
+        statusLine.textContent = "NEAR TOTAL ECLIPSE (tooth aligned on return)";
+        statusLine.style.color = "var(--danger)";
+      } else if (pct < 15){
+        statusLine.textContent = "PARTIAL ECLIPSE (some returns blocked)";
+        statusLine.style.color = "var(--warn)";
+      } else {
+        statusLine.textContent = "LIGHT MOSTLY SEEN (returns mostly through gaps)";
+        statusLine.style.color = "var(--accent2)";
+      }
+    }
+
+    // ----------------------------
+    // 15) Animation loop
+    // ----------------------------
+    let lastT = performance.now();
+
+    function tick(now){
+      const dtRaw = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const dt = slowToggle.checked ? dtRaw * 0.35 : dtRaw;
+
+      const N = clampInt(teethInput.value, 4, 2000);
+      const D = clampFloat(distInput.value, 10, 30000);
+
+      const { xWheel, xMirror } = scene();
+
+      // Rotate wheel
+      wheelAngle += wheelOmega * dt;
+
+      // Pulse (visual guide only)
+      emitTimer += dt;
+      if (emitTimer >= EMIT_PERIOD){
+        emitTimer = 0;
+        spawnPulse();
+      }
+
+      for (const p of pulses){
+        if (!p.alive) continue;
+        p.x += (p.dir * VIS_V * dt);
+
+        if (p.stage === "out" && p.x >= xMirror){
+          p.x = xMirror;
+          p.dir = -1;
+          p.stage = "back";
+        }
+        if (p.stage === "back" && p.x <= xWheel){
+          p.x = xWheel;
+          p.alive = false;
+        }
+      }
+      while (pulses.length > 32) pulses.shift();
+
+      // Mean intensity (observable)
+      const I = computeIntensity(N, D, wheelOmega);
+      updateIntensityUI(I);
+
+      // Instantaneous gate (for flicker + trace)
+      const gateOpen = instantGateOpen(N, D, wheelOmega, wheelAngle);
+
+      // Update gate trace buffer at fixed sample rate
+      traceAccum += dt;
+      const step = 1 / TRACE_HZ;
+      while (traceAccum >= step){
+        traceAccum -= step;
+        pushGateSample(gateOpen);
+      }
+
+      // Render main (dark)
+      clearMain();
+      drawDarkLabBackground();
+      drawOpticalAxis();
+      drawMirror();
+      drawWheel(N);
+      for (const p of pulses){
+        if (p.alive) drawPulse(p);
+      }
+      drawEye(I);
+
+      // Render eyepiece (mean I + cog-linked flicker) + trace
+      drawEyepiece(I, gateOpen, dt);
+
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

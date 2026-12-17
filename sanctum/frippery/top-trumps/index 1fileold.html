@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Physicists Top Trumps</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+    body{
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+      background: radial-gradient(circle at top, #222 0, #050714 55%, #000 100%);
+      color:#f4f4f4;
+    }
+
+    .game{
+      width:100%; max-width:1120px; padding:20px; border-radius:20px;
+      background: rgba(10,10,20,0.95);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+      display:grid; gap:14px;
+    }
+
+    .header{
+      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    }
+    .header h1{ font-size:1.6rem; letter-spacing:0.04em; }
+
+    .controls{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    .btn{
+      border:none; border-radius:999px; padding:8px 16px; cursor:pointer;
+      font-size:0.9rem; font-weight:800; background:#1c88ff; color:#fff;
+      box-shadow:0 4px 12px rgba(28,136,255,0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow:0 6px 16px rgba(28,136,255,0.6); background:#3b9bff; }
+    .btn:disabled{ opacity:0.35; cursor:default; box-shadow:none; transform:none; }
+
+    .btn-ghost{
+      background: rgba(255,255,255,0.06);
+      box-shadow:none;
+      border:1px solid rgba(255,255,255,0.14);
+      font-weight:800;
+    }
+    .btn-ghost:hover{ background: rgba(255,255,255,0.10); }
+
+    select, .toggle{
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.12);
+      color:#f4f4f4;
+      padding:8px 12px;
+      border-radius:999px;
+      font-weight:800;
+      outline:none;
+      cursor:pointer;
+    }
+
+    .strip{
+      display:flex; justify-content:space-between; gap:10px; font-size:0.9rem; opacity:0.9; flex-wrap:wrap;
+    }
+    .strip span{
+      padding:4px 10px; border-radius:999px; background: rgba(255,255,255,0.05);
+    }
+
+    .board{
+      display:grid; grid-template-columns: 1.2fr 0.7fr 1.2fr; gap:16px; align-items:stretch;
+    }
+
+    .card{
+      border-radius:18px; padding:16px 16px 12px 16px;
+      background: linear-gradient(145deg, #151521, #10101a);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      display:flex; flex-direction:column; justify-content:space-between;
+      position:relative; overflow:hidden;
+    }
+    .card::before{
+      content:""; position:absolute; inset:0;
+      background: radial-gradient(circle at top left, rgba(50,140,255,0.15), transparent 55%);
+      pointer-events:none;
+    }
+
+    .card-top{ position:relative; z-index:1; display:flex; gap:12px; align-items:flex-start; }
+    .portrait{
+      width:86px; height:86px; border-radius:16px; overflow:hidden;
+      border:1px solid rgba(255,255,255,0.18);
+      background: radial-gradient(circle at 30% 30%, #3a9eff, #12121c);
+      flex: 0 0 auto;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+      display:flex; align-items:center; justify-content:center;
+      position:relative;
+    }
+    .portrait img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .portrait .initials{
+      font-weight:900; font-size:1.1rem; letter-spacing:0.06em;
+      opacity:0.95;
+    }
+
+    .meta{ flex:1; }
+    .name-row{ display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .title{ font-size:1.1rem; font-weight:900; line-height:1.2; }
+    .tag{
+      font-size:0.65rem; text-transform:uppercase; letter-spacing:0.08em;
+      padding:4px 8px; border-radius:999px; background: rgba(255,255,255,0.06);
+      flex: 0 0 auto;
+    }
+    .role{ font-size:0.82rem; opacity:0.85; margin-top:4px; }
+    .era{ font-size:0.75rem; opacity:0.6; margin-top:2px; }
+
+    .info-row{ margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .info-btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color:#f4f4f4;
+      font-weight:900;
+      font-size:0.82rem;
+      cursor:pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .info-btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.07); }
+    .info-btn:disabled{ opacity:0.35; cursor:default; transform:none; }
+
+    .cats{ position:relative; z-index:1; display:grid; gap:6px; margin-top:12px; }
+    .row{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:7px 10px; border-radius:12px;
+      background: rgba(255,255,255,0.03);
+      font-size:0.86rem;
+      cursor:pointer;
+      transition: background 0.1s ease, transform 0.05s ease;
+    }
+    .row .left{ display:flex; gap:8px; align-items:center; opacity:0.95; }
+    .row .icon{ width:22px; text-align:center; }
+    .row .val{ font-weight:900; }
+
+    .row.player:hover{ background: rgba(28,136,255,0.22); transform: translateY(-1px); }
+    .row.selected{ background: rgba(28,136,255,0.45); }
+    .row.cpu-highlight{ outline:1px solid rgba(255,255,255,0.35); }
+
+    .row.disabled{ cursor:default; opacity:0.55; transform:none !important; }
+    .cpu-hidden .val{ filter: blur(4px); }
+    .cpu-hidden .title{ filter: blur(2px); }
+
+    .card-foot{
+      position:relative; z-index:1;
+      border-top:1px solid rgba(255,255,255,0.07);
+      margin-top:12px; padding-top:9px;
+      font-size:0.75rem; display:flex; justify-content:space-between; opacity:0.75;
+    }
+
+    .mid{ display:flex; flex-direction:column; justify-content:space-between; gap:12px; }
+    .status{
+      border-radius:16px; padding:10px 12px;
+      background: linear-gradient(145deg, #181824, #101018);
+      box-shadow:0 6px 18px rgba(0,0,0,0.55);
+      font-size:0.85rem;
+      min-height:78px;
+      display:flex; flex-direction:column; gap:6px;
+    }
+    .status .main{ font-weight:900; }
+    .status .detail{ opacity:0.86; font-size:0.82rem; }
+
+    .toast{
+      border-radius:16px; padding:10px 12px;
+      background: rgba(28,136,255,0.12);
+      border: 1px solid rgba(28,136,255,0.25);
+      font-size:0.82rem;
+      display:none;
+      animation: fadeIn 0.18s ease;
+    }
+    .toast .toast-title{ font-weight:950; margin-bottom:4px; }
+    .toast .toast-body{ opacity:0.9; }
+
+    @keyframes fadeIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none;} }
+
+    .log{
+      border-radius:16px; padding:10px 12px;
+      background: rgba(0,0,0,0.35);
+      font-size:0.8rem;
+      max-height: 185px;
+      overflow-y:auto;
+    }
+    .log .e{ margin-bottom:4px; opacity:0.85; }
+
+    .pace{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      padding:10px 12px;
+      border-radius:16px;
+      background: rgba(255,255,255,0.04);
+      border:1px solid rgba(255,255,255,0.10);
+    }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,0.65);
+      display:none;
+      align-items:center; justify-content:center;
+      padding:16px;
+      z-index:1000;
+    }
+    .modal{
+      width:100%; max-width:560px;
+      border-radius:18px;
+      background: linear-gradient(145deg, #141421, #0c0c14);
+      border:1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.8);
+      padding:16px;
+    }
+    .modal h2{ font-size:1.1rem; margin-bottom:6px; }
+    .modal p{ opacity:0.9; line-height:1.35; margin-bottom:10px; }
+    .modal .modal-actions{ display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+
+    @media (max-width: 900px){ .board{ grid-template-columns: 1fr; } }
+  </style>
+</head>
+
+<body>
+<div class="game">
+  <div class="header">
+    <h1>Physicists Top Trumps</h1>
+    <div class="controls">
+      <span id="roundLabel">Round 1</span>
+      <select id="difficulty">
+        <option value="easy">Easy (CPU random)</option>
+        <option value="medium" selected>Medium (CPU highest stat)</option>
+        <option value="hard">Hard (CPU counters)</option>
+      </select>
+      <button id="newGame" class="btn">New Game</button>
+    </div>
+  </div>
+
+  <div class="strip">
+    <span id="inPlay">In play: 32 / 42</span>
+    <span id="pCount">Your deck: 16</span>
+    <span id="cCount">CPU deck: 16</span>
+    <span id="potCount">Pot: 0</span>
+    <span id="turnLabel">Turn: You</span>
+  </div>
+
+  <div class="board">
+    <!-- PLAYER -->
+    <div class="card" id="playerCard">
+      <div class="card-top">
+        <div class="portrait" id="pPortrait"><div class="initials" id="pInitials">P</div></div>
+        <div class="meta">
+          <div class="name-row">
+            <div>
+              <div class="title" id="pName">Physicist</div>
+              <div class="role" id="pRole">Role</div>
+              <div class="era" id="pEra">Era</div>
+            </div>
+            <div class="tag">YOU</div>
+          </div>
+          <div class="info-row">
+            <button class="info-btn" id="pQuickBtn">🧾 Quick bio</button>
+            <button class="info-btn" id="pWikiBtn">🌐 Wikipedia</button>
+          </div>
+        </div>
+      </div>
+      <div class="cats" id="pCats"></div>
+      <div class="card-foot">
+        <span id="pHint">Choose a category</span>
+        <span id="footNote">32 in play</span>
+      </div>
+    </div>
+
+    <!-- MIDDLE -->
+    <div class="mid">
+      <div class="status">
+        <div class="main" id="statusMain">Welcome, Razi.</div>
+        <div class="detail" id="statusDetail">Winner chooses the next category. You start.</div>
+      </div>
+
+      <div class="pace">
+        <label class="toggle">
+          <input type="checkbox" id="autoplay" style="vertical-align:middle; margin-right:8px;">
+          Auto-play
+        </label>
+        <span style="opacity:0.85; font-size:0.85rem;">
+          If off, you press “Next round” when ready.
+        </span>
+        <button id="nextRound" class="btn btn-ghost" disabled>Next round</button>
+      </div>
+
+      <div class="toast" id="toast">
+        <div class="toast-title" id="toastTitle">Did you know?</div>
+        <div class="toast-body" id="toastBody"></div>
+      </div>
+
+      <div class="log" id="log"></div>
+    </div>
+
+    <!-- CPU -->
+    <div class="card cpu-hidden" id="cpuCard">
+      <div class="card-top">
+        <div class="portrait" id="cPortrait"><div class="initials" id="cInitials">C</div></div>
+        <div class="meta">
+          <div class="name-row">
+            <div>
+              <div class="title" id="cName">CPU Physicist</div>
+              <div class="role" id="cRole">Role</div>
+              <div class="era" id="cEra">Era</div>
+            </div>
+            <div class="tag">CPU</div>
+          </div>
+          <div class="info-row">
+            <button class="info-btn" id="cQuickBtn">🧾 Quick bio</button>
+            <button class="info-btn" id="cWikiBtn">🌐 Wikipedia</button>
+          </div>
+        </div>
+      </div>
+      <div class="cats" id="cCats"></div>
+      <div class="card-foot">
+        <span id="cHint">Hidden until chosen</span>
+        <span id="cpuModeHint">CPU will choose when it wins</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick bio modal -->
+<div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Quick bio</h2>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modalClose">Close</button>
+      <button class="btn" id="modalWiki">Open Wikipedia</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GAME_SIZE = 32;
+
+  // Timing (slower + human-readable)
+  const CPU_THINK_MS = 900;          // pause before CPU reveals its category
+  const AUTO_ADVANCE_MS = 2600;      // time to read "Did you know?" before next round (if autoplay)
+
+  const CATS = [
+    { key: "theory",     label: "Theoretical Insight", icon: "💡" },
+    { key: "experiment", label: "Experimental Skill",  icon: "🔬" },
+    { key: "maths",      label: "Mathematical Ability",icon: "🧮" },
+    { key: "influence",  label: "Influence & Legacy",  icon: "🏛️" },
+    { key: "weirdness",  label: "Weirdness Factor",    icon: "🌀" }
+  ];
+
+  // 42-card pool (same as before, with added: quick bio "blurb")
+  const ALL = [
+    {
+      name:"Isaac Newton", role:"Classical Mechanics, Gravity", era:"1643–1727",
+      img:"assets/physicists/isaac-newton.webp",
+      wiki:"https://en.wikipedia.org/wiki/Isaac_Newton",
+      blurb:"Built the foundations of classical mechanics and gravity. Also transformed optics and maths (calculus).",
+      facts:[
+        "Newton served as Warden (and later Master) of the Royal Mint and pursued counterfeiters with unusual enthusiasm.",
+        "He did major work in optics, showing white light can be split into colours with a prism.",
+        "His laws became the template for how physicists model motion for centuries."
+      ],
+      theory:99, experiment:70, maths:98, influence:100, weirdness:75
+    },
+    {
+      name:"Albert Einstein", role:"Relativity, Photoelectric Effect", era:"1879–1955",
+      img:"assets/physicists/albert-einstein.webp",
+      wiki:"https://en.wikipedia.org/wiki/Albert_Einstein",
+      blurb:"Developed special and general relativity; explained the photoelectric effect. Changed how we think about space and time.",
+      facts:[
+        "Einstein won the Nobel Prize for the photoelectric effect, not relativity.",
+        "His 1905 work included special relativity, Brownian motion, and E = mc².",
+        "General relativity predicts gravitational lensing — now observed routinely."
+      ],
+      theory:100, experiment:60, maths:92, influence:99, weirdness:90
+    },
+    {
+      name:"James Clerk Maxwell", role:"Electromagnetism", era:"1831–1879",
+      img:"assets/physicists/james-clerk-maxwell.webp",
+      wiki:"https://en.wikipedia.org/wiki/James_Clerk_Maxwell",
+      blurb:"Unified electricity and magnetism into Maxwell’s equations — which imply light is an electromagnetic wave.",
+      facts:[
+        "Maxwell’s equations imply light is an electromagnetic wave.",
+        "He also made major contributions to statistical physics (Maxwell–Boltzmann).",
+        "He did early colour photography experiments."
+      ],
+      theory:98, experiment:65, maths:96, influence:97, weirdness:70
+    },
+    {
+      name:"Marie Curie", role:"Radioactivity", era:"1867–1934",
+      img:"assets/physicists/marie-curie.webp",
+      wiki:"https://en.wikipedia.org/wiki/Marie_Curie",
+      blurb:"Pioneer of radioactivity research. First person to win two Nobels in different sciences (Physics and Chemistry).",
+      facts:[
+        "Curie won Nobel Prizes in two different sciences (Physics and Chemistry).",
+        "She helped develop mobile X-ray units during World War I.",
+        "Her notebooks are still radioactive today."
+      ],
+      theory:88, experiment:97, maths:82, influence:95, weirdness:72
+    },
+    {
+      name:"Niels Bohr", role:"Atomic Structure", era:"1885–1962",
+      img:"assets/physicists/niels-bohr.webp",
+      wiki:"https://en.wikipedia.org/wiki/Niels_Bohr",
+      blurb:"Helped launch quantum theory with the Bohr model of the atom and key ideas about measurement and complementarity.",
+      facts:[
+        "Bohr’s model introduced quantised electron orbits to explain spectra.",
+        "He fled Nazi-occupied Denmark and worked on the Manhattan Project.",
+        "He popularised complementarity in quantum interpretation."
+      ],
+      theory:93, experiment:72, maths:86, influence:92, weirdness:80
+    },
+    {
+      name:"Werner Heisenberg", role:"Quantum Mechanics", era:"1901–1976",
+      img:"assets/physicists/werner-heisenberg.webp",
+      wiki:"https://en.wikipedia.org/wiki/Werner_Heisenberg",
+      blurb:"Created matrix mechanics and the uncertainty principle — a core limit on what can be known simultaneously in quantum physics.",
+      facts:[
+        "Heisenberg’s uncertainty principle sets a fundamental limit on simultaneous measurements.",
+        "Matrix mechanics was one of the first complete quantum formulations.",
+        "His wartime activities remain debated historically."
+      ],
+      theory:95, experiment:60, maths:90, influence:90, weirdness:88
+    },
+    {
+      name:"Erwin Schrödinger", role:"Wave Mechanics", era:"1887–1961",
+      img:"assets/physicists/erwin-schrodinger.webp",
+      wiki:"https://en.wikipedia.org/wiki/Erwin_Schr%C3%B6dinger",
+      blurb:"Developed Schrödinger’s equation — the standard tool for predicting quantum behaviour in many systems.",
+      facts:[
+        "Schrödinger’s equation is the workhorse of non-relativistic quantum theory.",
+        "His ‘cat’ thought experiment was meant to highlight paradox, not endorse it.",
+        "He also wrote influentially about life and entropy."
+      ],
+      theory:94, experiment:55, maths:93, influence:88, weirdness:92
+    },
+    {
+      name:"Paul Dirac", role:"Relativistic Quantum Theory", era:"1902–1984",
+      img:"assets/physicists/paul-dirac.webp",
+      wiki:"https://en.wikipedia.org/wiki/Paul_Dirac",
+      blurb:"Merged quantum theory with relativity and predicted antimatter. A giant of mathematical physics.",
+      facts:[
+        "Dirac predicted antimatter from his relativistic electron equation.",
+        "He was famous for extreme brevity in conversation.",
+        "His work shaped quantum field theory’s foundations."
+      ],
+      theory:96, experiment:40, maths:99, influence:90, weirdness:94
+    },
+    {
+      name:"Michael Faraday", role:"Electromagnetism, Induction", era:"1791–1867",
+      img:"assets/physicists/michael-faraday.webp",
+      wiki:"https://en.wikipedia.org/wiki/Michael_Faraday",
+      blurb:"Brilliant experimentalist who discovered induction and shaped the concept of fields — with minimal formal maths training.",
+      facts:[
+        "Faraday had minimal formal maths training but extraordinary experimental intuition.",
+        "He discovered electromagnetic induction — the basis of generators.",
+        "His ‘lines of force’ idea helped inspire field theory."
+      ],
+      theory:90, experiment:99, maths:60, influence:94, weirdness:78
+    },
+    {
+      name:"Max Planck", role:"Quantum Theory", era:"1858–1947",
+      img:"assets/physicists/max-planck.webp",
+      wiki:"https://en.wikipedia.org/wiki/Max_Planck",
+      blurb:"Introduced energy quantisation to explain black-body radiation — a starting gun for quantum physics.",
+      facts:[
+        "Planck introduced energy quanta while trying to model black-body radiation.",
+        "He regarded quantisation as a mathematical trick at first.",
+        "Planck units set natural scales for physics."
+      ],
+      theory:92, experiment:70, maths:88, influence:93, weirdness:76
+    },
+    {
+      name:"Ernest Rutherford", role:"Nuclear Physics", era:"1871–1937",
+      img:"assets/physicists/ernest-rutherford.webp",
+      wiki:"https://en.wikipedia.org/wiki/Ernest_Rutherford",
+      blurb:"Led the discovery of the atomic nucleus and helped found nuclear physics through decisive experiments.",
+      facts:[
+        "Rutherford’s gold foil experiment revealed the nuclear atom.",
+        "He coined the term ‘half-life’.",
+        "He once joked that all science is either physics or stamp collecting."
+      ],
+      theory:86, experiment:98, maths:80, influence:89, weirdness:74
+    },
+    {
+      name:"Wolfgang Pauli", role:"Exclusion Principle", era:"1900–1958",
+      img:"assets/physicists/wolfgang-pauli.webp",
+      wiki:"https://en.wikipedia.org/wiki/Wolfgang_Pauli",
+      blurb:"Exclusion principle explains atomic shells and chemistry; proposed the neutrino to rescue conservation laws.",
+      facts:[
+        "Pauli proposed the neutrino to save conservation laws in beta decay.",
+        "The ‘Pauli effect’ joke: lab equipment failed when he entered the room.",
+        "His exclusion principle explains atomic shell structure."
+      ],
+      theory:94, experiment:50, maths:92, influence:88, weirdness:96
+    },
+    {
+      name:"Galileo Galilei", role:"Kinematics, Astronomy", era:"1564–1642",
+      img:"assets/physicists/galileo-galilei.webp",
+      wiki:"https://en.wikipedia.org/wiki/Galileo_Galilei",
+      blurb:"Pioneer of careful measurement and modelling of motion; used telescopes to transform astronomy.",
+      facts:[
+        "Galileo used telescopic observations to support heliocentrism.",
+        "He studied acceleration and projectile motion systematically.",
+        "His conflict with the Church shaped science history."
+      ],
+      theory:91, experiment:92, maths:86, influence:96, weirdness:70
+    },
+    {
+      name:"Johannes Kepler", role:"Planetary Motion", era:"1571–1630",
+      img:"assets/physicists/johannes-kepler.webp",
+      wiki:"https://en.wikipedia.org/wiki/Johannes_Kepler",
+      blurb:"Found the three laws of planetary motion from data, replacing circles with ellipses and enabling Newton’s gravity.",
+      facts:[
+        "Kepler’s laws are empirical — they came from Tycho Brahe’s data.",
+        "He showed planets move in ellipses, not circles.",
+        "His work paved the road for Newton’s gravity."
+      ],
+      theory:90, experiment:80, maths:87, influence:90, weirdness:82
+    },
+    {
+      name:"Emmy Noether", role:"Symmetry & Conservation", era:"1882–1935",
+      img:"assets/physicists/emmy-noether.webp",
+      wiki:"https://en.wikipedia.org/wiki/Emmy_Noether",
+      blurb:"Noether’s theorem links symmetries to conservation laws — one of the most powerful ideas in theoretical physics.",
+      facts:[
+        "Noether’s theorem links symmetries to conservation laws — a physics superpower.",
+        "Einstein admired her work deeply.",
+        "Her influence is everywhere in modern theoretical physics."
+      ],
+      theory:96, experiment:40, maths:100, influence:93, weirdness:85
+    },
+    {
+      name:"Stephen Hawking", role:"Black Holes, Cosmology", era:"1942–2018",
+      img:"assets/physicists/stephen-hawking.webp",
+      wiki:"https://en.wikipedia.org/wiki/Stephen_Hawking",
+      blurb:"Showed black holes should radiate (Hawking radiation) and brought cosmology to the public with rare clarity.",
+      facts:[
+        "Hawking radiation implies black holes can evaporate.",
+        "He held the Lucasian Chair at Cambridge once held by Newton.",
+        "He helped popularise cosmology for a huge audience."
+      ],
+      theory:95, experiment:40, maths:92, influence:98, weirdness:88
+    },
+    {
+      name:"Richard Feynman", role:"QED, Teaching", era:"1918–1988",
+      img:"assets/physicists/richard-feynman.webp",
+      wiki:"https://en.wikipedia.org/wiki/Richard_Feynman",
+      blurb:"Master explainer and problem-solver; key figure in quantum electrodynamics and famous for Feynman diagrams.",
+      facts:[
+        "Feynman diagrams turned frightening maths into visual bookkeeping.",
+        "He played bongo drums and loved practical tinkering.",
+        "He investigated the Challenger disaster and showed O-ring failure dramatically."
+      ],
+      theory:93, experiment:88, maths:90, influence:96, weirdness:95
+    },
+    {
+      name:"Enrico Fermi", role:"Neutrons, Nuclear Reactors", era:"1901–1954",
+      img:"assets/physicists/enrico-fermi.webp",
+      wiki:"https://en.wikipedia.org/wiki/Enrico_Fermi",
+      blurb:"Rare mix of theorist and experimentalist; built the first controlled nuclear chain reaction and popularised Fermi estimates.",
+      facts:[
+        "Fermi built the first controlled nuclear chain reaction.",
+        "He was known for ‘Fermi problems’ — sharp estimation by reasoning.",
+        "He contributed to both theory and experiment unusually strongly."
+      ],
+      theory:90, experiment:96, maths:88, influence:92, weirdness:74
+    },
+    {
+      name:"Nikola Tesla", role:"AC Power, Invention", era:"1856–1943",
+      img:"assets/physicists/nikola-tesla.webp",
+      wiki:"https://en.wikipedia.org/wiki/Nikola_Tesla",
+      blurb:"Inventor who shaped AC power and electrical engineering; surrounded by myth, but undeniably brilliant.",
+      facts:[
+        "Tesla’s work underpins AC power transmission.",
+        "He had vivid mental imagery and often ‘built’ devices in his head first.",
+        "His public persona became legendary — and sometimes mythologised."
+      ],
+      theory:88, experiment:96, maths:82, influence:95, weirdness:99
+    },
+    {
+      name:"Jocelyn Bell Burnell", role:"Pulsars", era:"b. 1943",
+      img:"assets/physicists/jocelyn-bell-burnell.webp",
+      wiki:"https://en.wikipedia.org/wiki/Jocelyn_Bell_Burnell",
+      blurb:"Discovered the first pulsars as a student, changing astrophysics and opening a new window on neutron stars.",
+      facts:[
+        "She discovered the first pulsars as a graduate student.",
+        "The initial signal was nicknamed ‘LGM’ (Little Green Men) before its true nature was found.",
+        "She became a major advocate for underrepresented groups in science."
+      ],
+      theory:85, experiment:95, maths:84, influence:88, weirdness:76
+    },
+    {
+      name:"Vera Rubin", role:"Dark Matter Evidence", era:"1928–2016",
+      img:"assets/physicists/vera-rubin.webp",
+      wiki:"https://en.wikipedia.org/wiki/Vera_Rubin",
+      blurb:"Her galaxy rotation measurements gave strong evidence that most matter in galaxies is invisible (dark matter).",
+      facts:[
+        "Rubin’s galaxy rotation curves supported the existence of dark matter.",
+        "Her careful observations forced cosmology to confront ‘missing mass’.",
+        "Her work reshaped modern astrophysics."
+      ],
+      theory:86, experiment:94, maths:82, influence:90, weirdness:79
+    },
+    {
+      name:"Chien-Shiung Wu", role:"Beta Decay Experiments", era:"1912–1997",
+      img:"assets/physicists/chien-shiung-wu.webp",
+      wiki:"https://en.wikipedia.org/wiki/Chien-Shiung_Wu",
+      blurb:"Legendary experimentalist whose work confirmed parity violation in weak interactions — a major shift in particle physics.",
+      facts:[
+        "Wu’s experiment helped confirm parity violation in weak interactions.",
+        "She was an exceptional experimentalist in nuclear physics.",
+        "Her results changed the assumptions of fundamental symmetry."
+      ],
+      theory:86, experiment:99, maths:84, influence:90, weirdness:78
+    },
+
+    // --- Remaining cards (kept as before) ---
+    { name:"Max Born", role:"Quantum Foundations", era:"1882–1970", img:"assets/physicists/max-born.webp", wiki:"https://en.wikipedia.org/wiki/Max_Born",
+      blurb:"Helped define how quantum theory predicts probabilities (the Born rule).",
+      facts:["Born interpreted the wavefunction probabilistically — central to quantum mechanics.","He mentored many key figures in 20th-century physics.","The Born rule is used constantly in quantum predictions."],
+      theory:92, experiment:50, maths:90, influence:89, weirdness:83 },
+    { name:"Satyendra Nath Bose", role:"Quantum Statistics", era:"1894–1974", img:"assets/physicists/satyendra-nath-bose.webp", wiki:"https://en.wikipedia.org/wiki/Satyendra_Nath_Bose",
+      blurb:"Bose–Einstein statistics describe particles (bosons) that can share the same quantum state.",
+      facts:["Bose–Einstein statistics describe particles that can share quantum states.","Bosons are named after him.","His insight came from rethinking how to count states."],
+      theory:92, experiment:45, maths:94, influence:86, weirdness:82 },
+    { name:"Subrahmanyan Chandrasekhar", role:"Stellar Structure", era:"1910–1995", img:"assets/physicists/subrahmanyan-chandrasekhar.webp", wiki:"https://en.wikipedia.org/wiki/Subrahmanyan_Chandrasekhar",
+      blurb:"Predicted the maximum mass of a stable white dwarf (the Chandrasekhar limit).",
+      facts:["The Chandrasekhar limit predicts when white dwarfs can’t support themselves.","His early result was controversial, then vindicated.","He wrote famously rigorous monographs."],
+      theory:94, experiment:50, maths:97, influence:88, weirdness:80 },
+    { name:"Murray Gell-Mann", role:"Quarks", era:"1929–2019", img:"assets/physicists/murray-gell-mann.webp", wiki:"https://en.wikipedia.org/wiki/Murray_Gell-Mann",
+      blurb:"Introduced the quark model, organising the zoo of particles into a simple underlying structure.",
+      facts:["He introduced the quark model.","The ‘Eightfold Way’ organised hadrons systematically.","‘Quark’ was borrowed from Joyce."],
+      theory:93, experiment:45, maths:92, influence:89, weirdness:83 },
+    { name:"Chen-Ning Yang", role:"Gauge Theory, Parity", era:"b. 1922", img:"assets/physicists/chen-ning-yang.webp", wiki:"https://en.wikipedia.org/wiki/Chen-Ning_Yang",
+      blurb:"Co-developed key ideas in gauge theory; helped open the door to parity violation in the weak force.",
+      facts:["Yang–Mills theory underpins the Standard Model.","Parity violation was once unthinkable.","His work spans particle and condensed matter physics."],
+      theory:91, experiment:60, maths:90, influence:87, weirdness:75 },
+    { name:"Hans Bethe", role:"Stellar Nucleosynthesis", era:"1906–2005", img:"assets/physicists/hans-bethe.webp", wiki:"https://en.wikipedia.org/wiki/Hans_Bethe",
+      blurb:"Explained how the Sun (and stars) produce energy by nuclear fusion.",
+      facts:["He explained how stars generate energy via fusion chains.","His work connects astrophysics to nuclear physics.","He influenced both science and policy."],
+      theory:90, experiment:60, maths:92, influence:88, weirdness:72 },
+    { name:"Hendrik Lorentz", role:"Transformations, EM Theory", era:"1853–1928", img:"assets/physicists/hendrik-lorentz.webp", wiki:"https://en.wikipedia.org/wiki/Hendrik_Lorentz",
+      blurb:"Developed the Lorentz transformations that sit at the heart of special relativity.",
+      facts:["Lorentz transformations are central to special relativity.","The Lorentz force is named after him.","He influenced Einstein’s thinking strongly."],
+      theory:90, experiment:55, maths:93, influence:87, weirdness:70 },
+    { name:"Lise Meitner", role:"Nuclear Fission", era:"1878–1968", img:"assets/physicists/lise-meitner.webp", wiki:"https://en.wikipedia.org/wiki/Lise_Meitner",
+      blurb:"Helped explain nuclear fission and made major contributions to nuclear physics under difficult circumstances.",
+      facts:["She helped explain nuclear fission.","She worked in exile after fleeing Nazi Germany.","Meitnerium is named in her honour."],
+      theory:88, experiment:90, maths:82, influence:87, weirdness:73 },
+    { name:"Abdus Salam", role:"Electroweak Theory", era:"1926–1996", img:"assets/physicists/abdus-salam.webp", wiki:"https://en.wikipedia.org/wiki/Abdus_Salam",
+      blurb:"Co-built the electroweak theory, unifying two fundamental forces in the Standard Model.",
+      facts:["He co-developed electroweak unification.","He helped found ICTP.","His work is central to the Standard Model."],
+      theory:93, experiment:55, maths:92, influence:87, weirdness:78 },
+
+    // *** Your naughty filename supported here ***
+    { name:"Leonard Susskind", role:"String Theory, Holography", era:"b. 1940", img:"assets/physicists/Leonard-susskind.webp", wiki:"https://en.wikipedia.org/wiki/Leonard_Susskind",
+      blurb:"Major figure in string theory and black hole physics; helped develop holography ideas that connect gravity and quantum theory.",
+      facts:["He was a pioneer of string theory.","He shaped modern holography discussions.","He’s known for lucid teaching."],
+      theory:92, experiment:40, maths:90, influence:86, weirdness:87 },
+
+    { name:"Annie Jump Cannon", role:"Stellar Classification", era:"1863–1941", img:"assets/physicists/annie-jump-cannon.webp", wiki:"https://en.wikipedia.org/wiki/Annie_Jump_Cannon",
+      blurb:"Created the stellar classification sequence (OBAFGKM) used in astronomy to this day.",
+      facts:["Cannon developed the OBAFGKM stellar classification sequence.","She classified hundreds of thousands of stars.","Her work made astrophysics systematic."],
+      theory:84, experiment:94, maths:80, influence:86, weirdness:74 },
+    { name:"Katherine Johnson", role:"Orbital Mechanics (NASA)", era:"1918–2020", img:"assets/physicists/katherine-johnson.webp", wiki:"https://en.wikipedia.org/wiki/Katherine_Johnson",
+      blurb:"Calculated key trajectories for early space missions; a master of applied maths under pressure.",
+      facts:["She computed trajectories for early space missions.","Her calculations verified mission-critical results.","She became a symbol of mathematical excellence."],
+      theory:86, experiment:55, maths:97, influence:90, weirdness:68 },
+    { name:"Ada Lovelace", role:"Analytical Engine Vision", era:"1815–1852", img:"assets/physicists/ada-lovelace.webp", wiki:"https://en.wikipedia.org/wiki/Ada_Lovelace",
+      blurb:"Saw early that computers could manipulate symbols, not just do arithmetic — a surprisingly modern vision.",
+      facts:["Often credited with the first computer program.","She saw machines could manipulate symbols, not just numbers.","Her notes were visionary."],
+      theory:80, experiment:20, maths:92, influence:92, weirdness:70 },
+    { name:"Alan Turing", role:"Computation, Codebreaking", era:"1912–1954", img:"assets/physicists/alan-turing.webp", wiki:"https://en.wikipedia.org/wiki/Alan_Turing",
+      blurb:"Defined what computation means and helped break wartime codes; foundational figure for computer science and AI.",
+      facts:["He formalised computation with the Turing machine concept.","He worked at Bletchley Park during WWII.","His ideas influence AI debates today."],
+      theory:90, experiment:40, maths:98, influence:98, weirdness:82 },
+    { name:"Johann von Neumann", role:"Maths, Quantum Theory, Computing", era:"1903–1957", img:"assets/physicists/john-von-neumann.webp", wiki:"https://en.wikipedia.org/wiki/John_von_Neumann",
+      blurb:"Helped shape modern computing architecture and made deep contributions to quantum theory and mathematics.",
+      facts:["Von Neumann architecture underlies most modern computers.","He made foundational contributions to quantum theory.","He was famed for mental calculation."],
+      theory:92, experiment:35, maths:100, influence:96, weirdness:78 },
+    { name:"Rosalind Franklin", role:"X-ray Crystallography", era:"1920–1958", img:"assets/physicists/rosalind-franklin.webp", wiki:"https://en.wikipedia.org/wiki/Rosalind_Franklin",
+      blurb:"Exceptional experimentalist whose X-ray diffraction work was pivotal to understanding biological structures like DNA.",
+      facts:["Her X-ray diffraction images were crucial to DNA structure work.","Her methods were exceptionally rigorous.","She also contributed to materials science."],
+      theory:82, experiment:96, maths:82, influence:90, weirdness:66 },
+    { name:"Grace Hopper", role:"Computing, Compilers", era:"1906–1992", img:"assets/physicists/grace-hopper.webp", wiki:"https://en.wikipedia.org/wiki/Grace_Hopper",
+      blurb:"Pioneer of compilers — she helped make programming more human-friendly and scalable.",
+      facts:["She helped build early compilers.","She popularised ‘debugging’ lore.","Her work shaped programming languages."],
+      theory:80, experiment:40, maths:90, influence:92, weirdness:70 },
+    { name:"David Bohm", role:"Quantum Foundations", era:"1917–1992", img:"assets/physicists/david-bohm.webp", wiki:"https://en.wikipedia.org/wiki/David_Bohm",
+      blurb:"Explored alternative quantum interpretations and nonlocality; sits at the physics–philosophy border.",
+      facts:["He developed a pilot-wave interpretation of quantum mechanics.","His work bridges physics and philosophy.","He explored nonlocality early."],
+      theory:90, experiment:35, maths:88, influence:82, weirdness:92 },
+    { name:"John Bell", role:"Bell’s Theorem", era:"1928–1990", img:"assets/physicists/john-bell.webp", wiki:"https://en.wikipedia.org/wiki/John_Stewart_Bell",
+      blurb:"Turned quantum entanglement into something testable with inequalities — making ‘weirdness’ experimentally sharp.",
+      facts:["Bell’s theorem made quantum weirdness testable.","Experiments support entanglement predictions strongly.","His work underpins quantum information."],
+      theory:92, experiment:45, maths:92, influence:88, weirdness:95 },
+    { name:"Edwin Hubble", role:"Expanding Universe Evidence", era:"1889–1953", img:"assets/physicists/edwin-hubble.webp", wiki:"https://en.wikipedia.org/wiki/Edwin_Hubble",
+      blurb:"Showed galaxies exist beyond the Milky Way and helped establish that the Universe is expanding.",
+      facts:["He showed galaxies exist beyond the Milky Way.","He linked redshift and distance, supporting expansion.","His name is attached to a law and a telescope."],
+      theory:84, experiment:92, maths:78, influence:95, weirdness:76 },
+    { name:"Henrietta Leavitt", role:"Cepheid Variables", era:"1868–1921", img:"assets/physicists/henrietta-leavitt.webp", wiki:"https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt",
+      blurb:"Her Cepheid period–luminosity relation made it possible to measure cosmic distances far beyond our galaxy.",
+      facts:["Her period–luminosity relation powers the cosmic distance ladder.","Her work enabled galaxy distance measurements.","She made enormous impact from careful cataloguing."],
+      theory:82, experiment:90, maths:78, influence:92, weirdness:70 }
+  ];
+
+  // --- State ---
+  let pDeck = [], cDeck = [], pot = [];
+  let pCard = null, cCard = null;
+  let round = 1;
+  let gameOver = false;
+  let chooser = "player";
+  let tieKey = null;
+  let awaitingChoice = true;
+
+  let inPlaySize = GAME_SIZE;
+
+  const playerPickCounts = Object.fromEntries(CATS.map(c => [c.key, 0]));
+  let playerPickTotal = 0;
+
+  // When a round ends, we pause here until autoplay timer OR Next round click
+  let awaitingAdvance = false;
+  let advanceTimer = null;
+
+  const el = id => document.getElementById(id);
+
+  function log(msg){
+    const d = document.createElement("div");
+    d.className = "e";
+    d.textContent = msg;
+    el("log").prepend(d);
+  }
+
+  function initials(name){
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+    return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  }
+
+  function catLabel(key){
+    const c = CATS.find(x => x.key === key);
+    return c ? c.label : key;
+  }
+
+  function updateStrip(){
+    el("inPlay").textContent = `In play: ${inPlaySize} / ${ALL.length}`;
+    el("footNote").textContent = `${inPlaySize} in play`;
+    el("pCount").textContent = `Your deck: ${pDeck.length}`;
+    el("cCount").textContent = `CPU deck: ${cDeck.length}`;
+    el("potCount").textContent = `Pot: ${pot.length}`;
+    el("roundLabel").textContent = `Round ${round}`;
+    el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
+  }
+
+  function showToast(title, body){
+    el("toastTitle").textContent = title;
+    el("toastBody").textContent = body;
+    el("toast").style.display = "block";
+  }
+  function hideToast(){ el("toast").style.display = "none"; }
+
+  function randomFact(card){
+    if (!card || !card.facts || !card.facts.length) return null;
+    return card.facts[Math.floor(Math.random() * card.facts.length)];
+  }
+
+  function openWiki(card){
+    if (!card || !card.wiki) return;
+    window.open(card.wiki, "_blank", "noopener,noreferrer");
+  }
+
+  // Modal
+  function openModal(card){
+    if (!card) return;
+    el("modalTitle").textContent = card.name;
+    el("modalBody").textContent = card.blurb || "No quick bio available yet.";
+    el("modalBackdrop").style.display = "flex";
+    el("modalBackdrop").setAttribute("aria-hidden", "false");
+    el("modalWiki").onclick = () => openWiki(card);
+  }
+  function closeModal(){
+    el("modalBackdrop").style.display = "none";
+    el("modalBackdrop").setAttribute("aria-hidden", "true");
+  }
+  el("modalClose").addEventListener("click", closeModal);
+  el("modalBackdrop").addEventListener("click", (e) => { if (e.target === el("modalBackdrop")) closeModal(); });
+
+  function setPortrait(side, card){
+    const portraitEl = el(side === "player" ? "pPortrait" : "cPortrait");
+    portraitEl.innerHTML = "";
+
+    const init = document.createElement("div");
+    init.className = "initials";
+    init.textContent = card ? initials(card.name) : "–";
+
+    if (!card || !card.img){
+      portraitEl.appendChild(init);
+      return;
+    }
+
+    const img = document.createElement("img");
+    img.alt = card.name;
+    img.src = card.img;
+
+    img.onerror = () => {
+      portraitEl.innerHTML = "";
+      portraitEl.appendChild(init);
+    };
+
+    portraitEl.appendChild(img);
+  }
+
+  function renderCard(side, card, hiddenValues, selectedKey=null, highlightKey=null){
+    const isP = side === "player";
+
+    el(isP ? "pName" : "cName").textContent = card ? card.name : "No card";
+    el(isP ? "pRole" : "cRole").textContent = card ? card.role : "";
+    el(isP ? "pEra"  : "cEra" ).textContent = card ? card.era  : "";
+    setPortrait(side, card);
+
+    const cardEl = el(isP ? "playerCard" : "cpuCard");
+    if (!isP){
+      if (hiddenValues) cardEl.classList.add("cpu-hidden");
+      else cardEl.classList.remove("cpu-hidden");
+    }
+
+    // Buttons
+    const quickBtn = el(isP ? "pQuickBtn" : "cQuickBtn");
+    const wikiBtn  = el(isP ? "pWikiBtn"  : "cWikiBtn" );
+
+    quickBtn.disabled = !card;
+    wikiBtn.disabled  = !card || !card.wiki;
+
+    quickBtn.onclick = () => openModal(card);
+    wikiBtn.onclick  = () => openWiki(card);
+
+    // Categories
+    const catsEl = el(isP ? "pCats" : "cCats");
+    catsEl.innerHTML = "";
+    if (!card) return;
+
+    CATS.forEach(c => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const left = document.createElement("div");
+      left.className = "left";
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = c.icon;
+      const label = document.createElement("div");
+      label.textContent = c.label;
+      left.appendChild(icon);
+      left.appendChild(label);
+
+      const val = document.createElement("div");
+      val.className = "val";
+      val.textContent = card[c.key];
+
+      row.appendChild(left);
+      row.appendChild(val);
+
+      if (selectedKey === c.key) row.classList.add("selected");
+      if (highlightKey === c.key) row.classList.add("cpu-highlight");
+
+      // Disable choice while awaiting advance (post-round pause) or tie auto-resolve
+      if (awaitingAdvance || tieKey !== null || gameOver){
+        row.classList.add("disabled");
+      } else if (isP && chooser === "player" && awaitingChoice){
+        row.classList.add("player");
+        row.addEventListener("click", () => onPlayerPick(c.key));
+      } else {
+        row.classList.add("disabled");
+      }
+
+      catsEl.appendChild(row);
+    });
+  }
+
+  function shuffle(a){
+    const arr = [...a];
+    for (let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function clearAdvanceTimer(){
+    if (advanceTimer !== null){
+      clearTimeout(advanceTimer);
+      advanceTimer = null;
+    }
+  }
+
+  function setAwaitingAdvance(on){
+    awaitingAdvance = on;
+    el("nextRound").disabled = !on;
+  }
+
+  function scheduleAdvance(){
+    clearAdvanceTimer();
+    if (el("autoplay").checked){
+      advanceTimer = setTimeout(() => {
+        if (awaitingAdvance && !gameOver) nextRound();
+      }, AUTO_ADVANCE_MS);
+    }
+  }
+
+  function newGame(){
+    const inPlay = shuffle(ALL).slice(0, GAME_SIZE);
+    inPlaySize = inPlay.length;
+
+    const deck = shuffle(inPlay);
+    const half = Math.floor(deck.length / 2);
+    pDeck = deck.slice(0, half);
+    cDeck = deck.slice(half);
+
+    pot = [];
+    round = 1;
+    gameOver = false;
+    chooser = "player";
+    tieKey = null;
+    awaitingChoice = true;
+
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+
+    for (const k of Object.keys(playerPickCounts)) playerPickCounts[k] = 0;
+    playerPickTotal = 0;
+
+    el("statusMain").textContent = "New game.";
+    el("statusDetail").textContent = "Winner chooses the next category. You start.";
+    el("pHint").textContent = "Choose a category";
+    el("cHint").textContent = "Hidden until chosen";
+    el("cpuModeHint").textContent = "CPU will choose when it wins";
+    hideToast();
+    el("log").innerHTML = "";
+
+    updateStrip();
+    deal();
+  }
+
+  function deal(){
+    updateStrip();
+
+    if (pDeck.length === 0 || cDeck.length === 0){
+      endGame();
+      return;
+    }
+
+    pCard = pDeck.shift();
+    cCard = cDeck.shift();
+
+    awaitingChoice = (tieKey === null && chooser === "player");
+    setAwaitingAdvance(false); // we are now "in the middle of a round"
+
+    renderCard("player", pCard, false);
+    renderCard("cpu", cCard, (tieKey === null && chooser === "player"));
+
+    if (tieKey !== null){
+      el("statusMain").textContent = "Tie-break in progress";
+      el("statusDetail").textContent = `Same category again: ${catLabel(tieKey)}.`;
+      el("pHint").textContent = "Tie-break: automatic";
+      el("cHint").textContent = "Tie-break round";
+
+      // Still show the cards, then resolve, then PAUSE (not auto-deal unless autoplay)
+      setTimeout(() => resolve(tieKey, "tie"), 700);
+      return;
+    }
+
+    if (chooser === "player"){
+      el("statusMain").textContent = `Round ${round}`;
+      el("statusDetail").textContent = "Choose a category on your card.";
+      el("pHint").textContent = "Choose a category";
+      el("cHint").textContent = "Hidden until chosen";
+      hideToast();
+    } else {
+      el("statusMain").textContent = `Round ${round}`;
+      el("statusDetail").textContent = "CPU is choosing a category…";
+      el("pHint").textContent = "CPU choosing…";
+      el("cHint").textContent = "CPU choosing…";
+      hideToast();
+
+      setTimeout(cpuPickAndResolve, CPU_THINK_MS);
+    }
+  }
+
+  function onPlayerPick(key){
+    if (!awaitingChoice || gameOver || chooser !== "player" || tieKey !== null || awaitingAdvance) return;
+    awaitingChoice = false;
+
+    playerPickCounts[key] += 1;
+    playerPickTotal += 1;
+
+    renderCard("player", pCard, false, key, null);
+    renderCard("cpu", cCard, false, null, key);
+
+    resolve(key, "player");
+  }
+
+  function cpuPickAndResolve(){
+    if (gameOver || chooser !== "cpu" || tieKey !== null || awaitingAdvance) return;
+
+    const mode = el("difficulty").value;
+
+    let key;
+    if (mode === "easy"){
+      key = CATS[Math.floor(Math.random() * CATS.length)].key;
+    } else if (mode === "medium"){
+      key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
+    } else {
+      if (playerPickTotal === 0){
+        key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
+      } else {
+        let bestKey = CATS[0].key;
+        let bestScore = -Infinity;
+        for (const c of CATS){
+          const cpuVal = cCard[c.key];
+          const pVal = pCard[c.key];
+          const pref = playerPickCounts[c.key] / playerPickTotal;
+          const score = (cpuVal - pVal) + (pref * 12);
+          if (score > bestScore){
+            bestScore = score;
+            bestKey = c.key;
+          }
+        }
+        key = bestKey;
+      }
+    }
+
+    renderCard("cpu", cCard, false, null, key);
+    log(`CPU picks: ${catLabel(key)}`);
+
+    resolve(key, "cpu");
+  }
+
+  function resolve(key, pickedBy){
+    const pv = pCard[key];
+    const cv = cCard[key];
+
+    const base = `${pCard.name} (${pv}) vs ${cCard.name} (${cv}) in ${catLabel(key)}.`;
+
+    if (pv > cv){
+      const won = [pCard, cCard, ...pot];
+      pot = [];
+      pDeck.push(...won);
+
+      chooser = "player";
+      tieKey = null;
+
+      el("statusMain").textContent = "You win the round!";
+      el("statusDetail").textContent = `You collect ${won.length} card(s). You choose next.`;
+      el("pHint").textContent = "You choose next";
+      el("cHint").textContent = "Lost this round";
+
+      log(`YOU WIN: ${base} (+${won.length} cards)`);
+      const fact = randomFact(pCard);
+      if (fact) showToast("Did you know?", fact);
+
+    } else if (cv > pv){
+      const won = [pCard, cCard, ...pot];
+      pot = [];
+      cDeck.push(...won);
+
+      chooser = "cpu";
+      tieKey = null;
+
+      el("statusMain").textContent = "CPU wins the round.";
+      el("statusDetail").textContent = `CPU collects ${won.length} card(s). CPU chooses next.`;
+      el("pHint").textContent = "CPU chooses next";
+      el("cHint").textContent = "CPU chooses next";
+
+      log(`CPU WINS: ${base} (+${won.length} cards)`);
+      const fact = randomFact(cCard);
+      if (fact) showToast("Did you know?", fact);
+
+    } else {
+      pot.push(pCard, cCard);
+      tieKey = key;
+
+      el("statusMain").textContent = "Tie!";
+      el("statusDetail").textContent = `Both cards go to the pot (${pot.length}). Same category next round.`;
+      el("pHint").textContent = "Tie-break incoming";
+      el("cHint").textContent = "Tie-break incoming";
+
+      log(`TIE: ${base} (Pot now ${pot.length})`);
+      const fact = randomFact(Math.random() < 0.5 ? pCard : cCard);
+      if (fact) showToast("Did you know?", fact);
+    }
+
+    updateStrip();
+
+    if (pDeck.length === 0 || cDeck.length === 0){
+      endGame();
+      return;
+    }
+
+    // IMPORTANT: pause here until user clicks Next round, or autoplay fires
+    setAwaitingAdvance(true);
+    scheduleAdvance();
+  }
+
+  function nextRound(){
+    if (!awaitingAdvance || gameOver) return;
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+    round++;
+    deal();
+  }
+
+  function endGame(){
+    gameOver = true;
+    clearAdvanceTimer();
+    setAwaitingAdvance(false);
+
+    const p = pDeck.length;
+    const c = cDeck.length;
+
+    if (p > c){
+      el("statusMain").textContent = "Game over — you win!";
+      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
+      log(`GAME OVER: You win (${p}–${c}).`);
+    } else if (c > p){
+      el("statusMain").textContent = "Game over — CPU wins.";
+      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
+      log(`GAME OVER: CPU wins (${c}–${p}).`);
+    } else {
+      el("statusMain").textContent = "Game over — draw.";
+      el("statusDetail").textContent = `Final count: ${p}–${c}.`;
+      log(`GAME OVER: Draw (${p}–${c}).`);
+    }
+
+    renderCard("player", pCard, false);
+    renderCard("cpu", cCard, false);
+    updateStrip();
+  }
+
+  // Wiring
+  el("newGame").addEventListener("click", newGame);
+  el("nextRound").addEventListener("click", nextRound);
+
+  // If autoplay is turned on while paused, immediately schedule advance
+  el("autoplay").addEventListener("change", () => {
+    if (awaitingAdvance && !gameOver) scheduleAdvance();
+    if (!el("autoplay").checked) clearAdvanceTimer();
+  });
+
+  // Keyboard shortcut: Space to advance when paused
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space"){
+      if (awaitingAdvance && !gameOver){
+        e.preventDefault();
+        nextRound();
+      }
+    }
+    if (e.code === "Escape"){
+      closeModal();
+    }
+  });
+
+  // Start
+  newGame();
+</script>
+</body>
+</html>

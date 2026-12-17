@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Microwave Lab: Master Edition</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --text: #f1f5f9;
+    --accent: #3b82f6;     /* Woodhouse Blue */
+    --highlight: #ef4444;  /* Red */
+    --border: rgba(255,255,255,0.1);
+    --muted: #94a3b8;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad:  #ef4444;
+  }
+
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0; font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* --- HEADER --- */
+  header {
+    height: 60px; background: #ffffff; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; border-bottom: 4px solid var(--accent); flex-shrink: 0;
+  }
+
+  .logo-group { display: flex; align-items: center; gap: 12px; }
+  .wp-logo { display: flex; font-weight: 900; font-size: 26px; line-height: 1; letter-spacing: -2px; }
+  .wp-blue { color: #1e3a8a; }
+  .wp-accents { display: flex; flex-direction: column; gap: 4px; margin: 0 4px; }
+  .wp-sq { width: 9px; height: 9px; background: #dc2626; }
+
+  h1 { font-size: 1rem; color: #334155; margin: 0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+
+  .hdrBtns { display: flex; gap: 10px; }
+  .hdrBtn {
+    background: white; border: 1px solid #cbd5e1; color: #334155;
+    padding: 8px 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .hdrBtn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .hdrBtn.active { background: #eff6ff; border-color: var(--accent); color: var(--accent); }
+
+  /* --- LAYOUT --- */
+  .layout { flex: 1; display: flex; overflow: hidden; }
+
+  .sidebar {
+    width: 350px; background: var(--panel); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px;
+  }
+
+  .stage {
+    flex: 1; background: #000; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* --- CONTROLS --- */
+  .control-group {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+
+  .group-title {
+    font-size: 0.75rem; text-transform: uppercase; color: var(--muted);
+    font-weight: 700; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; letter-spacing: 0.05em; display: flex; justify-content: space-between;
+  }
+
+  label { display: block; font-size: 0.9rem; margin-bottom: 6px; color: #cbd5e1; }
+  select, input[type=range] { width: 100%; margin-bottom: 12px; }
+  
+  select {
+    padding: 10px; border-radius: 8px; border: 1px solid #475569;
+    background: #0f172a; color: white; cursor: pointer; font-weight: 500;
+  }
+
+  .range-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--accent); font-family: monospace; margin-bottom: 4px; }
+  .help-text { font-size: 0.8rem; color: #94a3b8; line-height: 1.4; margin-top: -4px; margin-bottom: 10px; font-style: italic; }
+
+  /* Power Buttons */
+  .power-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+  .btn-power {
+    background: var(--good); color: #000; border: none; font-weight: 800;
+    padding: 12px; border-radius: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    transition: transform 0.1s;
+  }
+  .btn-power:active { transform: scale(0.98); }
+  .btn-power.off { background: var(--bad); color: white; }
+  
+  .btn-reset {
+    background: transparent; border: 1px solid #475569; color: #cbd5e1;
+    padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+  }
+  .btn-reset:hover { border-color: white; color: white; }
+
+  /* --- OVEN --- */
+  .oven-case {
+    width: min(800px, 95%); aspect-ratio: 4/3;
+    background: #111; border-radius: 16px; border: 4px solid #333;
+    position: relative; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    display: flex;
+  }
+  .oven-window { flex: 1; position: relative; cursor: crosshair; background: #000; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .oven-interface {
+    width: 140px; background: #0f172a; border-left: 2px solid #333;
+    display: flex; flex-direction: column; padding: 15px; align-items: center; gap: 15px;
+  }
+
+  .lcd-screen {
+    background: #020617; color: var(--good); width: 100%; padding: 10px 0;
+    text-align: center; font-family: 'Courier New', monospace; font-size: 1.2rem;
+    border: 1px solid #1e293b; border-radius: 6px; text-shadow: 0 0 5px rgba(34,197,94,0.5);
+  }
+
+  .data-block { width: 100%; }
+  .data-label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; margin-bottom: 4px; font-weight: 700; }
+  .data-val { font-size: 1.2rem; font-weight: 700; color: white; font-family: monospace; }
+  
+  .thermo-track { width: 100%; height: 6px; background: #334155; border-radius: 3px; overflow: hidden; margin-top: 5px; }
+  .thermo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #ef4444); transition: width 0.2s; }
+
+  /* Tooltip */
+  .probe-tooltip {
+    position: absolute; pointer-events: none;
+    background: rgba(15, 23, 42, 0.95); border: 1px solid var(--accent);
+    color: white; padding: 8px 12px; border-radius: 8px;
+    font-size: 0.85rem; font-family: monospace; z-index: 100; display: none;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); white-space: pre;
+  }
+
+  /* Tutorial Overlay */
+  .tutorial-overlay {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
+    z-index: 999; display: flex; align-items: center; justify-content: center;
+  }
+  .tutorial-card {
+    background: white; color: #1e293b; width: 480px; padding: 30px;
+    border-radius: 12px; text-align: left; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+    border-top: 6px solid var(--accent); position: relative;
+  }
+  .tut-btn {
+    background: var(--accent); color: white; border: none; padding: 10px 20px;
+    font-size: 1rem; border-radius: 6px; cursor: pointer; margin-top: 15px; font-weight: 600;
+  }
+  .highlighted { 
+    box-shadow: 0 0 0 4px var(--highlight), 0 0 100px rgba(0,0,0,0.8); 
+    z-index: 800; position: relative; background: var(--panel); 
+  }
+
+  @media (max-width: 900px) {
+    .layout { flex-direction: column-reverse; }
+    .sidebar { width: 100%; height: 45%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-group">
+    <div class="wp-logo">
+      <span class="wp-blue">W</span>
+      <div class="wp-accents"><div class="wp-sq"></div><div class="wp-sq"></div></div>
+      <span class="wp-blue">P</span>
+    </div>
+    <div style="border-left: 2px solid #e2e8f0; height: 30px; margin: 0 15px;"></div>
+    <h1>Mr Hassan's<br><span style="color:var(--accent)">Microwave Lab</span></h1>
+  </div>
+  <div class="hdrBtns">
+    <button class="hdrBtn" id="btnView" onclick="toggleView()">👁️ View: Heat</button>
+    <button class="hdrBtn" onclick="startTutorial()">❓ Tutorial</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    
+    <div class="control-group" id="step1">
+      <div class="group-title">1. The Experiment</div>
+      <div class="power-row">
+        <button id="btnPower" class="btn-power" onclick="togglePower()">START</button>
+        <button class="btn-reset" onclick="resetSim()">↺ RESET</button>
+      </div>
+      
+      <label>Food Load</label>
+      <select id="foodSelect" onchange="resetSim()">
+        <option value="toast">🍞 Cheese on Toast (Solid)</option>
+        <option value="pizza">🍕 Pizza (Mixed)</option>
+        <option value="mallows">🍬 Marshmallows (Experiment)</option>
+        <option value="soup">🥣 Tomato Soup (Liquid)</option>
+        <option value="choc">🍫 Chocolate Bar (Solid)</option>
+      </select>
+      <div class="help-text">Liquids spread heat (conduction). Solids hold heat in distinct spots.</div>
+    </div>
+
+    <div class="control-group" id="step2">
+      <div class="group-title">2. Wave Settings</div>
+      <label style="display:flex; justify-content:space-between;">
+        <span>Turntable</span>
+        <span id="turnStatus" style="color:var(--accent); font-weight:bold">ON</span>
+      </label>
+      <input type="checkbox" id="turntable" checked onchange="updateUI()">
+      <div class="help-text" id="turnHelp">Turntable ON: Food rotates through the waves.</div>
+      
+      <div style="border-top:1px solid var(--border); padding-top:15px; margin-top:10px;">
+        <label><div class="range-row"><span>Width Mode (m)</span><span id="val-m">3</span></div>
+        <input type="range" id="m" min="1" max="6" value="3"></label>
+        
+        <label><div class="range-row"><span>Depth Mode (n)</span><span id="val-n">2</span></div>
+        <input type="range" id="n" min="1" max="6" value="2"></label>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <div class="oven-case">
+      <div class="oven-window" id="ovenWindow">
+        <canvas id="simCanvas"></canvas>
+        <div class="probe-tooltip" id="probe">--</div>
+      </div>
+      <div class="oven-interface">
+        <div class="lcd-screen" id="timer">00:00</div>
+        
+        <div class="data-block">
+          <div class="data-label">Avg Temp</div>
+          <div class="data-val" id="tempDisplay">20°C</div>
+          <div class="thermo-track"><div class="thermo-fill" id="thermoFill"></div></div>
+        </div>
+
+        <div class="data-block" style="margin-top:auto">
+          <div class="data-label">Evenness</div>
+          <div class="data-val" id="scoreDisplay">0%</div>
+          <div class="data-label" style="text-transform:none; margin-top:5px; font-weight:400">100% = Perfectly Even</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tutorial-overlay" id="tutOverlay" style="display:none" onclick="if(event.target===this) closeTut()">
+  <div class="tutorial-card" id="tutCard"></div>
+</div>
+
+<script>
+/**
+ * MR HASSAN'S MICROWAVE LAB: MASTER EDITION
+ * Physics: Standing Waves (E) -> Heat Generation (E^2) -> Diffusion -> Cooling
+ */
+
+// --- CONFIGURATION ---
+const NX = 120, NY = 90; // Simulation Grid
+const ASPECT = NY/NX;
+const AMBIENT = 20;
+
+// Food Physics: [Heating Rate, Diffusion Rate, Cooling Rate]
+const FOOD_PARAMS = {
+  toast:   { heat: 12.0, diff: 3.0, cool: 0.008, shape: 'rect', w:0.45, h:0.3 },
+  pizza:   { heat: 16.0, diff: 7.0, cool: 0.010, shape: 'circle', r:0.35 },
+  soup:    { heat: 22.0, diff: 18.0, cool: 0.015, shape: 'circle', r:0.35 },
+  choc:    { heat: 14.0, diff: 4.0, cool: 0.008, shape: 'rect', w:0.55, h:0.18 },
+  mallows: { heat: 18.0, diff: 2.0, cool: 0.012, shape: 'cluster', r:0.36 }
+};
+
+// Marshmallow geometry (positions relative to center)
+const MALLOWS = [
+  [-0.18,-0.06],[-0.06,-0.11],[0.08,-0.09],[0.20,-0.02],
+  [-0.12, 0.08],[ 0.00, 0.10],[0.13, 0.10],[-0.03, 0.22],[0.12, 0.22]
+].map(([x,y]) => ({x,y, rr:0.085}));
+
+// --- STATE ---
+const state = {
+  running: false,
+  t: 0,
+  angle: 0,
+  view: 'heat', // 'heat' or 'field'
+  T: new Float32Array(NX*NY).fill(AMBIENT),
+  Tbuf: new Float32Array(NX*NY).fill(AMBIENT), // For diffusion calculations
+  stats: { mean: 20, score: 0 }
+};
+
+const dom = {
+  m: document.getElementById('m'),
+  n: document.getElementById('n'),
+  food: document.getElementById('foodSelect'),
+  turn: document.getElementById('turntable'),
+  canvas: document.getElementById('simCanvas'),
+  probe: document.getElementById('probe'),
+  timer: document.getElementById('timer'),
+  btnPower: document.getElementById('btnPower'),
+  btnView: document.getElementById('btnView'),
+  temp: document.getElementById('tempDisplay'),
+  score: document.getElementById('scoreDisplay'),
+  thermo: document.getElementById('thermoFill')
+};
+
+const ctx = dom.canvas.getContext('2d');
+
+// --- PHYSICS ENGINE ---
+
+// 1. The Standing Wave (E-Field)
+function getField(x, y, t, m, n) {
+  // Sinusoidal mode in rectangular cavity
+  return Math.sin(m * Math.PI * x) * Math.sin(n * Math.PI * y) * Math.cos(4 * t);
+}
+
+// 2. Geometry Helper: Is point inside food?
+function isInsideFood(lx, ly, type) {
+  const p = FOOD_PARAMS[type];
+  if(p.shape === 'circle') return (lx*lx + ly*ly) <= (p.r*p.r);
+  if(p.shape === 'rect') return Math.abs(lx) <= p.w/2 && Math.abs(ly) <= p.h/2;
+  if(p.shape === 'cluster') {
+    if((lx*lx + ly*ly) > p.r*p.r) return false;
+    for(let c of MALLOWS) {
+      const dx = lx - c.x, dy = ly - c.y;
+      if(dx*dx + dy*dy <= c.rr*c.rr) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+// 3. Main Update Loop
+function updatePhysics(dt) {
+  const m = parseInt(dom.m.value);
+  const n = parseInt(dom.n.value);
+  const type = dom.food.value;
+  const p = FOOD_PARAMS[type];
+
+  if(state.running) {
+    state.t += dt;
+    if(dom.turn.checked) state.angle += dt * 0.5;
+  }
+
+  // Timer UI
+  const mins = Math.floor(state.t/60).toString().padStart(2,'0');
+  const secs = Math.floor(state.t%60).toString().padStart(2,'0');
+  dom.timer.textContent = `${mins}:${secs}`;
+
+  let sumT = 0, sumSqT = 0, count = 0;
+
+  // PASS 1: Heating (E^2) & Cooling (Newtonian)
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const idx = j*NX + i;
+      
+      // Map Grid(i,j) -> FoodLocal(lx, ly)
+      // We iterate the FOOD grid. We need to find where this food pixel is in the OVEN to get E.
+      // But wait, the standard approach: 
+      // Iterate Grid. Assume Grid is attached to Food. 
+      // Rotate Grid Coordinate into Oven Coordinate to sample Field.
+      
+      const lx = (i/(NX-1)) - 0.5;
+      const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+
+      if(!isInsideFood(lx, ly, type)) {
+        state.T[idx] = AMBIENT;
+        continue;
+      }
+
+      // Rotate Forward to World Space to find E
+      const cos = Math.cos(state.angle), sin = Math.sin(state.angle);
+      const wx = lx*cos - ly*sin;
+      const wy = lx*sin + ly*cos;
+      
+      // Map World(-0.5..0.5) to UV(0..1)
+      const u = wx + 0.5;
+      const v = (wy / ASPECT) + 0.5;
+
+      let heat = 0;
+      if(state.running && u>0 && u<1 && v>0 && v<1) {
+        const E = getField(u, v, state.t, m, n);
+        heat = p.heat * (E*E);
+      }
+
+      // Euler Integration
+      // dT = (HeatIn - HeatOut) * dt
+      const cooling = p.cool * (state.T[idx] - AMBIENT);
+      state.T[idx] += (heat - cooling) * dt;
+      
+      count++;
+      sumT += state.T[idx];
+      sumSqT += state.T[idx]**2;
+    }
+  }
+
+  // PASS 2: Diffusion (Conduction)
+  if(p.diff > 0) {
+    state.Tbuf.set(state.T);
+    for(let j=1; j<NY-1; j++) {
+      for(let i=1; i<NX-1; i++) {
+        const idx = j*NX + i;
+        // Check mask (only diffuse inside food)
+        const lx = (i/(NX-1)) - 0.5;
+        const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+        if(!isInsideFood(lx, ly, type)) continue;
+
+        // Simple neighbor average
+        const avg = (state.Tbuf[idx-1] + state.Tbuf[idx+1] + state.Tbuf[idx-NX] + state.Tbuf[idx+NX]) * 0.25;
+        state.T[idx] += (avg - state.Tbuf[idx]) * (p.diff * dt);
+      }
+    }
+  }
+
+  // Calculate Statistics
+  if(count > 0) {
+    state.stats.mean = sumT / count;
+    const variance = (sumSqT / count) - (state.stats.mean ** 2);
+    const sd = Math.sqrt(Math.max(0, variance));
+    // Score logic: Penalize Standard Deviation
+    state.stats.score = Math.max(0, 100 - (sd * 3));
+  } else {
+    state.stats.mean = 20;
+    state.stats.score = 0;
+  }
+
+  // Update UI Panels
+  dom.temp.textContent = state.stats.mean.toFixed(0) + "°C";
+  const thermPct = Math.min(100, (state.stats.mean - 20) / 80 * 100);
+  dom.thermo.style.width = thermPct + "%";
+  
+  dom.score.textContent = state.stats.score.toFixed(0) + "%";
+  dom.score.style.color = state.stats.score > 80 ? "var(--good)" : (state.stats.score > 50 ? "var(--warn)" : "var(--bad)");
+}
+
+// --- RENDER ---
+
+function getHeatColor(t) {
+  // Cold (20) -> Blue -> Red -> Yellow -> White (100)
+  if(t < 25) return [20, 30, 60]; // Dark Blue
+  if(t < 40) return [30, 80, 200]; // Blue
+  if(t < 60) return [200, 40, 40]; // Red
+  if(t < 80) return [255, 180, 0]; // Yellow
+  return [255, 255, 255]; // White
+}
+
+function getFieldColor(E) {
+  // E goes -1 to 1. Blue is negative, Red is positive.
+  const v = (E + 1) / 2; // 0 to 1
+  return [Math.floor(v*255), 0, Math.floor((1-v)*255)];
+}
+
+function draw() {
+  const w = dom.canvas.clientWidth;
+  const h = dom.canvas.clientHeight;
+  dom.canvas.width = w; dom.canvas.height = h;
+
+  ctx.fillStyle = "#0b1220";
+  ctx.fillRect(0,0,w,h);
+
+  // 1. Grid
+  ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+  const step = w/10;
+  ctx.beginPath();
+  for(let i=0; i<w; i+=step) { ctx.moveTo(i,0); ctx.lineTo(i,h); }
+  for(let i=0; i<h; i+=step) { ctx.moveTo(0,i); ctx.lineTo(w,i); }
+  ctx.stroke();
+
+  // 2. Turntable Ring
+  ctx.strokeStyle = "rgba(255,255,255,0.1)";
+  ctx.beginPath(); ctx.arc(w/2, h/2, w*0.38, 0, Math.PI*2); ctx.stroke();
+
+  // 3. Transform to Food Local Space
+  ctx.save();
+  ctx.translate(w/2, h/2);
+  ctx.rotate(state.angle);
+
+  const pixelSize = w / NX;
+  const type = dom.food.value;
+  const m = parseInt(dom.m.value);
+  const n = parseInt(dom.n.value);
+
+  // 4. Render Pixels
+  for(let j=0; j<NY; j++) {
+    for(let i=0; i<NX; i++) {
+      const idx = j*NX + i;
+      const lx = (i/(NX-1)) - 0.5;
+      const ly = ((j/(NY-1)) - 0.5) * ASPECT;
+
+      if(!isInsideFood(lx, ly, type)) continue;
+
+      if(state.view === 'heat') {
+        const rgb = getHeatColor(state.T[idx]);
+        ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      } else {
+        // Field view: calculate E at this spot relative to oven
+        const cos = Math.cos(state.angle), sin = Math.sin(state.angle);
+        const wx = lx*cos - ly*sin;
+        const wy = lx*sin + ly*cos;
+        const u = wx + 0.5;
+        const v = (wy / ASPECT) + 0.5;
+        let E = 0;
+        if(u>0 && u<1 && v>0 && v<1) E = getField(u, v, state.t, m, n);
+        
+        // Intensity mapping
+        const val = Math.abs(E);
+        ctx.fillStyle = `rgba(100, 200, 255, ${val * 0.8})`; 
+      }
+
+      // Draw pixel (centered)
+      ctx.fillRect((i - NX/2)*pixelSize, (j - NY/2)*pixelSize, pixelSize+1, pixelSize+1);
+    }
+  }
+
+  // 5. Outline
+  ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2;
+  const scale = w;
+  const p = FOOD_PARAMS[type];
+  ctx.beginPath();
+  if(p.shape === 'circle') ctx.arc(0,0, p.r*scale, 0, Math.PI*2);
+  else if(p.shape === 'rect') ctx.rect(-p.w/2*scale, -p.h/2*scale, p.w*scale, p.h*scale);
+  else if(p.shape === 'cluster') {
+    for(let c of MALLOWS) {
+      ctx.moveTo((c.x+c.rr)*scale, c.y*scale);
+      ctx.arc(c.x*scale, c.y*scale, c.rr*scale, 0, Math.PI*2);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// --- CONTROLLERS ---
+
+function togglePower() {
+  state.running = !state.running;
+  dom.btnPower.textContent = state.running ? "STOP" : "START";
+  dom.btnPower.className = state.running ? "btn-power off" : "btn-power";
+}
+
+function resetSim() {
+  state.running = false;
+  state.t = 0;
+  state.angle = 0;
+  state.T.fill(AMBIENT);
+  dom.timer.textContent = "00:00";
+  dom.btnPower.textContent = "START";
+  dom.btnPower.className = "btn-power";
+  state.stats = { mean: 20, score: 0 };
+  updatePhysics(0); // Refresh UI
+}
+
+function toggleView() {
+  state.view = (state.view === 'heat') ? 'field' : 'heat';
+  dom.btnView.textContent = state.view === 'heat' ? "👁️ View: Heat" : "👁️ View: Field (E)";
+  dom.btnView.classList.toggle('active');
+}
+
+function updateUI() {
+  const on = dom.turn.checked;
+  document.getElementById('turnStatus').textContent = on ? "ON" : "OFF";
+  document.getElementById('turnHelp').textContent = on 
+    ? "Turntable ON: Food rotates through waves → Even heating."
+    : "Turntable OFF: Food sits in nodes/antinodes → Hot/Cold spots.";
+}
+
+// Inputs
+dom.m.addEventListener('input', () => document.getElementById('val-m').textContent = dom.m.value);
+dom.n.addEventListener('input', () => document.getElementById('val-n').textContent = dom.n.value);
+
+// Probe
+dom.canvas.addEventListener('mousemove', (e) => {
+  const rect = dom.canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  
+  // Convert mouse to food space
+  const cx = mx - rect.width/2;
+  const cy = my - rect.height/2;
+  const cos = Math.cos(-state.angle);
+  const sin = Math.sin(-state.angle);
+  const rx = cx*cos - cy*sin;
+  const ry = cx*sin + cy*cos;
+  
+  const nx = rx / rect.width; // Normalized roughly -0.5 to 0.5
+  const ny = ry / rect.width;
+
+  const lx = nx, ly = ny; // Already centered
+  
+  // Position tooltip
+  dom.probe.style.left = (e.clientX + 15) + 'px';
+  dom.probe.style.top = (e.clientY + 15) + 'px';
+  dom.probe.style.display = 'block';
+
+  if(isInsideFood(lx, ly, dom.food.value)) {
+    // Lookup temp
+    // Map -0.5..0.5 to 0..NX
+    const ix = Math.floor((lx + 0.5) * NX);
+    const iy = Math.floor((ly/ASPECT + 0.5) * NY);
+    
+    if(ix>=0 && ix<NX && iy>=0 && iy<NY) {
+      const t = state.T[iy*NX+ix];
+      dom.probe.style.borderColor = "var(--good)";
+      dom.probe.textContent = `Temp: ${t.toFixed(1)}°C\nState: ${t>80?'Cooked':(t>50?'Warm':'Raw')}`;
+    }
+  } else {
+    dom.probe.style.borderColor = "var(--muted)";
+    dom.probe.textContent = "Air: 20°C";
+  }
+});
+dom.canvas.addEventListener('mouseleave', () => dom.probe.style.display = 'none');
+
+// Tutorial Logic
+let tutStep = 0;
+const tutCard = document.getElementById('tutCard');
+const tutOverlay = document.getElementById('tutOverlay');
+
+function startTutorial() {
+  tutStep = 0;
+  tutOverlay.style.display = 'flex';
+  renderTut();
+}
+function closeTut() {
+  tutOverlay.style.display = 'none';
+  document.querySelectorAll('.highlighted').forEach(el=>el.classList.remove('highlighted'));
+}
+function renderTut() {
+  document.querySelectorAll('.highlighted').forEach(el=>el.classList.remove('highlighted'));
+  if(tutStep === 0) {
+    tutCard.innerHTML = `
+      <h3>Welcome, Physicist!</h3>
+      <p>This lab demonstrates how standing waves ($E$) create heat ($E^2$).</p>
+      <button class="tut-btn" onclick="tutStep++; renderTut()">Start Experiment</button>
+      <button class="tut-btn" style="background:#cbd5e1; color:#334155" onclick="closeTut()">Skip</button>
+    `;
+  } else if(tutStep === 1) {
+    document.getElementById('step2').classList.add('highlighted');
+    tutCard.innerHTML = `
+      <h3>Step 1: The "Cold Spot" Hypothesis</h3>
+      <p>1. Uncheck <b>Turntable</b> (Turn it OFF).</p>
+      <p>2. Select <b>Marshmallows</b> or <b>Chocolate</b>.</p>
+      <p>Physics predicts fixed nodes (cold spots) will appear.</p>
+      <button class="tut-btn" onclick="tutStep++; renderTut()">Next</button>
+    `;
+  } else if(tutStep === 2) {
+    document.getElementById('step1').classList.add('highlighted');
+    tutCard.innerHTML = `
+      <h3>Step 2: The Test</h3>
+      <p>Press <b>START</b>. Wait 15 seconds.</p>
+      <p>Notice the pattern? The food melts in the "Antinodes" and stays solid in the "Nodes".</p>
+      <button class="tut-btn" onclick="tutStep++; renderTut()">Next</button>
+    `;
+  } else if(tutStep === 3) {
+    document.getElementById('btnView').classList.add('highlighted');
+    tutCard.innerHTML = `
+      <h3>Step 3: See the Waves</h3>
+      <p>Click <b>👁️ View: Heat</b> in the header to switch to Field Mode.</p>
+      <p>You will see the standing wave pattern that causes the heating.</p>
+      <button class="tut-btn" onclick="closeTut()">Finish</button>
+    `;
+  }
+}
+
+// Main Loop
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min((now - lastTime)/1000, 0.1);
+  lastTime = now;
+  updatePhysics(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Start
+startTutorial();
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

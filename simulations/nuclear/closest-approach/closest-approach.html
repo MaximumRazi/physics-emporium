@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan's Rutherford Scattering Lab</title>
+
+<style>
+  /* =========================================================
+     0) UI STYLES
+     ========================================================= */
+  :root{
+    --bg:#0b1220;
+    --text:#e8eefc;
+    --muted:#9fb0d0;
+    --border:rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 30% 10%, rgba(59,130,246,0.18), transparent 55%),
+      radial-gradient(900px 500px at 80% 25%, rgba(34,197,94,0.10), transparent 55%),
+      var(--bg);
+    color:var(--text);
+  }
+  header{
+    padding:14px 16px;
+    border-bottom:1px solid var(--border);
+    background:rgba(10,16,30,0.55);
+    backdrop-filter: blur(8px);
+    position:sticky; top:0; z-index:5;
+  }
+  header h1{ margin:0; font-size:16px; font-weight:800; letter-spacing:0.2px; }
+  header .sub{ margin-top:4px; color:var(--muted); font-size:12px; line-height:1.35; }
+
+  .wrap{
+    display:grid;
+    grid-template-columns: 480px 1fr;
+    gap:12px;
+    padding:12px;
+    height: calc(100% - 72px);
+  }
+  @media (max-width: 1100px){
+    .wrap{grid-template-columns: 1fr; height:auto}
+  }
+
+  .card{
+    background: linear-gradient(180deg, rgba(17,28,51,0.85), rgba(15,26,48,0.85));
+    border:1px solid var(--border);
+    border-radius:16px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    overflow:hidden;
+  }
+  .card h2{
+    margin:0;
+    padding:12px 14px;
+    font-size:13px;
+    border-bottom:1px solid var(--border);
+    color:#dfe8ff;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .card .body{ padding:12px 14px; }
+
+  .tabs{
+    display:flex; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+  }
+  .tab{
+    padding:8px 10px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    cursor:pointer;
+    font-weight:800;
+    font-size:12px;
+    color:var(--text);
+  }
+  .tab.active{
+    border-color: rgba(59,130,246,0.45);
+    background: rgba(59,130,246,0.16);
+  }
+
+  .row{ display:flex; gap:10px; align-items:center; margin:10px 0; }
+  .row label{ width:230px; font-size:12px; color:var(--muted); }
+  .row input[type="range"]{ flex:1; }
+  .row select{
+    flex:1;
+    padding:8px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,0.06);
+    color:var(--text);
+  }
+  .pill{
+    font-size:12px;
+    padding:3px 8px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    color:#dbe7ff;
+    background: rgba(255,255,255,0.05);
+    white-space:nowrap;
+  }
+  .btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button{
+    background: rgba(59,130,246,0.15);
+    border:1px solid rgba(59,130,246,0.35);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:800;
+    font-size:12px;
+  }
+  button:hover{ filter:brightness(1.08); }
+  button.secondary{
+    background: rgba(255,255,255,0.06);
+    border:1px solid var(--border);
+  }
+  button.danger{
+    background: rgba(239,68,68,0.14);
+    border:1px solid rgba(239,68,68,0.35);
+  }
+
+  .rightGrid{
+    display:grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap:12px;
+    min-height: 420px;
+  }
+  @media (max-width: 1100px){
+    .rightGrid{grid-template-columns:1fr}
+  }
+
+  .simArea{
+    position:relative;
+    border-radius:16px;
+    overflow:hidden;
+    background:
+      radial-gradient(900px 600px at 35% 25%, rgba(59,130,246,0.10), transparent 60%),
+      radial-gradient(700px 500px at 70% 50%, rgba(34,197,94,0.07), transparent 55%),
+      #070d1a;
+    border:1px solid var(--border);
+    min-height: 380px;
+  }
+  canvas{ display:block; width:100%; height:100%; }
+
+  .hud{
+    position:absolute;
+    top:10px; left:10px; right:10px;
+    display:flex; gap:10px; flex-wrap:wrap;
+    pointer-events:none;
+  }
+  .hud .chip{
+    pointer-events:none;
+    background: rgba(0,0,0,0.35);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:12px;
+    color:#eaf1ff;
+  }
+
+  .mono{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size:12px;
+    color:#eaf1ff;
+    line-height:1.35;
+    background: rgba(255,255,255,0.05);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px;
+  }
+  .note{ font-size:12px; color:var(--muted); line-height:1.35; }
+
+  .qwrap{ padding:12px 14px; }
+  .qwrap h3{ margin:12px 0 6px; font-size:13px; }
+  .qwrap p{ margin:6px 0; color:#dfe8ff; font-size:12px; line-height:1.45; }
+  .qwrap ul{ margin:6px 0 0 18px; }
+  .qwrap li{ margin:6px 0; color:#dfe8ff; font-size:12px; line-height:1.4; }
+  .qwrap .small{ color:var(--muted); font-size:12px; line-height:1.35; }
+
+  .hide{ display:none; }
+</style>
+</head>
+
+<body>
+<header>
+  <h1>Mr Hassan's Rutherford Scattering Lab</h1>
+  <div class="sub">
+    Fire alpha particles at a nucleus, build an intensity–angle graph, and connect it to closest approach and nuclear size.
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- =======================================================
+       LEFT: CONTROLS + STUDENT Q&A
+       ======================================================= -->
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" id="tabSim">Simulation</div>
+      <div class="tab" id="tabQA">Student Q&amp;A</div>
+    </div>
+
+    <!-- ----------------- CONTROLS ----------------- -->
+    <div id="panelSim">
+      <h2>
+        Controls
+        <span class="pill" id="statusPill">Running: No</span>
+      </h2>
+      <div class="body">
+
+        <div class="row">
+          <label>Target nucleus</label>
+          <select id="preset">
+            <option value="au" selected>Gold (Z = 79)</option>
+            <option value="ag">Silver (Z = 47)</option>
+            <option value="pb">Lead (Z = 82)</option>
+            <option value="custom">Custom Z</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label>Nucleus charge, Z</label>
+          <input id="Z" type="range" min="10" max="92" step="1" value="79">
+          <span class="pill">Z = <span id="ZVal">79</span></span>
+        </div>
+
+        <div class="row">
+          <label>Alpha energy, E</label>
+          <input id="E" type="range" min="0.5" max="10" step="0.1" value="1.8">
+          <span class="pill"><span id="EVal">1.8</span> MeV</span>
+        </div>
+
+        <div class="row">
+          <label>b<sub>max</sub> (beam half-width)</label>
+          <input id="bmax" type="range" min="200" max="30000" step="50" value="2400">
+          <span class="pill"><span id="bmaxVal">2400</span> fm</span>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+        <div class="row">
+          <label>Assumed nucleus radius, R</label>
+          <input id="R" type="range" min="1" max="60" step="0.5" value="12">
+          <span class="pill"><span id="RVal">12.0</span> fm</span>
+        </div>
+
+        <div class="row">
+          <label>Highlight “would enter nucleus” events</label>
+          <input id="enterNucleus" type="checkbox" checked style="transform:scale(1.2); margin-left:6px;">
+          <span class="pill">r<sub>min</sub>(b) &lt; R</span>
+        </div>
+
+        <div class="row">
+          <label>Sampling (impact parameter)</label>
+          <select id="sampling">
+            <option value="area" selected>Uniform area (real beam)</option>
+            <option value="b">Uniform b (demo)</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <label>Boost rare events (weighted)</label>
+          <input id="boost" type="checkbox" style="transform:scale(1.2); margin-left:6px;">
+          <span class="pill" id="boostPill">Off</span>
+        </div>
+
+        <div class="row">
+          <label>Boost strength</label>
+          <input id="boostStr" type="range" min="1" max="10" step="0.5" value="5">
+          <span class="pill">×<span id="boostVal">5.0</span></span>
+        </div>
+
+        <div class="row">
+          <label>Beam rate</label>
+          <input id="rate" type="range" min="10" max="2000" step="10" value="320">
+          <span class="pill"><span id="rateVal">320</span> / s</span>
+        </div>
+
+        <div class="row">
+          <label>Trail strength</label>
+          <input id="trail" type="range" min="0" max="1" step="0.05" value="0.80">
+          <span class="pill"><span id="trailVal">0.80</span></span>
+        </div>
+
+        <div class="row">
+          <label>Histogram bins</label>
+          <input id="bins" type="range" min="12" max="72" step="4" value="36">
+          <span class="pill"><span id="binsVal">36</span></span>
+        </div>
+
+        <div class="row">
+          <label>Show theory curve</label>
+          <input id="theory" type="checkbox" checked style="transform:scale(1.2); margin-left:6px;">
+          <span class="pill">∝ 1 / sin⁴(θ/2)</span>
+        </div>
+
+        <div class="btns">
+          <button id="startBtn">Start</button>
+          <button class="secondary" id="pauseBtn">Pause</button>
+          <button class="danger" id="resetBtn">Reset</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+        <div class="mono" id="mathBox"></div>
+        <div class="note" id="hintBox"></div>
+      </div>
+    </div>
+
+    <!-- ----------------- STUDENT Q&A ----------------- -->
+    <div id="panelQA" class="hide">
+      <h2>Student Q&amp;A</h2>
+      <div class="qwrap">
+
+        <h3>1) What does “impact parameter” b mean?</h3>
+        <p>
+          Imagine the nucleus is a “target” and the alpha particle is fired in a straight line. The impact parameter <b>b</b>
+          is the sideways offset from the centre line. Large <b>b</b> means the alpha passes far from the nucleus and is only
+          deflected slightly. Small <b>b</b> means it passes close and can be deflected through a large angle.
+        </p>
+
+        <h3>2) Closest approach (head-on) and an upper bound on nuclear size</h3>
+        <p class="small">
+          For a head-on alpha (b = 0), the alpha slows down until it stops at the turning point, then it comes back.
+          At that instant, all its kinetic energy has turned into electrostatic potential energy.
+        </p>
+        <div class="mono">
+E = k (Z₁e)(Z₂e) / r_min
+⇒ r_min = k Z₁ Z₂ e² / E  (Z₁ = 2 for an alpha)
+        </div>
+        <p>
+          If the scattering matches the Coulomb prediction down to this distance, it suggests the region where the positive
+          charge is concentrated (the nucleus) must be smaller than this distance:
+          <b>R &lesssim r<sub>min</sub></b>.
+          This gives an <b>upper bound</b> on nuclear size.
+        </p>
+
+        <h3>3) Derivation sketch of the Mr Hassan's Rutherford scattering formula</h3>
+        <p class="small">
+          A full derivation uses the fact that motion in an inverse-square force gives a conic section (here: a hyperbola).
+          But the key ideas are just conservation of energy and angular momentum.
+        </p>
+        <ul>
+          <li><b>Angular momentum</b> is conserved: L = m v b (far away).</li>
+          <li><b>Energy</b> is conserved: E = ½ m v² (far away), and at distance r we include Coulomb potential U(r).</li>
+          <li>Solving the orbit gives: <b>cot(θ/2) = 2Eb / (k Z₁ Z₂ e²)</b>.</li>
+        </ul>
+        <div class="mono">
+θ(b) = 2 arctan( A / b )
+where A = k Z₁ Z₂ e² / (2E)
+        </div>
+
+        <h3>4) Why are big-angle events rare?</h3>
+        <ul>
+          <li>Most particles have large b (especially for a real beam spread over area).</li>
+          <li>Then A/b is small so θ is small.</li>
+          <li>Large θ needs very small b, which is geometrically unlikely.</li>
+        </ul>
+
+        <h3>5) Why a log plot helps</h3>
+        <p>
+          In a linear plot, the huge number of tiny-angle events can hide the rare large-angle events.
+          A log plot makes small counts visible so you can see the “tail”.
+        </p>
+
+        <h3>6) What does the nucleus-radius slider R mean in this simulation?</h3>
+        <p>
+          The ring labelled <b>R</b> is an “assumed nuclear radius”. This simulation still uses the Coulomb formula for θ(b),
+          but it also calculates each particle’s closest approach distance r<sub>min</sub>(b). If r<sub>min</sub>(b) &lt; R,
+          the particle would enter the assumed nuclear region, where the simple Coulomb-only model would no longer be reliable.
+          Those events can be highlighted.
+        </p>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================
+       RIGHT: SIM + HISTOGRAMS
+       ======================================================= -->
+  <div class="rightGrid">
+
+    <div class="simArea card">
+      <canvas id="cvSim"></canvas>
+
+      <div class="hud">
+        <div class="chip">Fired: <b id="hudN">0</b></div>
+        <div class="chip">Z = <b id="hudZ">79</b></div>
+        <div class="chip">E = <b id="hudE">1.8</b> MeV</div>
+        <div class="chip">b<sub>max</sub> = <b id="hudB">2400</b> fm</div>
+        <div class="chip">θ&gt;10°: <b id="hud10">0</b></div>
+        <div class="chip">θ&gt;90°: <b id="hud90">0</b></div>
+        <div class="chip">θ&gt;150°: <b id="hud150">0</b></div>
+        <div class="chip">Entered R: <b id="hudEnter">0</b></div>
+        <div class="chip">On-screen: <b id="hudOn">0</b></div>
+      </div>
+    </div>
+
+    <div class="simArea card">
+      <canvas id="cvHist"></canvas>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   1) PHYSICAL CONSTANTS
+   ========================================================= */
+const k = 8.9875517923e9;             // Coulomb constant (N m^2 C^-2)
+const e = 1.602176634e-19;            // elementary charge (C)
+const MeV_to_J = 1.602176634e-13;     // 1 MeV in Joules
+const fm_to_m = 1e-15;                // 1 fm in metres
+const Z1 = 2;                         // alpha charge number
+
+/* 1.1) Alpha mass (approx, in kg) */
+const mAlpha = 6.644657e-27;
+
+/* =========================================================
+   2) SMALL MATH HELPERS
+   ========================================================= */
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function rad(d){ return d*Math.PI/180; }
+function deg(r){ return r*180/Math.PI; }
+function smoothstep(t){ t = clamp(t,0,1); return t*t*(3-2*t); }
+
+/* 2.1) Canvas round-rect helper (so it works everywhere) */
+function roundRectPath(ctx, x, y, w, h, r){
+  const rr = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr, y);
+  ctx.arcTo(x+w, y,   x+w, y+h, rr);
+  ctx.arcTo(x+w, y+h, x,   y+h, rr);
+  ctx.arcTo(x,   y+h, x,   y,   rr);
+  ctx.arcTo(x,   y,   x+w, y,   rr);
+  ctx.closePath();
+}
+
+/* =========================================================
+   3) DOM + CANVAS REFERENCES
+   ========================================================= */
+const tabSim = document.getElementById('tabSim');
+const tabQA  = document.getElementById('tabQA');
+const panelSim = document.getElementById('panelSim');
+const panelQA  = document.getElementById('panelQA');
+
+const presetEl = document.getElementById('preset');
+const ZEl = document.getElementById('Z');
+const EEl = document.getElementById('E');
+const bmaxEl = document.getElementById('bmax');
+const REl = document.getElementById('R');
+const enterNucleusEl = document.getElementById('enterNucleus');
+
+const samplingEl = document.getElementById('sampling');
+const boostEl = document.getElementById('boost');
+const boostStrEl = document.getElementById('boostStr');
+const rateEl = document.getElementById('rate');
+const trailEl = document.getElementById('trail');
+const binsEl = document.getElementById('bins');
+const theoryEl = document.getElementById('theory');
+
+const ZVal = document.getElementById('ZVal');
+const EVal = document.getElementById('EVal');
+const bmaxVal = document.getElementById('bmaxVal');
+const RVal = document.getElementById('RVal');
+const rateVal = document.getElementById('rateVal');
+const trailVal = document.getElementById('trailVal');
+const binsVal = document.getElementById('binsVal');
+const boostVal = document.getElementById('boostVal');
+const boostPill = document.getElementById('boostPill');
+
+const statusPill = document.getElementById('statusPill');
+const mathBox = document.getElementById('mathBox');
+const hintBox = document.getElementById('hintBox');
+
+const hudN = document.getElementById('hudN');
+const hudZ = document.getElementById('hudZ');
+const hudE = document.getElementById('hudE');
+const hudB = document.getElementById('hudB');
+const hud10 = document.getElementById('hud10');
+const hud90 = document.getElementById('hud90');
+const hud150 = document.getElementById('hud150');
+const hudEnter = document.getElementById('hudEnter');
+const hudOn = document.getElementById('hudOn');
+
+const cvSim = document.getElementById('cvSim');
+const cvHist = document.getElementById('cvHist');
+const ctxSim = cvSim.getContext('2d');
+const ctxHist = cvHist.getContext('2d');
+
+/* 3.1) High-DPI canvas resizing */
+function resizeCanvas(cv, ctx){
+  const r = cv.getBoundingClientRect();
+  cv.width  = Math.floor(r.width  * devicePixelRatio);
+  cv.height = Math.floor(r.height * devicePixelRatio);
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+function resizeAll(){ resizeCanvas(cvSim, ctxSim); resizeCanvas(cvHist, ctxHist); }
+window.addEventListener('resize', resizeAll);
+resizeAll();
+
+/* =========================================================
+   4) TAB BEHAVIOUR
+   ========================================================= */
+tabSim.onclick = () => {
+  tabSim.classList.add('active'); tabQA.classList.remove('active');
+  panelSim.classList.remove('hide'); panelQA.classList.add('hide');
+};
+tabQA.onclick = () => {
+  tabQA.classList.add('active'); tabSim.classList.remove('active');
+  panelQA.classList.remove('hide'); panelSim.classList.add('hide');
+};
+
+/* =========================================================
+   5) INPUT BUNDLE (ONE PLACE)
+   ========================================================= */
+function getInputs(){
+  return {
+    Z2: parseInt(ZEl.value,10),
+    E_MeV: parseFloat(EEl.value),
+    bmax_fm: parseFloat(bmaxEl.value),
+    R_fm: parseFloat(REl.value),
+    highlightEnter: enterNucleusEl.checked,
+
+    sampling: samplingEl.value,     // "area" or "b"
+    boost: boostEl.checked,
+    boostStr: parseFloat(boostStrEl.value),
+
+    rate: parseFloat(rateEl.value),
+    trail: parseFloat(trailEl.value),
+
+    binsN: parseInt(binsEl.value,10),
+    showTheory: theoryEl.checked
+  };
+}
+
+/* =========================================================
+   6) CORE Mr Hassan's Rutherford ANGLE FORMULA
+   ---------------------------------------------------------
+   θ(b) = 2 arctan( A / b )
+   A = k Z1 Z2 e^2 / (2E)
+   ========================================================= */
+function thetaFromB(b_m, Z2, E_J){
+  if(b_m <= 1e-35) return 180;
+  const A = (k * (Z1 * Z2) * e * e) / (2 * E_J); // metres
+  const theta = 2 * Math.atan( A / b_m );        // radians
+  return deg(theta);
+}
+
+/* =========================================================
+   7) CLOSEST APPROACH FOR GENERAL IMPACT PARAMETER
+   ---------------------------------------------------------
+   We want r_min(b), not just head-on.
+
+   Use conservation of energy with angular momentum:
+     E = (L^2)/(2 m r^2) + kQ/r   at the turning point (dr/dt = 0)
+   where Q = Z1 Z2 e^2
+
+   Let u = 1/r:
+     a u^2 + b u - E = 0
+     a = L^2/(2m),  b = kQ
+
+   Positive root:
+     u = (-b + sqrt(b^2 + 4 a E)) / (2a)
+     r = 1/u
+
+   Special case b=0 => L=0:
+     r_min = kQ/E   (the familiar head-on result)
+   ========================================================= */
+function rMinFromB(b_m, Z2, E_J){
+  const Q = (Z1 * Z2) * e * e;
+  const b = k * Q;
+
+  if(b_m <= 1e-35){
+    return (k * Q) / E_J;
+  }
+
+  /* Speed far away from energy: E = 1/2 m v^2 */
+  const v = Math.sqrt(2 * E_J / mAlpha);
+
+  /* Angular momentum magnitude: L = m v b */
+  const L = mAlpha * v * b_m;
+
+  const a = (L*L) / (2 * mAlpha);     // = L^2/(2m)
+
+  /* Solve quadratic for u = 1/r */
+  const disc = b*b + 4*a*E_J;
+  const u = (-b + Math.sqrt(disc)) / (2*a);
+
+  return 1 / u;
+}
+
+/* =========================================================
+   8) HISTOGRAM
+   ========================================================= */
+let bins = 36;
+let hist = new Array(bins).fill(0);
+
+function binIndex(theta_deg){
+  const x = clamp(theta_deg, 0, 180 - 1e-9);
+  const i = Math.floor((x/180) * bins);
+  return clamp(i, 0, bins-1);
+}
+
+/* =========================================================
+   9) SIM WORLD GEOMETRY
+   ========================================================= */
+let VIEW_RADIUS_FM = 9000;
+let SPAWN_X_FM = -0.92*VIEW_RADIUS_FM;
+
+function syncVisualScale(){
+  const {bmax_fm} = getInputs();
+  VIEW_RADIUS_FM = Math.max(600, bmax_fm*1.05);
+  SPAWN_X_FM = -0.92*VIEW_RADIUS_FM;
+}
+
+function worldToScreenSim(x_fm, y_fm){
+  const w = cvSim.getBoundingClientRect().width;
+  const h = cvSim.getBoundingClientRect().height;
+  const cx = w/2, cy = h/2;
+  const scale = Math.min(w,h) * 0.44 / VIEW_RADIUS_FM;
+  return { x: cx + x_fm*scale, y: cy + y_fm*scale, scale, w, h, cx, cy };
+}
+
+/* =========================================================
+   10) EVENT COUNTERS + PARTICLES
+   ========================================================= */
+let running = false;
+
+let firedCount = 0;
+let count10 = 0, count90 = 0, count150 = 0;
+let countEnter = 0;
+
+let particles = [];
+
+/* 10.1) Capacity: do NOT delete to maintain this.
+        Instead, stop spawning temporarily when full. */
+const MAX_PARTICLES_ONSCREEN = 2000;
+
+/* =========================================================
+   11) IMPORTANCE SAMPLING (BOOST RARE EVENTS)
+   ========================================================= */
+function sampleB_withWeight(bmax_fm, sampling, boost, boostStr){
+  const u = Math.random();
+
+  const gamma0 = (sampling === "area") ? 0.5 : 1.0;
+  const gamma  = boost ? (gamma0 * boostStr) : gamma0;
+
+  const bmag = bmax_fm * Math.pow(u, gamma);
+  const sign = (Math.random() < 0.5) ? -1 : +1;
+  const b_signed = sign * bmag;
+
+  if(!boost) return {b_fm: b_signed, weight: 1.0};
+
+  const b = Math.max(1e-12, bmag);
+  const x = b / bmax_fm;
+
+  let f;
+  if(sampling === "area") f = 2 * b / (bmax_fm*bmax_fm);
+  else f = 1 / bmax_fm;
+
+  const g = (1 / (gamma * bmax_fm)) * Math.pow(x, (1/gamma) - 1);
+
+  return {b_fm: b_signed, weight: f/g};
+}
+
+/* =========================================================
+   12) COLOUR MAP BY SCATTERING ANGLE
+   ========================================================= */
+function colourForTheta(theta_deg, alpha=0.95){
+  const t = clamp(theta_deg/180, 0, 1);
+
+  let hue;
+  if(t < 0.7){
+    hue = lerp(55, 0, t/0.7);
+  } else {
+    hue = lerp(0, 320, (t-0.7)/0.3);
+  }
+  const sat = lerp(75, 95, t);
+  const light = lerp(60, 58, t);
+  return `hsla(${hue.toFixed(1)}, ${sat.toFixed(1)}%, ${light.toFixed(1)}%, ${alpha})`;
+}
+
+/* 12.1) Special colour for “entered nucleus” events */
+function colourForEnter(alpha=0.95){
+  return `rgba(0, 220, 255, ${alpha})`; // bright cyan
+}
+
+/* =========================================================
+   13) SPAWN A PARTICLE
+   ========================================================= */
+function spawnParticle(){
+  const {Z2, E_MeV, bmax_fm, sampling, boost, boostStr, R_fm, highlightEnter} = getInputs();
+  const E_J = E_MeV * MeV_to_J;
+
+  /* 13.1) Choose impact parameter and histogram weight */
+  const s = sampleB_withWeight(bmax_fm, sampling, boost, boostStr);
+  const b_fm = s.b_fm;
+  const w = s.weight;
+
+  /* 13.2) Scattering angle from Mr Hassan's Rutherford formula */
+  const b_m  = Math.abs(b_fm) * fm_to_m;
+  const theta_deg = thetaFromB(b_m, Z2, E_J);
+
+  /* 13.3) Signed deflection direction (up/down) */
+  const sgn = (b_fm >= 0) ? +1 : -1;
+  const theta_signed = sgn * rad(theta_deg);
+
+  /* 13.4) Closest approach distance for THIS particle */
+  const rmin_m = rMinFromB(b_m, Z2, E_J);
+  const rmin_fm = rmin_m / fm_to_m;
+
+  /* 13.5) Would it enter assumed nuclear radius R? */
+  const entered = (rmin_fm < R_fm);
+
+  /* 13.6) Visual turning region size (purely for look/clarity) */
+  const L = clamp(0.055 * VIEW_RADIUS_FM, 250, 1800);
+
+  /* 13.7) Particle object
+         CRITICAL FIX for backscatter:
+         - turning progress is monotonic (0 → 1)
+         - once the turn completes, it never “un-turns”
+  */
+  particles.push({
+    x_fm: SPAWN_X_FM,
+    y_fm: b_fm,
+
+    theta_deg,
+    theta_signed,
+
+    rmin_fm,
+    entered,
+
+    /* Monotonic turning state (prevents the >90° visual bug) */
+    turn: 0,
+    turning: false,
+    doneTurning: false,
+
+    phi: 0,
+    L,
+
+    /* Colour: either angle-based or cyan if “entered nucleus” */
+    col: (entered && highlightEnter) ? colourForEnter(0.95) : colourForTheta(theta_deg, 0.95),
+    bigAngle: (theta_deg >= 10)
+  });
+
+  /* 13.8) Histogram update (weighted if boost is on) */
+  hist[binIndex(theta_deg)] += w;
+
+  /* 13.9) Counters (raw event counts) */
+  firedCount += 1;
+  if(theta_deg > 10) count10++;
+  if(theta_deg > 90) count90++;
+  if(theta_deg > 150) count150++;
+  if(entered) countEnter++;
+
+  hudN.textContent = firedCount.toString();
+  hud10.textContent = count10.toString();
+  hud90.textContent = count90.toString();
+  hud150.textContent = count150.toString();
+  hudEnter.textContent = countEnter.toString();
+}
+
+/* =========================================================
+   14) UPDATE PARTICLE MOTION (BACKSCATTER FIX)
+   ---------------------------------------------------------
+   Old approach: phi depended on x position inside [-L, +L]
+   which fails for theta > 90° (x reverses and phi “unwinds”).
+
+   New approach:
+   - once turning starts, a progress variable turn increases 0→1
+   - phi = smoothstep(turn) * theta_signed
+   - after turn reaches 1, phi is locked forever
+   ========================================================= */
+const SIM_DT = 1/60;
+
+function updateParticle(p){
+  /* 14.1) Visual speed scale */
+  const v = 0.60 * VIEW_RADIUS_FM; // fm/s
+
+  /* 14.2) Start turning when the particle reaches the entrance of the turn zone */
+  if(!p.turning && !p.doneTurning && p.x_fm >= -p.L){
+    p.turning = true;
+    p.turn = 0;
+  }
+
+  /* 14.3) Advance turning progress monotonically */
+  if(p.turning && !p.doneTurning){
+    const dturn = (v / (2 * p.L)) * SIM_DT;    // approx: full turn takes ~ (2L)/v seconds
+    p.turn = clamp(p.turn + dturn, 0, 1);
+
+    p.phi = smoothstep(p.turn) * p.theta_signed;
+
+    if(p.turn >= 1){
+      p.doneTurning = true;
+      p.turning = false;
+      p.phi = p.theta_signed;                 // lock direction
+    }
+  }
+
+  /* 14.4) If done turning, keep phi fixed */
+  if(p.doneTurning){
+    p.phi = p.theta_signed;
+  }
+
+  /* 14.5) Move */
+  p.x_fm += v * Math.cos(p.phi) * SIM_DT;
+  p.y_fm += v * Math.sin(p.phi) * SIM_DT;
+
+  /* 14.6) Remove once off-screen (works for forward AND backward motion) */
+  const ss = worldToScreenSim(p.x_fm, p.y_fm);
+  const pad = 35;
+  return (ss.x < -pad || ss.x > ss.w + pad || ss.y < -pad || ss.y > ss.h + pad);
+}
+
+/* =========================================================
+   15) RESET + UI SYNC
+   ========================================================= */
+function resetAll(){
+  const {binsN} = getInputs();
+  bins = binsN;
+  hist = new Array(bins).fill(0);
+
+  particles = [];
+  firedCount = 0;
+  count10 = 0; count90 = 0; count150 = 0; countEnter = 0;
+
+  hudN.textContent = "0";
+  hud10.textContent = "0";
+  hud90.textContent = "0";
+  hud150.textContent = "0";
+  hudEnter.textContent = "0";
+  hudOn.textContent = "0";
+}
+
+/* =========================================================
+   16) STUDENT-FRIENDLY READOUT BOX
+   ========================================================= */
+function updateMathBox(){
+  const {Z2, E_MeV, bmax_fm, sampling, boost, R_fm} = getInputs();
+  const E_J = E_MeV * MeV_to_J;
+
+  /* 16.1) Head-on closest approach (b=0) */
+  const r0_m = (k * (Z1 * Z2) * e * e) / E_J;
+  const r0_fm = r0_m / fm_to_m;
+
+  /* 16.2) A parameter in θ(b) formula */
+  const A_m = (k * (Z1 * Z2) * e * e) / (2 * E_J);
+  const A_fm = A_m / fm_to_m;
+
+  /* 16.3) Rough probability estimate for θ>10° */
+  const b10_fm = A_fm / Math.tan(rad(10)/2);
+  let p10 = (sampling === "area")
+    ? Math.pow(Math.min(1, b10_fm/bmax_fm), 2)
+    : Math.min(1, b10_fm/bmax_fm);
+
+  const boundText = (R_fm <= r0_fm)
+    ? "At this energy, a head-on alpha would stop OUTSIDE the assumed radius R."
+    : "At this energy, a head-on alpha would reach INSIDE the assumed radius R.";
+
+  mathBox.innerHTML =
+`Closest approach (head-on):
+r_min(b=0) = k Z₁ Z₂ e² / E
+→ r_min ≈ <b>${r0_fm.toFixed(2)} fm</b>
+
+Angle scale:
+A = k Z₁ Z₂ e² / (2E) ≈ <b>${A_fm.toFixed(2)} fm</b>
+θ(b) = 2 arctan(A/b)
+
+Beam rarity (very rough):
+P(θ>10°) ≈ <b>${p10.toExponential(2)}</b>
+
+Nuclear-size idea:
+Assumed R = <b>${R_fm.toFixed(1)} fm</b>
+→ ${boundText}`;
+
+  hintBox.innerHTML =
+`Tip: Use low E and moderate b_max to see a strong central peak plus a visible tail.
+Boost is ${boost ? "<b>ON</b> (histogram stays correct)" : "<b>OFF</b>."}`;
+}
+
+/* 16.4) Keep UI labels in sync */
+function syncUI(){
+  const {Z2, E_MeV, bmax_fm, R_fm, rate, trail, binsN, boost, boostStr} = getInputs();
+
+  ZVal.textContent = Z2;
+  EVal.textContent = E_MeV.toFixed(1);
+  bmaxVal.textContent = bmax_fm.toFixed(0);
+  RVal.textContent = R_fm.toFixed(1);
+
+  rateVal.textContent = rate.toFixed(0);
+  trailVal.textContent = trail.toFixed(2);
+  binsVal.textContent = binsN.toString();
+
+  boostVal.textContent = boostStr.toFixed(1);
+  boostPill.textContent = boost ? "On (weighted)" : "Off";
+
+  hudZ.textContent = Z2.toString();
+  hudE.textContent = E_MeV.toFixed(1);
+  hudB.textContent = bmax_fm.toFixed(0);
+
+  syncVisualScale();
+  updateMathBox();
+
+  if(bins !== binsN){
+    resetAll();
+  }
+}
+
+/* =========================================================
+   17) INPUT HANDLERS
+   ========================================================= */
+presetEl.addEventListener('change', () => {
+  const v = presetEl.value;
+  if(v === "au") ZEl.value = "79";
+  if(v === "ag") ZEl.value = "47";
+  if(v === "pb") ZEl.value = "82";
+  syncUI();
+});
+ZEl.addEventListener('input', () => { presetEl.value="custom"; syncUI(); });
+
+[
+  EEl, bmaxEl, REl, enterNucleusEl,
+  samplingEl, boostEl, boostStrEl,
+  rateEl, trailEl, binsEl, theoryEl
+].forEach(el=>{
+  el.addEventListener(el.type==="checkbox" ? "change" : "input", syncUI);
+});
+
+document.getElementById('startBtn').onclick = () => { running = true; statusPill.textContent = "Running: Yes"; };
+document.getElementById('pauseBtn').onclick = () => { running = false; statusPill.textContent = "Running: No"; };
+document.getElementById('resetBtn').onclick = () => { running = false; statusPill.textContent = "Running: No"; resetAll(); };
+
+syncUI();
+resetAll();
+
+/* =========================================================
+   18) DRAW SIM CANVAS
+   ========================================================= */
+function drawSim(){
+  const w = cvSim.getBoundingClientRect().width;
+  const h = cvSim.getBoundingClientRect().height;
+
+  const {Z2, E_MeV, R_fm, highlightEnter} = getInputs();
+
+  /* 18.1) Fade background for trails */
+  const trailStrength = clamp(parseFloat(trailEl.value), 0, 1);
+  ctxSim.fillStyle = `rgba(7,13,26,${1 - trailStrength})`;
+  ctxSim.fillRect(0,0,w,h);
+
+  const c = worldToScreenSim(0,0);
+
+  /* 18.2) Beam axis */
+  ctxSim.strokeStyle = "rgba(255,255,255,0.10)";
+  ctxSim.lineWidth = 1;
+  ctxSim.beginPath();
+  ctxSim.moveTo(c.x - c.scale*VIEW_RADIUS_FM, c.y);
+  ctxSim.lineTo(c.x + c.scale*VIEW_RADIUS_FM, c.y);
+  ctxSim.stroke();
+
+  /* 18.3) Draw nucleus (visible marker, not to scale) */
+  ctxSim.beginPath();
+  ctxSim.fillStyle = "rgba(59,130,246,0.85)";
+  ctxSim.arc(c.x, c.y, 12, 0, Math.PI*2);
+  ctxSim.fill();
+
+  ctxSim.beginPath();
+  ctxSim.fillStyle = "rgba(59,130,246,0.18)";
+  ctxSim.arc(c.x, c.y, 32, 0, Math.PI*2);
+  ctxSim.fill();
+
+  /* 18.4) Head-on closest approach ring r_min(b=0) */
+  const E_J = E_MeV * MeV_to_J;
+  const r0_m = (k * (Z1 * Z2) * e * e) / E_J;
+  const r0_fm = r0_m / fm_to_m;
+
+  const ring0 = worldToScreenSim(r0_fm, 0);
+  const r0_px = Math.abs(ring0.x - c.x);
+
+  ctxSim.beginPath();
+  ctxSim.setLineDash([6,6]);
+  ctxSim.strokeStyle = "rgba(34,197,94,0.55)";
+  ctxSim.lineWidth = 2;
+  ctxSim.arc(c.x, c.y, r0_px, 0, Math.PI*2);
+  ctxSim.stroke();
+  ctxSim.setLineDash([]);
+
+  /* 18.5) Assumed nucleus radius ring R (for “size bound” discussion) */
+  const ringR = worldToScreenSim(R_fm, 0);
+  const R_px = Math.abs(ringR.x - c.x);
+
+  ctxSim.beginPath();
+  ctxSim.strokeStyle = "rgba(255,255,255,0.25)";
+  ctxSim.lineWidth = 2;
+  ctxSim.arc(c.x, c.y, R_px, 0, Math.PI*2);
+  ctxSim.stroke();
+
+  /* 18.6) Particles */
+  for(const p of particles){
+    const s = worldToScreenSim(p.x_fm, p.y_fm);
+
+    /* Colour: cyan if “entered nucleus” and option enabled */
+    const useCyan = (p.entered && highlightEnter);
+    ctxSim.fillStyle = useCyan ? colourForEnter(0.95) : p.col;
+
+    ctxSim.beginPath();
+    ctxSim.arc(s.x, s.y, 4.7, 0, Math.PI*2);
+    ctxSim.fill();
+
+    /* Emphasise large deflections */
+    if(p.theta_deg >= 10){
+      ctxSim.beginPath();
+      ctxSim.strokeStyle = useCyan ? "rgba(0,220,255,0.55)" : "rgba(255,255,255,0.50)";
+      ctxSim.lineWidth = 1.0;
+      ctxSim.arc(s.x, s.y, 7.3, 0, Math.PI*2);
+      ctxSim.stroke();
+    }
+  }
+
+  /* 18.7) Legend box */
+  const lx = 14, ly = h - 74;
+  ctxSim.fillStyle = "rgba(0,0,0,0.35)";
+  ctxSim.strokeStyle = "rgba(255,255,255,0.14)";
+  ctxSim.lineWidth = 1;
+  roundRectPath(ctxSim, lx, ly, 260, 58, 12);
+  ctxSim.fill(); ctxSim.stroke();
+
+  ctxSim.font = "12px system-ui";
+  ctxSim.fillStyle = "rgba(235,244,255,0.92)";
+  ctxSim.fillText("Colour shows scattering angle θ", lx+10, ly+18);
+
+  for(let i=0;i<6;i++){
+    const t = i/5;
+    const th = 180*t;
+    ctxSim.fillStyle = colourForTheta(th, 0.95);
+    ctxSim.fillRect(lx+10+i*34, ly+26, 28, 10);
+  }
+  ctxSim.fillStyle = "rgba(159,176,208,0.9)";
+  ctxSim.font = "10px ui-monospace";
+  ctxSim.fillText("0°", lx+10, ly+48);
+  ctxSim.fillText("180°", lx+10+5*34, ly+48);
+
+  ctxSim.fillStyle = "rgba(0,220,255,0.95)";
+  ctxSim.fillRect(lx+160, ly+42, 12, 8);
+  ctxSim.fillStyle = "rgba(159,176,208,0.9)";
+  ctxSim.font = "10px system-ui";
+  ctxSim.fillText("entered R", lx+178, ly+49);
+
+  /* 18.8) Ring labels */
+  ctxSim.fillStyle = "rgba(34,197,94,0.85)";
+  ctxSim.font = "11px ui-monospace";
+  ctxSim.fillText(`r_min(b=0)`, c.x + r0_px + 6, c.y - 6);
+
+  ctxSim.fillStyle = "rgba(255,255,255,0.75)";
+  ctxSim.fillText(`R`, c.x + R_px + 6, c.y + 12);
+}
+
+/* =========================================================
+   19) DRAW HISTOGRAM CANVAS (LINEAR + LOG)
+   ========================================================= */
+function drawHistogram(){
+  const w = cvHist.getBoundingClientRect().width;
+  const h = cvHist.getBoundingClientRect().height;
+
+  ctxHist.clearRect(0,0,w,h);
+  ctxHist.fillStyle = "rgba(7,13,26,1)";
+  ctxHist.fillRect(0,0,w,h);
+
+  const padL=60, padR=14, padT=18, padB=30;
+  const midGap = 18;
+  const panelH = (h - padT - padB - midGap) / 2;
+
+  const topY1 = padT;
+  const topY0 = padT + panelH;
+  const botY1 = padT + panelH + midGap;
+  const botY0 = botY1 + panelH;
+
+  const x0 = padL, x1 = w-padR;
+
+  ctxHist.fillStyle = "rgba(255,255,255,0.92)";
+  ctxHist.font = "13px system-ui";
+  ctxHist.fillText("Intensity vs Scattering Angle", padL, 16);
+
+  ctxHist.fillStyle = "rgba(159,176,208,0.8)";
+  ctxHist.font = "11px system-ui";
+  ctxHist.fillText("Linear", padL, topY1 + 12);
+  ctxHist.fillText("Log10(count+1)", padL, botY1 + 12);
+
+  const maxCount = Math.max(1e-12, ...hist);
+  const bw = (x1-x0)/bins;
+
+  /* 19.1) 0° axis line */
+  ctxHist.strokeStyle = "rgba(255,255,255,0.18)";
+  ctxHist.lineWidth = 1;
+  ctxHist.beginPath();
+  ctxHist.moveTo(x0, topY1);
+  ctxHist.lineTo(x0, botY0);
+  ctxHist.stroke();
+
+  /* 19.2) Grid + y labels (top) */
+  ctxHist.strokeStyle = "rgba(255,255,255,0.08)";
+  for(let g=0; g<=4; g++){
+    const yy = lerp(topY0, topY1, g/4);
+    ctxHist.beginPath(); ctxHist.moveTo(x0, yy); ctxHist.lineTo(x1, yy); ctxHist.stroke();
+
+    const val = (maxCount*(g/4));
+    ctxHist.fillStyle = "rgba(159,176,208,0.95)";
+    ctxHist.font = "11px ui-monospace";
+    ctxHist.fillText(val.toFixed(0), 10, yy+4);
+  }
+
+  /* 19.3) Bars (top) — first bin starts exactly at 0° */
+  for(let i=0;i<bins;i++){
+    const c = hist[i];
+    const barH = (c/maxCount) * (topY0-topY1);
+    const x = x0 + i*bw;
+    const y = topY0 - barH;
+
+    const thetaDeg = (i+0.5) * (180/bins);
+    ctxHist.fillStyle = colourForTheta(thetaDeg, 0.55);
+    ctxHist.fillRect(x, y, bw, barH);
+  }
+
+  /* 19.4) Theory overlay: ∝ 1/sin^4(θ/2) (shape only) */
+  const {showTheory} = getInputs();
+  if(showTheory){
+    let theoryVals = [];
+    let tMax = 0;
+
+    for(let i=0;i<bins;i++){
+      const thetaDeg = (i+0.5) * (180/bins);
+      const th = rad(thetaDeg);
+      const s = Math.sin(th/2);
+      const val = 1 / Math.pow(Math.max(s, 0.02), 4);
+      theoryVals.push(val);
+      tMax = Math.max(tMax, val);
+    }
+
+    const scale = maxCount / (tMax * 0.35);
+
+    ctxHist.beginPath();
+    for(let i=0;i<bins;i++){
+      const x = x0 + (i+0.5)*bw;
+      const yVal = theoryVals[i]*scale;
+      const y = topY0 - clamp(yVal/maxCount, 0, 1) * (topY0-topY1);
+      if(i===0) ctxHist.moveTo(x,y);
+      else ctxHist.lineTo(x,y);
+    }
+    ctxHist.strokeStyle = "rgba(34,197,94,0.85)";
+    ctxHist.lineWidth = 2;
+    ctxHist.stroke();
+  }
+
+  /* 19.5) Bottom log plot */
+  const logVals = hist.map(c => Math.log10(c+1));
+  const maxLog = Math.max(1e-9, ...logVals);
+
+  ctxHist.strokeStyle = "rgba(255,255,255,0.08)";
+  for(let g=0; g<=4; g++){
+    const yy = lerp(botY0, botY1, g/4);
+    ctxHist.beginPath(); ctxHist.moveTo(x0, yy); ctxHist.lineTo(x1, yy); ctxHist.stroke();
+
+    const val = (maxLog*(g/4));
+    ctxHist.fillStyle = "rgba(159,176,208,0.95)";
+    ctxHist.font = "11px ui-monospace";
+    ctxHist.fillText(val.toFixed(2), 10, yy+4);
+  }
+
+  for(let i=0;i<bins;i++){
+    const lv = logVals[i];
+    const barH = (lv/maxLog) * (botY0-botY1);
+    const x = x0 + i*bw;
+    const y = botY0 - barH;
+
+    const thetaDeg = (i+0.5) * (180/bins);
+    ctxHist.fillStyle = colourForTheta(thetaDeg, 0.40);
+    ctxHist.fillRect(x, y, bw, barH);
+  }
+
+  /* 19.6) x-axis labels */
+  ctxHist.fillStyle = "rgba(159,176,208,0.9)";
+  ctxHist.font = "11px ui-monospace";
+  ctxHist.fillText("0°", x0-4, h-10);
+  ctxHist.fillText("90°", (x0+x1)/2 - 10, h-10);
+  ctxHist.fillText("180°", x1-28, h-10);
+}
+
+/* =========================================================
+   20) MAIN LOOP (SPAWN + UPDATE + DRAW)
+   ========================================================= */
+let accumulator = 0;
+let lastT = performance.now();
+
+function tick(now){
+  const dt = (now - lastT)/1000;
+  lastT = now;
+
+  /* 20.1) Spawn */
+  if(running){
+    const {rate} = getInputs();
+    accumulator += dt * rate;
+
+    const maxPerFrame = 250;
+    let spawned = 0;
+
+    while(accumulator >= 1 && spawned < maxPerFrame){
+      if(particles.length >= MAX_PARTICLES_ONSCREEN){
+        accumulator = Math.min(accumulator, 10);
+        break;
+      }
+      spawnParticle();
+      accumulator -= 1;
+      spawned += 1;
+    }
+  }
+
+  /* 20.2) Update particles */
+  let survivors = [];
+  for(const p of particles){
+    const done = updateParticle(p);
+    if(!done) survivors.push(p);
+  }
+  particles = survivors;
+  hudOn.textContent = particles.length.toString();
+
+  /* 20.3) Render */
+  drawSim();
+  drawHistogram();
+
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* =========================================================
+   21) FINAL UI SYNC
+   ========================================================= */
+function wireInputs(){
+  syncUI();
+}
+wireInputs();
+
+</script>
+</body>
+</html>

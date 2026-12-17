@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Frippery — Sanctum Arcanum</title>
+
+  <!-- =============================================================================
+       0) FONTS (Emporium house style)
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0a1230;
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.40);
+
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK (image + grid + motes + ripple texture)
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(34,211,238,0.14), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.13), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.10)),
+        /* Path is relative to /sanctum/frippery/index.html */
+        url("assets/frippery-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.05) contrast(1.05);
+      opacity: 1;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.22;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(34,211,238,0.28) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.18) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* Subtle “ripple texture” to keep the glass alive */
+    .ripple{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.14;
+      mix-blend-mode: screen;
+      filter: blur(0.2px);
+      background-image:
+        radial-gradient(circle at 18% 28%,
+          rgba(34,211,238,0.16) 0px,
+          rgba(34,211,238,0.16) 1px,
+          transparent 2px,
+          transparent 18px),
+        radial-gradient(circle at 72% 62%,
+          rgba(167,139,250,0.14) 0px,
+          rgba(167,139,250,0.14) 1px,
+          transparent 2px,
+          transparent 22px);
+      background-size: 220px 220px, 260px 260px;
+      background-repeat: repeat, repeat;
+      animation: rippleDrift 18s linear infinite;
+    }
+    @keyframes rippleDrift{
+      from{ transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+      to  { transform: translate3d(-120px,-80px,0) rotate(1.2deg) scale(1.03); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT (glass panel)
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(34,211,238,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(167,139,250,0.14), transparent 55%),
+        rgba(0,0,0,0.24);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(34,211,238,0.12);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 80ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR (pills + search)
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .toolbar::before{
+      content:"";
+      position:absolute;
+      inset:-60px -30px auto -30px;
+      height:140px;
+      background:
+        radial-gradient(520px 90px at 25% 60%, rgba(34,211,238,0.10), transparent 65%),
+        radial-gradient(520px 90px at 75% 60%, rgba(167,139,250,0.10), transparent 65%);
+      filter: blur(10px);
+      opacity:0.95;
+      pointer-events:none;
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      position:relative;
+      z-index:2;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      white-space:nowrap;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(34,211,238,0.88);
+      text-shadow: 0 0 10px rgba(34,211,238,0.22);
+      margin-right: 2px;
+    }
+
+    .pill::after{
+      content:"";
+      position:absolute;
+      top:-40%;
+      left:-30%;
+      width:55%;
+      height:180%;
+      transform: rotate(18deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+      opacity:0;
+      transition: opacity 0.18s ease;
+      pointer-events:none;
+    }
+
+    .pill:hover{
+      filter: brightness(1.09);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(34,211,238,0.18), 0 18px 45px rgba(0,0,0,0.45);
+    }
+    .pill:hover::after{ opacity: 1; animation: shimmer 0.9s ease; }
+    @keyframes shimmer{
+      from{ transform: translateX(-40%) rotate(18deg); }
+      to{ transform: translateX(220%) rotate(18deg); }
+    }
+
+    .searchWrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex: 1 1 320px;
+      justify-content:flex-end;
+      position:relative;
+      z-index:2;
+    }
+
+    .searchLabel{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: rgba(230,237,247,0.70);
+      white-space:nowrap;
+    }
+
+    input[type="text"]{
+      width: min(420px, 100%);
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+    }
+    input[type="text"]::placeholder{ color: rgba(230,237,247,0.45); }
+    input[type="text"]:focus{
+      border-color: rgba(34,211,238,0.35);
+      box-shadow: 0 0 0 3px rgba(34,211,238,0.12);
+    }
+
+    /* =============================================================================
+       5) GRID OF CARDS
+       ============================================================================= */
+    .body{ padding: 18px 22px 14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 950px){ .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px){
+      .grid{ grid-template-columns: 1fr; }
+      .searchWrap{ justify-content:flex-start; }
+    }
+
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 136px;
+      text-decoration:none;
+      color: inherit;
+    }
+
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card:focus{
+      outline: none;
+      box-shadow:
+        0 0 0 3px rgba(34,211,238,0.18),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(34,211,238,0.40), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.26), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.build{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 68ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    /* =============================================================================
+       6) SMALL PATH NOTE
+       ============================================================================= */
+    .note{
+      padding: 10px 22px 18px;
+      color: rgba(230,237,247,0.62);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .note code{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Background layers -->
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+  <div class="ripple"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Frippery hub">
+
+      <section class="header">
+        <div class="kicker">Sanctum Arcanum • Frippery</div>
+        <h1>Frippery</h1>
+        <p class="sub">
+          A little mischief. A little competition. Still physics — just with a wink.
+        </p>
+      </section>
+
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <!-- Paths relative to /sanctum/frippery/index.html -->
+          <a class="pill" href="../index.html">Back to the Sanctum</a>
+          <a class="pill" href="../../simulations/index.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+        </div>
+
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input id="searchBox" type="text" placeholder="e.g. trumps, wordle, cryptic…" />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid" id="gameGrid">
+
+          <!-- TOP TRUMPS -->
+          <a class="card" href="top-trumps/index.html"
+             data-title="top trumps" data-tags="top trumps physicists cards stats game">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Top Trumps: Physicists</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Battle legendary minds. Choose a stat. Claim the round.
+            </div>
+            <div class="cardFoot"><span>Play</span><span>→</span></div>
+          </a>
+
+          <!-- CRYPTO WORDLE -->
+          <a class="card" href="crypto-wordle/index.html"
+             data-title="crypto wordle" data-tags="crypto wordle cryptic physics words units game">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Crypto-Wordle</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Cryptic rules, physics dialect. Guess the word from the explanation.
+            </div>
+            <div class="cardFoot"><span>Play</span><span>→</span></div>
+          </a>
+
+          <!-- OPTIONAL: third slot for future frippery -->
+          <a class="card" href="../../under-construction.html"
+             data-title="more frippery" data-tags="coming soon puzzles games"
+             aria-label="Coming soon">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">More frippery</div>
+              <div class="badge build">Coming soon</div>
+            </div>
+            <div class="cardDesc">
+              Future nonsense currently incubating....
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+
+        </div>
+      </section>
+
+  
+
+    </main>
+  </div>
+
+  <script>
+    /* =============================================================================
+       JS: SEARCH FILTER (cards are pure <a>, so navigation works without JS)
+       ============================================================================= */
+    const grid = document.getElementById("gameGrid");
+    const cards = Array.from(grid.querySelectorAll(".card"));
+    const searchBox = document.getElementById("searchBox");
+    function norm(s){ return (s || "").toLowerCase().trim(); }
+
+    function applyFilter(){
+      const q = norm(searchBox.value);
+      cards.forEach(card => {
+        const title = norm(card.dataset.title);
+        const tags  = norm(card.dataset.tags);
+        const match = (q === "") || title.includes(q) || tags.includes(q);
+        card.style.display = match ? "" : "none";
+      });
+    }
+    searchBox.addEventListener("input", applyFilter);
+  </script>
+</body>
+</html>

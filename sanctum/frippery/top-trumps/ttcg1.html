@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Physicists Top Trumps</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* =========================
+       BASIC PAGE LAYOUT
+       ========================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #222 0, #050714 55%, #000 100%);
+      color: #f4f4f4;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 1100px;
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(10, 10, 20, 0.95);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+      display: grid;
+      grid-template-rows: auto auto auto;
+      gap: 15px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.04em;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #1c88ff;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(28, 136, 255, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(28, 136, 255, 0.6);
+      background: #3b9bff;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .stats-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.9rem;
+      opacity: 0.9;
+      flex-wrap: wrap;
+    }
+
+    .stats-strip span {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* =========================
+       CARD LAYOUT
+       ========================= */
+    .board {
+      display: grid;
+      grid-template-columns: 1.2fr 0.7fr 1.2fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .card {
+      border-radius: 18px;
+      padding: 16px 16px 12px 16px;
+      background: linear-gradient(145deg, #151521, #10101a);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(50, 140, 255, 0.15), transparent 55%);
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .card-tag {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: radial-gradient(circle at 30% 30%, #3a9eff, #12121c);
+      flex-shrink: 0;
+    }
+
+    .card-role {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+
+    .card-era {
+      font-size: 0.75rem;
+      opacity: 0.6;
+      margin-bottom: 12px;
+    }
+
+    .card-body {
+      position: relative;
+      z-index: 1;
+    }
+
+    .categories {
+      display: grid;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .category-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.1s ease, transform 0.05s ease;
+    }
+
+    .category-row span.label {
+      opacity: 0.9;
+    }
+
+    .category-row span.value {
+      font-weight: 600;
+    }
+
+    .category-row.player-selectable:hover {
+      background: rgba(28, 136, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .category-row.selected {
+      background: rgba(28, 136, 255, 0.45);
+    }
+
+    .category-row.cpu-highlight {
+      outline: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .category-row.disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .card-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      margin-top: 10px;
+      padding-top: 8px;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      opacity: 0.7;
+    }
+
+    /* CPU hidden state */
+    .cpu-hidden .category-row span.value {
+      filter: blur(4px);
+    }
+
+    .cpu-hidden .card-header .card-title {
+      filter: blur(2px);
+    }
+
+    /* =========================
+       MIDDLE PANEL
+       ========================= */
+    .middle-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-box {
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: linear-gradient(145deg, #181824, #101018);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      font-size: 0.85rem;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-main {
+      font-weight: 600;
+    }
+
+    .status-detail {
+      opacity: 0.85;
+      font-size: 0.8rem;
+    }
+
+    .log-box {
+      border-radius: 16px;
+      padding: 10px 12px;
+      background: rgba(0, 0, 0, 0.35);
+      font-size: 0.8rem;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+      opacity: 0.85;
+    }
+
+    .log-entry span.tag {
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    /* =========================
+       RESPONSIVE
+       ========================= */
+    @media (max-width: 900px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .header-controls {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <!-- (1) HEADER -->
+    <div class="header">
+      <h1>Physicists Top Trumps</h1>
+      <div class="header-controls">
+        <span id="roundLabel">Round 1</span>
+        <button id="newGameBtn" class="btn">New Game</button>
+      </div>
+    </div>
+
+    <!-- (2) STRIP OF STATS -->
+    <div class="stats-strip">
+      <span id="playerDeckCount">Your deck: 16 cards</span>
+      <span id="cpuDeckCount">CPU deck: 16 cards</span>
+      <span id="potCount">Pot: 0 cards</span>
+    </div>
+
+    <!-- (3) MAIN BOARD -->
+    <div class="board">
+      <!-- PLAYER CARD -->
+      <div class="card" id="playerCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="playerName">Physicist</div>
+            <div class="card-role" id="playerRole">Role</div>
+            <div class="card-era" id="playerEra">Era</div>
+          </div>
+          <div class="avatar" id="playerAvatar">P</div>
+        </div>
+        <div class="card-body">
+          <div class="categories" id="playerCategories">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>YOU</span>
+          <span id="playerHint">Choose a category</span>
+        </div>
+      </div>
+
+      <!-- MIDDLE PANEL -->
+      <div class="middle-panel">
+        <div class="status-box">
+          <div class="status-main" id="statusMain">Welcome!</div>
+          <div class="status-detail" id="statusDetail">
+            You go first. Click a category on your card to challenge the CPU.
+          </div>
+        </div>
+        <div class="log-box" id="logBox">
+          <!-- Round log entries injected here -->
+        </div>
+      </div>
+
+      <!-- CPU CARD -->
+      <div class="card cpu-hidden" id="cpuCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="cpuName">CPU Physicist</div>
+            <div class="card-role" id="cpuRole">Role</div>
+            <div class="card-era" id="cpuEra">Era</div>
+          </div>
+          <div class="avatar" id="cpuAvatar">C</div>
+        </div>
+        <div class="card-body">
+          <div class="categories" id="cpuCategories">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+        <div class="card-footer">
+          <span>CPU</span>
+          <span id="cpuHint">Values hidden until you pick</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================
+    // (1) GAME DATA
+    // =====================================
+
+    // (1a) Category definitions (keys used on each card)
+    const CATEGORY_DEFS = [
+      { key: "theory", label: "Theoretical Insight" },
+      { key: "experiment", label: "Experimental Skill" },
+      { key: "maths", label: "Mathematical Ability" },
+      { key: "influence", label: "Influence & Legacy" },
+      { key: "weirdness", label: "Weirdness Factor" }
+    ];
+
+    // (1b) 32 famous physicists with scores out of 100 for each category.
+    //      These are intentionally approximate and easily tweakable.
+    const ALL_CARDS = [
+      {
+        name: "Isaac Newton",
+        role: "Classical Mechanics, Gravity",
+        era: "1643–1727",
+        theory: 99, experiment: 70, maths: 98, influence: 100, weirdness: 75
+      },
+      {
+        name: "Albert Einstein",
+        role: "Relativity, Photoelectric Effect",
+        era: "1879–1955",
+        theory: 100, experiment: 60, maths: 92, influence: 99, weirdness: 90
+      },
+      {
+        name: "James Clerk Maxwell",
+        role: "Electromagnetism",
+        era: "1831–1879",
+        theory: 98, experiment: 65, maths: 96, influence: 97, weirdness: 70
+      },
+      {
+        name: "Marie Curie",
+        role: "Radioactivity",
+        era: "1867–1934",
+        theory: 88, experiment: 97, maths: 82, influence: 95, weirdness: 72
+      },
+      {
+        name: "Niels Bohr",
+        role: "Atomic Structure",
+        era: "1885–1962",
+        theory: 93, experiment: 72, maths: 86, influence: 92, weirdness: 80
+      },
+      {
+        name: "Werner Heisenberg",
+        role: "Quantum Mechanics",
+        era: "1901–1976",
+        theory: 95, experiment: 60, maths: 90, influence: 90, weirdness: 88
+      },
+      {
+        name: "Erwin Schrödinger",
+        role: "Wave Mechanics",
+        era: "1887–1961",
+        theory: 94, experiment: 55, maths: 93, influence: 88, weirdness: 92
+      },
+      {
+        name: "Paul Dirac",
+        role: "Relativistic Quantum Theory",
+        era: "1902–1984",
+        theory: 96, experiment: 40, maths: 99, influence: 90, weirdness: 94
+      },
+      {
+        name: "Michael Faraday",
+        role: "Electromagnetism, Induction",
+        era: "1791–1867",
+        theory: 90, experiment: 99, maths: 60, influence: 94, weirdness: 78
+      },
+      {
+        name: "Max Planck",
+        role: "Quantum Theory",
+        era: "1858–1947",
+        theory: 92, experiment: 70, maths: 88, influence: 93, weirdness: 76
+      },
+      {
+        name: "Ernest Rutherford",
+        role: "Nuclear Physics",
+        era: "1871–1937",
+        theory: 86, experiment: 98, maths: 80, influence: 89, weirdness: 74
+      },
+      {
+        name: "Wolfgang Pauli",
+        role: "Exclusion Principle",
+        era: "1900–1958",
+        theory: 94, experiment: 50, maths: 92, influence: 88, weirdness: 96
+      },
+      {
+        name: "Galileo Galilei",
+        role: "Kinematics, Astronomy",
+        era: "1564–1642",
+        theory: 91, experiment: 92, maths: 86, influence: 96, weirdness: 70
+      },
+      {
+        name: "Johannes Kepler",
+        role: "Planetary Motion",
+        era: "1571–1630",
+        theory: 90, experiment: 80, maths: 87, influence: 90, weirdness: 82
+      },
+      {
+        name: "Lise Meitner",
+        role: "Nuclear Fission",
+        era: "1878–1968",
+        theory: 88, experiment: 90, maths: 82, influence: 87, weirdness: 73
+      },
+      {
+        name: "Emmy Noether",
+        role: "Symmetry & Conservation",
+        era: "1882–1935",
+        theory: 96, experiment: 40, maths: 100, influence: 93, weirdness: 85
+      },
+      {
+        name: "Subrahmanyan Chandrasekhar",
+        role: "Stellar Structure",
+        era: "1910–1995",
+        theory: 94, experiment: 50, maths: 97, influence: 88, weirdness: 80
+      },
+      {
+        name: "Satyendra Nath Bose",
+        role: "Quantum Statistics",
+        era: "1894–1974",
+        theory: 92, experiment: 45, maths: 94, influence: 86, weirdness: 82
+      },
+      {
+        name: "Abdus Salam",
+        role: "Electroweak Theory",
+        era: "1926–1996",
+        theory: 93, experiment: 55, maths: 92, influence: 87, weirdness: 78
+      },
+      {
+        name: "Jocelyn Bell Burnell",
+        role: "Pulsars",
+        era: "b. 1943",
+        theory: 85, experiment: 95, maths: 84, influence: 88, weirdness: 76
+      },
+      {
+        name: "Vera Rubin",
+        role: "Dark Matter Evidence",
+        era: "1928–2016",
+        theory: 86, experiment: 94, maths: 82, influence: 90, weirdness: 79
+      },
+      {
+        name: "Stephen Hawking",
+        role: "Black Holes, Cosmology",
+        era: "1942–2018",
+        theory: 95, experiment: 40, maths: 92, influence: 98, weirdness: 88
+      },
+      {
+        name: "Richard Feynman",
+        role: "QED, Teaching",
+        era: "1918–1988",
+        theory: 93, experiment: 88, maths: 90, influence: 96, weirdness: 95
+      },
+      {
+        name: "Enrico Fermi",
+        role: "Nuclear Reactors, Neutrons",
+        era: "1901–1954",
+        theory: 90, experiment: 96, maths: 88, influence: 92, weirdness: 74
+      },
+      {
+        name: "Nikola Tesla",
+        role: "AC Power, Invention",
+        era: "1856–1943",
+        theory: 88, experiment: 96, maths: 82, influence: 95, weirdness: 99
+      },
+      {
+        name: "Leonard Susskind",
+        role: "String Theory, Holography",
+        era: "b. 1940",
+        theory: 92, experiment: 40, maths: 90, influence: 86, weirdness: 87
+      },
+      {
+        name: "Murray Gell-Mann",
+        role: "Quarks",
+        era: "1929–2019",
+        theory: 93, experiment: 45, maths: 92, influence: 89, weirdness: 83
+      },
+      {
+        name: "Chen-Ning Yang",
+        role: "Parity Violation",
+        era: "b. 1922",
+        theory: 91, experiment: 60, maths: 90, influence: 87, weirdness: 75
+      },
+      {
+        name: "Hans Bethe",
+        role: "Stellar Nucleosynthesis",
+        era: "1906–2005",
+        theory: 90, experiment: 60, maths: 92, influence: 88, weirdness: 72
+      },
+      {
+        name: "Hendrik Lorentz",
+        role: "Electromagnetism, Transformations",
+        era: "1853–1928",
+        theory: 90, experiment: 55, maths: 93, influence: 87, weirdness: 70
+      },
+      {
+        name: "Annie Jump Cannon",
+        role: "Stellar Classification",
+        era: "1863–1941",
+        theory: 84, experiment: 94, maths: 80, influence: 86, weirdness: 74
+      },
+      {
+        name: "Chien-Shiung Wu",
+        role: "Beta Decay Experiments",
+        era: "1912–1997",
+        theory: 86, experiment: 99, maths: 84, influence: 90, weirdness: 78
+      }
+    ];
+
+    // =====================================
+    // (2) STATE
+    // =====================================
+    let playerDeck = [];
+    let cpuDeck = [];
+    let potCards = [];
+    let currentPlayerCard = null;
+    let currentCpuCard = null;
+    let roundNumber = 1;
+    let isAwaitingCategory = true;       // true when player should pick a category
+    let tieCategoryKey = null;           // category locked in during tie chain (null if no tie chain)
+    let gameOver = false;
+
+    // =====================================
+    // (3) UTILITY FUNCTIONS
+    // =====================================
+
+    // (3a) Fisher–Yates shuffle
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // (3b) Extract initials for avatar
+    function initialsFromName(name) {
+      const parts = name.split(" ");
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    // (3c) Log helper
+    function addLogEntry(text) {
+      const logBox = document.getElementById("logBox");
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+      entry.textContent = text;
+      logBox.prepend(entry);
+    }
+
+    // (3d) Update top bar counts
+    function updateCounts() {
+      document.getElementById("playerDeckCount").textContent =
+        `Your deck: ${playerDeck.length} cards`;
+      document.getElementById("cpuDeckCount").textContent =
+        `CPU deck: ${cpuDeck.length} cards`;
+      document.getElementById("potCount").textContent =
+        `Pot: ${potCards.length} cards`;
+      document.getElementById("roundLabel").textContent =
+        `Round ${roundNumber}`;
+    }
+
+    // =====================================
+    // (4) RENDERING CARDS
+    // =====================================
+
+    // (4a) Render a single card to a given side (player or cpu)
+    function renderCard(card, side, hiddenValues = false, selectedKey = null, cpuHighlightKey = null) {
+      const isPlayer = side === "player";
+      const nameEl = document.getElementById(isPlayer ? "playerName" : "cpuName");
+      const roleEl = document.getElementById(isPlayer ? "playerRole" : "cpuRole");
+      const eraEl = document.getElementById(isPlayer ? "playerEra" : "cpuEra");
+      const avatarEl = document.getElementById(isPlayer ? "playerAvatar" : "cpuAvatar");
+      const categoriesEl = document.getElementById(isPlayer ? "playerCategories" : "cpuCategories");
+      const cardEl = document.getElementById(isPlayer ? "playerCard" : "cpuCard");
+
+      if (!card) {
+        nameEl.textContent = "No card";
+        roleEl.textContent = "";
+        eraEl.textContent = "";
+        avatarEl.textContent = isPlayer ? "–" : "–";
+        categoriesEl.innerHTML = "";
+        return;
+      }
+
+      nameEl.textContent = card.name;
+      roleEl.textContent = card.role;
+      eraEl.textContent = card.era;
+      avatarEl.textContent = initialsFromName(card.name);
+
+      if (hiddenValues) {
+        cardEl.classList.add("cpu-hidden");
+      } else {
+        cardEl.classList.remove("cpu-hidden");
+      }
+
+      categoriesEl.innerHTML = "";
+      CATEGORY_DEFS.forEach(cat => {
+        const row = document.createElement("div");
+        row.className = "category-row";
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "label";
+        labelSpan.textContent = cat.label;
+        const valueSpan = document.createElement("span");
+        valueSpan.className = "value";
+        valueSpan.textContent = card[cat.key];
+
+        row.appendChild(labelSpan);
+        row.appendChild(valueSpan);
+
+        // Styling for selections
+        if (selectedKey && selectedKey === cat.key) {
+          row.classList.add("selected");
+        }
+        if (cpuHighlightKey && cpuHighlightKey === cat.key) {
+          row.classList.add("cpu-highlight");
+        }
+
+        // Player card: make categories clickable if we're awaiting category and no tie lock
+        if (isPlayer && isAwaitingCategory && !gameOver && tieCategoryKey === null) {
+          row.classList.add("player-selectable");
+          row.addEventListener("click", () => onPlayerCategorySelect(cat.key));
+        } else {
+          row.classList.add("disabled");
+        }
+
+        categoriesEl.appendChild(row);
+      });
+    }
+
+    // =====================================
+    // (5) ROUND FLOW
+    // =====================================
+
+    // (5a) Start a completely new game
+    function startNewGame() {
+      const shuffled = shuffleArray(ALL_CARDS);
+      const half = Math.floor(shuffled.length / 2);
+      playerDeck = shuffled.slice(0, half);
+      cpuDeck = shuffled.slice(half);
+      potCards = [];
+      roundNumber = 1;
+      gameOver = false;
+      isAwaitingCategory = true;
+      tieCategoryKey = null;
+
+      document.getElementById("statusMain").textContent = "New game!";
+      document.getElementById("statusDetail").textContent =
+        "You go first. Choose a category on your card.";
+      document.getElementById("playerHint").textContent = "Choose a category";
+      document.getElementById("cpuHint").textContent = "Values hidden until you pick";
+
+      dealNextCards();
+      updateCounts();
+    }
+
+    // (5b) Deal the next pair of cards from each deck
+    function dealNextCards() {
+      if (playerDeck.length === 0 || cpuDeck.length === 0) {
+        finishGame();
+        return;
+      }
+
+      currentPlayerCard = playerDeck.shift();
+      currentCpuCard = cpuDeck.shift();
+
+      isAwaitingCategory = (tieCategoryKey === null); // if no tie chain, we wait for choice; if tie continuing, we auto-resolve
+
+      renderCard(currentPlayerCard, "player", false, null, null);
+      renderCard(currentCpuCard, "cpu", tieCategoryKey === null, null, null);
+
+      if (tieCategoryKey !== null) {
+        // Continue tie chain with locked category
+        document.getElementById("statusMain").textContent = "Tie-break in progress";
+        document.getElementById("statusDetail").textContent =
+          `Same category again: ${categoryLabelFromKey(tieCategoryKey)}. Comparing automatically…`;
+        document.getElementById("playerHint").textContent = "Tie-break: auto comparing";
+        document.getElementById("cpuHint").textContent = "Tie-break round";
+
+        // Slight timeout so the UI updates before comparison
+        setTimeout(() => {
+          resolveRound(tieCategoryKey);
+        }, 500);
+      } else {
+        document.getElementById("statusMain").textContent = `Round ${roundNumber}`;
+        document.getElementById("statusDetail").textContent =
+          "Click one of your categories to challenge the CPU.";
+        document.getElementById("playerHint").textContent = "Choose a category";
+        document.getElementById("cpuHint").textContent = "Values hidden until you pick";
+      }
+
+      updateCounts();
+    }
+
+    // (5c) Player chooses a category (only when allowed)
+    function onPlayerCategorySelect(categoryKey) {
+      if (!isAwaitingCategory || gameOver) return;
+      isAwaitingCategory = false;
+
+      // Record this as tie category if we *enter* a tie
+      tieCategoryKey = null;
+
+      // Re-render to highlight the chosen category (player side)
+      renderCard(currentPlayerCard, "player", false, categoryKey, null);
+
+      // Reveal CPU values and highlight same category
+      renderCard(currentCpuCard, "cpu", false, null, categoryKey);
+
+      resolveRound(categoryKey);
+    }
+
+    // (5d) Resolve outcome for a particular category key
+    function resolveRound(categoryKey) {
+      if (!currentPlayerCard || !currentCpuCard) return;
+
+      const playerValue = currentPlayerCard[categoryKey];
+      const cpuValue = currentCpuCard[categoryKey];
+
+      let baseMsg = `${currentPlayerCard.name} (${playerValue}) vs ${currentCpuCard.name} (${cpuValue}) in ${categoryLabelFromKey(categoryKey)}. `;
+      let detailMsg = "";
+      let logMsg = "";
+
+      if (playerValue > cpuValue) {
+        // Player wins round
+        const wonCards = [currentPlayerCard, currentCpuCard, ...potCards];
+        potCards = [];
+
+        playerDeck.push(...wonCards);
+        detailMsg = `You win the round and collect ${wonCards.length} card${wonCards.length > 1 ? "s" : ""}.`;
+        logMsg = `You WIN: ${baseMsg} Pot collected: ${wonCards.length} card(s).`;
+
+        document.getElementById("statusMain").textContent = "You win the round!";
+        document.getElementById("statusDetail").textContent = detailMsg;
+        document.getElementById("playerHint").textContent = "You won this round";
+        document.getElementById("cpuHint").textContent = "CPU lost the round";
+
+        tieCategoryKey = null; // tie chain ends
+      } else if (cpuValue > playerValue) {
+        // CPU wins round
+        const wonCards = [currentPlayerCard, currentCpuCard, ...potCards];
+        potCards = [];
+
+        cpuDeck.push(...wonCards);
+        detailMsg = `CPU wins the round and collects ${wonCards.length} card${wonCards.length > 1 ? "s" : ""}.`;
+        logMsg = `CPU WINS: ${baseMsg} Pot collected: ${wonCards.length} card(s).`;
+
+        document.getElementById("statusMain").textContent = "CPU wins the round";
+        document.getElementById("statusDetail").textContent = detailMsg;
+        document.getElementById("playerHint").textContent = "You lost this round";
+        document.getElementById("cpuHint").textContent = "CPU won this round";
+
+        tieCategoryKey = null; // tie chain ends
+      } else {
+        // Tie — cards go into pot, same category used next round
+        potCards.push(currentPlayerCard, currentCpuCard);
+        tieCategoryKey = categoryKey;
+
+        detailMsg = `Tie! Both cards go to the pot (${potCards.length} total). Same category will be used next round.`;
+        logMsg = `TIE: ${baseMsg} Cards moved to pot (${potCards.length} total).`;
+
+        document.getElementById("statusMain").textContent = "Tie!";
+        document.getElementById("statusDetail").textContent = detailMsg;
+        document.getElementById("playerHint").textContent = "Tie – wait for next deal";
+        document.getElementById("cpuHint").textContent = "Tie – next pair decides";
+
+        // No winner this round; tie chain continues
+      }
+
+      addLogEntry(logMsg);
+      updateCounts();
+
+      // Check for end of game
+      if (playerDeck.length === 0 || cpuDeck.length === 0) {
+        finishGame();
+      } else {
+        roundNumber++;
+        // Deal next pair after a short pause so the player can read the result
+        setTimeout(dealNextCards, 900);
+      }
+    }
+
+    // (5e) Label from key
+    function categoryLabelFromKey(key) {
+      const cat = CATEGORY_DEFS.find(c => c.key === key);
+      return cat ? cat.label : key;
+    }
+
+    // (5f) Finish game when one deck is empty
+    function finishGame() {
+      gameOver = true;
+
+      let main, detail;
+      if (playerDeck.length > cpuDeck.length) {
+        main = "Game over — you win!";
+        detail = `You captured the CPU's deck. Final count: You ${playerDeck.length}, CPU ${cpuDeck.length}.`;
+      } else if (cpuDeck.length > playerDeck.length) {
+        main = "Game over — CPU wins.";
+        detail = `CPU captured your deck. Final count: You ${playerDeck.length}, CPU ${cpuDeck.length}.`;
+      } else {
+        main = "Game over — it's a draw!";
+        detail = `Both decks ended equal: ${playerDeck.length} cards each.`;
+      }
+
+      document.getElementById("statusMain").textContent = main;
+      document.getElementById("statusDetail").textContent = detail;
+      addLogEntry(main + " " + detail);
+
+      // Disable interactivity by re-rendering with disabled rows
+      isAwaitingCategory = false;
+      renderCard(currentPlayerCard, "player", false, null, null);
+      renderCard(currentCpuCard, "cpu", false, null, null);
+    }
+
+    // =====================================
+    // (6) WIRE UP EVENTS & START
+    // =====================================
+
+    document.getElementById("newGameBtn").addEventListener("click", startNewGame);
+
+    // Auto-start on first load
+    startNewGame();
+  </script>
+</body>
+</html>

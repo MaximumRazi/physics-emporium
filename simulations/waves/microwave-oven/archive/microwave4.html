@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Microwave Physics Lab (A-level)</title>
+<style>
+  :root { --primary: #2563eb; --bg: #f8fafc; --panel: #ffffff; --border: #e2e8f0; --text: #334155; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: var(--bg); color: var(--text); line-height: 1.4; }
+
+  .layout { max-width: 1220px; margin: 0 auto; display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+
+  h1 { font-size: 1.25rem; margin: 0 0 10px 0; color: #0f172a; }
+  h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin: 0 0 12px 0; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+  .control-group { display: grid; gap: 12px; margin-bottom: 16px; }
+  label { font-size: 0.85rem; font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
+  .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--primary); float: right; font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  select { padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: white; }
+
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: #f1f5f9; padding: 8px; border-radius: 8px;
+    font-size: 0.8rem; cursor: pointer; transition: all 0.15s; text-align: left; font-weight: 700;
+  }
+  .btn:hover { background: #e2e8f0; border-color: #cbd5e1; }
+  .btnRow { display:flex; gap:8px; }
+  .btnSmall {
+    flex: 1;
+    border: 1px solid var(--border); background: #f1f5f9; padding: 8px; border-radius: 8px;
+    font-size: 0.82rem; cursor: pointer; font-weight: 800;
+  }
+  .btnSmall:hover { background:#e2e8f0; }
+
+  .main-stage { display: flex; flex-direction: column; gap: 16px; }
+  canvas { width: 100%; height: 560px; background: #000; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); touch-action: none; }
+
+  .metrics { display: flex; gap: 20px; align-items: center; background: #1e293b; color: white; padding: 12px 20px; border-radius: 10px; font-size: 0.9rem; }
+  .metric-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; color: #4ade80; margin-left: 8px; font-weight: 800; }
+  .small { font-size: 0.85rem; color:#64748b; margin: 8px 0 0; }
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; gap: 10px; font-size: 0.85rem; margin: 4px 0; }
+
+  .switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .25s; border-radius: 34px; }
+  .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--primary); }
+  input:checked + .slider:before { transform: translateX(14px); }
+
+  @media (max-width: 950px) { .layout { grid-template-columns: 1fr; } canvas { height: 420px; } }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="panel">
+      <h1>Microwave Simulator</h1>
+      <p class="small" style="margin-top:0">
+        Key idea: a single steady cavity mode has a fixed <b>node/antinode pattern</b>, so the <b>time-average</b> heating map stays in place.
+        Hot spots change when <b>multiple modes mix</b> and/or the mode weights vary (stirrer, moving food).
+      </p>
+
+      <h2>Lesson Presets</h2>
+      <div class="presets">
+        <button class="btn" onclick="setPreset('standing')">❄️ Cold Spots</button>
+        <button class="btn" onclick="setPreset('twoModes')">➕ Two Modes</button>
+        <button class="btn" onclick="setPreset('stirrer')">🌀 Mode Stirrer</button>
+        <button class="btn" onclick="setPreset('turntable')">🍽️ Turntable</button>
+      </div>
+
+      <div class="btnRow" style="margin-top:10px">
+        <button class="btnSmall" id="pauseBtn">⏸ Pause</button>
+        <button class="btnSmall" id="resetHeatBtn">♻️ Reset heat</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Display</h2>
+      <div class="control-group">
+        <label>View
+          <select id="view">
+            <option value="both" selected>E (top) + ⟨E²⟩ (bottom)</option>
+            <option value="inst">E only (instantaneous)</option>
+            <option value="heat">⟨E²⟩ only (heating map)</option>
+          </select>
+        </label>
+
+        <label>Z-Slice Height <span id="zval" class="val">0.50</span>
+          <input id="z" type="range" min="0" max="1" step="0.01" value="0.5" />
+        </label>
+
+        <label>Animation Speed <span id="speedval" class="val">1.0×</span>
+          <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1.0" />
+        </label>
+
+        <label>Averaging time constant τ <span id="tauval" class="val">0.30</span>
+          <input id="tau" type="range" min="0.05" max="2.0" step="0.01" value="0.30" />
+        </label>
+
+        <div class="toggle-row">
+          <span>Show turntable overlay</span>
+          <label class="switch"><input id="showTurntable" type="checkbox" checked><span class="slider"></span></label>
+        </div>
+
+        <p class="small">
+          Click on the maps to “probe” a point (shows x,y, E and ⟨E²⟩).
+        </p>
+      </div>
+
+      <h2>Wave Modes (m,n,p)</h2>
+
+      <div class="control-group">
+        <div class="toggle-row">
+          <strong>Mode 1</strong>
+          <span id="mnp1" class="val" style="font-size:0.82rem">3, 2, 1</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+          <input id="m1" type="range" min="0" max="8" step="1" value="3" title="x index m">
+          <input id="n1" type="range" min="0" max="8" step="1" value="2" title="y index n">
+          <input id="p1" type="range" min="0" max="8" step="1" value="1" title="z index p">
+        </div>
+        <p class="small" style="margin:0">
+          Along x there are <b>m</b> half-wavelengths across the cavity: spacing between nodes ≈ Lx/m.
+        </p>
+      </div>
+
+      <div class="control-group">
+        <div class="toggle-row">
+          <strong>Mode 2 (mix)</strong>
+          <label class="switch"><input id="mixOn" type="checkbox"><span class="slider"></span></label>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+          <input id="m2" type="range" min="0" max="8" step="1" value="4" title="x index m2">
+          <input id="n2" type="range" min="0" max="8" step="1" value="3" title="y index n2">
+          <input id="p2" type="range" min="0" max="8" step="1" value="2" title="z index p2">
+        </div>
+
+        <label>Mode-2 amplitude A₂ <span id="a2val" class="val">0.60</span>
+          <input id="a2" type="range" min="0" max="1" step="0.01" value="0.60" />
+        </label>
+
+        <label>Detuning Δf (beats) <span id="dfval" class="val">0.20</span>
+          <input id="df" type="range" min="0" max="1.5" step="0.01" value="0.20" />
+        </label>
+
+        <div class="toggle-row">
+          <span>Stirrer (slowly varies phase/weight)</span>
+          <label class="switch"><input id="stir" type="checkbox"><span class="slider"></span></label>
+        </div>
+        <p class="small" style="margin:0">
+          Mixing two different spatial patterns is what really changes the heating map.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-stage">
+    <div class="metrics">
+      <div>Probe: <span id="probeReadout" class="metric-val">click a point</span></div>
+      <div style="margin-left:auto; display:flex; align-items:center;">
+        Uniformity score: <span id="uniScore" class="metric-val">--</span>
+        <span style="font-size:0.72rem; color:#94a3b8; margin-left:8px">(higher = more even heating)</span>
+      </div>
+    </div>
+
+    <canvas id="c"></canvas>
+
+    <p style="font-size: 0.9rem; color: #555; background: #fff; padding: 12px; border-radius: 8px; border: 1px solid #eee; margin:0">
+      <strong>Teacher tip:</strong> Ask students: “Why can E change sign (red/blue), but ⟨E²⟩ can’t?”
+      Then: “Why does adding a second mode change ⟨E²⟩ even after averaging?”
+    </p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("c");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  // ----------------------------
+  // 1) Simulation state
+  // ----------------------------
+  const state = {
+    // Cavity dimensions (normalised). These only affect aspect and the mode maths.
+    Lx: 1.0, Ly: 0.75, Lz: 0.60,
+
+    // UI-driven:
+    z: 0.5,
+    speed: 1.0,
+    tau: 0.30,
+
+    m1: 3, n1: 2, p1: 1,
+    mixOn: false,
+    m2: 4, n2: 3, p2: 2,
+    a2: 0.60,
+    df: 0.20,
+    stir: false,
+    showTurntable: true,
+    view: "both",
+
+    // time:
+    t: 0,
+    paused: false,
+
+    // probe:
+    probe: { on: false, i: 0, j: 0 }
+  };
+
+  // Grid resolution of the simulation slice (keep moderate; A-level laptops cope well)
+  const NX = 170;
+  let NY = 120;
+
+  // Arrays
+  let instMap = null; // E(x,y) now
+  let heatMap = null; // running average of E^2
+
+  function initArrays() {
+    // Choose NY so pixels are roughly square in cavity coordinates
+    const aspect = state.Ly / state.Lx;
+    NY = Math.max(60, Math.floor(NX * aspect));
+    instMap = new Float32Array(NX * NY);
+    heatMap = new Float32Array(NX * NY);
+  }
+  initArrays();
+
+  // ----------------------------
+  // 2) UI wiring
+  // ----------------------------
+  const ui = {
+    view: $("view"),
+    z: $("z"), speed: $("speed"), tau: $("tau"),
+    m1: $("m1"), n1: $("n1"), p1: $("p1"),
+    mixOn: $("mixOn"), m2: $("m2"), n2: $("n2"), p2: $("p2"),
+    a2: $("a2"), df: $("df"), stir: $("stir"),
+    showTurntable: $("showTurntable"),
+
+    zval: $("zval"), speedval: $("speedval"), tauval: $("tauval"),
+    mnp1: $("mnp1"), a2val: $("a2val"), dfval: $("dfval"),
+
+    uniScore: $("uniScore"),
+    probeReadout: $("probeReadout"),
+
+    pauseBtn: $("pauseBtn"),
+    resetHeatBtn: $("resetHeatBtn"),
+  };
+
+  const presets = {
+    // Single mode: stationary hot/cold spots in ⟨E²⟩
+    standing: { m1: 2, n1: 2, p1: 1, mixOn: false, stir: false, df: 0.0, a2: 0.0, z: 0.5, tau: 0.35 },
+    // Two spatial patterns: heating map changes because the pattern is different
+    twoModes: { m1: 3, n1: 2, p1: 1, mixOn: true, m2: 4, n2: 1, p2: 2, stir: false, df: 0.0, a2: 0.6, z: 0.5, tau: 0.35 },
+    // Add time variation: stirrer-like “smearing”
+    stirrer:  { m1: 3, n1: 2, p1: 1, mixOn: true, m2: 4, n2: 1, p2: 2, stir: true, df: 0.0, a2: 0.6, z: 0.5, tau: 0.35 },
+    // Food moving across a fixed pattern: overlay helps discussion
+    turntable: { m1: 2, n1: 1, p1: 1, mixOn: false, stir: false, df: 0.0, a2: 0.0, z: 0.5, tau: 0.35, showTurntable: true }
+  };
+
+  window.setPreset = (name) => {
+    const p = presets[name];
+    if (!p) return;
+
+    // Reset heat for clarity when switching ideas
+    heatMap.fill(0);
+
+    // Push preset into UI controls
+    if (p.view !== undefined) ui.view.value = p.view;
+    if (p.z !== undefined) ui.z.value = p.z;
+    if (p.speed !== undefined) ui.speed.value = p.speed;
+    if (p.tau !== undefined) ui.tau.value = p.tau;
+
+    if (p.m1 !== undefined) ui.m1.value = p.m1;
+    if (p.n1 !== undefined) ui.n1.value = p.n1;
+    if (p.p1 !== undefined) ui.p1.value = p.p1;
+
+    if (p.mixOn !== undefined) ui.mixOn.checked = p.mixOn;
+    if (p.m2 !== undefined) ui.m2.value = p.m2;
+    if (p.n2 !== undefined) ui.n2.value = p.n2;
+    if (p.p2 !== undefined) ui.p2.value = p.p2;
+
+    if (p.a2 !== undefined) ui.a2.value = p.a2;
+    if (p.df !== undefined) ui.df.value = p.df;
+    if (p.stir !== undefined) ui.stir.checked = p.stir;
+    if (p.showTurntable !== undefined) ui.showTurntable.checked = p.showTurntable;
+
+    updateStateFromUI();
+  };
+
+  function updateStateFromUI() {
+    state.view = ui.view.value;
+
+    state.z = Number(ui.z.value);
+    state.speed = Number(ui.speed.value);
+    state.tau = Number(ui.tau.value);
+
+    state.m1 = Number(ui.m1.value);
+    state.n1 = Number(ui.n1.value);
+    state.p1 = Number(ui.p1.value);
+
+    state.mixOn = ui.mixOn.checked;
+    state.m2 = Number(ui.m2.value);
+    state.n2 = Number(ui.n2.value);
+    state.p2 = Number(ui.p2.value);
+
+    state.a2 = Number(ui.a2.value);
+    state.df = Number(ui.df.value);
+    state.stir = ui.stir.checked;
+
+    state.showTurntable = ui.showTurntable.checked;
+
+    ui.zval.textContent = state.z.toFixed(2);
+    ui.speedval.textContent = state.speed.toFixed(1) + "×";
+    ui.tauval.textContent = state.tau.toFixed(2);
+    ui.mnp1.textContent = `${state.m1}, ${state.n1}, ${state.p1}`;
+    ui.a2val.textContent = state.a2.toFixed(2);
+    ui.dfval.textContent = state.df.toFixed(2);
+  }
+
+  ["input", "change"].forEach(evt => {
+    document.querySelectorAll("input, select").forEach(el => el.addEventListener(evt, updateStateFromUI));
+  });
+
+  ui.pauseBtn.addEventListener("click", () => {
+    state.paused = !state.paused;
+    ui.pauseBtn.textContent = state.paused ? "▶️ Play" : "⏸ Pause";
+  });
+
+  ui.resetHeatBtn.addEventListener("click", () => {
+    heatMap.fill(0);
+  });
+
+  // ----------------------------
+  // 3) Canvas sizing (do NOT resize every frame)
+  // ----------------------------
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // ----------------------------
+  // 4) Physics model
+  // ----------------------------
+  // We model a *scalar* standing-wave field:
+  //   E(x,y,z,t) = A1 * cos(mπx/Lx) cos(nπy/Ly) cos(pπz/Lz) cos(ωt)
+  // plus (optionally) a second mode with amplitude A2 and a slightly different frequency (beats).
+  //
+  // This is not full TE/TM vector EM, but it is excellent for:
+  // - nodes/antinodes in 3D,
+  // - why ⟨E²⟩ is static for one steady mode,
+  // - why mixing modes (and stirrers) changes heating maps.
+
+  function modeShape(m, n, p, x, y, z) {
+    const ax = (m === 0) ? 1 : Math.cos(m * Math.PI * x / state.Lx);
+    const ay = (n === 0) ? 1 : Math.cos(n * Math.PI * y / state.Ly);
+    const az = (p === 0) ? 1 : Math.cos(p * Math.PI * z / state.Lz);
+    return ax * ay * az;
+  }
+
+  // ----------------------------
+  // 5) Fast rendering: ImageData maps
+  // ----------------------------
+  // Prebuild image buffers at NX x NY and then scale to screen rectangles.
+  const tmpCanvas = document.createElement("canvas");
+  const tmpCtx = tmpCanvas.getContext("2d", { alpha: false });
+
+  function ensureTmpSize() {
+    if (tmpCanvas.width !== NX || tmpCanvas.height !== NY) {
+      tmpCanvas.width = NX;
+      tmpCanvas.height = NY;
+    }
+  }
+
+  // Colour maps:
+  // - E map: blue (negative) -> white -> red (positive)
+  function colourE(v) {
+    const a = Math.max(-1, Math.min(1, v));     // clamp -1..1
+    const t = 0.5 * (a + 1);                    // 0..1
+    const r = Math.round(255 * t);
+    const b = Math.round(255 * (1 - t));
+    const g = Math.round(255 * (1 - 0.55 * Math.abs(a)));
+    return [r, g, b, 255];
+  }
+
+  // - Heat map: dark = cold, bright = hot (monochrome with warm tint)
+  function colourHeat(u) {
+    const t = Math.max(0, Math.min(1, u));
+    const base = Math.round(255 * (1 - 0.90 * t));
+    // slight warm tint as it gets hotter
+    const r = Math.min(255, base + Math.round(70 * t));
+    const g = Math.min(255, base + Math.round(25 * t));
+    const b = base;
+    return [r, g, b, 255];
+  }
+
+  function drawMap(arr, x0, y0, w, h, kind) {
+    ensureTmpSize();
+    const img = tmpCtx.createImageData(NX, NY);
+
+    // Scale for display
+    let maxv = 1e-9;
+    if (kind === "E") {
+      for (let i = 0; i < arr.length; i++) maxv = Math.max(maxv, Math.abs(arr[i]));
+      if (maxv < 1e-9) maxv = 1;
+    } else {
+      for (let i = 0; i < arr.length; i++) maxv = Math.max(maxv, arr[i]);
+      if (maxv < 1e-9) maxv = 1;
+    }
+
+    for (let j = 0; j < NY; j++) {
+      for (let i = 0; i < NX; i++) {
+        const idx = i + NX * j;
+        const p = 4 * idx;
+
+        if (kind === "E") {
+          const v = arr[idx] / maxv;
+          const rgba = colourE(v);
+          img.data[p+0] = rgba[0]; img.data[p+1] = rgba[1]; img.data[p+2] = rgba[2]; img.data[p+3] = 255;
+        } else {
+          const u = arr[idx] / maxv;
+          const rgba = colourHeat(u);
+          img.data[p+0] = rgba[0]; img.data[p+1] = rgba[1]; img.data[p+2] = rgba[2]; img.data[p+3] = 255;
+        }
+      }
+    }
+
+    tmpCtx.putImageData(img, 0, 0);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false; // crisp pixels helps students “see” nodes
+    ctx.drawImage(tmpCanvas, x0, y0, w, h);
+    ctx.restore();
+  }
+
+  function drawColourBar(x, y, w, h, kind, label) {
+    // Simple colour bar for interpretation
+    for (let i = 0; i < w; i++) {
+      const t = i / (w - 1);
+      let rgba;
+      if (kind === "E") rgba = colourE(2*t - 1);
+      else rgba = colourHeat(t);
+      ctx.fillStyle = `rgb(${rgba[0]},${rgba[1]},${rgba[2]})`;
+      ctx.fillRect(x + i, y, 1, h);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(label, x, y - 6);
+
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.font = "11px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    if (kind === "E") {
+      ctx.fillText("−", x - 10, y + h + 12);
+      ctx.fillText("+", x + w + 4, y + h + 12);
+    } else {
+      ctx.fillText("cold", x - 28, y + h + 12);
+      ctx.fillText("hot", x + w + 4, y + h + 12);
+    }
+  }
+
+  // Turntable overlay: ellipse matching cavity aspect
+  function drawTurntableOverlay(x, y, w, h) {
+    const cx = x + w/2, cy = y + h/2;
+    const rx = 0.40 * w;      // turntable radius fraction
+    const ry = 0.40 * h;      // scaled to map rectangle
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, 2*Math.PI);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // ----------------------------
+  // 6) Probe (click to inspect)
+  // ----------------------------
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function mapProbeFromMouse(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = evt.clientX - rect.left;
+    const my = evt.clientY - rect.top;
+
+    // We need to know which map region the click is in (top or bottom).
+    const W = rect.width;
+    const H = rect.height;
+    const pad = 14;
+
+    // Map rectangle geometry (we keep it centred and preserve cavity aspect)
+    const view = state.view;
+    const showBoth = (view === "both");
+
+    const topH = showBoth ? (H - 3*pad) * 0.52 : (H - 2*pad);
+    const botH = showBoth ? (H - 3*pad) * 0.48 : 0;
+
+    const mapW = (showBoth ? topH : topH) * (state.Lx / state.Ly);
+    const mapX = (W - mapW) / 2;
+
+    const topY = pad;
+    const botY = showBoth ? (2*pad + topH) : pad;
+
+    // Determine which region
+    let inTop = (mx >= mapX && mx <= mapX + mapW && my >= topY && my <= topY + topH);
+    let inBot = showBoth && (mx >= mapX && mx <= mapX + mapW && my >= botY && my <= botY + botH);
+
+    if (!inTop && !inBot) return null;
+
+    // Convert mouse -> (i,j) in grid
+    const regionY = inTop ? topY : botY;
+    const regionH = inTop ? topH : (showBoth ? botH : topH);
+
+    const u = clamp((mx - mapX) / mapW, 0, 1);
+    const v = clamp((my - regionY) / regionH, 0, 1);
+
+    const i = Math.round(u * (NX - 1));
+    const j = Math.round(v * (NY - 1));
+    return { i, j };
+  }
+
+  canvas.addEventListener("pointerdown", (evt) => {
+    const p = mapProbeFromMouse(evt);
+    if (!p) return;
+    state.probe.on = true;
+    state.probe.i = p.i;
+    state.probe.j = p.j;
+  });
+
+  // ----------------------------
+  // 7) Main loop
+  // ----------------------------
+  let last = performance.now();
+
+  function loop(now) {
+    const dtReal = Math.min(0.04, (now - last) / 1000);
+    last = now;
+
+    // Advance simulation time
+    if (!state.paused) {
+      state.t += dtReal * 2.0 * state.speed; // scale to make motion visible
+    }
+
+    // Exponential average parameter based on tau and dt
+    // heat <- heat + alpha*(E^2 - heat), alpha = 1 - exp(-dt/tau)
+    const tau = Math.max(1e-4, state.tau);
+    const alpha = 1 - Math.exp(-dtReal / tau);
+
+    // Frequencies (arbitrary units; the detuning makes beats)
+    const f1 = 3.0;
+    const w1 = 2 * Math.PI * f1;
+    const w2 = 2 * Math.PI * (f1 + state.df);
+
+    // Stirrer: slowly vary the phase and weight (toy model for changing boundary conditions)
+    const stir = state.stir && state.mixOn;
+    const phi = stir ? 1.0 * Math.sin(0.35 * state.t) : 0;
+    const A2eff = state.mixOn ? (stir ? state.a2 * (0.75 + 0.25*Math.sin(0.22*state.t)) : state.a2) : 0;
+
+    // Uniformity calculation on the turntable region (ellipse)
+    let sum = 0, sumSq = 0, count = 0;
+
+    // Compute fields on the slice
+    const z = state.z * state.Lz;
+
+    for (let j = 0; j < NY; j++) {
+      const y = (j / (NY - 1)) * state.Ly;
+      for (let i = 0; i < NX; i++) {
+        const x = (i / (NX - 1)) * state.Lx;
+
+        const s1 = modeShape(state.m1, state.n1, state.p1, x, y, z);
+        let E = s1 * Math.cos(w1 * state.t);
+
+        if (state.mixOn) {
+          const s2 = modeShape(state.m2, state.n2, state.p2, x, y, z);
+          E += A2eff * s2 * Math.cos(w2 * state.t + phi);
+        }
+
+        const idx = i + NX * j;
+        instMap[idx] = E;
+
+        const E2 = E * E;
+        heatMap[idx] = heatMap[idx] + alpha * (E2 - heatMap[idx]);
+
+        // Turntable region: ellipse centred at (Lx/2, Ly/2)
+        const dx = (x - 0.5 * state.Lx) / (0.40 * state.Lx);
+        const dy = (y - 0.5 * state.Ly) / (0.40 * state.Ly);
+        if (dx*dx + dy*dy <= 1) {
+          const h = heatMap[idx];
+          sum += h;
+          sumSq += h*h;
+          count++;
+        }
+      }
+    }
+
+    // Uniformity: use coefficient of variation (std/mean)
+    if (count > 0) {
+      const mean = sum / count;
+      const varr = Math.max(0, (sumSq / count) - mean*mean);
+      const std = Math.sqrt(varr);
+      const cv = std / (mean || 1e-9);
+
+      // Map to a friendly “score” (0..100). This is not sacred; it’s a teaching metric.
+      const score = 100 / (1 + 2.2 * cv);
+      ui.uniScore.textContent = score.toFixed(1) + "%";
+      ui.uniScore.style.color = score > 80 ? "#4ade80" : (score > 55 ? "#facc15" : "#f87171");
+    }
+
+    // Probe readout
+    if (state.probe.on) {
+      const i = state.probe.i, j = state.probe.j;
+      const idx = i + NX*j;
+
+      const x = (i / (NX - 1)) * state.Lx;
+      const y = (j / (NY - 1)) * state.Ly;
+
+      ui.probeReadout.textContent =
+        `x=${x.toFixed(2)}, y=${y.toFixed(2)} | E=${instMap[idx].toFixed(2)} | ⟨E²⟩=${heatMap[idx].toFixed(2)}`;
+    }
+
+    // ----------------------------
+    // Render
+    // ----------------------------
+    const rect = canvas.getBoundingClientRect();
+    const W = rect.width;
+    const H = rect.height;
+
+    // Background
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = 14;
+    const view = state.view;
+    const showBoth = (view === "both");
+
+    const topH = showBoth ? (H - 3*pad) * 0.52 : (H - 2*pad);
+    const botH = showBoth ? (H - 3*pad) * 0.48 : 0;
+
+    // Keep maps centred and with correct cavity aspect ratio
+    const mapW = topH * (state.Lx / state.Ly);
+    const mapX = (W - mapW) / 2;
+
+    // Titles
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+
+    if (view === "inst" || showBoth) {
+      const y0 = pad;
+      drawMap(instMap, mapX, y0, mapW, topH, "E");
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.strokeRect(mapX, y0, mapW, topH);
+      ctx.fillText("Instantaneous field E (blue ↔ red)", mapX, y0 + 16);
+      drawColourBar(mapX + 10, y0 + topH - 18, 120, 10, "E", "E scale");
+      if (state.showTurntable) drawTurntableOverlay(mapX, y0, mapW, topH);
+    }
+
+    if (view === "heat" || showBoth) {
+      const y0 = showBoth ? (2*pad + topH) : pad;
+      const h0 = showBoth ? botH : topH;
+      drawMap(heatMap, mapX, y0, mapW, h0, "H");
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
+      ctx.strokeRect(mapX, y0, mapW, h0);
+      ctx.fillText("Heating proxy ⟨E²⟩ (after averaging)", mapX, y0 + 16);
+      drawColourBar(mapX + 10, y0 + h0 - 18, 120, 10, "H", "⟨E²⟩ scale");
+      if (state.showTurntable) drawTurntableOverlay(mapX, y0, mapW, h0);
+    }
+
+    // Crosshair for probe
+    if (state.probe.on) {
+      const i = state.probe.i, j = state.probe.j;
+      const px = mapX + (i / (NX - 1)) * mapW;
+
+      // On both maps (if shown)
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1;
+
+      const drawCross = (y0, h0) => {
+        const py = y0 + (j / (NY - 1)) * h0;
+        ctx.beginPath();
+        ctx.moveTo(px - 8, py); ctx.lineTo(px + 8, py);
+        ctx.moveTo(px, py - 8); ctx.lineTo(px, py + 8);
+        ctx.stroke();
+      };
+
+      if (view === "inst" || showBoth) drawCross(pad, topH);
+      if (view === "heat" || showBoth) {
+        const y0 = showBoth ? (2*pad + topH) : pad;
+        const h0 = showBoth ? botH : topH;
+        drawCross(y0, h0);
+      }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Start
+  updateStateFromUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>

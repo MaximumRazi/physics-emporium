@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AQA Physics: Optical Fibre Dispersion — Pulse Broadening (v3)</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#111a33;
+      --text:#e5e7eb;
+      --muted:#a3b0c2;
+      --accent:#3b82f6;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --border:rgba(255,255,255,0.12);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: radial-gradient(1100px 700px at 25% 15%, #152152 0%, var(--bg) 60%);
+      color:var(--text);
+    }
+    .wrap{max-width:1120px;margin:0 auto;padding:14px;}
+    h1{font-size:18px;margin:0 0 8px 0;letter-spacing:0.2px;}
+    .sub{color:var(--muted);font-size:13px;line-height:1.35;margin-bottom:12px;}
+    .controls{
+      background: rgba(17,26,51,0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .control{
+      background: rgba(15,23,42,0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px 8px 10px;
+      min-width: 210px;
+      flex: 1 1 210px;
+    }
+    .control.wide{ flex: 2 1 420px; min-width: 320px; }
+    .label{
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+    }
+    select, button, input[type="range"]{width:100%;font-size:14px;}
+    select{
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(2,6,23,0.65);
+      color: var(--text);
+      outline: none;
+    }
+    input[type="range"]{margin-top:4px;}
+    .row{display:flex;gap:10px;flex-wrap:wrap;}
+    .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+    button{
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(59,130,246,0.45);
+      background: rgba(59,130,246,0.18);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary{
+      border: 1px solid rgba(163,176,194,0.35);
+      background: rgba(163,176,194,0.12);
+    }
+    button.danger{
+      border: 1px solid rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.14);
+    }
+    button:active{ transform: translateY(1px); }
+
+    .grid{margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px;}
+    .panel{
+      background: rgba(17,26,51,0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .panelTitle{
+      display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;
+    }
+    .panelTitle .t{font-size:14px;font-weight:700;}
+    .panelTitle .pill{
+      font-size: 12px;color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;border-radius: 999px;white-space: nowrap;
+    }
+    canvas{
+      width:100%;
+      height:220px;
+      background: rgba(2,6,23,0.78);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      display:block;
+    }
+    #scopeCanvas{ height: 190px; }
+    #profileCanvas{ height: 190px; }
+
+    .note{
+      margin-top:10px;background: rgba(15,23,42,0.55);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .k{color:var(--text);font-weight:700;}
+    ul{ margin: 8px 0 0 18px; }
+    li{ margin: 6px 0; }
+
+    .checkboxRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+    .chk{
+      display:flex;align-items:center;gap:8px;
+      color:var(--muted);font-size:12px;
+      border:1px solid var(--border);
+      background: rgba(2,6,23,0.35);
+      padding:6px 10px;border-radius:999px;
+      user-select:none;
+    }
+    .chk input{width:auto;margin:0}
+
+    @media (min-width: 980px){
+      .grid{grid-template-columns:1.6fr 1fr;align-items:start;}
+      canvas{ height: 250px; }
+      #scopeCanvas{ height: 210px; }
+      #profileCanvas{ height: 210px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Optical Fibre Dispersion Simulation (AQA) — v3 (Proper pulse broadening)</h1>
+  <div class="sub">
+    The fibre view is illustrative (rays/modes). The scope is the key teaching tool:
+    <span class="k">output(t) = input(t) ⊗ dispersion kernel</span>, so you see genuine broadening + ISI.
+  </div>
+
+  <!-- =========================================================
+       (1) CONTROLS (top bar; wraps; no zoom needed)
+       ========================================================= -->
+  <div class="controls">
+
+    <div class="control">
+      <div class="label"><span>Fibre type</span><span id="fibreTypeLbl" class="k">Step-index</span></div>
+      <select id="fibreMode">
+        <option value="step">Step-index (multimode)</option>
+        <option value="graded">Graded-index</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Light source</span><span id="sourceLbl" class="k">Laser</span></div>
+      <select id="lightSource">
+        <option value="laser">Monochromatic (Laser)</option>
+        <option value="led">Wide spectrum (LED)</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Fibre length</span><span id="lenLbl" class="k">2.0 km</span></div>
+      <input id="lengthKm" type="range" min="0.2" max="10" step="0.1" value="2.0"/>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Bit rate</span><span id="brLbl" class="k">200 Mb/s</span></div>
+      <input id="bitRate" type="range" min="50" max="800" step="10" value="200"/>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Number of modes</span><span id="modesLbl" class="k">7</span></div>
+      <input id="modes" type="range" min="3" max="15" step="1" value="7"/>
+    </div>
+
+    <div class="control wide">
+      <div class="label"><span>Refractive indices</span><span class="k">n<sub>core</sub> / n<sub>clad</sub></span></div>
+
+      <div class="row">
+        <div style="flex:1 1 240px">
+          <div class="label"><span>n<sub>core</sub></span><span id="nCoreLbl" class="k">1.480</span></div>
+          <input id="nCore" type="range" min="1.450" max="1.520" step="0.001" value="1.480"/>
+        </div>
+        <div style="flex:1 1 240px">
+          <div class="label"><span>n<sub>clad</sub></span><span id="nCladLbl" class="k">1.468</span></div>
+          <input id="nClad" type="range" min="1.430" max="1.510" step="0.001" value="1.468"/>
+        </div>
+      </div>
+
+      <div class="label" style="margin-top:6px">
+        <span>Material dispersion strength (LED only)</span><span id="matLbl" class="k">medium</span>
+      </div>
+      <input id="materialStrength" type="range" min="0" max="1" step="0.01" value="0.55"/>
+
+      <div class="checkboxRow">
+        <label class="chk"><input type="checkbox" id="autoGain" checked> Auto-gain output (display)</label>
+        <label class="chk"><input type="checkbox" id="progressiveDraw" checked> Reveal output progressively</label>
+        <label class="chk"><input type="checkbox" id="showKernel" checked> Show kernel hint (small)</label>
+      </div>
+    </div>
+
+    <div class="control">
+      <div class="label"><span>Signal</span><span class="k" id="sigLbl">random bits</span></div>
+      <div class="btnrow">
+        <button id="sendBtn">Send signal</button>
+        <button id="randBtn" class="secondary">Randomise</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="resetBtn" class="danger">Reset</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =========================================================
+       (2) PANELS
+       ========================================================= -->
+  <div class="grid">
+
+    <div class="panel">
+      <div class="panelTitle">
+        <div class="t">Fibre view (modes travelling)</div>
+        <div class="pill" id="statusPill">Ready</div>
+      </div>
+      <canvas id="mainCanvas" width="1000" height="260"></canvas>
+
+      <div class="panelTitle" style="margin-top:10px">
+        <div class="t">Scope: input (grey) vs output (green)</div>
+        <div class="pill">Broadening → overlap (ISI) → data loss</div>
+      </div>
+      <canvas id="scopeCanvas" width="1000" height="220"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="panelTitle">
+        <div class="t">Index profile n(r)</div>
+        <div class="pill">step vs graded</div>
+      </div>
+      <canvas id="profileCanvas" width="700" height="220"></canvas>
+
+      <div class="note">
+        <div><span class="k">What this simulation is doing (cleanly)</span></div>
+        <ul>
+          <li><span class="k">Input:</span> a rectangular bitstream (soft edges).</li>
+          <li><span class="k">Dispersion:</span> modelled by a kernel <span class="k">h(t)</span> representing a spread of arrival times.</li>
+          <li><span class="k">Output:</span> <span class="k">input ⊗ h</span>. That guarantees “same signal, smeared in time”.</li>
+          <li><span class="k">Step-index:</span> wider modal delay spread than graded-index.</li>
+          <li><span class="k">LED:</span> extra material dispersion by mixing slightly shifted kernels.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   (3) GRAB DOM + CANVASES
+   ============================================================ */
+const mainC = document.getElementById('mainCanvas');
+const mainCtx = mainC.getContext('2d');
+
+const scopeC = document.getElementById('scopeCanvas');
+const scopeCtx = scopeC.getContext('2d');
+
+const profC = document.getElementById('profileCanvas');
+const profCtx = profC.getContext('2d');
+
+// Controls
+const fibreMode = document.getElementById('fibreMode');
+const lightSource = document.getElementById('lightSource');
+const lengthKm = document.getElementById('lengthKm');
+const bitRate = document.getElementById('bitRate');
+const modes = document.getElementById('modes');
+const nCore = document.getElementById('nCore');
+const nClad = document.getElementById('nClad');
+const materialStrength = document.getElementById('materialStrength');
+
+const autoGain = document.getElementById('autoGain');
+const progressiveDraw = document.getElementById('progressiveDraw');
+const showKernel = document.getElementById('showKernel');
+
+const sendBtn = document.getElementById('sendBtn');
+const randBtn = document.getElementById('randBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+// Labels
+const fibreTypeLbl = document.getElementById('fibreTypeLbl');
+const sourceLbl = document.getElementById('sourceLbl');
+const lenLbl = document.getElementById('lenLbl');
+const brLbl = document.getElementById('brLbl');
+const modesLbl = document.getElementById('modesLbl');
+const nCoreLbl = document.getElementById('nCoreLbl');
+const nCladLbl = document.getElementById('nCladLbl');
+const matLbl = document.getElementById('matLbl');
+const statusPill = document.getElementById('statusPill');
+
+function setStatus(t){ statusPill.textContent = t; }
+
+/* ============================================================
+   (4) UTILITIES
+   ============================================================ */
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+
+function enforceIndices(){
+  let nc = Number(nCore.value);
+  let ncl = Number(nClad.value);
+  if(ncl >= nc){
+    ncl = nc - 0.001;
+    nClad.value = ncl.toFixed(3);
+  }
+}
+
+function indexDelta(){
+  const nc = Number(nCore.value);
+  const ncl = Number(nClad.value);
+  return Math.max(0.0005, nc - ncl);
+}
+
+function modalSpreadFactor(){
+  // Big Δn → larger acceptance angle → more modal spread (step-index).
+  const d = indexDelta();
+  return clamp(d / 0.012, 0.15, 1.1);
+}
+
+/* ============================================================
+   (5) SIGNAL: RANDOM BITSTREAM -> INPUT TRACE
+   ============================================================ */
+const N_BITS = 36;
+let bits = [];
+
+const N_SCOPE = 1000;
+let inputTrace = new Float32Array(N_SCOPE).fill(0);
+
+// Output is computed by convolution (full) then optionally revealed gradually
+let outputFull = new Float32Array(N_SCOPE).fill(0);
+let outputShown = new Float32Array(N_SCOPE).fill(0);
+
+function randomiseBits(){
+  bits = new Array(N_BITS).fill(0).map(()=> (Math.random()<0.5 ? 0 : 1));
+}
+
+function framesPerBit(){
+  // Visual mapping: faster bit rate => tighter bit spacing => more ISI risk
+  const br = Number(bitRate.value);
+  return clamp(Math.floor(32 * (200 / br)), 8, 44);
+}
+
+function buildInputTrace(){
+  inputTrace.fill(0);
+  const spacing = framesPerBit();
+
+  for(let k=0;k<N_BITS;k++){
+    const bit = bits[k];
+    const t0 = 60 + k*spacing;
+    const width = Math.floor(spacing * 0.72);
+
+    for(let i=0;i<N_SCOPE;i++){
+      // Soft-edged rectangle using logistic edges
+      const edge = Math.max(2, Math.floor(spacing*0.12));
+      const s0 = 1/(1+Math.exp(-(i - t0)/edge));
+      const s1 = 1/(1+Math.exp(-(i - (t0+width))/edge));
+      const box = s0 - s1;
+      inputTrace[i] += bit * box;
+    }
+  }
+
+  // Normalise input to peak 1
+  let m = 1e-9;
+  for(let i=0;i<N_SCOPE;i++) m = Math.max(m, inputTrace[i]);
+  for(let i=0;i<N_SCOPE;i++) inputTrace[i] /= m;
+}
+
+/* ============================================================
+   (6) DISPERSION MODEL: KERNEL + CONVOLUTION (this is the fix)
+   ============================================================ */
+function gaussian(x, sigma){
+  return Math.exp(-0.5*(x*x)/(sigma*sigma));
+}
+
+function buildKernel(){
+  // Kernel length in "frames"
+  const K = 260;
+  const h = new Float32Array(K).fill(0);
+
+  const mode = fibreMode.value;
+  const source = lightSource.value;
+  const L = Number(lengthKm.value);
+  const nDelta = indexDelta();
+  const spreadIndex = modalSpreadFactor();
+  const spacing = framesPerBit();
+  const nModes = Number(modes.value);
+  const mat = Number(materialStrength.value);
+
+  // --- Modal spread (step > graded), grows with L and Δn (via spreadIndex)
+  // Tuned for clear classroom visuals rather than metrology.
+  const baseSpread = (mode === "step") ? 1.0 : 0.45;
+  const modalSpread = baseSpread * (0.25 + 0.22*L) * (0.75 + 1.10*spreadIndex);
+
+  const delayRange = modalSpread * spacing;      // in frames
+  const sigmaMode  = Math.max(2.0, 0.16*spacing);
+
+  const centre = Math.floor(K*0.35);
+
+  // Sum of Gaussian "arrival-time" components (modes)
+  for(let m=0;m<nModes;m++){
+    const u = (nModes===1)?0.5 : m/(nModes-1);
+    const di = (u - 0.5) * delayRange;          // mode delay offset
+    for(let t=0;t<K;t++){
+      const x = t - (centre + di);
+      h[t] += gaussian(x, sigmaMode);
+    }
+  }
+
+  // --- Material dispersion: LED mixes wavelengths => extra broadening/shift
+  if(source === "led"){
+    const extraShift = mat * 0.35 * spacing;        // frames
+    const extraSigma = sigmaMode * (1.0 + 0.35*mat);
+
+    // Build a second kernel (representing a different wavelength band) and mix
+    const h2 = new Float32Array(K).fill(0);
+    for(let t=0;t<K;t++){
+      const x = t - (centre + extraShift);
+      h2[t] = gaussian(x, extraSigma);
+    }
+
+    // Mix them: mostly original + some shifted
+    for(let t=0;t<K;t++){
+      h[t] = 0.65*h[t] + 0.35*h2[t];
+    }
+  }
+
+  // Normalise area to 1 (energy conserved; peak can drop as pulse spreads)
+  let sum = 0;
+  for(let t=0;t<K;t++) sum += h[t];
+  for(let t=0;t<K;t++) h[t] /= sum;
+
+  return h;
+}
+
+function convolve(input, h){
+  const N = input.length;
+  const K = h.length;
+  const out = new Float32Array(N).fill(0);
+
+  // out[i] = Σ input[i-k] * h[k]
+  for(let i=0;i<N;i++){
+    let acc = 0;
+    for(let k=0;k<K;k++){
+      const j = i - k;
+      if(j < 0) break;
+      acc += input[j] * h[k];
+    }
+    out[i] = acc;
+  }
+  return out;
+}
+
+function computeOutput(){
+  const h = buildKernel();
+  outputFull = convolve(inputTrace, h);
+
+  // Start with blank shown output (if progressive), else copy immediately
+  outputShown.fill(0);
+  if(!progressiveDraw.checked){
+    outputShown.set(outputFull);
+  }
+
+  return h; // for optional kernel hint
+}
+
+function outputGainFactor(){
+  if(!autoGain.checked) return 1.0;
+  let inMax = 1e-9, outMax = 1e-9;
+  for(let i=0;i<N_SCOPE;i++) inMax = Math.max(inMax, inputTrace[i]);
+  for(let i=0;i<N_SCOPE;i++) outMax = Math.max(outMax, outputFull[i]);
+  return inMax / outMax;
+}
+
+/* ============================================================
+   (7) FIBRE ANIMATION (illustrative only; not used for scope)
+   ============================================================ */
+let particles = [];
+let running = false;
+let paused = false;
+let frame = 0;
+
+class Particle {
+  constructor(angle, colour, delayFrames, speedScale, mode){
+    this.x = 20;
+    this.y = 0;
+    this.angle = angle;
+    this.colour = colour;
+    this.delay = delayFrames;
+    this.speed = speedScale;
+    this.mode = mode;
+    this.active = false;
+    this.done = false;
+  }
+  update(midY, coreTop, coreBot){
+    if(this.done) return;
+    if(frame < this.delay) return;
+
+    if(!this.active){
+      this.active = true;
+      this.y = midY;
+    }
+
+    if(this.mode === "step"){
+      this.x += Math.cos(this.angle) * this.speed;
+      this.y += Math.sin(this.angle) * this.speed;
+
+      if(this.y > coreBot || this.y < coreTop){
+        this.angle *= -1;
+        this.y = clamp(this.y, coreTop, coreBot);
+      }
+    } else {
+      // graded: gentle steering back to centre (cartoon of graded behaviour)
+      const k = 0.0025;
+      this.angle -= (this.y - midY) * k;
+      this.y += this.angle * 5.5;
+      this.x += this.speed;
+    }
+
+    if(this.x > mainC.width - 25){
+      this.done = true;
+    }
+  }
+  draw(){
+    if(!this.active || this.done) return;
+    mainCtx.fillStyle = this.colour;
+    mainCtx.beginPath();
+    mainCtx.arc(this.x, this.y, 2.4, 0, Math.PI*2);
+    mainCtx.fill();
+  }
+}
+
+function spawnParticlesFromBits(){
+  particles = [];
+  const mode = fibreMode.value;
+  const source = lightSource.value;
+  const L = Number(lengthKm.value);
+  const spread = modalSpreadFactor();
+  const lengthFactor = clamp(L / 2.0, 0.3, 4.0);
+
+  const M = Number(modes.value);
+  const spacing = framesPerBit();
+
+  for(let k=0;k<N_BITS;k++){
+    if(bits[k] !== 1) continue;
+    const bitDelay = 60 + k*spacing;
+
+    const angMax = 0.34 * spread;
+    for(let i=0;i<M;i++){
+      const u = (M===1)?0.5 : i/(M-1);
+      const angle = -angMax + 2*angMax*u;
+
+      const base = 3.15;
+      const offAxisPenalty = 1 + (Math.abs(angle)/Math.max(0.08,angMax)) * 0.55 * lengthFactor;
+      let speedScale = base / offAxisPenalty;
+
+      if(mode === "graded"){
+        const compensate = 1 + 0.40 * (Math.abs(angle)/Math.max(0.08,angMax));
+        speedScale = (base * compensate) / (1 + 0.25*lengthFactor);
+      } else {
+        speedScale = speedScale / (1 + 0.10*lengthFactor);
+      }
+
+      if(source === "laser"){
+        particles.push(new Particle(angle, "#00ff88", bitDelay, speedScale, mode));
+      } else {
+        // purely visual: show two colours for “multiple wavelengths”
+        particles.push(new Particle(angle, "red",         bitDelay, speedScale*1.03, mode));
+        particles.push(new Particle(angle, "deepskyblue", bitDelay, speedScale*0.97, mode));
+      }
+    }
+  }
+}
+
+/* ============================================================
+   (8) DRAWING
+   ============================================================ */
+let lastKernel = new Float32Array(0);
+
+function drawFibre(){
+  // Fade for trails
+  mainCtx.fillStyle = "rgba(0,0,0,0.14)";
+  mainCtx.fillRect(0,0,mainC.width, mainC.height);
+
+  const pad = 22;
+  const x0 = pad, x1 = mainC.width - pad;
+  const midY = mainC.height/2;
+
+  const cladTop = midY - 70;
+  const cladBot = midY + 70;
+  const coreTop = midY - 38;
+  const coreBot = midY + 38;
+
+  // Cladding boundary
+  mainCtx.strokeStyle = "rgba(180,180,180,0.55)";
+  mainCtx.lineWidth = 2;
+  mainCtx.strokeRect(x0, cladTop, x1-x0, cladBot-cladTop);
+
+  // Core shading
+  mainCtx.fillStyle = "rgba(59,130,246,0.12)";
+  mainCtx.fillRect(x0, coreTop, x1-x0, coreBot-coreTop);
+
+  // Labels
+  mainCtx.fillStyle = "rgba(220,220,220,0.9)";
+  mainCtx.font = "14px Segoe UI, system-ui, sans-serif";
+  mainCtx.fillText(`cladding  n=${Number(nClad.value).toFixed(3)}`, x0+8, cladTop-10);
+  mainCtx.fillText(`core      n=${Number(nCore.value).toFixed(3)}`, x0+8, coreTop-10);
+
+  mainCtx.fillStyle = "rgba(163,176,194,0.9)";
+  mainCtx.font = "13px Segoe UI, system-ui, sans-serif";
+  mainCtx.fillText(`Mode: ${fibreMode.value}   Source: ${lightSource.value}   L=${Number(lengthKm.value).toFixed(1)} km`, x0+8, mainC.height-14);
+
+  // Launch gate
+  mainCtx.strokeStyle = "rgba(34,197,94,0.65)";
+  mainCtx.lineWidth = 2;
+  mainCtx.beginPath();
+  mainCtx.moveTo(x0+10, coreTop);
+  mainCtx.lineTo(x0+10, coreBot);
+  mainCtx.stroke();
+
+  // Update + draw particles
+  let any = false;
+  for(const p of particles){
+    p.update(midY, coreTop, coreBot);
+    p.draw();
+    if(!p.done) any = true;
+  }
+
+  // stop when nothing moving AND output reveal finished (if progressive)
+  const revealDone = (!progressiveDraw.checked) || (frame >= N_SCOPE-1);
+  if(running && !any && revealDone && frame > 40){
+    running = false;
+    setStatus("Done");
+  }
+}
+
+function drawScope(){
+  scopeCtx.clearRect(0,0,scopeC.width, scopeC.height);
+
+  const pad = 18;
+  const x0 = pad, y0 = pad;
+  const x1 = scopeC.width-pad, y1 = scopeC.height-pad;
+
+  // Frame
+  scopeCtx.strokeStyle = "rgba(255,255,255,0.12)";
+  scopeCtx.lineWidth = 2;
+  scopeCtx.strokeRect(x0,y0,x1-x0,y1-y0);
+
+  // Threshold line (constant)
+  const threshY = y1 - 0.55*(y1-y0);
+  scopeCtx.strokeStyle = "rgba(245,158,11,0.35)";
+  scopeCtx.beginPath();
+  scopeCtx.moveTo(x0, threshY);
+  scopeCtx.lineTo(x1, threshY);
+  scopeCtx.stroke();
+
+  // Helper maps
+  function X(i){ return x0 + (x1-x0)*(i/(N_SCOPE-1)); }
+  function Y(v){ return y1 - v*(y1-y0)*0.92 - 0.04*(y1-y0); }
+
+  // Input (grey-green)
+  scopeCtx.strokeStyle = "rgba(180,220,200,0.78)";
+  scopeCtx.lineWidth = 2.6;
+  scopeCtx.beginPath();
+  for(let i=0;i<N_SCOPE;i++){
+    const x = X(i);
+    const y = Y(clamp(inputTrace[i],0,1.2));
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+
+  // Output (green) — display gain optionally matches peaks for easy comparison
+  const gain = outputGainFactor();
+
+  scopeCtx.strokeStyle = "#00ff88";
+  scopeCtx.lineWidth = 2.6;
+  scopeCtx.beginPath();
+
+  const maxDraw = progressiveDraw.checked ? clamp(frame, 0, N_SCOPE-1) : (N_SCOPE-1);
+
+  for(let i=0;i<=maxDraw;i++){
+    const x = X(i);
+    const y = Y(clamp((outputShown[i]*gain), 0, 1.2));
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+
+  // Time cursor when revealing progressively
+  if(progressiveDraw.checked){
+    const cx = X(clamp(frame,0,N_SCOPE-1));
+    scopeCtx.strokeStyle = "rgba(59,130,246,0.35)";
+    scopeCtx.lineWidth = 2;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(cx, y0);
+    scopeCtx.lineTo(cx, y1);
+    scopeCtx.stroke();
+  }
+
+  // Small kernel hint (so students see “spread of arrival times”)
+  if(showKernel.checked && lastKernel.length > 0){
+    const K = lastKernel.length;
+    const boxW = 210, boxH = 80;
+    const bx = x1 - boxW - 10;
+    const by = y0 + 10;
+
+    scopeCtx.fillStyle = "rgba(2,6,23,0.55)";
+    scopeCtx.strokeStyle = "rgba(255,255,255,0.12)";
+    scopeCtx.lineWidth = 1.5;
+    scopeCtx.fillRect(bx, by, boxW, boxH);
+    scopeCtx.strokeRect(bx, by, boxW, boxH);
+
+    // Normalise kernel for plotting
+    let km = 1e-9;
+    for(let i=0;i<K;i++) km = Math.max(km, lastKernel[i]);
+
+    scopeCtx.strokeStyle = "rgba(59,130,246,0.95)";
+    scopeCtx.lineWidth = 2;
+    scopeCtx.beginPath();
+    for(let i=0;i<K;i++){
+      const u = i/(K-1);
+      const x = bx +
