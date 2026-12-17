@@ -32,7 +32,6 @@
 <p>For small angles this gives evenly spaced fringes on a screen a distance D away, with fringe spacing</p>
 <p style="text-align:center">\( w = \dfrac{\lambda D}{s}. \)</p>
 <p>Wider-spaced slits (bigger s) give fringes that are <b>closer together</b>; longer wavelengths and a more distant screen spread them out.</p>
-<p class="muted">On the simulation, s is labelled d (slit separation) and D is labelled L (screen distance).</p>
 
 <h3>2. Each slit also diffracts</h3>
 <p>Each slit has a width, so each slit on its own makes a single-slit pattern: a bright central band and dim side bands (see the <i>Single slit</i> tab). Both slits make this same pattern in the same place. It acts as an <b>envelope</b>: it sets how much light is available at each point on the screen for the fringes to share.</p>
@@ -68,13 +67,13 @@
 <h3>4. More slits: sharper, brighter fringes</h3>
 <p>Add a third, fourth, fifth slit with the same spacing. The bright fringes stay in the same places (they still need s sin θ = nλ), but they become <b>narrower and much brighter</b>, with darker regions between them. With thousands of slits you get a diffraction grating: very sharp bright lines (see the <i>Diffraction grating</i> tab).</p>
 
-<div class="try"><b>Try it.</b> Click <i>Young’s double slit</i>. Drag the slit separation d and watch the fringes get closer together while the envelope stays put. Then drag the slit width a and watch the envelope change while the fringe spacing stays put. Finally, raise N from 2 to 6.</div>
+<div class="try"><b>Try it.</b> Click <i>Young’s double slit</i>. Drag the slit separation s and watch the fringes get closer together while the envelope stays put. Then drag the slit width a and watch the envelope change while the fringe spacing stays put. Finally, raise N from 2 to 6.</div>
 
 <div class="further">
 <b>Going further: missing orders, and the formula</b>
 <p>A bright fringe needs \( s\sin\theta = n\lambda \). The envelope is zero where \( a\sin\theta = \lambda \). If both happen at the same angle, that fringe is missing. Dividing one equation by the other:</p>
 <p style="text-align:center">\( n = \dfrac{s}{a}. \)</p>
-<p>So if the slits are 4 times as far apart as they are wide, the 4th, 8th, 12th… fringes are missing. (Try the <i>Missing orders</i> button, where s = 2a.)</p>
+<p>So if the slits are 4 times as far apart as they are wide, the 4th, 8th, 12th… fringes are missing. (Try the <i>Missing orders (s = 2a)</i> button.)</p>
 <p>The full intensity for N slits is</p>
 <p style="text-align:center">\( I(\theta) = I_0 \left(\dfrac{\sin\alpha}{\alpha}\right)^2 \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2, \qquad \alpha = \dfrac{\pi a\sin\theta}{\lambda}, \quad \beta = \dfrac{\pi s\sin\theta}{\lambda}. \)</p>
 <p>The first bracket is the envelope; the second is the fringes. <b>Challenge:</b> show that the second bracket equals 1 whenever \( s\sin\theta = n\lambda \), and that between two bright fringes there are N − 1 dark points. Check your answer by counting on the simulation’s graph.</p>

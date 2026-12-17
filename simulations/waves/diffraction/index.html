@@ -19,8 +19,10 @@
     Intensity:     I(θ) = envelope × N-slit term   (normalised to 1 at θ = 0)
     Screen:        x = L tanθ
     Grating:       d sinθ = nλ, brightness of order n set by the envelope
-    Readouts:      fringe spacing w = λL/d (small angles),
-                   central maximum width 2λL/a (small angles)
+    Readouts:      fringe spacing w = λD/s (small angles),
+                   central maximum width 2λD/a (small angles)
+    Notation:      AQA symbols on screen (s slit separation, D screen distance,
+                   d grating spacing, n order). In the code S.d holds s and S.L holds D.
 
   GENOME LINKS
     AQA 7408 section 3.3.2.1 (interference), 3.3.2.2 (diffraction),
@@ -209,7 +211,7 @@
           <input type="range" id="lambda" min="380" max="700" step="1"></div>
         <div class="slider" id="sN"><label>Number of slits N <output id="oN"></output></label>
           <input type="range" id="N" min="1" max="6" step="1"></div>
-        <div class="slider" id="sD"><label>Slit separation d <output id="oD"></output></label>
+        <div class="slider" id="sD"><label>Slit separation s <output id="oD"></output></label>
           <input type="range" id="d" min="10" max="800" step="1"></div>
         <div class="slider" id="sA"><label>Slit width a <output id="oA"></output></label>
           <input type="range" id="a" min="5" max="200" step="1"></div>
@@ -226,7 +228,7 @@
       <details class="drawer">
         <summary>More settings</summary>
         <div class="sliders">
-          <div class="slider"><label>Screen distance L <output id="oL"></output></label>
+          <div class="slider"><label>Screen distance D <output id="oL"></output></label>
             <input type="range" id="L" min="0.5" max="5" step="0.05"></div>
           <div class="slider"><label>Source bandwidth <output id="oBand"></output></label>
             <input type="range" id="band" min="0" max="20" step="0.5"></div>
@@ -236,7 +238,7 @@
             <input type="range" id="spot" min="0.5" max="8" step="0.1"></div>
         </div>
         <div class="switchRow">
-          <label class="check"><input type="checkbox" id="fixedView"> Freeze the screen width (so changing d or a visibly moves the fringes)</label>
+          <label class="check"><input type="checkbox" id="fixedView"> Freeze the screen width (so changing s or a visibly moves the fringes)</label>
           <label class="check"><input type="checkbox" id="predict"> Hide the pattern until revealed (predict first)</label>
         </div>
       </details>
@@ -246,10 +248,10 @@
         <div class="info">
           <table>
             <tr><td>Single-slit envelope</td><td>\( \left(\dfrac{\sin\alpha}{\alpha}\right)^2,\quad \alpha=\dfrac{\pi a\sin\theta}{\lambda} \)</td></tr>
-            <tr><td>N-slit fringes</td><td>\( \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2,\quad \beta=\dfrac{\pi d\sin\theta}{\lambda} \)</td></tr>
-            <tr><td>Screen position</td><td>\( x = L\tan\theta \)</td></tr>
+            <tr><td>N-slit fringes</td><td>\( \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2,\quad \beta=\dfrac{\pi s\sin\theta}{\lambda} \)</td></tr>
+            <tr><td>Screen position</td><td>\( x = D\tan\theta \)</td></tr>
             <tr><td>Grating maxima</td><td>\( d\sin\theta = n\lambda \)</td></tr>
-            <tr><td>Fringe spacing (small angles)</td><td>\( w = \dfrac{\lambda L}{d} \)</td></tr>
+            <tr><td>Fringe spacing (small angles)</td><td>\( w = \dfrac{\lambda D}{s} \)</td></tr>
           </table>
           <p><b>Model limits.</b> Far-field (Fraunhofer) diffraction; all slits identical and evenly lit.
           White light is an equal-energy spectrum sampled every 5 nm (every 1 nm for gratings), so gratings show continuous spectra.
@@ -282,7 +284,7 @@ const SPECTRUM_MIN = 380, SPECTRUM_MAX = 700;
 const PRESETS = [
   { name:"Young’s double slit", s:{ mode:"slits", light:"mono", lambda:633, N:2, d:250, a:40, L:2.0 } },
   { name:"Single slit",         s:{ mode:"slits", light:"mono", lambda:532, N:1, d:100, a:50, L:2.0 } },
-  { name:"Missing orders (d = 2a)", s:{ mode:"slits", light:"mono", lambda:600, N:4, d:100, a:50, L:2.0 } },
+  { name:"Missing orders (s = 2a)", s:{ mode:"slits", light:"mono", lambda:600, N:4, d:100, a:50, L:2.0 } },
   { name:"Wide slit",           s:{ mode:"slits", light:"mono", lambda:500, N:1, d:500, a:200, L:3.0 } },
   { name:"White light, double slit", s:{ mode:"slits", light:"white", lambda:550, N:2, d:200, a:40, L:2.0 } },
   { name:"Sodium lamp grating", s:{ mode:"grating", light:"mono", lambda:589, lines:600, open:0.45, L:2.0 } },
@@ -309,7 +311,7 @@ const SLIDERS = ["lambda","N","d","a","lines","open","L","band","blur","spot"];
 /* 5a. sin(x)/x with the x → 0 limit handled */
 function sinc(x){ return Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x; }
 
-/* 5b. Normalised intensity at angle θ for N slits of width a, separation d.
+/* 5b. Normalised intensity at angle θ for N slits of width a, separation d (AQA: s).
        Returns {env, fringe, total}, each 1 at θ = 0. */
 function intensity(theta, lambda, a, d, N){
   const s = Math.sin(theta);
@@ -592,14 +594,14 @@ function updateReadout(){
   const lamText = S.light === "white" ? "white light (380–700 nm)" : `λ = ${S.lambda} nm`;
   if (S.mode === "slits"){
     const a = S.a * UM, d = S.d * UM;
-    lines.push(`${lamText}   N = ${S.N}   L = ${S.L.toFixed(2)} m`);
+    lines.push(`${lamText}   N = ${S.N}   D = ${S.L.toFixed(2)} m`);
     if (S.light === "mono"){
-      if (S.N > 1) lines.push(`fringe spacing w = λL/d = ${fmtLen(lam * S.L / d)}`);
-      lines.push(`central maximum width 2λL/a = ${fmtLen(2 * lam * S.L / a)}`);
+      if (S.N > 1) lines.push(`fringe spacing w = λD/s = ${fmtLen(lam * S.L / d)}`);
+      lines.push(`central maximum width 2λD/a = ${fmtLen(2 * lam * S.L / a)}`);
       const ratio = d / a;
       if (S.N > 1 && Math.abs(ratio - Math.round(ratio)) < 0.02 && Math.round(ratio) >= 2)
         { const k = Math.round(ratio);
-          lines.push(`<span class="warn">d/a = ${k}: orders ${k}, ${2 * k}, ${3 * k}… land on envelope minima and are missing</span>`); }
+          lines.push(`<span class="warn">s/a = ${k}: orders ${k}, ${2 * k}, ${3 * k}… land on envelope minima and are missing</span>`); }
     }
   } else {
     const d = gratingD();
