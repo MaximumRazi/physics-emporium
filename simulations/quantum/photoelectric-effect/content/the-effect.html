@@ -1,0 +1,52 @@
+<div class="content">
+<h2>The photoelectric effect</h2>
+<p>Shine ultraviolet light on a clean zinc plate and electrons fly out of its surface. Shine bright red light on the same plate and nothing happens at all, however bright the light. Explaining that difference is what made physicists accept that light comes in packets: <b>photons</b>.</p>
+
+<h3>Photons</h3>
+<p>Light arrives as photons, each carrying a fixed amount of energy that depends only on its frequency:</p>
+<p style="text-align:center">\( E = hf = \dfrac{hc}{\lambda} \)</p>
+<p>where h = 6.63 × 10<sup>−34</sup> J s is the Planck constant. Ultraviolet photons carry more energy than visible ones; red photons carry the least.</p>
+
+<h3>One photon, one electron</h3>
+<p>Each photon gives <b>all</b> its energy to <b>one</b> electron. To escape, the electron must use some of that energy to get out of the metal. The smallest energy needed is the metal’s <b>work function</b>, φ. Whatever is left over becomes the electron’s kinetic energy:</p>
+<figure>
+<svg viewBox="0 0 560 170" role="img" aria-label="Photon energy hf split into work function and maximum kinetic energy">
+  <g font-family="Inter, sans-serif" font-size="13">
+    <rect x="80" y="40" width="400" height="40" fill="rgba(170,90,255,0.35)" stroke="#AA5AFF"/>
+    <text x="280" y="65" fill="#EAF0FF" text-anchor="middle">photon energy hf</text>
+    <rect x="80" y="100" width="290" height="40" fill="rgba(103,183,255,0.25)" stroke="#67B7FF"/>
+    <text x="225" y="125" fill="#EAF0FF" text-anchor="middle">work function φ (to escape)</text>
+    <rect x="370" y="100" width="110" height="40" fill="rgba(124,255,178,0.25)" stroke="#7CFFB2"/>
+    <text x="425" y="125" fill="#EAF0FF" text-anchor="middle">Ek(max)</text>
+    <text x="280" y="162" fill="#AAB7DF" text-anchor="middle">hf = φ + Ek(max)</text>
+  </g>
+</svg>
+<figcaption>The photon’s energy pays the “escape fee” φ; the rest is kinetic energy.</figcaption>
+</figure>
+<p style="text-align:center">\( hf = \phi + E_{k(\max)} \)</p>
+<p>This is Einstein’s photoelectric equation. It gives the <b>maximum</b> kinetic energy, because electrons deeper in the metal lose extra energy on the way out, so most emerge with less.</p>
+
+<h3>The threshold frequency</h3>
+<p>If hf is less than φ, no electron can escape, so nothing happens, <b>however many photons arrive</b>. The lowest frequency that works is the <b>threshold frequency</b>:</p>
+<p style="text-align:center">\( f_0 = \dfrac{\phi}{h} \)</p>
+<p>Different metals have different work functions. Zinc (4.3 eV) needs ultraviolet, but caesium (2.1 eV) works with visible light.</p>
+
+<h3>Measuring Ek(max): the stopping potential</h3>
+<p>Make the collector negative compared with the metal plate. Emitted electrons now have to climb an energy “hill” of eV to reach it. As V increases, more electrons are turned back, and the current falls. It reaches zero at the <b>stopping potential</b> V<sub>s</sub>, when even the fastest electrons are stopped:</p>
+<p style="text-align:center">\( eV_s = E_{k(\max)} \)</p>
+
+<h3>Worked example: zinc in ultraviolet</h3>
+<p>Light of wavelength 250 nm falls on zinc (φ = 4.3 eV).</p>
+<p style="text-align:center">\( E = \dfrac{hc}{\lambda} = \dfrac{6.63\times10^{-34}\times3.00\times10^{8}}{250\times10^{-9}} = 7.96\times10^{-19}\ \text{J} = 4.97\ \text{eV} \)</p>
+<p style="text-align:center">\( E_{k(\max)} = 4.97 - 4.3 = 0.67\ \text{eV}, \qquad V_s = 0.67\ \text{V} \)</p>
+
+<div class="try"><b>Try it.</b> Click <i>Zinc in ultraviolet</i>. Drag the stopping potential up until the current just reaches zero, and compare it with the readout. Then click <i>Zinc in bright red light: nothing</i>, and turn the intensity up to 100%.</div>
+
+<div class="further">
+<b>Going further: measuring the Planck constant</b>
+<p>Rearrange Einstein’s equation using eV<sub>s</sub> = E<sub>k(max)</sub>:</p>
+<p style="text-align:center">\( V_s = \dfrac{h}{e}\,f - \dfrac{\phi}{e} \)</p>
+<p>So a graph of stopping potential against frequency is a straight line with gradient h/e. Measure V<sub>s</sub> for several frequencies, find the gradient, and multiply by e to get h. The line meets the frequency axis at f<sub>0</sub>. This is how Robert Millikan measured h in 1916, trying (and failing) to prove Einstein wrong.</p>
+<p>On the simulation’s energy graph, every metal’s line has the <b>same gradient</b> (h), because h is a property of light, not of the metal. Only the threshold changes. <b>Challenge:</b> read two points off the green line and calculate h.</p>
+</div>
+</div>
