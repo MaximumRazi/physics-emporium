@@ -1,254 +1,705 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mr Hassan’s Diffraction &amp; Interference Laboratory</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Diffraction &amp; Interference Laboratory</title>
 
-  <!-- ===============================================================
-       MathJax (renders \( ... \))
-       - Your explainer tabs will use maths often; MathJax is ideal.
-       - Tip: If equations ever fail to render, it is usually because:
-           (a) the content was injected after MathJax typeset, so you must
-               re-run MathJax.typeset() (we do that in diffraction-ui.js)
-           (b) you used unescaped backslashes in HTML strings
-  =============================================================== -->
-  <script>
-    window.MathJax = {
-      tex: { inlineMath: [['\\(','\\)'], ['$', '$']] },
-      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
-    };
-  </script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Diffraction & Interference Laboratory (v2)
 
-  <!-- Emporium UI skin -->
-  <link rel="stylesheet" href="assets/ui.css" />
+  WHAT IT SHOWS
+    Light through 1 to 6 slits, or a diffraction grating, falling on a screen.
+    The single-slit envelope and the N-slit fringes are both visible, so
+    students can see why the fringes sit inside the envelope.
+
+  EQUATIONS USED (Fraunhofer, far-field)
+    Envelope:      (sin α / α)²            α = π a sinθ / λ
+    N-slit term:   [sin(Nβ) / (N sin β)]²  β = π d sinθ / λ
+    Intensity:     I(θ) = envelope × N-slit term   (normalised to 1 at θ = 0)
+    Screen:        x = L tanθ
+    Grating:       d sinθ = nλ, brightness of order n set by the envelope
+    Readouts:      fringe spacing w = λL/d (small angles),
+                   central maximum width 2λL/a (small angles)
+
+  GENOME LINKS
+    AQA 7408 section 3.3.2.1 (interference), 3.3.2.2 (diffraction),
+    including the diffraction grating. Context pattern: reading a
+    pattern to infer d, a or λ.
+
+  TEMPLATE RULES (Emporium simulation template v1)
+    1. The picture gets the screen: canvas area ≥ 65% of a laptop screen.
+    2. At most four sliders visible at once; everything else is in the
+       "More settings" drawer or a preset.
+    3. Physics model (section 5) is separate from drawing (section 7).
+    4. Constants and model limits are listed in the "Equations" panel.
+
+  FILE LAYOUT
+    1. Page set-up and styles
+    2. Page structure (HTML)
+    3. Constants and presets
+    4. State and DOM references
+    5. Physics model
+    6. Colour (wavelength to screen colour)
+    7. Drawing: screen and intensity graph
+    8. Readouts
+    9. Controls, presets and drawer
+    10. Explainer tabs
+    11. Start-up
+============================================================================ -->
+
+<!-- 1. PAGE SET-UP AND STYLES ================================================= -->
+<script>
+  /* MathJax renders \( ... \) in the explainer tabs and the equations panel. */
+  window.MathJax = {
+    tex: { inlineMath: [['\\(','\\)']] },
+    options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<!-- Shared house style: fonts, palette, panels, buttons -->
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
+
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:42% 58%; gap:8px; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
+
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:10px; top:8px; font-family:var(--font-mono); font-size:0.8rem;
+            color:var(--ink); background:rgba(4,6,12,0.72); border:1px solid var(--hairline);
+            border-radius:8px; padding:6px 9px; line-height:1.5; pointer-events:none; }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
+
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
+
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-mono); color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
+
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
+
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:340px; grid-template-rows:40% 60%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
 </head>
 
-<body>
-<header>
-  <div class="titleRow">
-    <div>
-      <h1>Mr Hassan’s Diffraction &amp; Interference Laboratory</h1>
-      <div class="subtitle">
-        Single slit, 1–6 slits, and a diffraction grating —
-        designed to make the single-slit envelope feel obvious,
-        and to show white-light spectra cleanly.
+<body data-room="laboratory">
+<!-- 2. PAGE STRUCTURE ======================================================== -->
+<div class="page">
+
+  <div class="topbar">
+    <h1>Mr Hassan’s Diffraction &amp; Interference Laboratory</h1>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="single">Single slit: what’s going on?</button>
+    <button class="tab" data-tab="why">Why N slits sit inside the envelope</button>
+    <button class="tab" data-tab="grating">Diffraction grating: orders &amp; spectra</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <!-- Simulation tab -->
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel" id="screenPanel">
+        <canvas id="screen"></canvas>
+        <div class="readout" id="readout"></div>
+        <div class="cover" id="cover">
+          <div>Pattern hidden. Predict what the screen will show, then reveal it.</div>
+          <button class="emporium-btn" id="revealBtn">Reveal</button>
+        </div>
+      </div>
+      <div class="panel" id="graphPanel">
+        <canvas id="graph"></canvas>
+        <div class="graphKey" id="graphKey"></div>
       </div>
     </div>
-    
-  </div>
 
-  <!-- ===============================================================
-       Tabs
-       - “Simulation” stays on this page.
-       - Other tabs load content from /content/*.html (scalable pedagogy).
-  =============================================================== -->
-  <div class="tabs" id="tabs">
-    <div class="tabBtn active" data-tab="sim">Simulation</div>
-    <div class="tabBtn" data-tab="single">Single slit: what’s going on?</div>
-    <div class="tabBtn" data-tab="why">Why N slits sit inside the envelope</div>
-    <div class="tabBtn" data-tab="grating">Diffraction grating: orders & spectra</div>
-    <div class="tabBtn" data-tab="misconceptions">Misconceptions</div>
-    <div class="tabBtn" data-tab="exam">Exam-style questions</div>
-  </div>
-</header>
-
-<main>
-  <!-- =========================
-       SIMULATION PANEL
-  ========================== -->
-  <section class="tabPanel" id="tab-sim">
-    <div class="grid">
-      <div class="card">
-        <div class="cardHeader"><h2>Controls</h2></div>
-        <div class="cardBody">
-          <div class="controls">
-
-            <div class="row">
-              <label data-tip="&lt;b&gt;Predict&lt;/b&gt; hides the pattern so students must commit to a model first. Then you reveal it.">Teaching mode<span class="hint">Predict hides the pattern until you reveal it.</span></label>
-              <select id="teachMode">
-                <option value="show">Show pattern immediately</option>
-                <option value="predict">Predict first (hide pattern)</option>
-              </select>
-            </div>
-
-            <div class="row">
-              <label data-tip="Auto-zoom uses a 550 nm reference so changing &lt;b&gt;λ&lt;/b&gt; visibly moves fringes. Fixed is also great for demos.">Viewport mode<span class="hint">Fixed makes wavelength shifts visibly move orders.</span></label>
-              <select id="viewportMode">
-                <option value="auto">Auto-zoom (teaching-smart)</option>
-                <option value="fixed">Fixed width (see shifts)</option>
-              </select>
-            </div>
-
-            <div class="row">
-              <label data-tip="Presets are your ‘one-click demos’ for lessons: missing orders, Rayleigh resolution, clean grating spectra.">Teaching scenario<span class="hint">Useful “breaking point” demonstrations.</span></label>
-              <select id="presets">
-                <option value="">-- Load teaching scenario --</option>
-                <option value="missing-order">Missing orders (d/a ratio)</option>
-                <option value="rayleigh-limit">Just-resolved double slit</option>
-                <option value="wide-slit-paradox">Wide slit → geometric optics?</option>
-                <option value="grating-clean">Exam-standard grating (589 nm)</option>
-                <option value="white-light-grating">White light: grating spectrum</option>
-                <option value="white-light-double">White light: double slit</option>
-              </select>
-            </div>
-
-            <div class="row" id="rowLambda">
-              <label data-tip="In monochromatic mode: changing λ should move fringes/orders. In white mode the slider is disabled (white is not ‘one λ’).">Wavelength \(\lambda\) (nm)<span class="hint">Disabled in white-light mode.</span></label>
-              <input type="range" id="lambda" min="380" max="700" step="1" />
-              <div class="valueBox" id="lambdaVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="1–6 slits gives a continuous fringe pattern. Grating mode draws discrete orders (spots), which is what students expect from lab gratings.">Mode<span class="hint">1–6 slits shows fringes; grating shows discrete orders.</span></label>
-              <select id="mode">
-                <option value="multi">1–6 Slits</option>
-                <option value="grating">Diffraction Grating</option>
-              </select>
-            </div>
-
-            <div class="row" id="rowN">
-              <label data-tip="&lt;b&gt;N=1&lt;/b&gt; is the single-slit envelope. Increasing N makes fringes sharper and increases peak intensity.">Number of slits \(N\)<span class="hint">Set \(N=1\) for single slit.</span></label>
-              <input type="range" id="N" min="1" max="6" step="1" />
-              <div class="valueBox" id="NVal"></div>
-            </div>
-
-            <div class="row" id="rowLines" style="display:none;">
-              <label data-tip="If lines/mm is too high, then spacing d becomes smaller than λ and m=1 is physically impossible. The sim warns you in that case.">Grating (lines per mm)<span class="hint">Typical: 300–1200 lines/mm.</span></label>
-              <input type="range" id="linesPerMM" min="100" max="2000" step="10" />
-              <div class="valueBox" id="linesVal"></div>
-            </div>
-
-            <div class="row" id="rowOpenFrac" style="display:none;">
-              <label data-tip="Open fraction f = a_eff / d. This sets how strongly the single-slit envelope suppresses higher orders.">Grating open fraction \(f=a_\text{eff}/d\)<span class="hint">Try 0.25–0.6.</span></label>
-              <input type="range" id="openFrac" min="0.10" max="0.90" step="0.01" />
-              <div class="valueBox" id="openFracVal"></div>
-            </div>
-
-            <div class="row" id="rowSpot" style="display:none;">
-              <label data-tip="This is a teaching knob: it makes discrete grating orders readable. It corresponds to finite source size + screen blur.">Grating spot width (FWHM, mm)<span class="hint">Makes discrete orders visible.</span></label>
-              <input type="range" id="spotFwhm" min="0.8" max="8" step="0.1" />
-              <div class="valueBox" id="spotFwhmVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="White light uses RGB (blue nearer centre, red further out). Monochromatic uses a single λ and colours accordingly.">Light source<span class="hint">White light shows spectra.</span></label>
-              <select id="lightMode">
-                <option value="mono">Monochromatic (single \(\lambda\))</option>
-                <option value="white">White light (RGB blend)</option>
-              </select>
-            </div>
-
-            
-
-            <div class="row">
-              <label data-tip="Slit width a sets the envelope: first minimum when a sinθ = λ. Narrower a → wider pattern.">Slit width \(a\) (µm)<span class="hint">Envelope control.</span></label>
-              <input type="range" id="a" min="5" max="200" step="1" />
-              <div class="valueBox" id="aVal"></div>
-            </div>
-
-            <div class="row" id="rowD">
-              <label data-tip="Slit separation d sets fringe spacing: maxima when d sinθ = mλ. Larger d → closer fringes.">Slit separation \(d\) (µm)<span class="hint">Fringe spacing control.</span></label>
-              <input type="range" id="d" min="10" max="800" step="1" />
-              <div class="valueBox" id="dVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="Position on screen uses x = L tanθ. Larger L spreads the pattern out on the screen.">Screen distance \(L\) (m)<span class="hint">Use \(x=L\tan\theta\).</span></label>
-              <input type="range" id="L" min="0.5" max="5" step="0.01" />
-              <div class="valueBox" id="LVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="Adds a small blur to mimic imperfect optics and reduce ‘computer sharpness’. Grating blur is capped (spot width does most of the work).">Fuzziness (screen blur)<span class="hint">Adds realism.</span></label>
-              <input type="range" id="blur" min="0" max="12" step="0.1" />
-              <div class="valueBox" id="blurVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="Averages over a small wavelength range. Larger bandwidth smears fringes/orders.">Spectral bandwidth (nm)<span class="hint">Broadens slightly.</span></label>
-              <input type="range" id="band" min="0" max="20" step="0.2" />
-              <div class="valueBox" id="bandVal"></div>
-            </div>
-
-            <div class="row">
-              <label data-tip="Gaussian is fine for teaching. Lorentzian can look more like a diode spectrum (fatter tails).">Spectral profile<span class="hint">Gaussian vs Lorentzian weighting.</span></label>
-              <select id="specProfile">
-                <option value="gaussian">Gaussian</option>
-                <option value="lorentzian">Lorentzian (diode-like)</option>
-              </select>
-            </div>
-
-            <div class="row">
-              <label data-tip="Envelope = single slit. Interference = N-slit factor. Total = their product (what you actually see).">Plot overlays<span class="hint">Envelope, interference, total.</span></label>
-              <select id="overlay">
-                <option value="all">Envelope + Interference + Total</option>
-                <option value="total">Total only</option>
-                <option value="envelope">Envelope only</option>
-                <option value="interference">Interference only</option>
-              </select>
-            </div>
-
-            <div class="btnRow">
-              <button class="primary" id="resetBtn">Reset defaults</button>
-              <button class="warn" id="challengeBtn">Trap scenario</button>
-              <button class="danger" id="revealBtn" style="display:none;">Reveal pattern</button>
-            </div>
-
-            <div class="miniNote" style="margin-top:10px;">
-              If a grating shows only \(m=0\): check whether \(d&lt;\lambda\) (then \(m=1\) is impossible).
-            </div>
-
-          </div>
+    <div class="controls">
+      <!-- Switches: what kind of experiment, and what kind of light -->
+      <div class="switchRow">
+        <div class="seg" id="segMode">
+          <button data-v="slits" class="on">Slits</button>
+          <button data-v="grating">Grating</button>
+        </div>
+        <div class="seg" id="segLight">
+          <button data-v="mono" class="on">Single colour</button>
+          <button data-v="white">White light</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="cardHeader"><h2>Screen + Explanation Plot</h2></div>
-        <div class="canvasWrap">
-          <canvas id="screen" width="980" height="260"></canvas>
-          <canvas id="plot" width="980" height="320"></canvas>
+      <!-- The four headline sliders (grating mode swaps N and a for lines/mm and open fraction) -->
+      <div class="sliders">
+        <div class="slider" id="sLambda"><label>Wavelength λ <output id="oLambda"></output></label>
+          <input type="range" id="lambda" min="380" max="700" step="1"></div>
+        <div class="slider" id="sN"><label>Number of slits N <output id="oN"></output></label>
+          <input type="range" id="N" min="1" max="6" step="1"></div>
+        <div class="slider" id="sD"><label>Slit separation d <output id="oD"></output></label>
+          <input type="range" id="d" min="10" max="800" step="1"></div>
+        <div class="slider" id="sA"><label>Slit width a <output id="oA"></output></label>
+          <input type="range" id="a" min="5" max="200" step="1"></div>
+        <div class="slider hidden" id="sLines"><label>Lines per mm <output id="oLines"></output></label>
+          <input type="range" id="lines" min="100" max="1200" step="10"></div>
+        <div class="slider hidden" id="sOpen"><label>Open fraction a/d <output id="oOpen"></output></label>
+          <input type="range" id="open" min="0.10" max="0.90" step="0.01"></div>
+      </div>
 
-          <div class="predictOverlay" id="predictionOverlay">
-            <h3>Predict first (then reveal)</h3>
-            <ul>
-              <li>Where is the first envelope minimum? \(a\sin\theta=\lambda\).</li>
-              <li>Where are orders? \(d\sin\theta=m\lambda\).</li>
-              <li>Is \(m=1\) even possible? (needs \(d\ge\lambda\)).</li>
-            </ul>
-            <div class="hintBox" id="predictHintBox"></div>
-          </div>
+      <!-- One-click scenarios -->
+      <div class="presets" id="presets"><span>Try:</span></div>
 
-          <div class="miniNote">
-            Grating mode: discrete orders are rendered as spots. Multi-slit mode: continuous fringes.
-          </div>
+      <!-- Everything else folds away -->
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="sliders">
+          <div class="slider"><label>Screen distance L <output id="oL"></output></label>
+            <input type="range" id="L" min="0.5" max="5" step="0.05"></div>
+          <div class="slider"><label>Source bandwidth <output id="oBand"></output></label>
+            <input type="range" id="band" min="0" max="20" step="0.5"></div>
+          <div class="slider"><label>Screen blur <output id="oBlur"></output></label>
+            <input type="range" id="blur" min="0" max="8" step="0.1"></div>
+          <div class="slider"><label>Grating spot width <output id="oSpot"></output></label>
+            <input type="range" id="spot" min="0.5" max="8" step="0.1"></div>
         </div>
-      </div>
+        <div class="switchRow">
+          <label class="check"><input type="checkbox" id="fixedView"> Freeze the screen width (so changing d or a visibly moves the fringes)</label>
+          <label class="check"><input type="checkbox" id="predict"> Hide the pattern until revealed (predict first)</label>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Single-slit envelope</td><td>\( \left(\dfrac{\sin\alpha}{\alpha}\right)^2,\quad \alpha=\dfrac{\pi a\sin\theta}{\lambda} \)</td></tr>
+            <tr><td>N-slit fringes</td><td>\( \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2,\quad \beta=\dfrac{\pi d\sin\theta}{\lambda} \)</td></tr>
+            <tr><td>Screen position</td><td>\( x = L\tan\theta \)</td></tr>
+            <tr><td>Grating maxima</td><td>\( d\sin\theta = n\lambda \)</td></tr>
+            <tr><td>Fringe spacing (small angles)</td><td>\( w = \dfrac{\lambda L}{d} \)</td></tr>
+          </table>
+          <p><b>Model limits.</b> Far-field (Fraunhofer) diffraction; all slits identical and evenly lit.
+          White light is an equal-energy spectrum sampled every 5 nm (every 1 nm for gratings), so gratings show continuous spectra.
+          On-screen colours are approximate: screens can't show pure spectral colours.
+          A grating has so many lines that its orders are sharp; the spot width stands in for the beam's size and the screen's blur.</p>
+        </div>
+      </details>
     </div>
   </section>
 
-  <!-- =========================
-       CONTENT PANEL (loaded via fetch)
-  ========================== -->
-  <section class="tabPanel" id="tab-content" style="display:none;">
-    <div class="card">
-      <div class="cardHeader"><h2>Explainer</h2></div>
-      <div id="contentHost" class="content">
-        <!-- Injected from /content/*.html -->
-      </div>
-    </div>
-  </section>
+  <!-- Explainer tabs (content/*.html is loaded when first opened) -->
+  <section class="tabPanel" id="tab-single"></section>
+  <section class="tabPanel" id="tab-why"></section>
+  <section class="tabPanel" id="tab-grating"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
 
-  <div class="footer">Mr Hassan’s Diffraction &amp; Interference Laboratory</div>
-</main>
+<script>
+/* ============================================================================
+   3. CONSTANTS AND PRESETS
+============================================================================ */
+const NM = 1e-9, UM = 1e-6, MM = 1e-3;
+const LAMBDA_REF = 550 * NM;          // reference wavelength for auto-zoom
+const WHITE_STEP_SLITS = 5;           // nm between samples of white light (slits)
+const WHITE_STEP_GRATING = 1;         // nm between samples (gratings need finer steps)
+const SPECTRUM_MIN = 380, SPECTRUM_MAX = 700;
 
-<!-- ===============================================================
-     JavaScript modules
-     - UI imports the engine.
-     - Note: Because this uses ES modules, you must serve it via HTTP
-       (Netlify, or a local server), not file://.
-=============================================================== -->
-<script type="module" src="js/diffraction-ui.js"></script>
+/* Presets set every control at once. Values in the units shown on the sliders. */
+const PRESETS = [
+  { name:"Young’s double slit", s:{ mode:"slits", light:"mono", lambda:633, N:2, d:250, a:40, L:2.0 } },
+  { name:"Single slit",         s:{ mode:"slits", light:"mono", lambda:532, N:1, d:100, a:50, L:2.0 } },
+  { name:"Missing orders (d = 2a)", s:{ mode:"slits", light:"mono", lambda:600, N:4, d:100, a:50, L:2.0 } },
+  { name:"Wide slit",           s:{ mode:"slits", light:"mono", lambda:500, N:1, d:500, a:200, L:3.0 } },
+  { name:"White light, double slit", s:{ mode:"slits", light:"white", lambda:550, N:2, d:200, a:40, L:2.0 } },
+  { name:"Sodium lamp grating", s:{ mode:"grating", light:"mono", lambda:589, lines:600, open:0.45, L:2.0 } },
+  { name:"White light grating", s:{ mode:"grating", light:"white", lambda:550, lines:300, open:0.45, L:2.0 } },
+];
+
+/* ============================================================================
+   4. STATE AND DOM REFERENCES
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = {                       // current settings (SI units after conversion)
+  mode:"slits", light:"mono",
+  lambda:633, N:2, d:250, a:40, lines:600, open:0.45,
+  L:2.0, band:0, blur:1.0, spot:2.0,
+  fixedView:false, predict:false, revealed:true
+};
+const SLIDERS = ["lambda","N","d","a","lines","open","L","band","blur","spot"];
+
+/* ============================================================================
+   5. PHYSICS MODEL
+   Pure functions: no drawing here, so they can be checked on their own.
+============================================================================ */
+
+/* 5a. sin(x)/x with the x → 0 limit handled */
+function sinc(x){ return Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x; }
+
+/* 5b. Normalised intensity at angle θ for N slits of width a, separation d.
+       Returns {env, fringe, total}, each 1 at θ = 0. */
+function intensity(theta, lambda, a, d, N){
+  const s = Math.sin(theta);
+  const alpha = Math.PI * a * s / lambda;
+  const beta  = Math.PI * d * s / lambda;
+  const env = sinc(alpha) ** 2;
+  let fringe = 1;
+  if (N > 1){
+    const sb = Math.sin(beta);
+    fringe = Math.abs(sb) < 1e-9 ? 1 : (Math.sin(N * beta) / (N * sb)) ** 2;
+  }
+  return { env, fringe, total: env * fringe };
+}
+
+/* 5c. Wavelength samples for the source: one line, a narrow band, or white light.
+       Each sample is {lambda (m), weight}. Weights sum to 1. */
+function sourceSamples(){
+  if (S.light === "white"){
+    const step = S.mode === "grating" ? WHITE_STEP_GRATING : WHITE_STEP_SLITS;
+    const out = [];
+    for (let nm = SPECTRUM_MIN; nm <= SPECTRUM_MAX; nm += step) out.push({ lambda: nm * NM, weight: 1 });
+    return normaliseWeights(out);
+  }
+  if (S.band <= 0) return [{ lambda: S.lambda * NM, weight: 1 }];
+  // Gaussian line shape: bandwidth is the full width at half maximum
+  const sigma = S.band / 2.355, out = [];
+  for (let k = -6; k <= 6; k++){
+    const nm = S.lambda + k * sigma / 2;
+    out.push({ lambda: nm * NM, weight: Math.exp(-0.5 * (k / 2) ** 2) });
+  }
+  return normaliseWeights(out);
+}
+function normaliseWeights(arr){
+  const t = arr.reduce((s, o) => s + o.weight, 0);
+  arr.forEach(o => o.weight /= t);
+  return arr;
+}
+
+/* 5d. Grating geometry in SI units */
+function gratingD(){ return MM / S.lines; }             // d = 1 mm / lines per mm
+function gratingA(){ return S.open * gratingD(); }       // effective slit width a = f × d
+
+/* 5e. Visible grating orders for one wavelength: d sinθ = nλ, sinθ < 1 */
+function gratingOrders(lambda){
+  const d = gratingD(), a = gratingA(), out = [];
+  const nMax = Math.floor(d / lambda - 1e-12);
+  for (let n = -nMax; n <= nMax; n++){
+    const theta = Math.asin(n * lambda / d);
+    const env = sinc(Math.PI * a * Math.sin(theta) / lambda) ** 2;
+    out.push({ n, theta, x: S.L * Math.tan(theta), env });
+  }
+  return out;
+}
+
+/* 5f. Half-width of the visible screen region, x from −X to +X (metres).
+       Auto: chosen from a, d and N using a 550 nm reference, so changing λ
+       visibly moves the fringes. Fixed: the width is frozen when the box is
+       ticked, so changing d or a also visibly moves the fringes. */
+let frozenX = null;
+function autoHalfWidth(){
+  let sinEdge;
+  if (S.mode === "grating"){
+    sinEdge = Math.min(0.94, 2.4 * LAMBDA_REF / gratingD());     // show up to about second order
+  } else {
+    const env = 2.2 * LAMBDA_REF / (S.a * UM);                   // a little past the second envelope minimum
+    sinEdge = Math.min(0.94, S.N > 1 ? Math.max(env * 0.7, 6 * LAMBDA_REF / (S.d * UM)) : env);
+  }
+  return S.L * Math.tan(Math.asin(sinEdge));
+}
+function screenHalfWidth(){
+  if (S.fixedView){ if (frozenX === null) frozenX = autoHalfWidth(); return frozenX; }
+  frozenX = null;
+  return autoHalfWidth();
+}
+
+/* 5g. Screen profile: intensity (and colour) at each of W pixel columns.
+       Returns arrays R, G, B (0..1 after scaling) and the mono intensity curve. */
+function screenProfile(W){
+  const X = screenHalfWidth();
+  const R = new Float32Array(W), G = new Float32Array(W), B = new Float32Array(W);
+  const I = new Float32Array(W), ENV = new Float32Array(W), FR = new Float32Array(W);
+  const samples = sourceSamples();
+  const px = i => (i / (W - 1) * 2 - 1) * X;                    // pixel → x on screen
+
+  if (S.mode === "slits"){
+    const a = S.a * UM, d = S.d * UM, N = S.N;
+    for (const { lambda, weight } of samples){
+      const [r, g, b] = spectralRGB(lambda / NM);
+      for (let i = 0; i < W; i++){
+        const theta = Math.atan(px(i) / S.L);
+        const v = intensity(theta, lambda, a, d, N);
+        const w = weight * v.total;
+        R[i] += w * r; G[i] += w * g; B[i] += w * b; I[i] += w;
+        ENV[i] += weight * v.env; FR[i] += weight * v.fringe;
+      }
+    }
+  } else {
+    // Grating: each order is a Gaussian spot of the chosen width (FWHM)
+    const sig = (S.spot * MM) / 2.355;
+    for (const { lambda, weight } of samples){
+      const [r, g, b] = spectralRGB(lambda / NM);
+      for (const o of gratingOrders(lambda)){
+        const i0 = Math.round((o.x / X + 1) / 2 * (W - 1));
+        const reach = Math.ceil(4 * sig / (2 * X) * (W - 1)) + 1;
+        for (let i = Math.max(0, i0 - reach); i <= Math.min(W - 1, i0 + reach); i++){
+          const w = weight * o.env * Math.exp(-0.5 * ((px(i) - o.x) / sig) ** 2);
+          R[i] += w * r; G[i] += w * g; B[i] += w * b; I[i] += w;
+        }
+      }
+    }
+  }
+  if (S.blur > 0) [R, G, B, I].forEach(arr => blur1D(arr, S.blur));
+  return { X, R, G, B, I, ENV, FR, samples };
+}
+
+/* 5h. Small Gaussian blur (σ in pixels) standing in for imperfect optics */
+function blur1D(arr, sigma){
+  const r = Math.ceil(3 * sigma), k = [];
+  let t = 0;
+  for (let j = -r; j <= r; j++){ const v = Math.exp(-0.5 * (j / sigma) ** 2); k.push(v); t += v; }
+  const src = arr.slice();
+  for (let i = 0; i < arr.length; i++){
+    let s = 0;
+    for (let j = -r; j <= r; j++){ const q = Math.min(arr.length - 1, Math.max(0, i + j)); s += src[q] * k[j + r]; }
+    arr[i] = s / t;
+  }
+}
+
+/* ============================================================================
+   6. COLOUR: WAVELENGTH TO SCREEN COLOUR
+   Approximate visible-spectrum colours (after Dan Bruton), with the
+   intensity fall-off at the ends of the spectrum. White light is balanced
+   so that the undiffracted centre looks white, as it does in the lab.
+============================================================================ */
+function spectralRGB(nm){
+  let r = 0, g = 0, b = 0;
+  if (nm < 440){ r = -(nm - 440) / 60; b = 1; }
+  else if (nm < 490){ g = (nm - 440) / 50; b = 1; }
+  else if (nm < 510){ g = 1; b = -(nm - 510) / 20; }
+  else if (nm < 580){ r = (nm - 510) / 70; g = 1; }
+  else if (nm < 645){ r = 1; g = -(nm - 645) / 65; }
+  else { r = 1; }
+  let f = 1;
+  if (nm < 420) f = 0.3 + 0.7 * (nm - 380) / 40;
+  else if (nm > 645) f = 0.3 + 0.7 * (700 - nm) / 55;
+  return [r * f, g * f, b * f];
+}
+let WHITE_BALANCE = [1, 1, 1];
+function computeWhiteBalance(){
+  let r = 0, g = 0, b = 0;
+  for (let nm = SPECTRUM_MIN; nm <= SPECTRUM_MAX; nm++){ const c = spectralRGB(nm); r += c[0]; g += c[1]; b += c[2]; }
+  const m = Math.max(r, g, b);
+  WHITE_BALANCE = [m / r, m / g, m / b];
+}
+
+/* ============================================================================
+   7. DRAWING: SCREEN AND INTENSITY GRAPH
+============================================================================ */
+const screen = $("screen"), graph = $("graph");
+const sctx = screen.getContext("2d"), gctx = graph.getContext("2d");
+
+/* 7a. Match canvas pixels to the display (sharp on high-resolution screens) */
+function fitCanvas(c){
+  const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = Math.max(1, Math.round(r.width * dpr));
+  c.height = Math.max(1, Math.round(r.height * dpr));
+  return dpr;
+}
+
+/* 7b. The screen: a band of light, brightness and colour from the profile */
+function drawScreen(p){
+  const W = screen.width, H = screen.height;
+  sctx.fillStyle = "#000"; sctx.fillRect(0, 0, W, H);
+  if (S.predict && !S.revealed) return;
+
+  // Scale so the brightest column is just at full brightness; a mild
+  // gamma (0.6) lets faint outer fringes show, as the eye sees them.
+  const white = S.light === "white";
+  let peak = 1e-12;
+  for (let i = 0; i < W; i++){
+    const r = p.R[i] * (white ? WHITE_BALANCE[0] : 1), g = p.G[i] * (white ? WHITE_BALANCE[1] : 1), b = p.B[i] * (white ? WHITE_BALANCE[2] : 1);
+    peak = Math.max(peak, r, g, b);
+  }
+  const img = sctx.createImageData(W, 1);
+  for (let i = 0; i < W; i++){
+    const gamma = S.mode === "grating" ? 0.4 : 0.6;   // gratings: spread light is much fainter than the zero order
+    const scale = c => Math.round(255 * Math.pow(Math.min(1, c / peak), gamma));
+    img.data[4 * i]     = scale(p.R[i] * (white ? WHITE_BALANCE[0] : 1));
+    img.data[4 * i + 1] = scale(p.G[i] * (white ? WHITE_BALANCE[1] : 1));
+    img.data[4 * i + 2] = scale(p.B[i] * (white ? WHITE_BALANCE[2] : 1));
+    img.data[4 * i + 3] = 255;
+  }
+  // Band of light occupies the middle 60% of the panel height, with soft edges
+  const top = Math.round(H * 0.25), bot = Math.round(H * 0.85);
+  for (let y = top; y < bot; y++){
+    const edge = Math.min(1, (y - top) / (H * 0.08), (bot - y) / (H * 0.08));
+    sctx.globalAlpha = Math.max(0, edge);
+    sctx.putImageData(img, 0, y);
+  }
+  sctx.globalAlpha = 1;
+
+  // Scale bar along the bottom: ticks every sensible distance on the screen
+  drawScale(sctx, W, H, p.X);
+}
+
+/* 7c. Distance scale under the screen (cm or mm) */
+function drawScale(ctx, W, H, X){
+  const dpr = window.devicePixelRatio || 1;
+  const span = 2 * X;                                   // metres across the panel
+  const nice = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5];
+  const step = nice.find(s => span / s <= 10) || 0.5;
+  ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  const y = H - 6 * dpr;
+  for (let x = -Math.floor(X / step) * step; x <= X + 1e-12; x += step){
+    const px = (x / X + 1) / 2 * W;
+    ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y - 5 * dpr); ctx.stroke();
+    const lab = step >= 0.01 ? `${Math.round(x * 100)} cm` : `${Math.round(x * 1000)} mm`;
+    if (Math.abs(x) < 1e-12 || W / (span / step) > 60 * dpr) ctx.fillText(lab, px, y - 8 * dpr);
+  }
+}
+
+/* 7d. Intensity graph: total (white), envelope (green, dashed), fringe term (gold) */
+function drawGraph(p){
+  const W = graph.width, H = graph.height, dpr = window.devicePixelRatio || 1;
+  gctx.fillStyle = "#04060c"; gctx.fillRect(0, 0, W, H);
+  if (S.predict && !S.revealed) return;
+  const padB = 26 * dpr, padT = 30 * dpr, plotH = H - padB - padT;
+  const yOf = v => padT + plotH * (1 - v);
+
+  // Axis line and grid
+  gctx.strokeStyle = "rgba(103,183,255,0.12)"; gctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++){ const y = yOf(k / 4); gctx.beginPath(); gctx.moveTo(0, y); gctx.lineTo(W, y); gctx.stroke(); }
+
+  const line = (arr, colour, dash, norm) => {
+    gctx.strokeStyle = colour; gctx.lineWidth = 2 * dpr; gctx.setLineDash(dash.map(v => v * dpr));
+    gctx.beginPath();
+    for (let i = 0; i < W; i++){ const y = yOf(Math.min(1.08, arr[i] / norm)); i ? gctx.lineTo(i, y) : gctx.moveTo(i, y); }
+    gctx.stroke(); gctx.setLineDash([]);
+  };
+  let peak = 1e-12; for (let i = 0; i < W; i++) peak = Math.max(peak, p.I[i]);
+  // Grating: the zero order holds every wavelength at once, so it dwarfs the
+  // spectra. Scale to the brightest light away from the centre and let the
+  // zero order run off the top of the graph (labelled).
+  let clipped = false;
+  if (S.mode === "grating"){
+    const keep = 4 * (S.spot * MM / 2.355) + 2 * p.X / W * 3;
+    let side = 0;
+    for (let i = 0; i < W; i++){ const x = (i / (W - 1) * 2 - 1) * p.X; if (Math.abs(x) > keep) side = Math.max(side, p.I[i]); }
+    if (side > 0 && side < 0.5 * peak){ peak = side / 0.9; clipped = true; }
+  }
+
+  const showParts = S.mode === "slits" && S.light === "mono";
+  if (showParts && S.N > 1) line(p.FR, "rgba(212,175,106,0.55)", [], 1);
+  if (showParts) line(p.ENV, "rgba(124,255,178,0.9)", [6, 5], 1);
+  line(p.I, "#EAF0FF", [], peak);
+
+  // Axis label
+  gctx.fillStyle = "rgba(170,183,223,0.8)"; gctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`;
+  gctx.textAlign = "left"; gctx.fillText("Intensity (relative)", 8 * dpr, padT - 10 * dpr);
+  gctx.textAlign = "center"; gctx.fillText("Position on screen x", W / 2, H - 8 * dpr);
+  if (clipped){ gctx.fillStyle = "rgba(255,204,102,0.9)"; gctx.textAlign = "left"; gctx.fillText("← zero order: off the scale", W / 2 + 10 * dpr, padT + 8 * dpr); }
+
+  $("graphKey").innerHTML = showParts
+    ? `<i style="background:#EAF0FF"></i>Total` +
+      `<i style="background:#7CFFB2"></i>Single-slit envelope` +
+      (S.N > 1 ? `<i style="background:#D4AF6A"></i>N-slit fringes` : "")
+    : `<i style="background:#EAF0FF"></i>Total intensity`;
+}
+
+/* ============================================================================
+   8. READOUTS (overlaid on the screen)
+============================================================================ */
+function fmtLen(m){
+  if (m >= 0.01) return (m * 100).toFixed(1) + " cm";
+  return (m * 1000).toFixed(m >= 0.001 ? 2 : 3) + " mm";
+}
+function updateReadout(){
+  const lam = S.lambda * NM, lines = [];
+  const lamText = S.light === "white" ? "white light (380–700 nm)" : `λ = ${S.lambda} nm`;
+  if (S.mode === "slits"){
+    const a = S.a * UM, d = S.d * UM;
+    lines.push(`${lamText}   N = ${S.N}   L = ${S.L.toFixed(2)} m`);
+    if (S.light === "mono"){
+      if (S.N > 1) lines.push(`fringe spacing w = λL/d = ${fmtLen(lam * S.L / d)}`);
+      lines.push(`central maximum width 2λL/a = ${fmtLen(2 * lam * S.L / a)}`);
+      const ratio = d / a;
+      if (S.N > 1 && Math.abs(ratio - Math.round(ratio)) < 0.02 && Math.round(ratio) >= 2)
+        { const k = Math.round(ratio);
+          lines.push(`<span class="warn">d/a = ${k}: orders ${k}, ${2 * k}, ${3 * k}… land on envelope minima and are missing</span>`); }
+    }
+  } else {
+    const d = gratingD();
+    lines.push(`${lamText}   ${S.lines} lines/mm   d = ${(d / UM).toFixed(2)} µm`);
+    if (S.light === "mono"){
+      const nMax = Math.floor(d / lam - 1e-12);
+      if (nMax < 1) lines.push(`<span class="warn">d < λ: no first order is possible</span>`);
+      else {
+        lines.push(`first order θ₁ = ${(Math.asin(lam / d) * 180 / Math.PI).toFixed(1)}°   highest order n = ${nMax}`);
+      }
+    }
+  }
+  if (S.predict && !S.revealed) lines.length = 1;
+  $("readout").innerHTML = lines.join("<br>");
+}
+
+/* ============================================================================
+   9. CONTROLS, PRESETS AND DRAWER
+============================================================================ */
+function render(){
+  fitCanvas(screen); fitCanvas(graph);
+  const p = screenProfile(screen.width);
+  drawScreen(p); drawGraph(p); updateReadout();
+  $("cover").classList.toggle("show", S.predict && !S.revealed);
+}
+let pending = false;
+function requestRender(){ if (!pending){ pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+
+/* 9a. Show slider values with units */
+function showValues(){
+  $("oLambda").textContent = S.light === "white" ? "white" : `${S.lambda} nm`;
+  $("oN").textContent = S.N;
+  $("oD").textContent = `${S.d} µm`;
+  $("oA").textContent = `${S.a} µm`;
+  $("oLines").textContent = S.lines;
+  $("oOpen").textContent = S.open.toFixed(2);
+  $("oL").textContent = `${S.L.toFixed(2)} m`;
+  $("oBand").textContent = S.band ? `${S.band} nm` : "single line";
+  $("oBlur").textContent = S.blur.toFixed(1);
+  $("oSpot").textContent = `${S.spot.toFixed(1)} mm`;
+  $("lambda").disabled = S.light === "white";
+}
+
+/* 9b. Swap sliders between slits and grating; keep four visible */
+function showModeSliders(){
+  const g = S.mode === "grating";
+  $("sN").classList.toggle("hidden", g); $("sD").classList.toggle("hidden", g); $("sA").classList.toggle("hidden", g);
+  $("sLines").classList.toggle("hidden", !g); $("sOpen").classList.toggle("hidden", !g);
+  document.querySelectorAll("#segMode button").forEach(b => b.classList.toggle("on", b.dataset.v === S.mode));
+  document.querySelectorAll("#segLight button").forEach(b => b.classList.toggle("on", b.dataset.v === S.light));
+}
+
+/* 9c. Copy state into the controls (after a preset) */
+function syncControls(){
+  SLIDERS.forEach(k => { $(k).value = S[k]; });
+  $("fixedView").checked = S.fixedView; $("predict").checked = S.predict;
+  showModeSliders(); showValues();
+}
+
+/* 9d. Wire up sliders, switches and checkboxes */
+SLIDERS.forEach(k => $(k).addEventListener("input", e => {
+  S[k] = parseFloat(e.target.value);
+  if (k === "d" && S.d < S.a){ S.a = S.d; $("a").value = S.a; }       // slits can't be wider than their spacing
+  if (k === "a" && S.a > S.d){ S.d = S.a; $("d").value = S.d; }
+  showValues(); requestRender();
+}));
+document.querySelectorAll("#segMode button").forEach(b => b.addEventListener("click", () => { S.mode = b.dataset.v; showModeSliders(); requestRender(); }));
+document.querySelectorAll("#segLight button").forEach(b => b.addEventListener("click", () => { S.light = b.dataset.v; showModeSliders(); showValues(); requestRender(); }));
+$("fixedView").addEventListener("change", e => { S.fixedView = e.target.checked; frozenX = null; requestRender(); });
+$("predict").addEventListener("change", e => { S.predict = e.target.checked; S.revealed = !S.predict; requestRender(); });
+$("revealBtn").addEventListener("click", () => { S.revealed = true; requestRender(); });
+
+/* 9e. Preset chips */
+PRESETS.forEach(pr => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = pr.name;
+  b.addEventListener("click", () => {
+    Object.assign(S, pr.s);
+    S.revealed = !S.predict;                        // a new scenario is hidden again in predict mode
+    frozenX = null;                                 // a new scenario gets a fresh screen width
+    syncControls(); requestRender();
+  });
+  $("presets").appendChild(b);
+});
+
+window.addEventListener("resize", requestRender);
+
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { single:"content/single-slit.html", why:"content/multi-slit.html",
+  grating:"content/grating.html", misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      const html = await (await fetch(TAB_FILES[key])).text();
+      $("tab-" + key).innerHTML = html; loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+  if (key === "sim") requestRender();
+}));
+
+/* ============================================================================
+   11. START-UP: Young's double slit
+============================================================================ */
+computeWhiteBalance();
+Object.assign(S, PRESETS[0].s);
+syncControls();
+render();
+</script>
 </body>
 </html>
