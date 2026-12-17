@@ -1,0 +1,48 @@
+<div class="content">
+<h2>Pulse broadening</h2>
+<p>Fibres carry digital data as a stream of short flashes of light: a flash for 1, no flash for 0. Over a long fibre, each flash gets <b>longer</b> (it spreads out in time) and <b>weaker</b>. If neighbouring flashes spread so much that they merge, the receiver can no longer tell 1s from 0s.</p>
+<figure>
+<svg viewBox="0 0 560 150" role="img" aria-label="Sharp pulses going in, broadened overlapping pulses coming out">
+  <g font-family="Inter, sans-serif" font-size="12">
+    <text x="20" y="18" fill="#AAB7DF">sent</text>
+    <polyline points="20,60 60,60 60,25 90,25 90,60 150,60 150,25 180,25 180,60 240,60" fill="none" stroke="#AAB7DF" stroke-width="2"/>
+    <text x="300" y="18" fill="#AAB7DF">received after a long fibre</text>
+    <path d="M300 60 C 330 60, 330 35, 365 35 C 395 35, 400 45, 410 45 C 425 45, 430 35, 455 35 C 490 35, 490 60, 520 60" fill="none" stroke="#7CFFB2" stroke-width="2"/>
+    <line x1="250" y1="42" x2="290" y2="42" stroke="#EAF0FF"/><path d="M290 42 l-8 -5 v10 z" fill="#EAF0FF"/>
+    <text x="410" y="80" fill="#FFCC66" text-anchor="middle">pulses spread and overlap</text>
+  </g>
+</svg>
+<figcaption>Two separate pulses arrive as overlapping humps, with almost no gap between them.</figcaption>
+</figure>
+<p>Three effects cause problems.</p>
+
+<h3>1. Modal dispersion: different paths</h3>
+<figure>
+<svg viewBox="0 0 560 120" role="img" aria-label="A straight ray and a zig-zag ray in a fibre core">
+  <rect x="20" y="25" width="520" height="70" fill="rgba(103,183,255,0.2)"/>
+  <line x1="20" y1="60" x2="540" y2="60" stroke="#7CFFB2" stroke-width="2.5"/>
+  <polyline points="20,60 90,25 230,95 370,25 510,95 540,80" fill="none" stroke="#FFCC66" stroke-width="2.5"/>
+  <g font-family="Inter, sans-serif" font-size="12"><text x="540" y="115" fill="#7CFFB2" text-anchor="end">straight ray: shortest path, arrives first</text>
+  <text x="540" y="15" fill="#FFCC66" text-anchor="end">zig-zag ray: longer path, arrives later</text></g>
+</svg>
+</figure>
+<p>Light from one flash enters the fibre at slightly different angles. A ray along the axis takes the shortest path; a steep ray zig-zags and travels further, so it arrives later. The flash comes out spread over time.</p>
+<p><b>Fixes:</b> use a <b>single-mode fibre</b>, with a core so narrow (a few micrometres) that light can only travel straight along it; or a <b>graded-index fibre</b>, whose core’s refractive index falls towards the edge, so the longer outer paths are also the faster ones.</p>
+
+<h3>2. Material dispersion: different wavelengths</h3>
+<p>The refractive index of glass depends slightly on wavelength, so different colours travel at slightly different speeds (shorter wavelengths travel more slowly). A source that gives out a range of wavelengths, such as an LED, makes each flash spread out.</p>
+<p><b>Fix:</b> use a <b>monochromatic</b> source, such as a laser, which gives out a very narrow range of wavelengths.</p>
+
+<h3>3. Absorption: weaker signals</h3>
+<p>The glass absorbs a little of the light, so the signal gets weaker along the fibre (its <b>amplitude falls</b>). The receiver has to amplify a weaker signal, and amplifies the noise with it.</p>
+<p><b>Fix:</b> very pure glass, wavelengths the glass absorbs least (around 1310 nm and 1550 nm), and <b>regenerators</b> along long fibres that read and resend clean pulses.</p>
+
+<div class="try"><b>Try it.</b> Click <i>Modal dispersion ruins the signal</i> and look at the red bits the receiver gets wrong. Then try <i>Fix 1: graded-index fibre</i> and <i>Fix 2: single-mode fibre and a laser</i>, which carries 2.5 Gbit/s for 50 km.</div>
+
+<div class="further">
+<b>Going further: how big is modal dispersion?</b>
+<p>The straight ray travels distance L at speed c/n₁, taking n₁L/c. The steepest trapped ray meets the wall at exactly θc. Its path is longer by a factor 1/sin θc = n₁/n₂. So the difference in arrival time is</p>
+<p style="text-align:center">\( \Delta t = \dfrac{n_1 L}{c}\left(\dfrac{n_1}{n_2} - 1\right). \)</p>
+<p>For n₁ = 1.48, n₂ = 1.46 and L = 1 km: Δt = 68 ns. Pulses must be further apart than this, so the fibre can carry at most a few million pulses per second over 1 km. <b>Challenge:</b> explain why making n₂ closer to n₁ reduces Δt, and what you lose by doing so. (Hint: think about the acceptance angle.)</p>
+</div>
+</div>
