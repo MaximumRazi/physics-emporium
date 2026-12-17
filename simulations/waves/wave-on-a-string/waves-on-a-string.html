@@ -1,1026 +1,498 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mr Hassan's Stationary Waves on a String Laboratory</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 10px;
-            background-color: #0d0d0d;
-            color: #eeeeee;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            overflow-x: hidden;
-            overflow-y: auto;
-            min-height: 100vh;
-        }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Stationary Waves Laboratory</title>
 
-        /* BRANDING */
-        h1 { margin: 5px 0 0 0; font-weight: 300; letter-spacing: 2px; color: #00bcd4; text-transform: uppercase; font-size: 1.5em; }
-        .subtitle { font-size: 0.85em; color: #666; margin-bottom: 10px; letter-spacing: 1px;}
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Stationary Waves on a String (v4)
 
-        /* DASHBOARD LAYOUT - COMPACT */
-        .dashboard {
-            display: grid;
-            grid-template-columns: 1.8fr 1fr;
-            gap: 15px;
-            width: 900px;
-            max-width: 96vw;
-        }
+  WHAT IT SHOWS
+    A string of length L, tension T and mass per unit length μ, driven at one end
+    by a vibration generator of frequency f. Stationary waves build up at the
+    harmonics. A stroboscope can freeze or slow the motion; an oscilloscope shows
+    the signal generator's output so the period can be measured with cursors.
 
-        /* --- STRING SECTION --- */
-        .string-section {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+  PHYSICS MODEL
+    Wave speed:              v = √(T/μ)
+    Harmonics:               f_n = n v / (2L) = (n / 2L) √(T/μ)
+    Driven response:         y(x, t) = Re Σ a_n sin(nπx/L) e^{iωt},
+                             a_n = (f_n²/Q) / (f_n² − f² + i f f_n / Q),   Q = 60
+                             so each harmonic reaches the same peak amplitude at
+                             resonance and the string barely moves in between.
+    Stroboscope:             the string is drawn at the flash instants t = k/f_flash,
+                             so it appears to move at the difference frequency.
 
-        .canvas-container {
-            position: relative;
-            box-shadow: 0 0 20px rgba(0, 188, 212, 0.1);
-            border: 1px solid #333;
-            background-color: #000;
-            border-radius: 4px;
-        }
-        
-        #waveCanvas { width: 100%; height: 280px; display: block; }
+  GENOME LINKS
+    AQA 7408 section 3.3.1.3 (stationary waves), required practical 1
+    (variation of the first harmonic with L, T and μ).
 
-        .controls-panel {
-            background: #1a1a1a;
-            padding: 12px;
-            border-radius: 8px;
-            border-top: 3px solid #00bcd4;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
+  CHANGES FROM v3
+    The string length is now stated and adjustable, so the readouts satisfy
+    v = 2Lf₁ exactly (v3 fixed f₁ = 15 Hz at T = 1 N, μ = 1 g/m, an unstated L of 1.05 m).
+    The response is a damped driven oscillation of every harmonic, not just the nearest.
 
-        /* --- CRO SECTION --- */
-        .cro-section {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .cro-casing {
-            background: #222;
-            padding: 8px;
-            border-radius: 8px;
-            border: 1px solid #444;
-            box-shadow: inset 0 0 30px #000;
-        }
-
-        .cro-screen {
-            background-color: #001100;
-            border: 2px solid #555;
-            border-radius: 4px;
-            position: relative;
-            box-shadow: inset 0 0 15px #000;
-            cursor: col-resize; 
-            height: 220px;
-        }
-
-        .cro-grid {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            pointer-events: none;
-            background-image: 
-                linear-gradient(rgba(0, 255, 0, 0.2) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 255, 0, 0.2) 1px, transparent 1px);
-            background-size: 10% 10%;
-        }
-        
-        /* UI Elements */
-        label { display: block; margin-bottom: 2px; font-size: 0.8em; color: #bbb; letter-spacing: 0.5px; }
-        .slider-group { margin-bottom: 8px; }
-        .value-display { float: right; font-weight: bold; color: #fff; font-family: monospace; font-size: 1.1em; }
-        
-        input[type="range"] { width: 100%; cursor: pointer; margin: 4px 0; accent-color: #00bcd4; }
-        .tension-slider input { accent-color: #ff9800; }
-        .mu-slider input { accent-color: #9c27b0; }
-        .strobe-slider input { accent-color: #ff4081; }
-
-        button {
-            width: 100%; padding: 6px; background-color: #333; color: white; border: 1px solid #444;
-            border-radius: 4px; cursor: pointer; transition: all 0.2s; text-transform: uppercase; font-size: 0.75em;
-        }
-        button:hover { background: #444; filter: brightness(1.2); }
-        button.active { background: #ff4081; border-color: #ff4081; font-weight: bold; }
-        
-        button.sound-btn { background: #222; border: 1px solid #444; color: #888; width: auto; padding: 4px 10px; font-size: 0.7em;}
-        button.sound-btn.active { background: #00bcd4; border-color: #00bcd4; color: #000; font-weight: bold; }
-
-        button.cursor-btn { background: #222; border: 1px solid #444; color: #888; }
-        button.cursor-btn.active { background: #2196F3; border-color: #2196F3; color: white; font-weight: bold; }
-
-        .info-bar {
-            grid-column: 1 / -1; background: #222; padding: 8px; font-size: 0.85em; color: #888;
-            text-align: center; border-radius: 4px; margin-top: 5px; border-left: 3px solid #666;
-        }
-        
-        .cursor-readout {
-            margin-top: 8px; padding: 6px; background: #000; border: 1px solid #333; border-left: 3px solid #2196F3;
-            color: #2196F3; font-family: monospace; font-size: 0.9em; line-height: 1.4;
-        }
-
-        /* NEW PEDAGOGICAL FEATURES */
-        .theory-panel {
-            grid-column: 1 / -1;
-            background: #1a1a1a;
-            border: 1px solid #333;
-            border-radius: 8px;
-            margin-top: 10px;
-            overflow: hidden;
-        }
-
-        .theory-header {
-            background: #252525;
-            padding: 10px 15px;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #00bcd4;
-        }
-
-        .theory-header:hover {
-            background: #2a2a2a;
-        }
-
-        .theory-content {
-            padding: 15px;
-            display: none;
-            line-height: 1.6;
-        }
-
-        .theory-content.expanded {
-            display: block;
-        }
-
-        .equation-box {
-            background: #0a0a0a;
-            border-left: 3px solid #00bcd4;
-            padding: 10px;
-            margin: 10px 0;
-            font-family: 'Courier New', monospace;
-        }
-
-        .resonance-meter {
-            margin-top: 10px;
-            padding: 8px;
-            background: #0a0a0a;
-            border-radius: 4px;
-            border: 1px solid #333;
-        }
-
-        .resonance-bar {
-            width: 100%;
-            height: 20px;
-            background: #1a1a1a;
-            border-radius: 3px;
-            overflow: hidden;
-            position: relative;
-            margin-top: 5px;
-        }
-
-        .resonance-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #666, #ff4081);
-            transition: width 0.3s;
-        }
-
-        .data-table {
-            grid-column: 1 / -1;
-            background: #1a1a1a;
-            padding: 15px;
-            border-radius: 8px;
-            border-top: 3px solid #4caf50;
-            margin-top: 10px;
-        }
-
-        .data-table table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-        }
-
-        .data-table th, .data-table td {
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid #333;
-        }
-
-        .data-table th {
-            background: #252525;
-            color: #4caf50;
-            font-weight: bold;
-        }
-
-        .data-table tr:hover {
-            background: #252525;
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .measurement-display {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .measurement-card {
-            background: #0a0a0a;
-            padding: 10px;
-            border-radius: 4px;
-            border-left: 3px solid #9c27b0;
-        }
-
-        .measurement-card.highlight {
-            border-left-color: #ff4081;
-            background: #1a0a0f;
-        }
-
-        .measurement-label {
-            font-size: 0.75em;
-            color: #888;
-            margin-bottom: 3px;
-        }
-
-        .measurement-value {
-            font-size: 1.2em;
-            font-weight: bold;
-            font-family: monospace;
-        }
-
-        .toggle-features {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 10px;
-        }
-
-        .toggle-features button {
-            flex: 1;
-            min-width: 120px;
-        }
-
-        .harmonic-indicator {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: rgba(255, 64, 129, 0.9);
-            color: white;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 0.9em;
-            display: none;
-        }
-
-        .harmonic-indicator.visible {
-            display: block;
-        }
-    </style>
-</head>
-<body>
-
-    <h1>Mr Hassan's Stationary Waves on a String Laboratory</h1>
-    <div class="subtitle">Physics Simulation v3.0 - Enhanced for A-Level</div>
-
-    <div class="dashboard">
-        
-        <div class="string-section">
-            <div class="canvas-container">
-                <canvas id="waveCanvas" width="580" height="280"></canvas>
-                <div id="harmonicIndicator" class="harmonic-indicator">Harmonic: --</div>
-            </div>
-
-            <div class="controls-panel">
-                <div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 5px;">
-                        <label style="color: #00bcd4; margin:0; font-weight:bold;">Signal Generator</label>
-                        <button id="soundToggle" class="sound-btn">Enable Sound 🔇</button>
-                    </div>
-                    <hr style="border-color:#333; opacity:0.3; margin-bottom:10px;">
-                    
-                    <div class="slider-group">
-                        <label>Frequency (<i>f</i>): <span id="freqVal" class="value-display">15.0 Hz</span></label>
-                        <input type="range" id="freqSlider" min="1" max="100" step="0.1" value="15.0">
-                    </div>
-
-                    <div class="slider-group tension-slider">
-                        <label>Tension (<i>T</i>): <span id="tensionVal" class="value-display">1.0 N</span></label>
-                        <input type="range" id="tensionSlider" min="0.2" max="4.0" step="0.1" value="1.0">
-                    </div>
-
-                    <div class="slider-group mu-slider">
-                        <label>Mass / length (<i>&mu;</i>): <span id="muVal" class="value-display">1.0 g/m</span></label>
-                        <input type="range" id="muSlider" min="0.2" max="4.0" step="0.1" value="1.0">
-                    </div>
-                </div>
-
-                <div>
-                    <label style="color: #ff4081; font-weight:bold; margin-bottom: 5px;">Stroboscope</label>
-                    <hr style="border-color:#333; opacity:0.3; margin-bottom:10px;">
-                    
-                    <button id="strobeToggle" style="margin-bottom: 15px;">Turn Strobe ON</button>
-                    
-                    <div id="strobeControls" class="strobe-slider" style="opacity: 0.3; pointer-events: none; transition: opacity 0.3s;">
-                        <label>Flash Freq: <span id="strobeVal" class="value-display">15.0 Hz</span></label>
-                        <input type="range" id="strobeSlider" min="1" max="100" step="0.1" value="15.0">
-                        <button id="matchFreqBtn" style="margin-top: 10px; font-size: 0.8em; background: #333;">Sync to Generator</button>
-                    </div>
-                </div>
-                
-                <div class="info-bar" id="harmonicDisplay">
-                    Fundamental Frequency (1st Harmonic): <strong>15.0 Hz</strong>
-                </div>
-
-                <div class="resonance-meter">
-                    <label style="font-size: 0.8em; color: #ff4081;">Resonance Strength</label>
-                    <div class="resonance-bar">
-                        <div id="resonanceFill" class="resonance-fill" style="width: 0%;"></div>
-                    </div>
-                </div>
-
-                <div class="toggle-features">
-                    <button id="toggleNodes" style="background: #333;">Show Nodes/Antinodes</button>
-                    <button id="toggleWavelength" style="background: #333;">Show Wavelength</button>
-                </div>
-            </div>
-
-            <div class="measurement-display">
-                <div class="measurement-card">
-                    <div class="measurement-label">Wave Speed (v)</div>
-                    <div class="measurement-value" id="waveSpeed">-- m/s</div>
-                </div>
-                <div class="measurement-card">
-                    <div class="measurement-label">Wavelength (λ)</div>
-                    <div class="measurement-value" id="wavelength">-- m</div>
-                </div>
-                <div class="measurement-card highlight">
-                    <div class="measurement-label">Closest Harmonic</div>
-                    <div class="measurement-value" id="closestHarmonic">--</div>
-                </div>
-                <div class="measurement-card highlight">
-                    <div class="measurement-label">Harmonic Frequency</div>
-                    <div class="measurement-value" id="harmonicFreq">-- Hz</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="cro-section">
-            <div class="cro-casing">
-                <div style="text-align: center; color: #555; margin-bottom: 5px; font-size: 0.7em; letter-spacing: 1px;">OSCILLOSCOPE</div>
-                <div class="cro-screen">
-                    <canvas id="croCanvas" width="300" height="220"></canvas>
-                    <div class="cro-grid"></div>
-                </div>
-            </div>
-
-            <div style="background: #1a1a1a; padding: 12px; border-radius: 8px; border-top: 3px solid #39ff14;">
-                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                    <label style="color: #39ff14; font-weight:bold;">CRO Controls</label>
-                    <button id="cursorToggle" class="cursor-btn" style="width:auto; padding: 2px 8px; font-size:0.7em;">Cursors: OFF</button>
-                </div>
-                
-                <div class="slider-group">
-                    <label>Time Base: <span id="timeBaseVal" class="value-display">10 ms/div</span></label>
-                    <input type="range" id="timeBaseSlider" min="0" max="6" step="1" value="3">
-                </div>
-
-                <div class="slider-group">
-                    <label>Volts / Div: <span id="voltsDivVal" class="value-display">2 V/div</span></label>
-                    <input type="range" id="voltsDivSlider" min="0" max="5" step="1" value="3">
-                </div>
-
-                <div id="cursorReadout" class="cursor-readout" style="display:none;">
-                    <i>&Delta;t</i>: <span id="dtVal">--</span> ms
-                </div>
-            </div>
-        </div>
-
-        <div class="theory-panel">
-            <div class="theory-header" id="theoryToggle">
-                <span style="font-weight: bold; color: #00bcd4;">📚 Theory & Equations</span>
-                <span style="color: #666;">▼</span>
-            </div>
-            <div class="theory-content" id="theoryContent">
-                <h3 style="color: #00bcd4; margin-top: 0;">Standing Waves on a String</h3>
-                
-                <p><strong>Wave Speed:</strong> The speed of a wave on a string depends on tension (T) and mass per unit length (μ):</p>
-                <div class="equation-box">
-                    v = √(T/μ)
-                </div>
-
-                <p><strong>Wave Equation:</strong> For any wave:</p>
-                <div class="equation-box">
-                    v = fλ
-                    <br>where f = frequency, λ = wavelength
-                </div>
-
-                <p><strong>Harmonics:</strong> Standing waves form when the string length (L) equals a whole number of half wavelengths:</p>
-                <div class="equation-box">
-                    L = n(λ/2)    where n = 1, 2, 3, ...
-                    <br>f<sub>n</sub> = nf<sub>1</sub>    (harmonic frequencies)
-                </div>
-
-                <p><strong>Key Concepts:</strong></p>
-                <ul style="line-height: 1.8;">
-                    <li><strong>Nodes:</strong> Points of zero displacement (destructive interference)</li>
-                    <li><strong>Antinodes:</strong> Points of maximum displacement (constructive interference)</li>
-                    <li><strong>Resonance:</strong> Maximum amplitude when driving frequency matches a natural frequency</li>
-                    <li><strong>Phase:</strong> At resonance, the entire string oscillates in phase (or antiphase for adjacent segments)</li>
-                </ul>
-
-                <p style="margin-top: 15px; padding: 10px; background: #0a0a0a; border-left: 3px solid #4caf50;">
-                    <strong>💡 Investigation Tip:</strong> To find harmonics, slowly increase frequency from the fundamental. 
-                    Watch for sudden increases in amplitude - these occur at f<sub>1</sub>, 2f<sub>1</sub>, 3f<sub>1</sub>, etc.
-                </p>
-            </div>
-        </div>
-
-        <div class="data-table">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <label style="color: #4caf50; font-weight: bold;">📊 Data Recording Table</label>
-                <div class="btn-group">
-                    <button id="recordData" style="background: #4caf50; border-color: #4caf50;">Record Current Data</button>
-                    <button id="clearData" style="background: #f44336; border-color: #f44336;">Clear Table</button>
-                    <button id="exportData" style="background: #2196F3; border-color: #2196F3;">Export CSV</button>
-                </div>
-            </div>
-            
-            <table id="dataTableBody">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Frequency (Hz)</th>
-                        <th>Harmonic (n)</th>
-                        <th>Wavelength (m)</th>
-                        <th>Wave Speed (m/s)</th>
-                        <th>Tension (N)</th>
-                        <th>μ (g/m)</th>
-                    </tr>
-                </thead>
-                <tbody id="dataRows">
-                    <tr><td colspan="7" style="text-align: center; color: #666;">No data recorded yet. Click "Record Current Data" to add measurements.</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-    </div>
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants  4. State and DOM  5. Physics
+    6. Drawing: string  7. Drawing: oscilloscope  8. Readouts
+    9. Sound  10. Controls, presets, data table  11. Explainer tabs  12. Start-up
+============================================================================ -->
 
 <script>
-    // --- PRESETS ---
-    const TIME_BASE_STEPS = [1, 2, 5, 10, 20, 50, 100];
-    const VOLTS_DIV_STEPS = [0.1, 0.2, 0.5, 1, 2, 5];
-
-    // --- CANVAS SETUP ---
-    const waveCanvas = document.getElementById('waveCanvas');
-    const waveCtx = waveCanvas.getContext('2d');
-    
-    const croCanvas = document.getElementById('croCanvas');
-    const croCtx = croCanvas.getContext('2d');
-
-    // --- PHYSICS CONSTANTS ---
-    const LENGTH = waveCanvas.width;
-    const BASE_FUNDAMENTAL = 15; 
-    
-    // --- STATE ---
-    let state = {
-        freq: 15.0,
-        tension: 1.0,
-        mu: 1.0,
-        strobeFreq: 15.0,
-        isStrobeOn: false,
-        lastStrobeTime: 0,
-        renderTime: 0,
-        timeBase: 10, 
-        voltsDiv: 2.0,
-        time: 0,
-        isSoundOn: false,
-        currentResonanceFactor: 0,
-        
-        // CRO Cursors
-        cursorsActive: false,
-        cursor1X: 80, 
-        cursor2X: 180,
-        draggingCursor: null,
-        
-        // New pedagogical features
-        showNodes: false,
-        showWavelength: false,
-        closestHarmonicNum: 0,
-        closestHarmonicFreq: 0,
-        waveSpeed: 0,
-        wavelength: 0,
-        dataRecords: []
-    };
-
-    // --- AUDIO ---
-    let audioCtx = null;
-    let oscillator = null;
-    let gainNode = null;
-    let masterGain = null;
-
-    function initAudio() {
-        if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            oscillator = audioCtx.createOscillator();
-            gainNode = audioCtx.createGain(); 
-            masterGain = audioCtx.createGain(); 
-            
-            oscillator.type = 'sine';
-            oscillator.frequency.value = state.freq;
-            
-            gainNode.gain.value = 0.0; 
-            masterGain.gain.value = 1.0; 
-            
-            oscillator.connect(gainNode);
-            gainNode.connect(masterGain);
-            masterGain.connect(audioCtx.destination);
-            oscillator.start();
-        }
-    }
-
-    function toggleSound() {
-        if (!audioCtx) initAudio();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        if (state.isSoundOn) {
-            masterGain.disconnect(audioCtx.destination);
-            state.isSoundOn = false;
-            dom.soundBtn.innerText = "Enable Sound 🔇";
-            dom.soundBtn.classList.remove('active');
-        } else {
-            masterGain.connect(audioCtx.destination);
-            state.isSoundOn = true;
-            dom.soundBtn.innerText = "Sound ON 🔊";
-            dom.soundBtn.classList.add('active');
-        }
-    }
-
-    function updateAudio() {
-        if(oscillator && audioCtx) {
-            oscillator.frequency.setTargetAtTime(state.freq, audioCtx.currentTime, 0.05);
-            
-            let factor = state.currentResonanceFactor;
-            let exponentialFactor = Math.pow(factor, 6); 
-            let targetVol = 0.0 + (exponentialFactor * 1.0); 
-            
-            gainNode.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.1);
-        }
-    }
-
-    // --- DOM ---
-    const dom = {
-        freq: document.getElementById('freqSlider'),
-        freqVal: document.getElementById('freqVal'),
-        tension: document.getElementById('tensionSlider'),
-        tensionVal: document.getElementById('tensionVal'),
-        mu: document.getElementById('muSlider'),
-        muVal: document.getElementById('muVal'),
-        strobe: document.getElementById('strobeSlider'),
-        strobeVal: document.getElementById('strobeVal'),
-        strobeBtn: document.getElementById('strobeToggle'),
-        matchBtn: document.getElementById('matchFreqBtn'),
-        harmonicInfo: document.getElementById('harmonicDisplay'),
-        strobePanel: document.getElementById('strobeControls'),
-        timeBase: document.getElementById('timeBaseSlider'),
-        timeBaseVal: document.getElementById('timeBaseVal'),
-        voltsDiv: document.getElementById('voltsDivSlider'),
-        voltsDivVal: document.getElementById('voltsDivVal'),
-        soundBtn: document.getElementById('soundToggle'),
-        
-        // Cursors
-        cursorBtn: document.getElementById('cursorToggle'),
-        cursorReadout: document.getElementById('cursorReadout'),
-        dtVal: document.getElementById('dtVal'),
-        
-        // New pedagogical elements
-        resonanceFill: document.getElementById('resonanceFill'),
-        waveSpeed: document.getElementById('waveSpeed'),
-        wavelength: document.getElementById('wavelength'),
-        closestHarmonic: document.getElementById('closestHarmonic'),
-        harmonicFreq: document.getElementById('harmonicFreq'),
-        harmonicIndicator: document.getElementById('harmonicIndicator'),
-        toggleNodes: document.getElementById('toggleNodes'),
-        toggleWavelength: document.getElementById('toggleWavelength'),
-        theoryToggle: document.getElementById('theoryToggle'),
-        theoryContent: document.getElementById('theoryContent'),
-        recordData: document.getElementById('recordData'),
-        clearData: document.getElementById('clearData'),
-        exportData: document.getElementById('exportData'),
-        dataRows: document.getElementById('dataRows')
-    };
-
-    // --- HANDLERS ---
-    dom.soundBtn.onclick = toggleSound;
-
-    dom.freq.oninput = function() { state.freq = parseFloat(this.value); dom.freqVal.innerText = state.freq.toFixed(1) + " Hz"; };
-    dom.tension.oninput = function() { state.tension = parseFloat(this.value); dom.tensionVal.innerText = state.tension.toFixed(1) + " N"; updateFundamentalDisplay(); };
-    dom.mu.oninput = function() { state.mu = parseFloat(this.value); dom.muVal.innerText = state.mu.toFixed(1) + " g/m"; updateFundamentalDisplay(); };
-    
-    dom.strobe.oninput = function() { state.strobeFreq = parseFloat(this.value); dom.strobeVal.innerText = state.strobeFreq.toFixed(1) + " Hz"; };
-    dom.strobeBtn.onclick = function() {
-        state.isStrobeOn = !state.isStrobeOn;
-        if(state.isStrobeOn) {
-            this.innerText = "Turn Strobe OFF"; this.classList.add('active');
-            dom.strobePanel.style.opacity = "1"; dom.strobePanel.style.pointerEvents = "auto";
-            state.lastStrobeTime = state.time; state.renderTime = state.time;
-        } else {
-            this.innerText = "Turn Strobe ON"; this.classList.remove('active');
-            dom.strobePanel.style.opacity = "0.3"; dom.strobePanel.style.pointerEvents = "none";
-        }
-    };
-    dom.matchBtn.onclick = function() { state.strobeFreq = state.freq; dom.strobe.value = state.freq; dom.strobeVal.innerText = state.freq.toFixed(1) + " Hz"; };
-
-    dom.timeBase.oninput = function() { state.timeBase = TIME_BASE_STEPS[this.value]; dom.timeBaseVal.innerText = state.timeBase + " ms/div"; };
-    dom.voltsDiv.oninput = function() { state.voltsDiv = VOLTS_DIV_STEPS[this.value]; dom.voltsDivVal.innerText = state.voltsDiv + " V/div"; };
-
-    // --- NEW PEDAGOGICAL HANDLERS ---
-    dom.toggleNodes.onclick = function() {
-        state.showNodes = !state.showNodes;
-        if(state.showNodes) {
-            this.classList.add('active');
-            this.innerText = "Hide Nodes/Antinodes";
-        } else {
-            this.classList.remove('active');
-            this.innerText = "Show Nodes/Antinodes";
-        }
-    };
-
-    dom.toggleWavelength.onclick = function() {
-        state.showWavelength = !state.showWavelength;
-        if(state.showWavelength) {
-            this.classList.add('active');
-            this.innerText = "Hide Wavelength";
-        } else {
-            this.classList.remove('active');
-            this.innerText = "Show Wavelength";
-        }
-    };
-
-    dom.theoryToggle.onclick = function() {
-        dom.theoryContent.classList.toggle('expanded');
-    };
-
-    dom.recordData.onclick = function() {
-        let record = {
-            num: state.dataRecords.length + 1,
-            frequency: state.freq.toFixed(1),
-            harmonic: state.closestHarmonicNum,
-            wavelength: state.wavelength.toFixed(3),
-            waveSpeed: state.waveSpeed.toFixed(2),
-            tension: state.tension.toFixed(1),
-            mu: state.mu.toFixed(1)
-        };
-        state.dataRecords.push(record);
-        updateDataTable();
-    };
-
-    dom.clearData.onclick = function() {
-        if(confirm('Clear all recorded data?')) {
-            state.dataRecords = [];
-            updateDataTable();
-        }
-    };
-
-    dom.exportData.onclick = function() {
-        if(state.dataRecords.length === 0) {
-            alert('No data to export!');
-            return;
-        }
-        
-        let csv = 'Number,Frequency (Hz),Harmonic (n),Wavelength (m),Wave Speed (m/s),Tension (N),μ (g/m)\n';
-        state.dataRecords.forEach(r => {
-            csv += `${r.num},${r.frequency},${r.harmonic},${r.wavelength},${r.waveSpeed},${r.tension},${r.mu}\n`;
-        });
-        
-        let blob = new Blob([csv], { type: 'text/csv' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = 'standing_waves_data.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-    };
-
-    function updateDataTable() {
-        if(state.dataRecords.length === 0) {
-            dom.dataRows.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #666;">No data recorded yet. Click "Record Current Data" to add measurements.</td></tr>';
-        } else {
-            dom.dataRows.innerHTML = state.dataRecords.map(r => 
-                `<tr>
-                    <td>${r.num}</td>
-                    <td>${r.frequency}</td>
-                    <td>${r.harmonic}</td>
-                    <td>${r.wavelength}</td>
-                    <td>${r.waveSpeed}</td>
-                    <td>${r.tension}</td>
-                    <td>${r.mu}</td>
-                </tr>`
-            ).join('');
-        }
-    }
-
-    // --- CRO CURSOR LOGIC ---
-    dom.cursorBtn.onclick = function() {
-        state.cursorsActive = !state.cursorsActive;
-        if (state.cursorsActive) {
-            this.innerText = "Cursors: ON"; this.classList.add('active');
-            dom.cursorReadout.style.display = 'block';
-        } else {
-            this.innerText = "Cursors: OFF"; this.classList.remove('active');
-            dom.cursorReadout.style.display = 'none';
-        }
-    };
-
-    croCanvas.onmousedown = function(e) {
-        if(!state.cursorsActive) return;
-        const rect = croCanvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        
-        if (Math.abs(mouseX - state.cursor1X) < 15) state.draggingCursor = 1;
-        else if (Math.abs(mouseX - state.cursor2X) < 15) state.draggingCursor = 2;
-    };
-    
-    window.onmousemove = function(e) {
-        if (state.draggingCursor) {
-            const rect = croCanvas.getBoundingClientRect();
-            let mouseX = e.clientX - rect.left;
-            
-            if(mouseX < 0) mouseX = 0;
-            if(mouseX > croCanvas.width) mouseX = croCanvas.width;
-            
-            if (state.draggingCursor === 1) state.cursor1X = mouseX;
-            else state.cursor2X = mouseX;
-        }
-    };
-    
-    window.onmouseup = function() { state.draggingCursor = null; };
-
-    function calculateCursorData() {
-        let pixelsPerDiv = croCanvas.width / 10;
-        let diffPixels = Math.abs(state.cursor2X - state.cursor1X);
-        let diffDivs = diffPixels / pixelsPerDiv;
-        
-        let dtMs = diffDivs * state.timeBase;
-        dom.dtVal.innerText = dtMs.toFixed(2);
-    }
-
-    // --- HELPERS ---
-    function getCurrentFundamental() { return BASE_FUNDAMENTAL * Math.sqrt(state.tension) / Math.sqrt(state.mu); }
-    function updateFundamentalDisplay() { let f0 = getCurrentFundamental(); dom.harmonicInfo.innerHTML = `Fundamental Frequency (1st Harmonic): <strong>${f0.toFixed(1)} Hz</strong>`; }
-
-    // --- PHYSICS ENGINE ---
-    function calculateStringDisplacement(x, t) {
-        let currentF0 = getCurrentFundamental();
-        let totalDisplacement = 0;
-        let maxGlobalAmplitude = 0;
-        let closestN = 1;
-        let closestDetuning = Infinity;
-        
-        for(let n=1; n <= 6; n++) {
-            let naturalFreq = n * currentF0;
-            let detuning = Math.abs(state.freq - naturalFreq);
-            
-            if(detuning < closestDetuning) {
-                closestDetuning = detuning;
-                closestN = n;
-            }
-            
-            let resonanceWidth = 2.5; 
-            let amplitude = 1 / (1 + Math.pow(detuning / resonanceWidth, 2));
-            if (amplitude > maxGlobalAmplitude) maxGlobalAmplitude = amplitude;
-            
-            let scale = 90 / n; 
-            let finalAmplitude = amplitude * scale;
-            let phaseLag = Math.atan2(state.freq - naturalFreq, resonanceWidth) + (Math.PI/2);
-            if (state.freq < naturalFreq) phaseLag = 0.2 * (state.freq/naturalFreq); 
-            else if (state.freq > naturalFreq) phaseLag = Math.PI - (0.2 * (naturalFreq/state.freq));
-            if (detuning < 0.1) phaseLag = Math.PI/2;
-            let k_n = (n * Math.PI) / LENGTH;
-            
-            totalDisplacement += finalAmplitude * Math.sin(k_n * x) * Math.cos(2 * Math.PI * state.freq * t - phaseLag);
-        }
-        
-        state.currentResonanceFactor = maxGlobalAmplitude;
-        state.closestHarmonicNum = closestN;
-        state.closestHarmonicFreq = closestN * currentF0;
-        
-        // Calculate wave speed and wavelength
-        state.waveSpeed = Math.sqrt(state.tension / (state.mu / 1000)); // Convert μ from g/m to kg/m
-        state.wavelength = state.waveSpeed / state.freq;
-        
-        return totalDisplacement;
-    }
-
-    // --- ANIMATION LOOP ---
-    let lastFrameTime = performance.now();
-    function animate() {
-        let now = performance.now();
-        let dt = (now - lastFrameTime) / 1000;
-        lastFrameTime = now;
-        state.time += dt;
-
-        updateAudio();
-
-        if (state.isStrobeOn) {
-            let strobePeriod = 1 / state.strobeFreq;
-            let flashed = false;
-            while (state.time >= state.lastStrobeTime + strobePeriod) {
-                state.lastStrobeTime += strobePeriod; flashed = true;
-            }
-            if(flashed) state.renderTime = state.lastStrobeTime;
-        } else {
-            state.renderTime = state.time;
-        }
-
-        drawStringSim();
-        drawCRO();
-        if(state.cursorsActive) calculateCursorData();
-        updatePedagogicalDisplays();
-
-        requestAnimationFrame(animate);
-    }
-
-    function updatePedagogicalDisplays() {
-        // Resonance meter
-        let resonancePercent = (state.currentResonanceFactor * 100).toFixed(0);
-        dom.resonanceFill.style.width = resonancePercent + '%';
-        
-        // Measurements
-        dom.waveSpeed.innerText = state.waveSpeed.toFixed(2) + ' m/s';
-        dom.wavelength.innerText = state.wavelength.toFixed(3) + ' m';
-        dom.closestHarmonic.innerText = 'n = ' + state.closestHarmonicNum;
-        dom.harmonicFreq.innerText = state.closestHarmonicFreq.toFixed(1) + ' Hz';
-        
-        // Harmonic indicator (show when close to resonance)
-        if(state.currentResonanceFactor > 0.7) {
-            dom.harmonicIndicator.classList.add('visible');
-            dom.harmonicIndicator.innerText = `Harmonic: n = ${state.closestHarmonicNum}`;
-        } else {
-            dom.harmonicIndicator.classList.remove('visible');
-        }
-    }
-
-    function drawStringSim() {
-        waveCtx.fillStyle = "black";
-        waveCtx.fillRect(0, 0, waveCanvas.width, waveCanvas.height);
-        
-        // Axis
-        waveCtx.strokeStyle = "#333"; waveCtx.lineWidth = 1; waveCtx.beginPath();
-        waveCtx.moveTo(0, waveCanvas.height/2); waveCtx.lineTo(waveCanvas.width, waveCanvas.height/2); waveCtx.stroke();
-
-        // Draw nodes and antinodes if enabled (and near resonance)
-        if(state.showNodes && state.currentResonanceFactor > 0.5) {
-            let n = state.closestHarmonicNum;
-            waveCtx.fillStyle = "rgba(255, 0, 0, 0.3)";
-            waveCtx.strokeStyle = "rgba(0, 255, 0, 0.5)";
-            waveCtx.lineWidth = 2;
-            
-            // Nodes (including ends)
-            for(let i = 0; i <= n; i++) {
-                let nodeX = (i / n) * LENGTH;
-                waveCtx.beginPath();
-                waveCtx.arc(nodeX, waveCanvas.height/2, 5, 0, 2*Math.PI);
-                waveCtx.fill();
-                waveCtx.stroke();
-                
-                waveCtx.fillStyle = "rgba(255, 255, 255, 0.7)";
-                waveCtx.font = "10px sans-serif";
-                waveCtx.fillText("N", nodeX - 5, waveCanvas.height/2 - 10);
-                waveCtx.fillStyle = "rgba(255, 0, 0, 0.3)";
-            }
-            
-            // Antinodes
-            waveCtx.fillStyle = "rgba(0, 255, 0, 0.3)";
-            waveCtx.strokeStyle = "rgba(0, 255, 0, 0.7)";
-            for(let i = 0; i < n; i++) {
-                let antinodeX = ((i + 0.5) / n) * LENGTH;
-                waveCtx.beginPath();
-                waveCtx.arc(antinodeX, waveCanvas.height/2, 5, 0, 2*Math.PI);
-                waveCtx.fill();
-                waveCtx.stroke();
-                
-                waveCtx.fillStyle = "rgba(255, 255, 255, 0.7)";
-                waveCtx.fillText("A", antinodeX - 5, waveCanvas.height/2 - 10);
-                waveCtx.fillStyle = "rgba(0, 255, 0, 0.3)";
-            }
-        }
-
-        // Draw wavelength markers if enabled
-        if(state.showWavelength && state.currentResonanceFactor > 0.5) {
-            let wavelengthPx = (state.wavelength / (LENGTH / 580)) * 580;
-            let numWavelengths = Math.floor(LENGTH / wavelengthPx);
-            
-            waveCtx.strokeStyle = "rgba(156, 39, 176, 0.7)";
-            waveCtx.lineWidth = 2;
-            waveCtx.setLineDash([5, 5]);
-            
-            for(let i = 1; i <= numWavelengths; i++) {
-                let x = i * wavelengthPx;
-                if(x < LENGTH) {
-                    waveCtx.beginPath();
-                    waveCtx.moveTo(x, 10);
-                    waveCtx.lineTo(x, waveCanvas.height - 10);
-                    waveCtx.stroke();
-                }
-            }
-            
-            // Draw wavelength bracket
-            waveCtx.strokeStyle = "rgba(156, 39, 176, 1)";
-            waveCtx.setLineDash([]);
-            waveCtx.beginPath();
-            waveCtx.moveTo(10, 20);
-            waveCtx.lineTo(10, 30);
-            waveCtx.lineTo(Math.min(10 + wavelengthPx, LENGTH - 10), 30);
-            waveCtx.lineTo(Math.min(10 + wavelengthPx, LENGTH - 10), 20);
-            waveCtx.stroke();
-            
-            waveCtx.fillStyle = "rgba(156, 39, 176, 1)";
-            waveCtx.font = "12px sans-serif";
-            waveCtx.fillText("λ = " + state.wavelength.toFixed(3) + " m", 15, 45);
-        }
-
-        // Wave
-        waveCtx.strokeStyle = state.isStrobeOn ? "#ff4081" : "#00bcd4";
-        waveCtx.lineWidth = 3; 
-        waveCtx.setLineDash([]);
-        waveCtx.beginPath();
-        
-        for (let x = 0; x <= waveCanvas.width; x += 3) {
-            let yDisp = calculateStringDisplacement(x, state.renderTime);
-            // Driver
-            let taper = x < 40 ? (x/40) : 1; 
-            let driverOsc = 5 * Math.cos(2 * Math.PI * state.freq * state.renderTime);
-            yDisp = (yDisp * taper) + (driverOsc * (1-taper));
-            if (x >= waveCanvas.width - 3) yDisp = 0; 
-            
-            let y = (waveCanvas.height / 2) - yDisp;
-            if (x === 0) waveCtx.moveTo(x, y); else waveCtx.lineTo(x, y);
-        }
-        waveCtx.stroke();
-        
-        // Mechanics
-        waveCtx.fillStyle = "#888";
-        let driverY = (waveCanvas.height/2) - (5 * Math.cos(2 * Math.PI * state.freq * state.renderTime));
-        waveCtx.fillRect(0, driverY - 5, 8, 8);
-        waveCtx.fillRect(waveCanvas.width - 8, waveCanvas.height/2 - 5, 8, 8);
-    }
-
-    function drawCRO() {
-        croCtx.fillStyle = "#001100";
-        croCtx.fillRect(0, 0, croCanvas.width, croCanvas.height);
-
-        let pxPerDiv = croCanvas.width / 10;
-        let totalTimeSec = (10 * state.timeBase) / 1000;
-        let signalAmpVolts = 5.0; 
-        
-        croCtx.beginPath(); croCtx.strokeStyle = "#39ff14"; croCtx.lineWidth = 2; croCtx.shadowBlur = 4; croCtx.shadowColor = "#39ff14";
-        
-        for (let px = 0; px < croCanvas.width; px++) {
-            let t = (px / croCanvas.width) * totalTimeSec;
-            let voltage = signalAmpVolts * Math.sin(2 * Math.PI * state.freq * t);
-            
-            let pxPerVolt = pxPerDiv / state.voltsDiv;
-            let y = (croCanvas.height / 2) - (voltage * pxPerVolt);
-            
-            if (y < 0) y = 0; if (y > croCanvas.height) y = croCanvas.height;
-            if (px === 0) croCtx.moveTo(px, y); else croCtx.lineTo(px, y);
-        }
-        croCtx.stroke(); croCtx.shadowBlur = 0;
-
-        // Draw Cursors
-        if (state.cursorsActive) {
-            croCtx.strokeStyle = "#2196F3"; croCtx.lineWidth = 1; croCtx.setLineDash([5, 5]);
-            
-            croCtx.beginPath(); croCtx.moveTo(state.cursor1X, 0); croCtx.lineTo(state.cursor1X, croCanvas.height); croCtx.stroke();
-            croCtx.beginPath(); croCtx.moveTo(state.cursor2X, 0); croCtx.lineTo(state.cursor2X, croCanvas.height); croCtx.stroke();
-            
-            croCtx.setLineDash([]);
-            
-            croCtx.fillStyle = "#2196F3"; croCtx.font = "10px sans-serif";
-            croCtx.fillText("1", state.cursor1X + 5, 20);
-            croCtx.fillText("2", state.cursor2X + 5, 20);
-        }
-    }
-
-    animate();
-    updateFundamentalDisplay();
-
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
 </script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
 
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:60% 40%; gap:8px; }
+  .gtitle{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); pointer-events:none; }
+  .gtitle .val{ color:var(--ink); } .gtitle .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .good{ color:var(--accent2); }
+  #cro{ cursor:ew-resize; }
+  .act{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 14px; border-radius:999px; cursor:pointer;
+        border:1px solid var(--border); background:rgba(255,255,255,0.04); color:var(--ink); }
+  .act.on{ background:rgba(124,255,178,0.16); border-color:rgba(124,255,178,0.45); }
+  table.data{ border-collapse:collapse; font-family:var(--font-ui); font-size:0.85rem; margin-top:8px; font-variant-numeric:tabular-nums; }
+  table.data th, table.data td{ border:1px solid var(--border); padding:4px 10px; text-align:right; }
+  table.data th{ color:var(--brass); font-weight:600; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
+
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
+
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
+
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
+
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
+
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:360px; grid-template-rows:58% 42%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Stationary Waves Laboratory</h1></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="waves">Stationary waves on a string</button>
+    <button class="tab" data-tab="practical">Required practical 1</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel"><canvas id="string"></canvas><div class="readout" id="readout"></div></div>
+      <div class="panel"><canvas id="cro"></canvas><div class="gtitle" id="croTitle"></div></div>
+    </div>
+
+    <div class="controls">
+      <div class="switchRow">
+        <button class="act" id="btnStrobe">Stroboscope off</button>
+        <button class="act" id="btnSync">Strobe at the generator frequency</button>
+        <button class="act" id="btnSound">Sound off</button>
+        <button class="act" id="btnNodes">Show nodes and antinodes</button>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label>Frequency f <output id="oF"></output></label>
+          <input type="range" id="f" min="1" max="150" step="0.1"></div>
+        <div class="slider"><label>Tension T <output id="oT"></output></label>
+          <input type="range" id="T" min="0.2" max="10" step="0.1"></div>
+        <div class="slider"><label>Mass per unit length μ <output id="oMu"></output></label>
+          <input type="range" id="mu" min="0.2" max="10" step="0.1"></div>
+        <div class="slider"><label>Length L <output id="oL"></output></label>
+          <input type="range" id="L" min="0.40" max="1.50" step="0.01"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
+
+      <details class="drawer">
+        <summary>More settings: stroboscope and oscilloscope</summary>
+        <div class="sliders">
+          <div class="slider"><label>Strobe flash frequency <output id="oFl"></output></label>
+            <input type="range" id="fl" min="1" max="150" step="0.1"></div>
+          <div class="slider"><label>Oscilloscope time base <output id="oTb"></output></label>
+            <input type="range" id="tb" min="0" max="6" step="1"></div>
+          <div class="slider"><label>Oscilloscope volts per division <output id="oVd"></output></label>
+            <input type="range" id="vd" min="0" max="4" step="1"></div>
+        </div>
+        <p class="check">Drag on the oscilloscope screen to move the nearer cursor; the time between the cursors is shown above the trace.</p>
+      </details>
+
+      <details class="drawer">
+        <summary>Record results</summary>
+        <div class="switchRow" style="margin-top:8px">
+          <button class="act" id="btnRecord">Record this reading</button>
+          <button class="act" id="btnClear">Clear the table</button>
+          <button class="act" id="btnCSV">Download as CSV</button>
+        </div>
+        <div id="tableWrap"></div>
+      </details>
+
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Wave speed on a string</td><td>\( v = \sqrt{T/\mu} \)</td></tr>
+            <tr><td>Wave equation</td><td>\( v = f\lambda \)</td></tr>
+            <tr><td>First harmonic</td><td>\( f_1 = \dfrac{1}{2L}\sqrt{\dfrac{T}{\mu}} \)</td></tr>
+            <tr><td>Harmonics</td><td>\( f_n = n f_1,\quad L = n\dfrac{\lambda}{2} \)</td></tr>
+          </table>
+          <p><b>Model limits.</b> The string is perfectly flexible and both ends are fixed (the vibration generator’s own movement is tiny). Each harmonic is a damped driven oscillation with quality factor Q = 60, scaled so every harmonic reaches the same height at resonance. Displacements are exaggerated so they can be seen.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-waves"></section>
+  <section class="tabPanel" id="tab-practical"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+
+<script>
+/* ============================================================================
+   3. CONSTANTS
+============================================================================ */
+const Q = 60;                                   // quality factor of each harmonic
+const NMODES = 12;                              // harmonics included in the response
+const TIMEBASES = [1, 2, 5, 10, 20, 50, 100];   // ms per division
+const VOLTSDIV = [0.5, 1, 2, 5, 10];            // V per division
+const GEN_VOLTS = 5;                            // signal generator amplitude, V
+
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { f:15.8, T:1.0, mu:1.0, L:1.00, strobe:false, fl:15.8, sound:false, nodes:false,
+            tb:3, vd:2, cur:[0.2, 0.6], t:0, tr:0, rows:[] };
+
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+function speed(){ return Math.sqrt(S.T / (S.mu / 1000)); }             // μ entered in g/m
+function harmonic(n){ return n * speed() / (2 * S.L); }
+/* Complex amplitude of harmonic n at drive frequency f */
+function modeAmp(n){
+  const fn = harmonic(n), re = fn * fn - S.f * S.f, im = S.f * fn / Q, k = fn * fn / Q, den = re * re + im * im;
+  return [k * re / den, -k * im / den];                                // k / (re + i im)
+}
+/* Displacement at fraction u along the string (0..1) and time t */
+function displacement(u, t, amps){
+  const w = 2 * Math.PI * S.f * t, c = Math.cos(w), s = Math.sin(w);
+  let y = 0;
+  for (let n = 1; n <= NMODES; n++){ const [ar, ai] = amps[n - 1]; y += Math.sin(n * Math.PI * u) * (ar * c - ai * s); }
+  return y;
+}
+/* Nearest harmonic and how strongly the string is responding (0..1) */
+function resonance(amps){
+  let best = 1, mag = 0;
+  amps.forEach(([ar, ai], i) => { const m = Math.hypot(ar, ai); if (m > mag){ mag = m; best = i + 1; } });
+  return { n: best, strength: Math.min(1, mag) };
+}
+
+/* ============================================================================
+   6. DRAWING: THE STRING
+============================================================================ */
+function fit(c){ const d = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (r.width < 20) return 0; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); return d; }
+
+function drawString(amps){
+  const cv = $("string"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+  const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 8) * d;
+  const top = Math.max(textBottom, 36 * d), bot = H - 30 * d, mid = (top + bot) / 2, amp = (bot - top) * 0.40;
+  // The string is drawn to scale: 1.5 m fills the width
+  const pxPerM = (W - 120 * d) / 1.5, x0 = 70 * d, x1 = x0 + S.L * pxPerM;
+
+  // Vibration generator, pulley and hanging mass
+  ctx.fillStyle = "#3a4258"; ctx.fillRect(x0 - 50 * d, mid - 26 * d, 44 * d, 52 * d);
+  ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("vibration", x0 - 28 * d, mid + 40 * d); ctx.fillText("generator", x0 - 28 * d, mid + 52 * d);
+  ctx.strokeStyle = "#9aa3b5"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x1 + 10 * d, mid + 10 * d, 10 * d, 0, 2 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1 + 20 * d, mid + 10 * d); ctx.lineTo(x1 + 20 * d, bot - 6 * d); ctx.stroke();
+  ctx.fillStyle = "#6b7488"; ctx.fillRect(x1 + 10 * d, bot - 8 * d, 20 * d, 14 * d);
+  ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.fillText(`T = ${S.T.toFixed(1)} N`, x1 + 20 * d, bot + 20 * d);
+
+  // Length marker
+  ctx.strokeStyle = "rgba(170,183,223,0.5)"; ctx.lineWidth = 1 * d;
+  ctx.beginPath(); ctx.moveTo(x0, bot + 6 * d); ctx.lineTo(x1, bot + 6 * d); ctx.stroke();
+  ctx.fillText(`L = ${S.L.toFixed(2)} m`, (x0 + x1) / 2, bot + 20 * d);
+
+  // Time used for drawing: continuous, or sampled at the strobe flashes
+  // Strobe: real time, sampled at each flash, so the string appears to move at |f − f_flash|.
+  // No strobe: slow motion (S.t runs at 2% of real time) so the shape can be followed.
+  const tDraw = S.strobe ? Math.floor(S.tr * S.fl) / S.fl : S.t;
+
+  // The string
+  ctx.strokeStyle = "#EAF0FF"; ctx.lineWidth = 2.5 * d; ctx.beginPath();
+  const N = 240;
+  for (let i = 0; i <= N; i++){
+    const u = i / N, y = mid - amp * Math.max(-1.2, Math.min(1.2, displacement(u, tDraw, amps)));
+    const x = x0 + u * (x1 - x0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+
+  // Nodes and antinodes of the nearest harmonic
+  if (S.nodes){
+    const { n } = resonance(amps);
+    for (let k = 0; k <= n; k++){ const x = x0 + k / n * (x1 - x0); ctx.fillStyle = "#67B7FF"; ctx.beginPath(); ctx.arc(x, mid, 5 * d, 0, 2 * Math.PI); ctx.fill(); }
+    for (let k = 0; k < n; k++){ const x = x0 + (k + 0.5) / n * (x1 - x0); ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(x, mid, 6 * d, 0, 2 * Math.PI); ctx.stroke(); }
+  }
+}
+
+/* ============================================================================
+   7. DRAWING: OSCILLOSCOPE (signal generator output)
+============================================================================ */
+function drawCRO(){
+  const cv = $("cro"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#020a04"; ctx.fillRect(0, 0, W, H);
+  const textBottom = ($("croTitle").offsetTop + $("croTitle").offsetHeight + 6) * d;
+  const top = Math.max(textBottom, 30 * d), bot = H - 8 * d, L = 10 * d, R = W - 10 * d;
+  const divX = (R - L) / 10, divY = (bot - top) / 8, mid = (top + bot) / 2;
+  ctx.strokeStyle = "rgba(57,255,20,0.12)"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++){ ctx.beginPath(); ctx.moveTo(L + i * divX, top); ctx.lineTo(L + i * divX, bot); ctx.stroke(); }
+  for (let j = 0; j <= 8; j++){ ctx.beginPath(); ctx.moveTo(L, top + j * divY); ctx.lineTo(R, top + j * divY); ctx.stroke(); }
+  const tTotal = 10 * TIMEBASES[S.tb] / 1000, vPerPx = VOLTSDIV[S.vd] / divY;
+  ctx.strokeStyle = "#39ff14"; ctx.lineWidth = 2 * d; ctx.beginPath();
+  for (let px = 0; px <= R - L; px += 1){
+    const t = px / (R - L) * tTotal, v = GEN_VOLTS * Math.sin(2 * Math.PI * S.f * t);
+    const y = Math.max(top, Math.min(bot, mid - v / vPerPx)); px ? ctx.lineTo(L + px, y) : ctx.moveTo(L + px, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#67B7FF"; ctx.setLineDash([5 * d, 5 * d]);
+  S.cur.forEach(c => { const x = L + c * (R - L); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke(); });
+  ctx.setLineDash([]);
+  drawCRO.geom = { L, R, d };
+}
+
+/* ============================================================================
+   8. READOUTS
+============================================================================ */
+const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function updateReadouts(amps){
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  const v = speed(), lam = v / S.f, { n, strength } = resonance(amps);
+  add(`${sym("f")} = ${val(S.f.toFixed(1) + " Hz")}`);
+  add(`${sym("v")} = √(${sym("T")}/${sym("μ")}) = ${val(v.toFixed(1) + " m/s")}`);
+  add(`${sym("λ")} = ${sym("v")}/${sym("f")} = ${val(lam.toFixed(3) + " m")}`);
+  add(`${sym("f")}<sub>1</sub> = ${val(harmonic(1).toFixed(1) + " Hz")}`);
+  const fn = harmonic(n), near = Math.abs(S.f - fn) / fn < 0.02;
+  add(near ? `resonance: harmonic ${n} (${n} loop${n > 1 ? "s" : ""})` : `nearest harmonic ${val(n)} at ${val(fn.toFixed(1) + " Hz")}`, near ? "good" : "");
+  if (S.strobe) add(`strobe ${val(S.fl.toFixed(1) + " Hz")}: motion appears at ${val(Math.abs(S.f - S.fl).toFixed(1) + " Hz")}`);
+  else add("shown in slow motion");
+  $("readout").innerHTML = items.join("");
+
+  const tTotal = 10 * TIMEBASES[S.tb], dt = Math.abs(S.cur[1] - S.cur[0]) * tTotal;
+  $("croTitle").innerHTML = [`oscilloscope: signal generator output`, `time base ${val(TIMEBASES[S.tb] + " ms/div")}`,
+    `${val(VOLTSDIV[S.vd] + " V/div")}`, `between cursors Δ${sym("t")} = ${val(dt.toFixed(1) + " ms")}`].map(h => `<span class="item">${h}</span>`).join("");
+}
+
+/* ============================================================================
+   9. SOUND (a tone at the generator frequency, louder at resonance)
+============================================================================ */
+let audio = null;
+function setSound(on){
+  if (on && !audio){
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.connect(gain); gain.connect(ctx.destination); gain.gain.value = 0; osc.start();
+    audio = { ctx, osc, gain };
+  }
+  if (audio){ if (on) audio.ctx.resume(); else audio.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.05); }
+}
+function updateSound(strength){
+  if (!audio || !S.sound) return;
+  audio.osc.frequency.setTargetAtTime(S.f, audio.ctx.currentTime, 0.05);
+  audio.gain.gain.setTargetAtTime(0.02 + 0.25 * strength ** 2, audio.ctx.currentTime, 0.1);
+}
+
+/* ============================================================================
+   10. CONTROLS, PRESETS AND DATA TABLE
+============================================================================ */
+function sync(){
+  ["f", "T", "mu", "L", "fl", "tb", "vd"].forEach(k => $(k).value = S[k]);
+  $("oF").textContent = `${S.f.toFixed(1)} Hz`; $("oT").textContent = `${S.T.toFixed(1)} N`;
+  $("oMu").textContent = `${S.mu.toFixed(1)} g/m`; $("oL").textContent = `${S.L.toFixed(2)} m`;
+  $("oFl").textContent = `${S.fl.toFixed(1)} Hz`; $("oTb").textContent = `${TIMEBASES[S.tb]} ms/div`; $("oVd").textContent = `${VOLTSDIV[S.vd]} V/div`;
+  $("btnStrobe").textContent = S.strobe ? "Stroboscope on" : "Stroboscope off"; $("btnStrobe").classList.toggle("on", S.strobe);
+  $("btnSound").textContent = S.sound ? "Sound on" : "Sound off"; $("btnSound").classList.toggle("on", S.sound);
+  $("btnNodes").classList.toggle("on", S.nodes);
+}
+["f", "T", "mu", "L", "fl"].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; sync(); });
+["tb", "vd"].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; sync(); });
+$("btnStrobe").onclick = () => { S.strobe = !S.strobe; sync(); };
+$("btnSync").onclick = () => { S.strobe = true; S.fl = S.f; sync(); };
+$("btnSound").onclick = () => { S.sound = !S.sound; setSound(S.sound); sync(); };
+$("btnNodes").onclick = () => { S.nodes = !S.nodes; sync(); };
+
+/* Drag on the oscilloscope to move the nearer cursor */
+let dragging = false;
+function moveCursor(e){
+  const g = drawCRO.geom; if (!g) return;
+  const r = $("cro").getBoundingClientRect(), x = ((e.clientX - r.left) * g.d - g.L) / (g.R - g.L);
+  const u = Math.max(0, Math.min(1, x)), k = Math.abs(u - S.cur[0]) < Math.abs(u - S.cur[1]) ? 0 : 1;
+  S.cur[k] = u;
+}
+$("cro").addEventListener("pointerdown", e => { dragging = true; moveCursor(e); });
+window.addEventListener("pointermove", e => { if (dragging) moveCursor(e); });
+window.addEventListener("pointerup", () => { dragging = false; });
+
+const PRESETS = [
+  ["First harmonic", () => { S.f = +harmonic(1).toFixed(1); }],
+  ["Second harmonic", () => { S.f = +harmonic(2).toFixed(1); }],
+  ["Third harmonic", () => { S.f = +harmonic(3).toFixed(1); }],
+  ["Between harmonics", () => { S.f = +(harmonic(1) * 1.5).toFixed(1); }],
+  ["Freeze it with the strobe", () => { S.f = +harmonic(3).toFixed(1); S.strobe = true; S.fl = S.f; }],
+  ["Slow motion with the strobe", () => { S.f = +harmonic(2).toFixed(1); S.strobe = true; S.fl = +(S.f - 0.5).toFixed(1); }],
+];
+PRESETS.forEach(([name, fn]) => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.onclick = () => { fn(); sync(); };
+  $("presets").appendChild(b);
+});
+
+/* Results table */
+function drawTable(){
+  if (!S.rows.length){ $("tableWrap").innerHTML = `<p class="check">No readings yet.</p>`; return; }
+  $("tableWrap").innerHTML = `<table class="data"><tr><th>#</th><th>L / m</th><th>T / N</th><th>μ / g m⁻¹</th><th>f / Hz</th><th>harmonic n</th><th>λ / m</th></tr>` +
+    S.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.L}</td><td>${r.T}</td><td>${r.mu}</td><td>${r.f}</td><td>${r.n}</td><td>${r.lam}</td></tr>`).join("") + `</table>`;
+}
+$("btnRecord").onclick = () => {
+  const n = resonance(amps()).n;
+  S.rows.push({ L:S.L.toFixed(2), T:S.T.toFixed(1), mu:S.mu.toFixed(1), f:S.f.toFixed(1), n, lam:(speed() / S.f).toFixed(3) });
+  drawTable();
+};
+$("btnClear").onclick = () => { S.rows = []; drawTable(); };
+$("btnCSV").onclick = () => {
+  const csv = "L (m),T (N),mu (g/m),f (Hz),harmonic n,wavelength (m)\n" + S.rows.map(r => [r.L, r.T, r.mu, r.f, r.n, r.lam].join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" })); a.download = "stationary-waves-results.csv"; a.click();
+};
+
+/* ============================================================================
+   11. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { waves:"content/stationary-waves.html", practical:"content/required-practical.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+}));
+
+/* ============================================================================
+   12. START-UP AND MAIN LOOP
+   The string is animated in slow motion (0.02 of real time) so the eye can follow
+   it; the strobe and oscilloscope use the real frequencies.
+============================================================================ */
+const SLOW = 0.02;
+function amps(){ return Array.from({ length: NMODES }, (_, i) => modeAmp(i + 1)); }
+S.f = +harmonic(1).toFixed(1); S.fl = S.f;
+sync(); drawTable();
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  S.t += dt * SLOW; S.tr += dt;
+  const a = amps();
+  updateReadouts(a); drawString(a); drawCRO(); updateSound(resonance(a).strength);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
