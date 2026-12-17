@@ -83,10 +83,17 @@
   canvas{ display:block; width:100%; height:100%; }
 
   /* 1c. Readouts sit on top of the screen, not in a side panel */
-  .readout{ position:absolute; left:10px; top:8px; font-family:var(--font-mono); font-size:0.8rem;
-            color:var(--ink); background:rgba(4,6,12,0.72); border:1px solid var(--hairline);
-            border-radius:8px; padding:6px 9px; line-height:1.5; pointer-events:none; }
-  .readout .warn{ color:var(--warn); }
+  .readout{ position:absolute; left:10px; top:8px; font-family:var(--font-ui); font-size:0.82rem;
+            color:var(--muted); background:rgba(4,6,12,0.78); border:1px solid var(--border2);
+            border-radius:10px; padding:8px 12px; line-height:1.55; pointer-events:none;
+            font-variant-numeric:tabular-nums; backdrop-filter:blur(2px); }
+  .readout .head{ color:var(--ink); font-size:0.9rem; margin-bottom:3px; }
+  .readout .head span + span::before{ content:"·"; color:var(--faint); margin:0 8px; }
+  .readout .row{ display:grid; grid-template-columns:auto auto; gap:0 14px; }
+  .readout .lab{ color:var(--muted); }
+  .readout .val{ color:var(--ink); text-align:right; }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); margin-top:3px; }
   .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
              color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
   .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
@@ -106,7 +113,7 @@
   .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
   .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
                  font-size:0.85rem; color:var(--muted); }
-  .slider output{ font-family:var(--font-mono); color:var(--ink); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
   .slider input{ width:100%; }
   .slider.hidden{ display:none; }
   .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
@@ -590,32 +597,39 @@ function fmtLen(m){
   return (m * 1000).toFixed(m >= 0.001 ? 2 : 3) + " mm";
 }
 function updateReadout(){
-  const lam = S.lambda * NM, lines = [];
-  const lamText = S.light === "white" ? "white light (380–700 nm)" : `λ = ${S.lambda} nm`;
+  // Symbols in italic serif, as in a textbook; values right-aligned.
+  const sym = t => `<span class="sym">${t}</span>`;
+  const head = items => `<div class="head">${items.map(t => `<span>${t}</span>`).join("")}</div>`;
+  const row = (label, value) => `<div class="row"><span class="lab">${label}</span><span class="val">${value}</span></div>`;
+  const lam = S.lambda * NM;
+  const lamItem = S.light === "white" ? "white light, 380–700 nm" : `${sym("λ")} = ${S.lambda} nm`;
+  let html = "";
+
   if (S.mode === "slits"){
-    const a = S.a * UM, d = S.d * UM;
-    lines.push(`${lamText}   N = ${S.N}   D = ${S.L.toFixed(2)} m`);
-    if (S.light === "mono"){
-      if (S.N > 1) lines.push(`fringe spacing w = λD/s = ${fmtLen(lam * S.L / d)}`);
-      lines.push(`central maximum width 2λD/a = ${fmtLen(2 * lam * S.L / a)}`);
-      const ratio = d / a;
-      if (S.N > 1 && Math.abs(ratio - Math.round(ratio)) < 0.02 && Math.round(ratio) >= 2)
-        { const k = Math.round(ratio);
-          lines.push(`<span class="warn">s/a = ${k}: orders ${k}, ${2 * k}, ${3 * k}… land on envelope minima and are missing</span>`); }
+    const a = S.a * UM, d = S.d * UM;                       // d holds AQA's s
+    html += head([lamItem, `${sym("N")} = ${S.N}`, `${sym("D")} = ${S.L.toFixed(2)} m`]);
+    if (!(S.predict && !S.revealed) && S.light === "mono"){
+      let rows = "";
+      if (S.N > 1) rows += row(`Fringe spacing ${sym("w")} = ${sym("λD")}/${sym("s")}`, fmtLen(lam * S.L / d));
+      rows += row(`Central maximum width 2${sym("λD")}/${sym("a")}`, fmtLen(2 * lam * S.L / a));
+      html += rows;
+      const ratio = d / a, k = Math.round(ratio);
+      if (S.N > 1 && Math.abs(ratio - k) < 0.02 && k >= 2)
+        html += `<div class="warn">${sym("s")}/${sym("a")} = ${k}: orders ${k}, ${2 * k}, ${3 * k}… land on envelope minima and are missing</div>`;
     }
   } else {
     const d = gratingD();
-    lines.push(`${lamText}   ${S.lines} lines/mm   d = ${(d / UM).toFixed(2)} µm`);
-    if (S.light === "mono"){
+    html += head([lamItem, `${S.lines} lines per mm`, `${sym("d")} = ${(d / UM).toFixed(2)} µm`]);
+    if (!(S.predict && !S.revealed) && S.light === "mono"){
       const nMax = Math.floor(d / lam - 1e-12);
-      if (nMax < 1) lines.push(`<span class="warn">d < λ: no first order is possible</span>`);
+      if (nMax < 1) html += `<div class="warn">${sym("d")} &lt; ${sym("λ")}: no first order is possible</div>`;
       else {
-        lines.push(`first order θ₁ = ${(Math.asin(lam / d) * 180 / Math.PI).toFixed(1)}°   highest order n = ${nMax}`);
+        html += row(`First order angle ${sym("θ")}<sub>1</sub>`, `${(Math.asin(lam / d) * 180 / Math.PI).toFixed(1)}°`);
+        html += row(`Highest order ${sym("n")}`, nMax);
       }
     }
   }
-  if (S.predict && !S.revealed) lines.length = 1;
-  $("readout").innerHTML = lines.join("<br>");
+  $("readout").innerHTML = html;
 }
 
 /* ============================================================================
