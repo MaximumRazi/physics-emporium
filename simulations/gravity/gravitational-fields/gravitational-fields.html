@@ -53,6 +53,7 @@
   .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
   .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .chip.on{ border-color:var(--brass); color:var(--brass); }
   .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
   .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
@@ -157,6 +158,7 @@
     <button class="tab active" data-tab="sim">Simulation</button>
     <button class="tab" data-tab="fields">Field strength and potential</button>
     <button class="tab" data-tab="orbits">Orbits and escape</button>
+    <button class="tab" data-tab="lagrange">Lagrange points</button>
     <button class="tab" data-tab="misconceptions">Misconceptions</button>
     <button class="tab" data-tab="exam">Exam-style questions</button>
   </nav>
@@ -188,6 +190,7 @@
           <input type="range" id="speed" min="0" max="100" step="1"></div>
       </div>
       <div class="presets" id="presets"><span>Scenes:</span></div>
+      <div class="presets" id="demos"><span>Try:</span></div>
 
       <details class="drawer">
         <summary>More settings</summary>
@@ -215,8 +218,10 @@
             <tr><td>Field and potential</td><td>\( g = -\dfrac{\Delta V}{\Delta r} \)</td></tr>
             <tr><td>Circular orbit speed</td><td>\( v = \sqrt{\dfrac{GM}{r}} \)</td></tr>
             <tr><td>Escape speed</td><td>\( v = \sqrt{\dfrac{2GM}{r}} \)</td></tr>
+            <tr><td>Lagrange point (orbits with the Moon)</td><td>\( g_\text{Earth} + g_\text{Moon} = \omega^2 r \), with \( \omega = \dfrac{2\pi}{T} \)</td></tr>
           </table>
           <p><b>Model limits.</b> Bodies are uniform spheres, so outside them they act as point masses at their centres. They are held fixed, and the test mass is too small to move them. Bodies too small to see at the scene’s scale are drawn at a minimum size; their true size is used for collisions. G = 6.67 × 10⁻¹¹ N m² kg⁻².</p>
+          <p><b>Lagrange points scene.</b> Here the picture turns with the Moon, centred on the Earth–Moon centre of mass, so Earth and Moon stay still. The lines show the <i>leftover</i> field \( \vec g - (-\omega^2\vec r) \): what is left of gravity after providing the centripetal acceleration needed to go round with the Moon. The contours are of the effective potential \( V - \tfrac12\omega^2 r^2 \). Test masses also feel the Coriolis effect of the turning frame. Orbits are treated as circles.</p>
         </div>
       </details>
     </div>
@@ -224,6 +229,7 @@
 
   <section class="tabPanel" id="tab-fields"></section>
   <section class="tabPanel" id="tab-orbits"></section>
+  <section class="tabPanel" id="tab-lagrange"></section>
   <section class="tabPanel" id="tab-misconceptions"></section>
   <section class="tabPanel" id="tab-exam"></section>
 </div>
@@ -236,16 +242,36 @@ const G = 6.67e-11;
 const EARTH = { M:5.97e24, R:6.37e6, name:"Earth", unit:"Earth masses", colour:"#3f7fd6" };
 const MOON  = { M:7.35e22, R:1.74e6, name:"Moon", unit:"Moon masses", colour:"#b8b8b8" };
 const STAR  = { M:1.99e30, R:6.96e8, name:"Star", unit:"solar masses", colour:"#ffcc66" };
+const SUN   = { ...STAR, name:"Sun" };
+/* An irregular (made-up) asteroid: overlapping rocky spheres of density 2000 kg m⁻³, each acting as a point
+   mass. Positions in km, then shifted so the centre of mass is at the body's (x, y). */
+const ASTEROID = (() => {
+  const rho = 2000, lumps = [[-9, 0, 7], [9, 1.5, 6], [0, 0.5, 4], [-15, 2.5, 3.5], [14, -1.5, 3.5], [3, 5, 3], [-4, -5, 3.5]];
+  let parts = lumps.map(([x, y, r]) => ({ dx: x * 1e3, dy: y * 1e3, r: r * 1e3, m: rho * 4 / 3 * Math.PI * (r * 1e3) ** 3 }));
+  const M = parts.reduce((t, q) => t + q.m, 0), cx = parts.reduce((t, q) => t + q.m * q.dx, 0) / M, cy = parts.reduce((t, q) => t + q.m * q.dy, 0) / M;
+  parts = parts.map(q => ({ ...q, dx: q.dx - cx, dy: q.dy - cy, f: q.m / M }));
+  const R = Math.max(...parts.map(q => Math.hypot(q.dx, q.dy) + q.r));
+  return { M, R, parts, name:"Asteroid", unit:"× its real mass", colour:"#9c8a72" };
+})();
 /* Each scene: half-width of view (m), sim-seconds per real second at speed 1×, bodies (x, y in m) */
 const SCENES = {
   earth: { name:"Earth", half:5.0e7, tScale:900,
            bodies:[{ ...EARTH, tag:"A", x:0, y:0 }] },
   earthMoon: { name:"Earth and Moon", half:2.6e8, tScale:3.6e4,
            bodies:[{ ...EARTH, tag:"A", x:-1.9e8, y:0 }, { ...MOON, tag:"B", x:1.94e8, y:0 }] },
+  lagrange: { name:"Earth and Moon, turning with the Moon", half:4.7e8, tScale:3.6e4, rot:true, D:3.84e8,
+           bodies:[{ ...EARTH, tag:"A", x:0, y:0 }, { ...MOON, tag:"B", x:0, y:0 }] },
+  sunEarth: { name:"Sun and Earth, turning with the Earth", half:2.0e11, tScale:5.0e5, rot:true, D:1.496e11,
+           bodies:[{ ...SUN, tag:"A", x:0, y:0 }, { ...EARTH, tag:"B", x:0, y:0 }] },
+  sunEarthNear: { name:"Sun and Earth, close-up near Earth", half:2.2e9, tScale:5.0e5, rot:true, D:1.496e11, centreOn:"B", family:"sunEarth",
+           bodies:[{ ...SUN, tag:"A", x:0, y:0 }, { ...EARTH, tag:"B", x:0, y:0 }] },
+  asteroid: { name:"Irregular asteroid", half:2.8e4, tScale:300,
+           bodies:[{ ...ASTEROID, tag:"A", x:0, y:0 }] },
   binary: { name:"Two equal stars", half:3.0e11, tScale:3.0e5,
            bodies:[{ ...STAR, tag:"A", x:-1.0e11, y:0 }, { ...STAR, tag:"B", x:1.0e11, y:0 }] }
 };
 const THIRD = { earth:{ ...MOON, tag:"C" }, earthMoon:{ ...MOON, tag:"C" }, binary:{ ...STAR, tag:"C" } };
+const ROUTH = 0.0385;          // L4 and L5 are stable only if the smaller mass is below 3.85% of the total
 
 /* ============================================================================
    4. STATE AND DOM
@@ -258,11 +284,20 @@ let view = null;                                  // world ↔ pixel mapping
 function loadScene(key){
   S.scene = key; S.mA = 1; S.mB = 1; S.third = false; S.tests = []; S.probe = null;
   S.bodies = SCENES[key].bodies.map(b => ({ ...b, M0: b.M }));
+  if (rot() && S.mode === "move") S.mode = "probe";
+  applyMasses();
 }
 function applyMasses(){
   S.bodies.forEach(b => { b.M = b.M0 * (b.tag === "A" ? S.mA : b.tag === "B" ? S.mB : 1); });
+  if (rot()){                                       // turning frame: centre of mass at the origin, separation D
+    const [A, B] = S.bodies, D = SCENES[S.scene].D, mu = B.M / (A.M + B.M);
+    A.x = -mu * D; A.y = 0; B.x = (1 - mu) * D; B.y = 0;
+  }
 }
+const rot = () => !!SCENES[S.scene].rot;
+const omega = () => { const D = SCENES[S.scene].D, M = S.bodies.reduce((t, b) => t + b.M, 0); return Math.sqrt(G * M / (D * D * D)); };
 function setThird(on){
+  if (rot() || !THIRD[S.scene]) on = false;        // the Lagrange and asteroid scenes keep their own bodies
   S.third = on;
   S.bodies = S.bodies.filter(b => b.tag !== "C");
   if (on){ const h = SCENES[S.scene].half; S.bodies.push({ ...THIRD[S.scene], M0: THIRD[S.scene].M, x: 0, y: -0.55 * h * 0.6 }); }
@@ -274,6 +309,13 @@ function setThird(on){
 function field(x, y){                              // g vector (N/kg) and V (J/kg) at (x, y)
   let gx = 0, gy = 0, V = 0;
   for (const b of S.bodies){
+    if (b.parts){                                  // irregular body: add up its lumps, each a point mass
+      for (const q of b.parts){
+        const dx = b.x + q.dx - x, dy = b.y + q.dy - y, r = Math.hypot(dx, dy), rr = Math.max(r, q.r), m = b.M * q.f;
+        const gm = G * m / (rr * rr); if (r > 0){ gx += gm * dx / r; gy += gm * dy / r; } V -= G * m / rr;
+      }
+      continue;
+    }
     const dx = b.x - x, dy = b.y - y, r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
     const rr = Math.max(r, b.R);                   // inside a body: treat as at its surface (keeps values finite)
     const gm = G * b.M / (rr * rr);
@@ -281,18 +323,70 @@ function field(x, y){                              // g vector (N/kg) and V (J/k
   }
   return { gx, gy, g: Math.hypot(gx, gy), V };
 }
+/* In the turning frame: the leftover field g + ω²r (what is left after providing the centripetal
+   acceleration ω²r towards the centre of mass) and the effective potential V − ½ω²r². */
+function F(x, y){
+  const f = field(x, y);
+  if (!rot()) return f;
+  const w2 = omega() ** 2, gx = f.gx + w2 * x, gy = f.gy + w2 * y;
+  return { gx, gy, g: Math.hypot(gx, gy), V: f.V - 0.5 * w2 * (x * x + y * y), grav: f, need: w2 * Math.hypot(x, y) };
+}
+/* L1, L2, L3 by bisection on the x-axis (where the leftover field's x-component is zero); L4, L5 make
+   equilateral triangles with Earth and Moon. L4 leads the Moon (the Moon moves up the screen). */
+function lagrangePoints(){
+  const [A, B] = S.bodies, D = SCENES[S.scene].D;
+  const gx = x => F(x, 0).gx;
+  const root = (lo, hi) => { let flo = gx(lo); for (let k = 0; k < 80; k++){ const m = (lo + hi) / 2, fm = gx(m); if (fm * flo > 0){ lo = m; flo = fm; } else hi = m; } return (lo + hi) / 2; };
+  const e = 1e-4 * D;
+  return [
+    { name:"L1", x: root(A.x + A.R * 2, B.x - e), y: 0 },
+    { name:"L2", x: root(B.x + e, B.x + D), y: 0 },
+    { name:"L3", x: root(A.x - 2 * D, A.x - A.R * 2), y: 0 },
+    { name:"L4", x: (A.x + B.x) / 2, y: -Math.sqrt(3) / 2 * D },
+    { name:"L5", x: (A.x + B.x) / 2, y:  Math.sqrt(3) / 2 * D }
+  ];
+}
 function nearest(x, y){
   let best = null, bd = Infinity;
   for (const b of S.bodies){ const d = Math.hypot(b.x - x, b.y - y); if (d < bd){ bd = d; best = b; } }
   return { body: best, r: bd };
 }
-function insideBody(x, y){ return S.bodies.find(b => Math.hypot(b.x - x, b.y - y) < b.R); }
+function insideBody(x, y){
+  return S.bodies.find(b => b.parts ? b.parts.some(q => Math.hypot(b.x + q.dx - x, b.y + q.dy - y) < q.r) : Math.hypot(b.x - x, b.y - y) < b.R);
+}
+/* Distance from a body's centre to its surface along a direction (for starting field lines) */
+function surfaceAlong(b, ang){
+  if (!b.parts) return b.R;
+  let r = 0; const c = Math.cos(ang), s = Math.sin(ang);
+  while (r < b.R && insideBody(b.x + r * c, b.y + r * s) === b) r += 0.01 * b.R;
+  return r;
+}
 
 /* Test masses: velocity Verlet in sub-steps short enough for close passes */
+/* Acceleration in the turning frame: leftover field plus Coriolis 2ω(−vy, vx) */
+function accRot(x, y, vx, vy, w){ const f = F(x, y); return [f.gx - 2 * w * vy, f.gy + 2 * w * vx]; }
+function stepRot(t, simDt){
+  const w = omega(); let left = simDt;
+  while (left > 0){
+    const { r, body } = nearest(t.x, t.y);
+    const h = Math.min(left, 0.002 * 2 * Math.PI / w, 0.02 * Math.sqrt(r * r * r / (G * body.M)), 0.02 * r / (Math.hypot(t.vx, t.vy) + 1));
+    const s0 = [t.x, t.y, t.vx, t.vy];
+    const d = s => { const a = accRot(s[0], s[1], s[2], s[3], w); return [s[2], s[3], a[0], a[1]]; };
+    const add = (s, k, c) => s.map((v, i) => v + c * k[i]);
+    const k1 = d(s0), k2 = d(add(s0, k1, h / 2)), k3 = d(add(s0, k2, h / 2)), k4 = d(add(s0, k3, h));
+    [t.x, t.y, t.vx, t.vy] = s0.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    left -= h;
+    const hit = insideBody(t.x, t.y);
+    if (hit){ t.done = `crashed into the ${hit.name}`; break; }
+    if (Math.hypot(t.x, t.y) > 3 * SCENES[S.scene].D){ t.done = "drifted far away"; break; }
+  }
+  t.path.push([t.x, t.y]); if (t.path.length > 6000) t.path.shift();
+}
 function stepTests(dtReal){
   const simDt = dtReal * SCENES[S.scene].tScale * (S.speed / 20);
   for (const t of S.tests){
     if (t.done) continue;
+    if (rot()){ stepRot(t, simDt); continue; }
     let left = simDt;
     while (left > 0){
       const { r, body } = nearest(t.x, t.y);
@@ -304,7 +398,7 @@ function stepTests(dtReal){
       t.vx += 0.5 * (f0.gx + f1.gx) * h; t.vy += 0.5 * (f0.gy + f1.gy) * h;
       left -= h;
       const hit = insideBody(t.x, t.y);
-      if (hit){ t.done = `crashed into ${hit.name === "Star" ? "star " + hit.tag : hit.name}`; break; }
+      if (hit){ t.done = `crashed into ${hit.name === "Star" ? "star " + hit.tag : "the " + hit.name}`; break; }
       if (Math.hypot(t.x, t.y) > 6 * SCENES[S.scene].half){ t.done = "escaped"; break; }
     }
     t.path.push([t.x, t.y]); if (t.path.length > 4000) t.path.shift();
@@ -323,7 +417,8 @@ function draw(){
   const W = cv.width, H = cv.height;
   ctx.fillStyle = "#02030a"; ctx.fillRect(0, 0, W, H);
   const top = ($("readout").offsetTop + $("readout").offsetHeight + 6) * d;
-  const half = SCENES[S.scene].half, sc = Math.min(W, H - top) / (2 * half), cx = W / 2, cy = top + (H - top) / 2;   // fit the shorter side
+  const sceneNow = SCENES[S.scene], c0 = sceneNow.centreOn ? S.bodies.find(b => b.tag === sceneNow.centreOn).x : 0;
+  const half = sceneNow.half, sc = Math.min(W, H - top) / (2 * half), cx = W / 2 - c0 * sc, cy = top + (H - top) / 2;   // fit the shorter side
   view = { d, sc, cx, cy, top };
   const P = (x, y) => [cx + x * sc, cy + y * sc];
   const Wd = (px, py) => [(px - cx) / sc, (py - cy) / sc];
@@ -333,7 +428,7 @@ function draw(){
     const step = Math.round(6 * d), gs = [];
     let gmin = Infinity, gmax = 0;
     for (let py = top; py < H; py += step) for (let px = 0; px < W; px += step){
-      const [x, y] = Wd(px + step / 2, py + step / 2), g = field(x, y).g; gs.push([px, py, g]);
+      const [x, y] = Wd(px + step / 2, py + step / 2), g = F(x, y).g; gs.push([px, py, g]);
       if (g > 0){ gmin = Math.min(gmin, g); gmax = Math.max(gmax, g); }
     }
     const lo = Math.log(gmin), hi = Math.log(gmax);
@@ -346,15 +441,17 @@ function draw(){
 
   // 6b. Equipotentials: marching squares on a grid of V, at levels spaced evenly in ln|V|
   if (S.show !== "lines"){
-    const step = Math.round(8 * d), nx = Math.ceil(W / step) + 1, ny = Math.ceil((H - top) / step) + 1;
+    const step = Math.round((rot() ? 4 : 8) * d), nx = Math.ceil(W / step) + 1, ny = Math.ceil((H - top) / step) + 1;
     const Vg = new Float64Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const [x, y] = Wd(i * step, top + j * step); Vg[j * nx + i] = field(x, y).V; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const [x, y] = Wd(i * step, top + j * step); Vg[j * nx + i] = F(x, y).V; }
     let vmin = Infinity, vmax = -Infinity;
     for (const v of Vg){ vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
     const a = Math.log(-vmax), b = Math.log(-vmin), levels = [];
     for (let k = 1; k <= S.lev; k++) levels.push(-Math.exp(a + (b - a) * k / (S.lev + 1)));
-    ctx.strokeStyle = "rgba(124,255,178,0.55)"; ctx.lineWidth = 1.2 * d; ctx.beginPath();
-    for (const L of levels){
+    /* Turning frame: also draw the contours through L1, L2, L3 and just inside L4 (the classic shapes) */
+    const crit = [];
+    if (rot()){ const Lp = lagrangePoints(); [0, 1, 2].forEach(k => crit.push(F(Lp[k].x, Lp[k].y).V)); crit.push(F(Lp[3].x, Lp[3].y).V * 1.004); }
+    const contour = (list) => { for (const L of list){
       for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++){
         const v = [Vg[j * nx + i], Vg[j * nx + i + 1], Vg[(j + 1) * nx + i + 1], Vg[(j + 1) * nx + i]];
         const xs = [i * step, (i + 1) * step, (i + 1) * step, i * step], ys = [top + j * step, top + j * step, top + (j + 1) * step, top + (j + 1) * step];
@@ -366,23 +463,42 @@ function draw(){
         if (pts.length >= 2){ ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); }
         if (pts.length === 4){ ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]); }
       }
+    } };
+    ctx.strokeStyle = "rgba(124,255,178,0.55)"; ctx.lineWidth = 1.2 * d; ctx.beginPath(); contour(levels); ctx.stroke();
+    if (crit.length){ ctx.strokeStyle = "rgba(196,160,255,0.85)"; ctx.lineWidth = 1.5 * d; ctx.beginPath(); contour(crit); ctx.stroke(); }
+  }
+
+  // 6c1. Turning frame: arrows on a grid show the direction of the leftover field (brighter where it is stronger)
+  if (rot() && S.show !== "equi"){
+    const gap = 34 * d, L = 13 * d, pts = [];
+    let lo = Infinity, hi = 0;
+    for (let py = top + gap / 2; py < H; py += gap) for (let px = gap / 2; px < W; px += gap){
+      const [x, y] = Wd(px, py); if (insideBody(x, y)) continue;
+      const f = F(x, y); pts.push([px, py, f]); if (f.g > 0){ lo = Math.min(lo, f.g); hi = Math.max(hi, f.g); }
     }
-    ctx.stroke();
+    for (const [px, py, f] of pts){
+      if (!(f.g > 0)) continue;
+      const u = Math.max(0.15, (Math.log(f.g) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+      const ux = f.gx / f.g, uy = f.gy / f.g, ex = px + ux * L / 2, ey = py + uy * L / 2;
+      ctx.strokeStyle = ctx.fillStyle = `rgba(103,183,255,${(0.25 + 0.7 * u).toFixed(2)})`; ctx.lineWidth = 1.3 * d;
+      ctx.beginPath(); ctx.moveTo(px - ux * L / 2, py - uy * L / 2); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 5 * d * (ux * 0.9 - uy * 0.45), ey - 5 * d * (uy * 0.9 + ux * 0.45));
+      ctx.lineTo(ex - 5 * d * (ux * 0.9 + uy * 0.45), ey - 5 * d * (uy * 0.9 - ux * 0.45)); ctx.closePath(); ctx.fill();
+    }
   }
 
   // 6c. Field lines: traced outwards from each body (against g), arrows pointing inwards
-  if (S.show !== "equi"){
+  if (S.show !== "equi" && !rot()){
     const totalM = S.bodies.reduce((t, b) => t + b.M, 0);
     ctx.strokeStyle = "rgba(103,183,255,0.75)"; ctx.fillStyle = "rgba(103,183,255,0.9)"; ctx.lineWidth = 1.2 * d;
     for (const b of S.bodies){
       const n = Math.max(4, Math.round(S.fl * S.bodies.length * b.M / totalM));
-      const rStart = Math.max(b.R, 7 * d / sc) * 1.05;
       for (let k = 0; k < n; k++){
-        const ang = 2 * Math.PI * (k + 0.5) / n;
+        const ang = 2 * Math.PI * (k + 0.5) / n, rStart = Math.max(surfaceAlong(b, ang), 7 * d / sc) * 1.05;
         let x = b.x + rStart * Math.cos(ang), y = b.y + rStart * Math.sin(ang);
         const pts = [P(x, y)];
         for (let s = 0; s < 600; s++){
-          const f = field(x, y); if (f.g === 0) break;
+          const f = F(x, y); if (f.g < 1e-9 * (rot() ? 1 : 0)) break;
           const ds = 4 * d / sc;
           x -= f.gx / f.g * ds; y -= f.gy / f.g * ds;
           const [px, py] = P(x, y); pts.push([px, py]);
@@ -400,9 +516,37 @@ function draw(){
     }
   }
 
+  // 6c2. Lagrange points (turning frame only)
+  if (rot()){
+    ctx.font = `600 ${13 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    for (const Lp of lagrangePoints()){
+      const [px, py] = P(Lp.x, Lp.y), s = 6 * d;
+      if (S.bodies.some(b => Math.hypot(b.x - Lp.x, b.y - Lp.y) * sc < 25 * d)) continue;   // too close to a body to label at this scale
+      ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d;
+      ctx.beginPath(); ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s); ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s); ctx.stroke();
+      ctx.fillStyle = "#FFCC66";
+      const below = Lp.name === "L5" || Lp.name === "L1";
+      ctx.fillText(Lp.name, px, below ? py + 20 * d : py - 11 * d);
+    }
+    // the centre of mass, which the picture turns about
+    const [ox, oy] = P(0, 0); ctx.strokeStyle = "rgba(234,240,255,0.6)"; ctx.lineWidth = 1 * d;
+    ctx.beginPath(); ctx.arc(ox, oy, 3 * d, 0, 2 * Math.PI); ctx.stroke();
+  }
+
   // 6d. Bodies (drawn at least 7 px across so they can be seen)
   ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
   for (const b of S.bodies){
+    if (b.parts){                                     // lumpy body: the union of its rocky spheres
+      const [px, py] = P(b.x, b.y), R = b.R * sc;
+      const gr = ctx.createRadialGradient(px - R / 3, py - R / 3, R / 8, px, py, R);
+      gr.addColorStop(0, "#d9cbb3"); gr.addColorStop(0.5, b.colour); gr.addColorStop(1, "#2a241c");
+      ctx.fillStyle = gr; ctx.beginPath();
+      for (const q of b.parts){ const [qx, qy] = P(b.x + q.dx, b.y + q.dy); ctx.moveTo(qx + q.r * sc, qy); ctx.arc(qx, qy, q.r * sc, 0, 2 * Math.PI); }
+      ctx.fill();
+      ctx.fillStyle = "rgba(234,240,255,0.95)"; ctx.beginPath(); ctx.arc(px, py, 2.5 * d, 0, 2 * Math.PI); ctx.fill();   // centre of mass
+      ctx.fillStyle = "rgba(234,240,255,0.9)"; ctx.fillText(`${b.tag}: ${b.name}`, px, py - R - 8 * d);
+      continue;
+    }
     const [px, py] = P(b.x, b.y), r = Math.max(b.R * sc, 7 * d);
     const g = ctx.createRadialGradient(px - r / 3, py - r / 3, r / 5, px, py, r);
     g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, b.colour); g.addColorStop(1, "#0b1020");
@@ -429,7 +573,7 @@ function draw(){
 
   // 6g. Probe: g arrow at the probe point
   if (S.probe && S.mode === "probe"){
-    const [px, py] = P(S.probe.x, S.probe.y), f = field(S.probe.x, S.probe.y);
+    const [px, py] = P(S.probe.x, S.probe.y), f = F(S.probe.x, S.probe.y);
     ctx.strokeStyle = "#EAF0FF"; ctx.lineWidth = 2 * d;
     ctx.beginPath(); ctx.arc(px, py, 5 * d, 0, 2 * Math.PI); ctx.stroke();
     if (f.g > 0){
@@ -441,11 +585,11 @@ function draw(){
   }
 
   // 6h. Scale bar
-  const nice = [1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8, 2e8, 5e8, 1e9, 1e10, 2e10, 5e10, 1e11];
+  const nice = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8, 2e8, 5e8, 1e9, 1e10, 2e10, 5e10, 1e11];
   const len = nice.find(v => v * sc > 80 * d) || 1e11, x0 = 16 * d, y0 = H - 14 * d;
   ctx.strokeStyle = "rgba(170,183,223,0.8)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + len * sc, y0); ctx.stroke();
   ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.textAlign = "left";
-  ctx.fillText(len >= 1e9 ? `${len / 1e9} million km` : `${(len / 1e3).toLocaleString("en-GB")} km`, x0, y0 - 6 * d);
+  ctx.fillText(len >= 1e9 ? `${(len / 1e9).toLocaleString("en-GB")} million km` : `${(len / 1e3).toLocaleString("en-GB")} km`, x0, y0 - 6 * d);
 }
 
 /* ============================================================================
@@ -458,29 +602,54 @@ function sci(v, unit, dp = 2){
   const out = Math.abs(e) <= 2 ? `${v.toFixed(Math.max(0, dp - e))} ${unit}` : `${m.toFixed(dp)} × 10<sup>${e}</sup> ${unit}`;
   return out.replace(/^-/, "−");                         // a true minus sign
 }
-function dist(r){ return r >= 1e9 ? `${(r / 1e9).toFixed(2)} million km` : `${Math.round(r / 1e3).toLocaleString("en-GB")} km`; }
+function dist(r){ return r >= 1e9 ? `${(r / 1e9).toFixed(2)} million km` : r < 1e5 ? `${(r / 1e3).toFixed(1)} km` : `${Math.round(r / 1e3).toLocaleString("en-GB")} km`; }
 function updateReadout(){
   const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
   add(val(SCENES[S.scene].name));
+  if (rot()){ readoutRot(add); finishReadout(items, add); return; }
   if (S.launch){
     const { body, r } = nearest(S.launch.x, S.launch.y), v = launchSpeed();
     const vc = Math.sqrt(G * body.M / r), ve = Math.sqrt(2 * G * body.M / r);
-    add(`launch speed ${val((v / 1000).toFixed(2) + " km/s")}`);
-    add(`circular orbit here ${val((vc / 1000).toFixed(2) + " km/s")}`);
-    add(`escape speed here ${val((ve / 1000).toFixed(2) + " km/s")}`);
+    add(`launch speed ${val(v < 100 ? v.toFixed(1) + " m/s" : (v / 1000).toFixed(2) + " km/s")}`);
+    const ms = v => v < 100 ? (v).toFixed(1) + " m/s" : (v / 1000).toFixed(2) + " km/s";
+    add(`circular orbit here ${val(ms(vc))}${body.parts ? " (point-mass estimate)" : ""}`);
+    add(`escape speed here ${val(ms(ve))}`);
   } else if (S.probe){
     const f = field(S.probe.x, S.probe.y), { body, r } = nearest(S.probe.x, S.probe.y);
     if (insideBody(S.probe.x, S.probe.y)) add("inside a body: the point-mass formulas don’t apply", "warn");
     else {
-      add(`${dist(r)} from the centre of ${body.name === "Star" ? "star " + body.tag : body.name}`);
+      add(`${dist(r)} from the ${body.parts ? "centre of mass of the asteroid" : "centre of " + (body.name === "Star" ? "star " + body.tag : body.name)}`);
       add(`${sym("g")} = ${val(sci(f.g, "N kg⁻¹"))}`);
       add(`${sym("V")} = ${val(sci(f.V, "J kg⁻¹"))}`);
     }
   } else add(S.mode === "probe" ? "move over the picture (or tap) to read g and V" : S.mode === "move" ? "drag a body to move it" : "press, drag to set the velocity, then release to launch");
+  finishReadout(items, add);
+}
+function finishReadout(items, add){
   const live = S.tests.filter(t => !t.done).length, last = S.tests.at(-1);
   if (last && last.done) add(`test mass ${last.done}`, last.done === "escaped" ? "good" : "warn");
   else if (live) add(`${live} test mass${live > 1 ? "es" : ""} moving`);
   $("readout").innerHTML = items.join("");
+}
+/* Turning frame: compare the gravitational field with the centripetal acceleration needed to keep pace with the Moon */
+function readoutRot(add){
+  const T = 2 * Math.PI / omega() / 86400;
+  add(`one turn every ${val(T.toFixed(1) + " days")}`);
+  if (S.launch){ add(`launch speed ${val(Math.round(launchSpeed()) + " m/s")} relative to the turning frame`); return; }
+  const [A, B] = S.bodies;
+  if (S.mode === "move"){ add(`the ${A.name} and ${B.name} are held in place by their orbit in this view`, "warn"); return; }
+  if (!S.probe){
+    const mu = B.M / (A.M + B.M), pc = 100 * mu;
+    add(`${B.name} is ${val((pc < 0.01 ? pc.toFixed(4) : pc.toFixed(2)) + "%")} of the total mass: L4 and L5 are ${mu < ROUTH ? "stable" : "unstable (above 3.85%)"}`, mu < ROUTH ? "" : "warn");
+    add("move over the picture to compare g with ω²r"); return;
+  }
+  if (insideBody(S.probe.x, S.probe.y)){ add("inside a body", "warn"); return; }
+  const f = F(S.probe.x, S.probe.y), near = lagrangePoints().find(L => Math.hypot(L.x - S.probe.x, L.y - S.probe.y) < 0.01 * SCENES[S.scene].half);
+  const craft = S.scene === "lagrange" ? {} : { L1:" (SOHO watches the Sun from here)", L2:" (where JWST orbits)" };
+  if (near) add(`at ${near.name}${craft[near.name] || ""}`, "good");
+  add(`${sym("g")} = ${val(sci(f.grav.g, "N kg⁻¹"))}`);
+  add(`needed to keep pace with the ${B.name} ${sym("ω")}²${sym("r")} = ${val(sci(f.need, "N kg⁻¹"))}`);
+  add(`left over = ${val(sci(f.g, "N kg⁻¹"))}`, f.g < 0.01 * f.need ? "good" : "");
 }
 
 /* ============================================================================
@@ -494,13 +663,14 @@ function toWorld(e){
 function launchSpeed(){
   const L = S.launch; if (!L) return 0;
   const { body, r } = nearest(L.x, L.y), drag = Math.hypot(L.px - L.p0x, L.py - L.p0y) / view.d;
+  if (rot()) return (S.scene === "lagrange" ? 300 : 1000) * drag / 100;
   return Math.sqrt(G * body.M / r) * drag / 100;
 }
 let dragBody = null;
 cv.addEventListener("pointerdown", e => {
   if (!view) return; cv.setPointerCapture(e.pointerId);
   const w = toWorld(e);
-  if (S.mode === "move"){
+  if (S.mode === "move" && !rot()){
     dragBody = S.bodies.reduce((best, b) => { const d = Math.hypot(b.x - w.x, b.y - w.y); return d < best.d ? { b, d } : best; }, { b:null, d:Infinity }).b;
   } else if (S.mode === "launch"){
     if (insideBody(w.x, w.y)) return;
@@ -535,9 +705,14 @@ function sync(){
   $("heat").checked = S.heat; $("trail").checked = S.trail; $("third").checked = S.third;
   document.querySelectorAll("#segMode button").forEach(b => b.classList.toggle("on", b.dataset.v === S.mode));
   document.querySelectorAll("#segShow button").forEach(b => b.classList.toggle("on", b.dataset.v === S.show));
+  const lbl = { both: rot() ? "Field arrows and contours" : "Field lines and equipotentials", lines: rot() ? "Field arrows" : "Field lines", equi: rot() ? "Contours" : "Equipotentials" };
+  document.querySelectorAll("#segShow button").forEach(b => b.textContent = lbl[b.dataset.v]);
+  document.querySelector('#segMode button[data-v="move"]').disabled = rot();
+  $("third").disabled = rot() || !THIRD[S.scene];
+  if (buildChips.last !== family()){ buildChips.last = family(); buildChips(); }
 }
-$("mA").oninput = e => { S.mA = +e.target.value; S.tests = []; sync(); };
-$("mB").oninput = e => { S.mB = +e.target.value; S.tests = []; sync(); };
+$("mA").oninput = e => { S.mA = +e.target.value; S.tests = []; S.probe = null; sync(); };
+$("mB").oninput = e => { S.mB = +e.target.value; S.tests = []; S.probe = null; sync(); };
 $("speed").oninput = e => { S.speed = +e.target.value; sync(); };
 $("lev").oninput = e => { S.lev = +e.target.value; sync(); };
 $("fl").oninput = e => { S.fl = +e.target.value; sync(); };
@@ -548,26 +723,55 @@ $("btnClear").onclick = () => { S.tests = []; };
 document.querySelectorAll("#segMode button").forEach(b => b.onclick = () => { S.mode = b.dataset.v; S.launch = null; sync(); });
 document.querySelectorAll("#segShow button").forEach(b => b.onclick = () => { S.show = b.dataset.v; sync(); });
 
-/* Scenes, plus demonstrations that launch a test mass for you */
+/* Scenes (one row), and demonstrations for the current scene (the "Try:" row) */
 function demoLaunch(x, y, vx, vy){ S.tests.push({ x, y, vx, vy, path: [[x, y]], done: null }); }
-const PRESETS = [
-  ["Earth", () => { loadScene("earth"); S.probe = { x: 0, y: -EARTH.R * 1.0001 }; }],
-  ["Earth: a circular orbit", () => { loadScene("earth"); S.speed = 20; const r = 2.0e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
-  ["Earth: geostationary orbit", () => { loadScene("earth"); S.speed = 100; const r = 4.22e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
-  ["Earth: escape speed", () => { loadScene("earth"); S.speed = 40; const r = 1.0e7; demoLaunch(0, -r, Math.sqrt(2 * G * EARTH.M / r) * 1.01, 0); }],
-  ["Earth and Moon: the neutral point", () => { loadScene("earthMoon"); S.probe = { x: -1.9e8 + 3.456e8, y: 0 }; }],
-  ["Two equal stars", () => { loadScene("binary"); }],
+const family = () => SCENES[S.scene].family || S.scene;
+const SCENE_CHIPS = [
+  ["earth", "Earth", () => { S.probe = { x: 0, y: -EARTH.R * 1.0001 }; }],
+  ["earthMoon", "Earth and Moon", () => {}],
+  ["binary", "Two equal stars", () => {}],
+  ["asteroid", "Irregular asteroid", () => {}],
+  ["lagrange", "Lagrange points: Earth and Moon", () => {}],
+  ["sunEarth", "Lagrange points: Sun and Earth", () => {}],
 ];
-PRESETS.forEach(([name, fn]) => {
-  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
-  b.onclick = () => { fn(); sync(); };
-  $("presets").appendChild(b);
-});
+const DEMOS = [
+  ["earth", "A circular orbit", () => { loadScene("earth"); S.speed = 20; const r = 2.0e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
+  ["earth", "Geostationary orbit", () => { loadScene("earth"); S.speed = 100; const r = 4.22e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
+  ["earth", "Escape speed", () => { loadScene("earth"); S.speed = 40; const r = 1.0e7; demoLaunch(0, -r, Math.sqrt(2 * G * EARTH.M / r) * 1.01, 0); }],
+  ["earthMoon", "The neutral point", () => { loadScene("earthMoon"); S.probe = { x: -1.9e8 + 3.456e8, y: 0 }; }],
+  ["asteroid", "Equipotentials only", () => { loadScene("asteroid"); S.show = "equi"; }],
+  ["asteroid", "A close orbit doesn’t repeat", () => { loadScene("asteroid"); S.speed = 40; const r = 1.15 * ASTEROID.R; demoLaunch(0, -r, Math.sqrt(G * ASTEROID.M / r), 0); }],
+  ["lagrange", "L1 is unstable", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 60;
+      const L1 = lagrangePoints()[0]; demoLaunch(L1.x, L1.y, -3, 0); }],
+  ["lagrange", "L4 is stable", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 100;
+      const L4 = lagrangePoints()[3];       // nudged 50 000 km along the orbit, starting at rest in this frame
+      demoLaunch(L4.x + 5.0e7 * Math.sqrt(3) / 2, L4.y + 5.0e7 / 2, 0, 0); }],
+  ["lagrange", "Make the Moon heavier: L4 fails", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 100; S.mB = 6; applyMasses();
+      const L4 = lagrangePoints()[3]; demoLaunch(L4.x + 5.0e7 * Math.sqrt(3) / 2, L4.y + 5.0e7 / 2, 0, 0); }],
+  ["sunEarth", "Whole orbit", () => { loadScene("sunEarth"); }],
+  ["sunEarth", "Close-up near Earth: L1 and L2", () => { loadScene("sunEarthNear"); S.probe = { ...lagrangePoints()[1] }; }],
+];
+function buildChips(){
+  const row = $("presets"); row.querySelectorAll(".chip").forEach(c => c.remove());
+  SCENE_CHIPS.forEach(([key, name, extra]) => {
+    const b = document.createElement("button"); b.className = "chip" + (family() === key ? " on" : ""); b.textContent = name;
+    b.onclick = () => { loadScene(key); S.show = "both"; extra(); sync(); };
+    row.appendChild(b);
+  });
+  const demos = DEMOS.filter(([fam]) => fam === family()), drow = $("demos");
+  drow.querySelectorAll(".chip").forEach(c => c.remove()); drow.style.display = demos.length ? "" : "none";
+  demos.forEach(([, name, fn]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+    b.onclick = () => { fn(); sync(); };
+    drow.appendChild(b);
+  });
+}
 
 /* ============================================================================
    10. EXPLAINER TABS
 ============================================================================ */
 const TAB_FILES = { fields:"content/field-and-potential.html", orbits:"content/orbits.html",
+                    lagrange:"content/lagrange-points.html",
                     misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
 const loaded = {};
 document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
@@ -585,7 +789,7 @@ document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click",
 /* ============================================================================
    11. START-UP AND MAIN LOOP
 ============================================================================ */
-loadScene("earth"); sync();
+loadScene("earth"); S.probe = { x: 0, y: -EARTH.R * 1.0001 }; sync();
 let last = performance.now();
 function frame(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;

@@ -1,0 +1,76 @@
+<div class="content">
+<h2>Lagrange points</h2>
+<p>Lagrange points go beyond the AQA specification, but you need only two ideas you already have to understand them: \( g = \dfrac{GM}{r^2} \), and the centripetal acceleration \( \omega^2 r \) needed to move in a circle.</p>
+
+<h3>The puzzle</h3>
+<p>Kepler’s third law says that the further an orbit is from the Sun, the longer it takes. The Earth takes one year. Something orbiting a little closer to the Sun should go round faster and pull ahead of the Earth; something a little further out should fall behind.</p>
+<p>But there are five places where a small object can orbit the Sun in <b>exactly one year</b>, keeping pace with the Earth so that the two never drift apart. These are the Lagrange points, L1 to L5. The Earth and Moon have five of their own, where an object keeps pace with the Moon’s 27.3-day orbit.</p>
+
+<figure>
+<svg viewBox="0 0 560 270" role="img" aria-label="The Sun, the Earth's orbit and the five Lagrange points" font-family="Inter, sans-serif" font-size="12">
+  <circle cx="250" cy="135" r="110" fill="none" stroke="rgba(170,183,223,0.4)" stroke-dasharray="5 4"/>
+  <circle cx="250" cy="135" r="20" fill="#ffcc66"/><text x="250" y="139" text-anchor="middle" fill="#2a1d00">Sun</text>
+  <circle cx="360" cy="135" r="7" fill="#3f7fd6"/><text x="360" y="157" text-anchor="middle" fill="#EAF0FF">Earth</text>
+  <g stroke="#FFCC66" stroke-width="2">
+    <path d="M325,129 l8,12 M333,129 l-8,12"/>
+    <path d="M387,129 l8,12 M395,129 l-8,12"/>
+    <path d="M136,129 l8,12 M144,129 l-8,12"/>
+    <path d="M301,34 l8,12 M309,34 l-8,12"/>
+    <path d="M301,224 l8,12 M309,224 l-8,12"/>
+  </g>
+  <g fill="#FFCC66" text-anchor="middle">
+    <text x="329" y="122">L1</text><text x="391" y="122">L2</text><text x="140" y="122">L3</text>
+    <text x="305" y="28">L4</text><text x="305" y="254">L5</text>
+  </g>
+  <g stroke="rgba(196,160,255,0.6)" stroke-dasharray="3 3"><line x1="250" y1="135" x2="305" y2="40"/><line x1="305" y1="40" x2="360" y2="135"/></g>
+  <path d="M392,70 A120,120 0 0 0 330,30" fill="none" stroke="#7CFFB2" stroke-width="1.5"/><path d="M330,30 l11,-3 l-3,9 z" fill="#7CFFB2"/>
+  <text x="400" y="60" fill="#7CFFB2">everything turns together,</text><text x="400" y="76" fill="#7CFFB2">once a year</text>
+  <text x="12" y="250" fill="#AAB7DF">L1 and L2 are really 1.5 million km from</text>
+  <text x="12" y="266" fill="#AAB7DF">Earth (1% of the way to the Sun): not to scale.</text>
+</svg>
+<figcaption>The five Lagrange points of the Sun–Earth system. L4 and L5 make equilateral triangles with the Sun and the Earth.</figcaption>
+</figure>
+
+<h3>How each one works</h3>
+<p>To go round in a circle of radius r with angular speed ω, an object needs a resultant gravitational field (force per kilogram) of exactly \( \omega^2 r \) towards the centre. At a Lagrange point, the pulls of the Sun and the Earth add up to just that, with ω set by the Earth’s one-year orbit.</p>
+<ul>
+<li><b>L1</b> is between the Sun and the Earth. Being closer to the Sun, an object there would normally go round faster than the Earth. But the Earth pulls it <i>away</i> from the Sun, weakening the resultant pull just enough for a one-year orbit: \( g_\text{Sun} - g_\text{Earth} = \omega^2 r \).</li>
+<li><b>L2</b> is beyond the Earth. Being further out, an object there would normally fall behind. The Earth’s pull <i>adds</i> to the Sun’s, giving the extra centripetal force to keep up: \( g_\text{Sun} + g_\text{Earth} = \omega^2 r \).</li>
+<li><b>L3</b> is on the far side of the Sun, about as far from it as the Earth is. The Earth’s small extra pull, from across the Sun, gives just enough extra centripetal force for it to keep pace.</li>
+<li><b>L4 and L5</b> are 60° ahead of and behind the Earth along its orbit. There, the two pulls combine to point at the centre of mass of the Sun–Earth system, with exactly the right size.</li>
+</ul>
+
+<h3>Seeing it in the simulation</h3>
+<p>In the Lagrange scenes, the picture <b>turns with the Earth</b> (or the Moon), once per orbit, so the two big bodies stay still on the screen. The readout compares the gravitational field strength g at the probe with \( \omega^2 r \), the centripetal acceleration needed to keep pace. The arrows show what is <b>left over</b> once the centripetal acceleration has been provided: they point the way an object would start to drift. At the five Lagrange points nothing is left over.</p>
+<p>The lilac lines are contours of “effective potential” drawn through L1, L2 and L3. They make the classic shapes: the figure-of-eight around both bodies, the horseshoe through L3, and the tadpoles around L4 and L5.</p>
+
+<div class="try"><b>Try it.</b> Click <i>Lagrange points: Sun and Earth</i>, then <i>Close-up near Earth: L1 and L2</i>. Move the probe to L1 and L2 and compare g with \( \omega^2 r \). Then move away: which way do the arrows point just outside L2?</div>
+
+<h3>Stable or unstable?</h3>
+<p><b>L1, L2 and L3 are unstable.</b> Nudge an object there and it drifts away, like a ball balanced on a saddle. Spacecraft at L1 and L2 fire small thrusters every few weeks to stay put.</p>
+<p><b>L4 and L5 are stable</b>, as long as the smaller body has less than about 3.85% of the total mass. The Moon has 1.2% of the Earth–Moon mass and the Earth has 0.0003% of the Sun–Earth mass, so both qualify. A nudged object circles around L4 or L5 instead of escaping. Jupiter has thousands of “Trojan” asteroids gathered at its L4 and L5.</p>
+
+<div class="try"><b>Try it.</b> Click <i>Lagrange points: Earth and Moon</i>. Try <i>L1 is unstable</i> (a nudge of 3 m s<sup>−1</sup>), then <i>L4 is stable</i>. Finally try <i>Make the Moon heavier: L4 fails</i>, where the Moon has 6.9% of the total mass.</div>
+
+<h3>What they’re used for</h3>
+<ul>
+<li><b>Sun–Earth L1:</b> the SOHO spacecraft watches the Sun without the Earth ever getting in the way, and gives early warning of solar storms heading for us.</li>
+<li><b>Sun–Earth L2:</b> the James Webb Space Telescope. The Sun, Earth and Moon are all on the same side of it, so one sunshield blocks all three and keeps the telescope cold enough to see infrared.</li>
+<li><b>Earth–Moon L2:</b> beyond the far side of the Moon. A Chinese relay satellite orbits there so that a lander on the far side, which can never see the Earth, can still send its data home.</li>
+</ul>
+
+<div class="further">
+<b>Going further: where is L1?</b>
+<p>Let x be the distance from the Earth to L1, so L1 is a distance D − x from the Sun. The Sun’s mass M is far bigger than the Earth’s mass m, so take \( \omega^2 = GM/D^3 \). At L1:</p>
+<p style="text-align:center">\( \dfrac{GM}{(D - x)^2} - \dfrac{Gm}{x^2} = \omega^2 (D - x) = \dfrac{GM}{D^3}(D - x) \)</p>
+<p>Because x is much smaller than D, use the approximation \( (1 - x/D)^{-2} \approx 1 + 2x/D \). The Sun terms then reduce to \( \dfrac{GM}{D^2}\cdot\dfrac{3x}{D} \), so</p>
+<p style="text-align:center">\( \dfrac{3GMx}{D^3} = \dfrac{Gm}{x^2} \;\Rightarrow\; x = D\left(\dfrac{m}{3M}\right)^{1/3} \)</p>
+<p>For the Sun and Earth, m/3M = 5.97 × 10<sup>24</sup> ÷ (3 × 1.99 × 10<sup>30</sup>) = 1.0 × 10<sup>−6</sup>, whose cube root is 0.010. So L1 is 1% of the way to the Sun: 1.5 million km from the Earth. The simulation, which doesn’t use the approximation, gives 1.49 million km. <b>Challenge:</b> show that L2 is the same distance away on the other side, to the same approximation. Then try the Earth–Moon system: why does the formula work less well there?</p>
+</div>
+
+<div class="further">
+<b>Going further: the turning picture</b>
+<p>In a frame that turns with the Earth, an object at rest at a Lagrange point stays at rest, so it looks as if the forces on it balance. Physicists describe this with an imaginary outward “centrifugal” force and an effective potential \( V - \tfrac12\omega^2 r^2 \). These are bookkeeping, not real forces: from outside, the object is simply moving in a circle with gravity as its centripetal force.</p>
+<p>A second bookkeeping effect, the <b>Coriolis effect</b>, pushes a moving object sideways in the turning frame. This is why L4 and L5 can be stable even though they are hilltops of effective potential: instead of rolling off, a drifting object is steered round and round them. The simulation includes it when it moves test masses.</p>
+</div>
+</div>
