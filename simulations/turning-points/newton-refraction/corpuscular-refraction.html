@@ -187,6 +187,7 @@
           <button data-v="in" class="on">Air into the material</button>
           <button data-v="out">Material out into air</button>
         </div>
+        <button class="chip on" id="btnWavelets">Huygens’ wavelets: on</button>
         <div class="right"><button class="chip" id="btnReplay">Replay</button></div>
       </div>
       <div class="sliders">
@@ -209,6 +210,7 @@
           <label class="check"><input type="checkbox" id="comp" checked> Show the velocity components v∥ and v⊥ (Newton)</label>
           <label class="check"><input type="checkbox" id="arcs" checked> Show the angles</label>
           <label class="check"><input type="checkbox" id="ghost" checked> Show the straight-on path</label>
+          <label class="check"><input type="checkbox" id="ramp" checked> Show Newton’s side view (a ball on a slope)</label>
         </div>
       </details>
 
@@ -221,7 +223,7 @@
             <tr><td>Huygens: wave slows down</td><td>\( \dfrac{\sin\theta_1}{\sin\theta_2} = \dfrac{v_1}{v_2} \), so \( v_2 = \dfrac{c}{n} \)</td></tr>
             <tr><td>Critical angle (both models)</td><td>\( \sin\theta_c = \dfrac{1}{n} \)</td></tr>
           </table>
-          <p><b>Model limits.</b> Speeds are given as multiples of c, the speed of light in air (taken as a vacuum, n = 1). Newton’s pull acts only in a thin zone at the surface; its strength is set so the particle’s speed in the material is nc. Partial reflection, absorption and dispersion are ignored. Huygens’ waves are drawn as straight wavefronts; the dot marks one point on a wavefront, moving along the ray.</p>
+          <p><b>Model limits.</b> Speeds are given as multiples of c, the speed of light in air (taken as a vacuum, n = 1). Newton’s pull acts only in a thin zone at the surface; its strength is set so the particle’s speed in the material is nc. Newton imagined the zone to be extremely thin; it is drawn much wider here so you can see the curved path inside it, and its width does not change the final angle or speed. Partial reflection, absorption and dispersion are ignored. Huygens’ waves are drawn as straight wavefronts; the dot marks one point on a wavefront, moving along the ray. With wavelets on, one wavefront is drawn with its secondary wavelets: small circles from points on it a moment earlier, and, in the material, a wavelet from each point on the surface, started when the wavefront reaches that point.</p>
         </div>
       </details>
     </div>
@@ -242,13 +244,13 @@ const MATERIALS = [[1.33, "water"], [1.50, "glass"], [2.42, "diamond"]];
    in air (speed c) reaches it in 2.4 s at 1× playback. Drawing scales world units to the screen. */
 const WL = 100, WC = WL / 2.4;
 const LAMBDA = 13;          // wavelength in air (world units)
-const GREEN = "#7CFFB2", RED = "#FF6B8A", BLUE = "#67B7FF", GOLD = "#FFCC66", INK = "#EAF0FF", MUTED = "#AAB7DF";
+const ORANGE = "#FF9F43", GREEN = "#7CFFB2", RED = "#FF6B8A", BLUE = "#67B7FF", GOLD = "#FFCC66", INK = "#EAF0FF", MUTED = "#AAB7DF";
 
 /* ============================================================================
    4. STATE AND DOM
 ============================================================================ */
 const $ = id => document.getElementById(id);
-const S = { view:"both", dir:"in", ang:40, n:1.33, speed:1, zone:2, comp:true, arcs:true, ghost:true,
+const S = { view:"both", dir:"in", ang:40, n:1.33, speed:1, zone:12, ramp:true, comp:true, arcs:true, ghost:true, wavelets:true,
             t:0, wait:0, np:null, trail:[] };
 const cv = $("cv"), ctx = cv.getContext("2d");
 let geo = null;              // panel geometry, rebuilt each frame
@@ -382,8 +384,10 @@ function drawPanel(p, o){
   const title = p.key === "huygens" ? "Huygens: light is a wave" : "Newton: light is particles (corpuscles)";
   ctx.fillText(title, p.x + 10 * d, p.y + 20 * d);
   ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = MUTED;
-  const sub = p.key === "huygens" ? "slower in the material, so the wavefront turns"
-                                  : "pulled into the material, so it speeds up";
+  const narrow = p.w / d < 520;
+  const sub = p.key === "huygens" ? (S.wavelets ? (narrow ? "wavelets build each new wavefront" : "every point on a wavefront sends out wavelets; the new wavefront touches them all")
+                                                  : "slower in the material, so the wavefront turns")
+                                  : (narrow ? "pulled in at the surface, so it speeds up" : "attracted by the material in a thin zone at its surface, so it speeds up");
   ctx.fillText(sub, p.x + 10 * d, p.y + 38 * d);
   ctx.restore();
   // panel border
@@ -402,8 +406,16 @@ function arc(cx, cy, r, a0, a1, col, label, d){
 
 function drawNewton(p, o, X, Y){
   const d = geo.d, C = WC;
-  // the pull zone
-  ctx.fillStyle = "rgba(255,204,102,0.12)"; ctx.fillRect(p.x, p.oy - S.zone / 2 * geo.k, p.w, S.zone * geo.k);
+  // Newton's attraction zone: a thin layer on both sides of the surface where the pull acts
+  const zh = S.zone / 2 * geo.k;
+  ctx.fillStyle = "rgba(255,159,67,0.16)"; ctx.fillRect(p.x, p.oy - zh, p.w, 2 * zh);
+  ctx.strokeStyle = "rgba(255,159,67,0.55)"; ctx.lineWidth = 1 * d; ctx.setLineDash([4 * d, 4 * d]);
+  ctx.beginPath(); ctx.moveTo(p.x, p.oy - zh); ctx.lineTo(p.x + p.w, p.oy - zh); ctx.moveTo(p.x, p.oy + zh); ctx.lineTo(p.x + p.w, p.oy + zh); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = ORANGE; ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+  const narrow = p.w / d < 520;
+  ctx.fillText(narrow ? "Newton’s attraction zone" : "Newton’s attraction zone: the pull acts only here, along the normal", p.x + 10 * d, p.oy - zh - 6 * d);
+  if (S.ramp && p.h / d > 330) drawRamp(p, o);
   // trail and particle
   ctx.strokeStyle = "rgba(255,204,102,0.75)"; ctx.lineWidth = 2 * d; ctx.beginPath();
   S.trail.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke();
@@ -411,6 +423,12 @@ function drawNewton(p, o, X, Y){
   const px = X(q.x), py = Y(q.y), k = 34 / C * d;      // arrow scale: speed c draws 34 screen px
   ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(px, py, 5 * d, 0, 2 * Math.PI); ctx.fill();
   arrow(px, py, px + q.vx * k, py + q.vy * k, INK, d, 2.2);
+  if (Math.abs(q.y) < S.zone / 2){                     // inside the zone: show the pull
+    const L = 30 * d;
+    arrow(px - 2 * L, py - 6 * d, px - 2 * L, py - 6 * d + L, ORANGE, d, 3);
+    ctx.fillStyle = ORANGE; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+    ctx.fillText("pull F", px - 2 * L - 6 * d, py + 10 * d);
+  }
   if (S.comp){
     arrow(px, py, px + q.vx * k, py, GREEN, d, 2);
     arrow(px, py, px, py + q.vy * k, RED, d, 2);
@@ -420,6 +438,29 @@ function drawNewton(p, o, X, Y){
   }
   ctx.fillStyle = INK; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
   ctx.fillText(`${(Math.hypot(q.vx, q.vy) / C).toFixed(2)}c`, px - 9 * d, py - 7 * d);
+}
+
+/* Newton's side view: the pull is like a downhill step across the zone. A ball rolling across the
+   step gains speed downhill (along the normal) but keeps its speed along the step (v∥).
+   The drop in height is proportional to the kinetic energy gained, ½(n² − 1)c² per unit mass. */
+function drawRamp(p, o){
+  const d = geo.d, w = Math.min(260 * d, p.w * 0.42), h = 96 * d, x0 = p.x + 10 * d, y0 = p.y + p.h - h - 10 * d;
+  ctx.fillStyle = "rgba(4,6,12,0.85)"; ctx.fillRect(x0, y0, w, h);
+  ctx.strokeStyle = "rgba(170,183,223,0.35)"; ctx.lineWidth = 1 * d; ctx.strokeRect(x0, y0, w, h);
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+  ctx.fillText("Side view: the pull is like a downhill step", x0 + 8 * d, y0 + 15 * d);
+  const span = 60, mx = x0 + w / 2, sx = (w / 2 - 12 * d) / span;            // ±60 world units along the normal
+  const drop = (14 + 40 * (S.n * S.n - 1) / 5.25) * d, top = y0 + 40 * d, zh = S.zone / 2;
+  const ground = yy => yy <= -zh ? top : yy >= zh ? top + drop : top + drop * (yy + zh) / (2 * zh);
+  ctx.strokeStyle = "#AAB7DF"; ctx.lineWidth = 2 * d; ctx.beginPath();
+  for (let yy = -span; yy <= span; yy += 1){ const gx = mx + yy * sx; yy === -span ? ctx.moveTo(gx, ground(yy)) : ctx.lineTo(gx, ground(yy)); }
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,159,67,0.18)"; ctx.fillRect(mx - zh * sx, y0 + 22 * d, 2 * zh * sx, h - 26 * d);
+  ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.fillText("air", x0 + 8 * d, top - 6 * d);
+  ctx.textAlign = "right"; ctx.fillText(materialName() === "the material" ? "material" : materialName(), x0 + w - 8 * d, top + drop - 6 * d);
+  const q = S.np; if (!q) return;
+  const yy = Math.max(-span, Math.min(span, q.y)), bx = mx + yy * sx, by = ground(yy) - 6 * d;
+  ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(bx, by, 5 * d, 0, 2 * Math.PI); ctx.fill();
 }
 
 function drawHuygens(p, o, X, Y){
@@ -435,10 +476,11 @@ function drawHuygens(p, o, X, Y){
     const lo = Math.min(...corners), hi = Math.max(...corners);
     for (let k = Math.ceil((tau - hi) / P); k <= Math.floor((tau - lo) / P); k++){
       const seg = clipLine(f.a, f.b, tau - k * P, rect, o.s, f.side); if (!seg) continue;
-      ctx.strokeStyle = k === 0 ? "rgba(124,255,178,0.95)" : "rgba(124,255,178,0.38)"; ctx.lineWidth = (k === 0 ? 2.2 : 1.2) * d;
+      ctx.strokeStyle = k === 0 ? "rgba(124,255,178,0.95)" : `rgba(124,255,178,${S.wavelets ? 0.12 : 0.38})`; ctx.lineWidth = (k === 0 ? 2.2 : 1.2) * d;
       ctx.beginPath(); ctx.moveTo(X(seg[0]), Y(seg[1])); ctx.lineTo(X(seg[2]), Y(seg[3])); ctx.stroke();
     }
   }
+  if (S.wavelets) drawWavelets(p, o, X, Y, rect, tau, v1, v2);
   // the ray and the marked point on the wavefront
   arrow(X(-3 * WL * o.d1.x), Y(-3 * WL * o.d1.y), X(0), Y(0), "rgba(234,240,255,0.55)", d, 1.4);
   arrow(X(0), Y(0), X(3 * WL * o.d2.x), Y(3 * WL * o.d2.y), "rgba(234,240,255,0.55)", d, 1.4);
@@ -447,6 +489,45 @@ function drawHuygens(p, o, X, Y){
   const v = S.t < t0 ? o.huyInc : o.huyRef;
   ctx.fillStyle = INK; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
   ctx.fillText(`${v.toFixed(2)}c`, mx - 9 * d, my - 7 * d);
+}
+
+/* Huygens' construction for the highlighted wavefront.
+   (a) In the first medium: points on the wavefront a moment ago (a time δ earlier) each send out a
+       wavelet of radius v₁δ; today's wavefront is the line touching them all.
+   (b) At the surface: each point starts a wavelet when the wavefront reaches it, at time x·sinθ₁/v₁.
+       In the material it grows at v₂, so the wavelets started later are smaller; the line touching
+       them all is the refracted wavefront. (Beyond the critical angle they grow back into the first
+       medium at v₁ and their envelope is the reflected wavefront.) */
+function drawWavelets(p, o, X, Y, rect, tau, v1, v2){
+  const d = geo.d, k = geo.k, sn = Math.sin(o.th1), gap = 12, span = rect.x1 - rect.x0;
+  const delta = LAMBDA / v1;                                    // one period earlier: radius = one wavelength
+  const halfClip = side => { ctx.save(); ctx.beginPath();
+    const yb = p.oy, up = side * o.s < 0;                       // keep the side where side·s·y ≥ 0
+    if (up) ctx.rect(p.x, p.y, p.w, yb - p.y); else ctx.rect(p.x, yb, p.w, p.y + p.h - yb); ctx.clip(); };
+  // (a) wavelets on the incoming wavefront
+  const tp = tau - delta, e = { x: -o.d1.y, y: o.d1.x };
+  halfClip(-1);
+  ctx.strokeStyle = "rgba(124,255,178,0.55)"; ctx.lineWidth = 1 * d;
+  for (let u = -2 * span; u <= 2 * span; u += gap){
+    const cx = v1 * tp * o.d1.x + u * e.x, cy = v1 * tp * o.d1.y + u * e.y;
+    if (o.s * cy >= 0 || cx < rect.x0 - 20 || cx > rect.x1 + 20 || cy < rect.y0 - 20 || cy > rect.y1 + 20) continue;
+    ctx.beginPath(); ctx.arc(X(cx), Y(cy), v1 * delta * k, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = "rgba(124,255,178,0.8)"; ctx.beginPath(); ctx.arc(X(cx), Y(cy), 1.8 * d, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.restore();
+  // (b) wavelets started at the surface
+  const vw = o.tir ? v1 : v2, side = o.tir ? -1 : 1;
+  halfClip(side);
+  const i0 = Math.ceil(rect.x0 / gap), i1 = Math.floor(rect.x1 / gap);
+  for (let i = i0; i <= i1; i++){
+    const x = i * gap, ti = sn > 1e-6 ? x * sn / v1 : 0;
+    if (tau < ti) continue;
+    const r = vw * (tau - ti), fade = Math.max(0.12, 0.8 * (1 - r / span));
+    ctx.strokeStyle = `rgba(103,183,255,${fade.toFixed(2)})`; ctx.lineWidth = 1.1 * d;
+    ctx.beginPath(); ctx.arc(X(x), Y(0), r * k, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = "rgba(103,183,255,0.9)"; ctx.beginPath(); ctx.arc(X(x), Y(0), 2 * d, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.restore();
 }
 
 function draw(){
@@ -484,7 +565,9 @@ function sync(){
   $("ang").value = S.ang; $("nIdx").value = S.n; $("speed").value = S.speed; $("zone").value = S.zone;
   $("oAng").textContent = `${S.ang}°`; $("oN").textContent = `${S.n.toFixed(2)}${materialName() === "the material" ? "" : " (" + materialName() + ")"}`;
   $("oSpeed").textContent = `${S.speed.toFixed(2)}×`; $("oZone").textContent = `${S.zone}% of the approach`;
-  $("comp").checked = S.comp; $("arcs").checked = S.arcs; $("ghost").checked = S.ghost;
+  $("btnWavelets").classList.toggle("on", S.wavelets);
+  $("btnWavelets").textContent = `Huygens’ wavelets: ${S.wavelets ? "on" : "off"}`;
+  $("comp").checked = S.comp; $("arcs").checked = S.arcs; $("ghost").checked = S.ghost; $("ramp").checked = S.ramp;
   document.querySelectorAll("#segView button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view));
   document.querySelectorAll("#segDir button").forEach(b => b.classList.toggle("on", b.dataset.v === S.dir));
 }
@@ -496,7 +579,9 @@ $("zone").oninput = e => { S.zone = +e.target.value; sync(); restart(); };
 $("comp").onchange = e => { S.comp = e.target.checked; };
 $("arcs").onchange = e => { S.arcs = e.target.checked; };
 $("ghost").onchange = e => { S.ghost = e.target.checked; };
+$("ramp").onchange = e => { S.ramp = e.target.checked; };
 $("btnReplay").onclick = () => restart();
+$("btnWavelets").onclick = () => { S.wavelets = !S.wavelets; sync(); };
 document.querySelectorAll("#segView button").forEach(b => b.onclick = () => { S.view = b.dataset.v; sync(); restart(); });
 document.querySelectorAll("#segDir button").forEach(b => b.onclick = () => { S.dir = b.dataset.v; sync(); restart(); });
 
@@ -504,14 +589,15 @@ const PRESETS = [
   ["Air into water", () => Object.assign(S, { dir:"in", ang:40, n:1.33 })],
   ["Air into glass", () => Object.assign(S, { dir:"in", ang:40, n:1.50 })],
   ["Air into diamond", () => Object.assign(S, { dir:"in", ang:40, n:2.42 })],
+  ["Huygens’ wavelets, slowed down", () => Object.assign(S, { dir:"in", ang:50, n:1.50, view:"huygens", speed:0.35, wavelets:true })],
   ["Along the normal", () => Object.assign(S, { dir:"in", ang:0, n:1.50 })],
   ["Glass into air, below the critical angle", () => Object.assign(S, { dir:"out", ang:35, n:1.50 })],
   ["Glass into air, beyond the critical angle", () => Object.assign(S, { dir:"out", ang:50, n:1.50 })],
-  ["A wide pull zone: Newton’s curved path", () => Object.assign(S, { dir:"in", ang:55, n:1.50, zone:35, view:"newton" })],
+  ["A wide pull zone: Newton’s curved path", () => Object.assign(S, { dir:"in", ang:55, n:1.50, zone:40, view:"newton" })],
 ];
 PRESETS.forEach(([name, fn]) => {
   const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
-  b.onclick = () => { S.zone = 2; S.view = S.view === "newton" ? "both" : S.view; fn(); sync(); restart(); };
+  b.onclick = () => { S.speed = 1; S.view = "both"; S.zone = 12; fn(); sync(); restart(); };
   $("presets").appendChild(b);
 });
 
