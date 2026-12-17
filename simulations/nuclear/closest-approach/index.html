@@ -1,174 +1,542 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mr Hassan's Rutherford Scattering Lab</title>
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Rutherford Scattering Laboratory</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Rutherford Scattering Laboratory (v2)
+
+  WHAT IT SHOWS
+    Alpha particles passing a single nucleus, drawn to scale in femtometres.
+    One alpha: choose its impact parameter b and watch its real path, its
+      closest approach and its energy changing between kinetic and potential.
+    A beam: many alphas with random b; a histogram counts the deflection angles
+      and compares them with Rutherford's prediction.
+
+  PHYSICS MODEL
+    Coulomb repulsion between the alpha (charge 2e) and a fixed nucleus (Ze):
+      Ep = 2Ze² / (4πε₀ r), using e²/(4πε₀) = 1.44 MeV fm.
+    Head-on closest approach (all Ek becomes Ep):  d = 2Ze² / (4πε₀ Ek).
+    Paths are integrated numerically (velocity Verlet, small steps near the
+    nucleus). In scaled units the acceleration is d·v₀²/(2r²), so only d sets
+    the shape of each path. Checks: deflection tan(θ/2) = d/(2b) and closest
+    approach r_min = (d/2)(1 + √(1 + (2b/d)²)).
+    Nuclear radius R = R₀A^(1/3) with R₀ = 1.2 fm; alpha radius 1.9 fm.
+    If r_min < R(target) + R(alpha) the alpha reaches the nucleus, where the
+    strong force acts and Coulomb's law alone no longer describes the scattering.
+    The nucleus is held fixed (its recoil is ignored).
+
+  GENOME LINKS
+    AQA 7408 3.8.1.1 (Rutherford scattering, qualitative), 3.8.1.5 (nuclear
+    radius: closest approach, R = R₀A^(1/3), constant density), 3.7.3 (electric
+    potential energy). Atoms K0702, K0432, K0900, K0444, K0150.
+
+  CHANGES FROM v1
+    v1 drew each alpha along a smoothed "turning" curve, so the picture did not
+    match the closest approach it calculated, and it had 16 controls across two
+    duplicate versions (a single file and a modular one). v2 integrates the real
+    Coulomb paths, shows the energy transfer, and has at most 3 sliders.
+
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants and targets  4. State and DOM  5. Physics
+    6. Drawing  7. Readout  8. Controls and presets  9. Explainer tabs  10. Start-up
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .chip.on{ border-color:var(--brass); color:var(--brass); }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
+
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:100%; gap:8px; }
+  .readout .good{ color:var(--accent2); }
+  #space{ touch-action:none; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
+
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
+
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
+
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
+
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
+
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:360px; grid-template-rows:100%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
 </head>
 
-<body>
-  <header>
-    <h1>Mr Hassan's Rutherford Scattering Lab</h1>
-    <div class="sub">
-      Fire alpha particles at a nucleus, build an intensity-angle graph, and connect it to closest approach and nuclear size.
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Rutherford Scattering Laboratory</h1></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="scattering">Scattering and the nucleus</button>
+    <button class="tab" data-tab="radius">Closest approach and nuclear radius</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel"><canvas id="cv"></canvas><div class="readout" id="readout"></div></div>
     </div>
-  </header>
 
-  <div class="topControls">
-  <button id="startBtnTop">Start</button>
-  <button id="pauseBtnTop" class="secondary">Pause</button>
-  <button id="resetBtnTop" class="danger">Reset</button>
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segMode">
+          <button data-v="one" class="on">One alpha particle</button>
+          <button data-v="beam">A beam</button>
+        </div>
+        <div class="seg" id="segTarget">
+          <button data-v="au" class="on">Gold</button>
+          <button data-v="ag">Silver</button>
+          <button data-v="cu">Copper</button>
+          <button data-v="al">Aluminium</button>
+        </div>
+        <div class="right"><button class="chip" id="btnClear">Clear</button></div>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label>Alpha kinetic energy <output id="oE"></output></label>
+          <input type="range" id="E" min="1" max="40" step="0.1"></div>
+        <div class="slider" id="sB"><label><span>Impact parameter <span class="sym">b</span></span> <output id="oB"></output></label>
+          <input type="range" id="b" min="0" max="300" step="1"></div>
+        <div class="slider hidden" id="sRate"><label>Alphas per second <output id="oRate"></output></label>
+          <input type="range" id="rate" min="1" max="40" step="1"></div>
+        <div class="slider"><label>Playback speed <output id="oSpeed"></output></label>
+          <input type="range" id="speed" min="0.1" max="2" step="0.05"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
 
-  <span class="pill" id="statusPillTop">Paused</span>
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="switchRow">
+          <label class="check"><input type="checkbox" id="showD" checked> Show the head-on closest approach d (dashed circle)</label>
+          <label class="check"><input type="checkbox" id="showEn" checked> Show the energy bars (one alpha)</label>
+          <label class="check"><input type="checkbox" id="showHist" checked> Show the histogram (beam)</label>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Electric potential energy</td><td>\( E_p = \dfrac{Qq}{4\pi\varepsilon_0 r} = \dfrac{2Ze^2}{4\pi\varepsilon_0 r} \)</td></tr>
+            <tr><td>Head-on closest approach</td><td>\( d = \dfrac{2Ze^2}{4\pi\varepsilon_0 E_k} \)</td></tr>
+            <tr><td>Nuclear radius</td><td>\( R = R_0 A^{1/3} \), with \( R_0 \approx 1.2\ \text{fm} \)</td></tr>
+            <tr><td>Deflection (going further)</td><td>\( \tan\dfrac{\theta}{2} = \dfrac{d}{2b} \)</td></tr>
+          </table>
+          <p><b>Model limits.</b> One alpha particle and one nucleus at a time, drawn to scale in femtometres (1 fm = 10⁻¹⁵ m). The nucleus is held fixed: its recoil is ignored, which is a good approximation for gold (49 times the alpha’s mass) but not for aluminium. Only the Coulomb force acts; if the alpha would reach the nucleus (closest approach less than the two radii added), the strong force would act too and the path shown is no longer correct. In a beam, alphas are spread over a disc of impact parameters around one nucleus, so large deflections are far more common here than in a real foil, where about 1 in 8000 alphas was deflected by more than 90°.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-scattering"></section>
+  <section class="tabPanel" id="tab-radius"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
 </div>
 
+<script>
+/* ============================================================================
+   3. CONSTANTS AND TARGETS
+============================================================================ */
+const KE2 = 1.44;            // e²/(4πε₀) in MeV fm
+const R0 = 1.2, R_ALPHA = 1.9;
+const TARGETS = { au:{ name:"gold", Z:79, A:197 }, ag:{ name:"silver", Z:47, A:107 },
+                  cu:{ name:"copper", Z:29, A:63 }, al:{ name:"aluminium", Z:13, A:27 } };
+const GOLD = "#FFCC66", BLUE = "#67B7FF", GREEN = "#7CFFB2", RED = "#FF6B8A", INK = "#EAF0FF", MUTED = "#AAB7DF";
 
-  <div class="wrap">
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { mode:"one", target:"au", E:5, b:30, rate:12, speed:1, showD:true, showEn:true, showHist:true,
+            alphas:[], spawnClock:0, fired:0, over90:0, hist:new Array(18).fill(0), last:null };
+const cv = $("cv"), ctx = cv.getContext("2d");
+let view = null;
 
-    <!-- LEFT: CONTROLS + STUDENT Q&A -->
-    <div class="card">
-      <div class="tabs">
-        <div class="tab active" id="tabSim">Simulation</div>
-        <div class="tab" id="tabQA">Student Q&amp;A</div>
-      </div>
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+const T = () => TARGETS[S.target];
+const dHead = () => 2 * T().Z * KE2 / S.E;                     // head-on closest approach (fm)
+const Rnuc = () => R0 * Math.cbrt(T().A);
+const thetaOf = b => 2 * Math.atan(dHead() / (2 * Math.abs(b))) * 180 / Math.PI;   // degrees
+const rminOf = b => { const d = dHead(); return d / 2 * (1 + Math.sqrt(1 + (2 * b / d) ** 2)); };
+function halfWidth(){                                          // half the picture's height, in fm
+  const d = dHead();
+  return S.mode === "one" ? Math.max(2.4 * d, 1.5 * S.b + 0.5 * d, 25) : Math.max(3 * d, 25);
+}
+const bMax = () => 0.95 * halfWidth();
+const U = () => halfWidth() / 1.6;                             // speed far from the nucleus (fm per s, at 1×)
 
-      <!-- CONTROLS -->
-      <div id="panelSim">
-        <h2>
-          Controls
-          <span class="pill" id="statusPill">Running: No</span>
-        </h2>
+/* Each alpha starts very far away (where the repulsion is negligible) on the line y = b, so b is a true
+   impact parameter. It is moved, unseen, to the edge of the picture before it is drawn. */
+const FAR = () => 400 * Math.max(dHead(), halfWidth());
+function spawn(b){
+  const x0 = -FAR(), r0 = Math.hypot(x0, b), v = U() * Math.sqrt(Math.max(0, 1 - dHead() / r0));
+  const a = { x:x0, y:b, vx:v, vy:0, b, path:[], rmin:Infinity, done:false, theta:null };
+  const edge = -((view ? view.halfX : 2 * halfWidth()) + 8);
+  while (a.x < edge){ const dtc = Math.max(1e-4, (edge - a.x) / (2 * v)); advance(a, dtc); if (a.x > edge * 0.999) break; }
+  a.path.push([a.x, a.y]);
+  S.alphas.push(a); S.fired++;
+}
+function advance(a, dt){
+  const d = dHead(), u2 = U() * U();
+  let left = dt;
+  while (left > 0){
+    const r = Math.hypot(a.x, a.y), sp = Math.hypot(a.vx, a.vy) + 1e-9;
+    const h = Math.min(left, 0.01 * r / sp);
+    const acc = (x, y) => { const rr = Math.hypot(x, y), k = d * u2 / (2 * rr * rr * rr); return [k * x, k * y]; };
+    const [ax, ay] = acc(a.x, a.y);
+    a.x += a.vx * h + 0.5 * ax * h * h; a.y += a.vy * h + 0.5 * ay * h * h;
+    const [bx, by] = acc(a.x, a.y);
+    a.vx += 0.5 * (ax + bx) * h; a.vy += 0.5 * (ay + by) * h;
+    const rNow = Math.hypot(a.x, a.y);
+    if (rNow > a.rmin) a.passed = true;
+    a.rmin = Math.min(a.rmin, rNow);
+    left -= h;
+    if (rNow < Rnuc() + R_ALPHA){ a.hit = true; break; }
+  }
+}
+function step(a, dt){
+  advance(a, dt);
+  if (a.hit && !a.done){                         // reached the nucleus: the strong force takes over here
+    a.done = true; a.theta = null; a.path.push([a.x, a.y]);
+    if (S.mode === "beam") S.touched = (S.touched || 0) + 1;
+    return;
+  }
+  if (a.path.length === 0 || Math.hypot(a.x - a.path.at(-1)[0], a.y - a.path.at(-1)[1]) > halfWidth() / 200) a.path.push([a.x, a.y]);
+  if (Math.abs(a.x) > view.halfX + 15 || Math.abs(a.y) > view.halfY + 15){
+    a.done = true;
+    // follow it, unseen, far away again before reading its final direction
+    a.ex = a.x; a.ey = a.y;                       // where it left the picture
+    const far = FAR(); let guard = 0;
+    while (Math.hypot(a.x, a.y) < far && guard++ < 400) advance(a, Math.hypot(a.x, a.y) / U());
+    a.theta = Math.abs(Math.atan2(a.vy, a.vx)) * 180 / Math.PI;
+    if (S.mode === "beam"){ S.hist[Math.min(17, Math.floor(a.theta / 10))]++; if (a.theta > 90) S.over90++; }
+  }
+}
+function energies(a){                                          // as fractions of E
+  const r = Math.hypot(a.x, a.y), ek = (a.vx * a.vx + a.vy * a.vy) / (U() * U());
+  return { ek, ep: dHead() / r };
+}
+function clearAll(){ S.alphas = []; S.touched = 0; S.fired = 0; S.over90 = 0; S.hist.fill(0); S.spawnClock = 0; }
 
-        <div class="body">
-          <div class="row">
-            <label>Target nucleus</label>
-            <select id="preset">
-              <option value="au" selected>Gold (Z = 79)</option>
-              <option value="ag">Silver (Z = 47)</option>
-              <option value="pb">Lead (Z = 82)</option>
-              <option value="custom">Custom Z</option>
-            </select>
-          </div>
+/* ============================================================================
+   6. DRAWING
+============================================================================ */
+function fit(){ const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (r.width < 20) return 0; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); return d; }
 
-          <div class="row">
-            <label>Nucleus charge, Z</label>
-            <input id="Z" type="range" min="10" max="92" step="1" value="79">
-            <span class="pill">Z = <span id="ZVal">79</span></span>
-          </div>
+function draw(){
+  const d = fit(); if (!d) return;
+  const W = cv.width, H = cv.height, top = ($("readout").offsetTop + $("readout").offsetHeight + 6) * d;
+  const half = halfWidth(), sc = (H - top) / (2 * half), cx = W / 2, cy = top + (H - top) / 2;
+  view = { d, sc, cx, cy, halfX: W / 2 / sc, halfY: half };
+  const X = x => cx + x * sc, Y = y => cy + y * sc;
+  ctx.fillStyle = "#02030a"; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, H - top); ctx.clip();
 
-          <div class="row">
-            <label>Alpha energy, E</label>
-            <input id="E" type="range" min="0.5" max="10" step="0.1" value="1.8">
-            <span class="pill"><span id="EVal">1.8</span> MeV</span>
-          </div>
+  // equipotential rings (faint) and the head-on distance d
+  const dd = dHead();
+  ctx.strokeStyle = "rgba(124,255,178,0.07)"; ctx.lineWidth = 1 * d;
+  for (let k = 1; k <= 6; k++){ ctx.beginPath(); ctx.arc(cx, cy, dd * k * 0.5 * sc, 0, 2 * Math.PI); ctx.stroke(); }
+  if (S.showD){
+    ctx.setLineDash([5 * d, 5 * d]); ctx.strokeStyle = "rgba(255,204,102,0.6)"; ctx.lineWidth = 1.2 * d;
+    ctx.beginPath(); ctx.arc(cx, cy, dd * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = GOLD; ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+    const rl = Math.max(dd * sc, Math.max(Rnuc() * sc, 3 * d) * 2.3);
+    label(`d = ${dd.toFixed(1)} fm (head-on)`, cx + rl * 0.72 + 6 * d, cy - rl * 0.72 - 4 * d, "left", d, W);
+  }
 
-          <div class="row">
-            <label>b<sub>max</sub> (beam half-width)</label>
-            <input id="bmax" type="range" min="200" max="30000" step="50" value="2400">
-            <span class="pill"><span id="bmaxVal">2400</span> fm</span>
-          </div>
+  // the nucleus, to scale (at least 3 px)
+  const Rn = Rnuc(), rpx = Math.max(Rn * sc, 3 * d);
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rpx * 2.2);
+  g.addColorStop(0, "rgba(255,107,138,0.95)"); g.addColorStop(0.45, "rgba(255,107,138,0.5)"); g.addColorStop(1, "rgba(255,107,138,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, rpx * 2.2, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(cx, cy, rpx, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = INK; ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+  ctx.fillText(`${T().name} nucleus, R = ${Rn.toFixed(1)} fm`, cx + rpx + 8 * d, cy + rpx + 16 * d);
 
-          <hr class="rule">
+  // incoming line for one alpha: shows b
+  if (S.mode === "one"){
+    ctx.setLineDash([3 * d, 5 * d]); ctx.strokeStyle = "rgba(234,240,255,0.3)"; ctx.lineWidth = 1 * d;
+    ctx.beginPath(); ctx.moveTo(0, Y(S.b)); ctx.lineTo(W, Y(S.b)); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke(); ctx.setLineDash([]);
+    if (S.b > 0){
+      const bx = cx - 0.55 * view.halfX * sc;
+      ctx.strokeStyle = ctx.fillStyle = MUTED; ctx.lineWidth = 1.5 * d;
+      ctx.beginPath(); ctx.moveTo(bx, cy); ctx.lineTo(bx, Y(S.b)); ctx.stroke();
+      ctx.textAlign = "right"; ctx.font = `italic ${13 * d}px Georgia, serif`; ctx.fillText("b", bx - 6 * d, (cy + Y(S.b)) / 2 + 4 * d);
+    }
+  }
 
-          <div class="row">
-            <label>Assumed nucleus radius, R</label>
-            <input id="R" type="range" min="1" max="60" step="0.5" value="12">
-            <span class="pill"><span id="RVal">12.0</span> fm</span>
-          </div>
+  // alphas and their paths
+  for (const a of S.alphas){
+    ctx.strokeStyle = a.done ? "rgba(255,204,102,0.35)" : "rgba(255,204,102,0.85)"; ctx.lineWidth = (S.mode === "one" ? 2 : 1.2) * d;
+    ctx.beginPath(); a.path.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); if (!a.done) ctx.lineTo(X(a.x), Y(a.y)); else if (a.ex !== undefined) ctx.lineTo(X(a.ex), Y(a.ey)); ctx.stroke();
+    if (a.hit){ ctx.fillStyle = "rgba(255,159,67,0.9)"; ctx.beginPath(); ctx.arc(X(a.path.at(-1)[0]), Y(a.path.at(-1)[1]), 6 * d, 0, 2 * Math.PI); ctx.fill();
+      if (S.mode === "one"){ ctx.fillStyle = "#FF9F43"; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+        ctx.fillText("contact: the strong force takes over", X(a.path.at(-1)[0]) - 10 * d, Y(a.path.at(-1)[1]) - 10 * d); } }
+    if (!a.done){ ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(X(a.x), Y(a.y), 4 * d, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  // one alpha: closest approach marker
+  const a = S.mode === "one" ? S.alphas.at(-1) : null;
+  if (a && a.passed && !a.hit){
+    ctx.strokeStyle = "rgba(103,183,255,0.8)"; ctx.lineWidth = 1.2 * d;
+    ctx.beginPath(); ctx.arc(cx, cy, a.rmin * sc, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = BLUE; ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+    label(`closest approach ${a.rmin.toFixed(1)} fm`, cx - a.rmin * sc * 0.72 - 6 * d, cy - a.rmin * sc * 0.72 - 4 * d, "right", d, cv.width);
+  }
+  ctx.restore();
+  if (S.mode === "one" && a && S.showEn) drawEnergy(a, d, W, H);
+  if (S.mode === "beam" && S.showHist) drawHist(d, W, H);
 
-          <div class="row">
-            <label>Highlight "would enter nucleus" events</label>
-            <input id="enterNucleus" type="checkbox" checked>
-            <span class="pill">r<sub>min</sub>(b) &lt; R</span>
-          </div>
+  // scale bar
+  const nice = [1, 2, 5, 10, 20, 50, 100, 200, 500];
+  const len = nice.find(v => v * sc > 70 * d) || 500, x0 = 14 * d, y0 = H - 12 * d;
+  ctx.strokeStyle = ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.lineWidth = 2 * d;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + len * sc, y0); ctx.stroke();
+  ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillText(`${len} fm`, x0, y0 - 6 * d);
+}
 
-          <div class="row">
-            <label>Sampling (impact parameter)</label>
-            <select id="sampling">
-              <option value="area" selected>Uniform area (real beam)</option>
-              <option value="b">Uniform b (demo)</option>
-            </select>
-          </div>
+/* Write a label, kept inside the picture (left-aligned at x, or right-aligned when align = "right") */
+function label(text, x, y, align, d, W){
+  const w = ctx.measureText(text).width;
+  let left = align === "right" ? x - w : x;
+  left = Math.max(8 * d, Math.min(W - w - 8 * d, left));
+  ctx.textAlign = "left"; ctx.fillText(text, left, y);
+}
 
-          <div class="row">
-            <label>Boost rare events (weighted)</label>
-            <input id="boost" type="checkbox">
-            <span class="pill" id="boostPill">Off</span>
-          </div>
+function drawEnergy(a, d, W, H){
+  const { ek, ep } = energies(a), w = Math.min(260 * d, W - 24 * d), h = 70 * d, x0 = W - w - 12 * d, y0 = H - h - 12 * d;
+  ctx.fillStyle = "rgba(4,6,12,0.85)"; ctx.fillRect(x0, y0, w, h);
+  ctx.strokeStyle = "rgba(170,183,223,0.3)"; ctx.lineWidth = 1 * d; ctx.strokeRect(x0, y0, w, h);
+  const bw = Math.max(20 * d, w - 170 * d), bars = [["kinetic Eₖ", ek, GOLD], ["potential Eₚ", ep, GREEN]];
+  ctx.font = `${12 * d}px Inter, system-ui, sans-serif`;
+  bars.forEach(([lab, f, col], i) => {
+    const y = y0 + 16 * d + i * 26 * d;
+    ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8 * d, y + 9 * d);
+    ctx.fillStyle = "rgba(170,183,223,0.15)"; ctx.fillRect(x0 + 88 * d, y, bw, 12 * d);
+    ctx.fillStyle = col; ctx.fillRect(x0 + 88 * d, y, bw * Math.max(0, Math.min(1, f)), 12 * d);
+    ctx.fillStyle = INK; ctx.textAlign = "right"; ctx.fillText(`${(f * S.E).toFixed(2)} MeV`, x0 + w - 6 * d, y + 10 * d);
+  });
+}
 
-          <div class="row">
-            <label>Boost strength</label>
-            <input id="boostStr" type="range" min="1" max="10" step="0.5" value="5">
-            <span class="pill">x<span id="boostVal">5.0</span></span>
-          </div>
+function drawHist(d, W, H){
+  const w = Math.min(330 * d, W * 0.46), h = 150 * d, x0 = W - w - 12 * d, y0 = H - h - 12 * d;
+  ctx.fillStyle = "rgba(4,6,12,0.88)"; ctx.fillRect(x0, y0, w, h);
+  ctx.strokeStyle = "rgba(170,183,223,0.3)"; ctx.lineWidth = 1 * d; ctx.strokeRect(x0, y0, w, h);
+  const gx = x0 + 34 * d, gy = y0 + 22 * d, gw = w - 46 * d, gh = h - 50 * d;
+  const done = S.hist.reduce((t, n) => t + n, 0);
+  // expected counts: alphas spread over a disc of radius bMax; b(θ) = (d/2) cot(θ/2)
+  const dd = dHead(), bm = bMax(), bOf = th => th <= 0 ? bm : Math.min(bm, dd / 2 / Math.tan(th * Math.PI / 360));
+  const expct = S.hist.map((_, i) => done * (bOf(i * 10) ** 2 - bOf((i + 1) * 10) ** 2) / (bm * bm));
+  const top = Math.max(1, ...S.hist, ...expct), lg = v => v <= 0 ? 0 : Math.log10(1 + v) / Math.log10(1 + top);
+  const bw = gw / 18;
+  S.hist.forEach((n, i) => { ctx.fillStyle = i >= 9 ? "rgba(255,107,138,0.85)" : "rgba(255,204,102,0.8)";
+    const hh = gh * lg(n); ctx.fillRect(gx + i * bw + 1, gy + gh - hh, bw - 2, hh); });
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 1.6 * d; ctx.beginPath();
+  expct.forEach((v, i) => { const px = gx + (i + 0.5) * bw, py = gy + gh - gh * lg(v); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+  ctx.strokeStyle = "rgba(170,183,223,0.5)"; ctx.lineWidth = 1 * d; ctx.beginPath(); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  [0, 45, 90, 135, 180].forEach(t => ctx.fillText(`${t}°`, gx + gw * t / 180, gy + gh + 14 * d));
+  ctx.textAlign = "left"; ctx.fillText("number of alphas (log scale) against deflection", x0 + 8 * d, y0 + 14 * d);
+  ctx.fillStyle = BLUE; ctx.fillText("— Rutherford’s prediction", x0 + 8 * d, y0 + h - 6 * d);
+  ctx.save(); ctx.translate(x0 + 14 * d, gy + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = "center"; ctx.fillStyle = MUTED; ctx.fillText("count", 0, 0); ctx.restore();
+}
 
-          <div class="row">
-            <label>Beam rate</label>
-            <input id="rate" type="range" min="10" max="2000" step="10" value="320">
-            <span class="pill"><span id="rateVal">320</span> / s</span>
-          </div>
+/* ============================================================================
+   7. READOUT (one line)
+============================================================================ */
+const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function updateReadout(){
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  const t = T(), dd = dHead(), Rsum = Rnuc() + R_ALPHA;
+  add(`${t.name}, ${sym("Z")} = ${val(t.Z)}`);
+  add(`${sym("E")}<sub>k</sub> = ${val(S.E.toFixed(1) + " MeV")}`);
+  add(`head-on closest approach ${sym("d")} = ${val(dd.toFixed(1) + " fm")}`);
+  if (S.mode === "one"){
+    const rm = rminOf(S.b), th = S.b === 0 ? 180 : thetaOf(S.b);
+    add(`${sym("b")} = ${val(S.b + " fm")}: closest approach ${val(rm.toFixed(1) + " fm")}, deflected ${val(th.toFixed(0) + "°")}`);
+    if (rm < Rsum) add("reaches the nucleus: the strong force acts", "warn");
+  } else {
+    const done = S.hist.reduce((s, n) => s + n, 0);
+    add(`counted ${val(done)}`);
+    add(`deflected more than 90°: ${val(S.over90)}${done ? ` (${(100 * S.over90 / done).toFixed(1)}%)` : ""}`);
+    if (S.touched) add(`reached the nucleus: ${val(S.touched)}`, "warn");
+  }
+  add(`${T().name} nucleus ${sym("R")} = ${val(Rnuc().toFixed(1) + " fm")}`);
+  $("readout").innerHTML = items.join("");
+}
 
-          <div class="row">
-            <label>Trail strength</label>
-            <input id="trail" type="range" min="0" max="1" step="0.05" value="0.80">
-            <span class="pill"><span id="trailVal">0.80</span></span>
-          </div>
+/* ============================================================================
+   8. CONTROLS AND PRESETS
+============================================================================ */
+function sync(){
+  $("E").value = S.E; $("b").value = S.b; $("rate").value = S.rate; $("speed").value = S.speed;
+  $("oE").textContent = `${S.E.toFixed(1)} MeV`; $("oB").textContent = `${S.b} fm`;
+  $("oRate").textContent = S.rate; $("oSpeed").textContent = `${S.speed.toFixed(2)}×`;
+  $("sB").classList.toggle("hidden", S.mode !== "one"); $("sRate").classList.toggle("hidden", S.mode !== "beam");
+  $("showD").checked = S.showD; $("showEn").checked = S.showEn; $("showHist").checked = S.showHist;
+  document.querySelectorAll("#segMode button").forEach(b => b.classList.toggle("on", b.dataset.v === S.mode));
+  document.querySelectorAll("#segTarget button").forEach(b => b.classList.toggle("on", b.dataset.v === S.target));
+}
+const restart = () => { clearAll(); draw(); if (S.mode === "one") spawn(S.b); };
+$("E").oninput = e => { S.E = +e.target.value; sync(); restart(); };
+$("b").oninput = e => { S.b = +e.target.value; sync(); restart(); };
+$("rate").oninput = e => { S.rate = +e.target.value; sync(); };
+$("speed").oninput = e => { S.speed = +e.target.value; sync(); };
+$("showD").onchange = e => { S.showD = e.target.checked; };
+$("showEn").onchange = e => { S.showEn = e.target.checked; };
+$("showHist").onchange = e => { S.showHist = e.target.checked; };
+$("btnClear").onclick = () => restart();
+document.querySelectorAll("#segMode button").forEach(b => b.onclick = () => { S.mode = b.dataset.v; sync(); restart(); });
+document.querySelectorAll("#segTarget button").forEach(b => b.onclick = () => { S.target = b.dataset.v; sync(); restart(); });
 
-          <div class="row">
-            <label>Histogram bins</label>
-            <input id="bins" type="range" min="12" max="72" step="4" value="36">
-            <span class="pill"><span id="binsVal">36</span></span>
-          </div>
+const PRESETS = [
+  ["Head-on: it stops at d and comes straight back", { mode:"one", target:"au", E:5, b:0 }],
+  ["A glancing pass", { mode:"one", target:"au", E:5, b:120 }],
+  ["Double the energy: half the distance", { mode:"one", target:"au", E:10, b:0 }],
+  ["A beam on gold", { mode:"beam", target:"au", E:5, rate:15 }],
+  ["Fast alphas on aluminium: reaching the nucleus", { mode:"one", target:"al", E:20, b:0 }],
+];
+PRESETS.forEach(([name, set]) => {
+  const btn = document.createElement("button"); btn.className = "chip"; btn.textContent = name;
+  btn.onclick = () => { Object.assign(S, set); sync(); restart(); };
+  $("presets").appendChild(btn);
+});
 
-          <div class="row">
-            <label>Show theory curve</label>
-            <input id="theory" type="checkbox" checked>
-            <span class="pill">proportional to 1 / sin^4(theta/2)</span>
-          </div>
+/* ============================================================================
+   9. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { scattering:"content/scattering.html", radius:"content/closest-approach.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+}));
 
-
-          <hr class="rule">
-
-          <div class="mono" id="mathBox"></div>
-          <div class="note" id="hintBox"></div>
-        </div>
-      </div>
-
-      <!-- STUDENT Q&A -->
-      <div id="panelQA" class="hide">
-        <h2>Student Q&amp;A</h2>
-        <div class="qwrap" id="faqHost"></div>
-      </div>
-    </div>
-
-    <!-- RIGHT: SIM + HISTOGRAMS -->
-    <div class="rightGrid">
-
-      <div class="simArea card">
-        <canvas id="cvSim"></canvas>
-
-        <div class="hud">
-          <div class="chip">Fired: <b id="hudN">0</b></div>
-          <div class="chip">Z = <b id="hudZ">79</b></div>
-          <div class="chip">E = <b id="hudE">1.8</b> MeV</div>
-          <div class="chip">b<sub>max</sub> = <b id="hudB">2400</b> fm</div>
-          <div class="chip">theta&gt;10 deg: <b id="hud10">0</b></div>
-          <div class="chip">theta&gt;90 deg: <b id="hud90">0</b></div>
-          <div class="chip">theta&gt;150 deg: <b id="hud150">0</b></div>
-          <div class="chip">Entered R: <b id="hudEnter">0</b></div>
-          <div class="chip">On-screen: <b id="hudOn">0</b></div>
-        </div>
-      </div>
-
-      <div class="simArea card">
-        <canvas id="cvHist"></canvas>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- Entry point -->
-  <script type="module" src="./main.js"></script>
+/* ============================================================================
+   10. START-UP AND MAIN LOOP
+============================================================================ */
+sync(); updateReadout(); draw(); spawn(S.b);
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000) * S.speed; last = now;
+  if (view){
+    if (S.mode === "beam"){
+      S.spawnClock += dt * S.rate;
+      while (S.spawnClock >= 1){ S.spawnClock -= 1; if (S.alphas.filter(a => !a.done).length < 120){
+        const u = Math.random(), bm = bMax(); spawn((Math.random() < 0.5 ? -1 : 1) * bm * Math.sqrt(u)); } }
+      S.alphas = S.alphas.filter(a => !a.done).concat(S.alphas.filter(a => a.done).slice(-150));
+    }
+    for (const a of S.alphas) if (!a.done) step(a, dt);
+    if (S.mode === "one"){ const a = S.alphas.at(-1); if (a && a.done){ a.wait = (a.wait || 0) + dt; if (a.wait > 1.2){ S.alphas = []; spawn(S.b); } } }
+  }
+  updateReadout(); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener("resize", () => restart());
+</script>
 </body>
 </html>
