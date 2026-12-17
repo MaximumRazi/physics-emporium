@@ -1,1243 +1,573 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Nuclear Binding Energy: The Glue that Holds Atoms Together</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Binding Energy Laboratory</title>
 
-  <!--
-    ============================================================
-    Mr Hassan's Interactive Nuclear Binding Energy Page (Phase 1)
-    ============================================================
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Binding Energy Laboratory (v2)
 
-    Design goals for Phase 1 (MVP):
-    - One self-contained HTML file students can run anywhere (offline).
-    - The centrepiece: interactive BE per nucleon curve with:
-        * hover tooltips
-        * click to select nucleus
-        * compare two nuclei
-        * region highlights (fusion / iron peak / fission)
-        * slider to walk through A
-        * toggle "AQA view" vs "Mass given up per nucleon" view
-    - Simple fission/fusion energy-release calculator (using Δ(total BE)).
-    - A clear explanation of why "higher BE/nucleon" = "more stable".
+  WHAT IT SHOWS
+    Binding energy per nucleon against nucleon number A for 105 nuclides:
+    the most abundant isotope of every element from hydrogen to plutonium,
+    plus the nuclei used in the fusion and fission examples.
 
-    Note on data:
-    - For portability, we embed a curated set of isotopes (≈60).
-    - Values are typical textbook values (good enough for A-level intuition),
-      but NOT a substitute for a full nuclear mass table.
+  EQUATIONS USED
+    Mass defect:        Δm = Z m(¹H) + N m(n) − M(atom)
+                        (atomic masses: the Z electrons cancel)
+    Binding energy:     E = Δm c²,  1 u = 931.494 MeV
+    Per nucleon:        E / A
+    Reaction energy:    Q = Σ E(products) − Σ E(reactants)  (free neutrons: E = 0)
 
-    Accessibility:
-    - Keyboard focus styles
-    - Buttons/controls labelled
-  -->
+  DATA
+    Atomic masses from the NIST tables (Python package periodictable 2.1.0),
+    converted to binding energy per nucleon by the equations above.
+    Checks: Fe-56 8.790 MeV, Ni-62 8.795 MeV (the highest), D + T → He-4 + n
+    gives 17.6 MeV.
 
-  <style>
-    :root{
-      --bg:#0b1220;
-      --panel:#111b2e;
-      --panel2:#0f172a;
-      --text:#e5e7eb;
-      --muted:#9ca3af;
-      --accent:#60a5fa;
-      --accent2:#34d399;
-      --warn:#f59e0b;
-      --bad:#fb7185;
-      --border:rgba(255,255,255,.12);
-      --shadow: 0 10px 30px rgba(0,0,0,.35);
-      --radius:16px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    }
+  GENOME LINKS
+    AQA 7408 section 3.8.1.7 (mass and energy): mass defect, binding energy,
+    the binding energy per nucleon curve, fission and fusion.
 
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{
-      margin:0;
-      font-family: var(--sans);
-      background: radial-gradient(1200px 800px at 20% 10%, rgba(96,165,250,.10), transparent 55%),
-                  radial-gradient(900px 600px at 80% 20%, rgba(52,211,153,.08), transparent 55%),
-                  var(--bg);
-      color:var(--text);
-      line-height:1.45;
-    }
+  TEMPLATE RULES (Emporium simulation template v1): picture ≥ 65% of a laptop
+  screen; at most four headline controls; one-line readout above the
+  picture; AQA notation; title in house gold; explainers written for students.
 
-    a{color:var(--accent)}
-    .wrap{
-      max-width:1200px;
-      margin:0 auto;
-      padding:18px 16px 56px;
-    }
+  FILE LAYOUT
+    1. Styles   2. Page structure   3. Data   4. State and DOM
+    5. Physics  6. Drawing          7. Readout   8. Controls and presets
+    9. Explainer tabs   10. Start-up
+============================================================================ -->
 
-    header{
-      background: linear-gradient(180deg, rgba(17,27,46,.92), rgba(15,23,42,.85));
-      border:1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding:18px 18px 14px;
-    }
-    header h1{
-      margin:0;
-      font-size: clamp(22px, 3.2vw, 34px);
-      letter-spacing:.2px;
-    }
-    header p{
-      margin:6px 0 0;
-      color: var(--muted);
-      max-width: 70ch;
-    }
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
 
-    .grid{
-      display:grid;
-      grid-template-columns: 1.25fr .75fr;
-      gap:14px;
-      margin-top:14px;
-    }
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:100%; gap:8px; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
 
-    @media (max-width: 980px){
-      .grid{grid-template-columns:1fr}
-    }
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
 
-    .card{
-      background: linear-gradient(180deg, rgba(17,27,46,.90), rgba(15,23,42,.88));
-      border:1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding:14px;
-      position:relative;
-      overflow:hidden;
-    }
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
 
-    .card h2{
-      margin:0 0 8px;
-      font-size: 18px;
-      letter-spacing:.2px;
-    }
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
 
-    .row{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-      align-items:flex-end;
-    }
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
 
-    .control{
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-      min-width: 160px;
-      flex: 1 1 200px;
-    }
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
 
-    label{
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    select, input[type="range"], button{
-      width:100%;
-      border-radius: 12px;
-      border:1px solid var(--border);
-      background: rgba(2,6,23,.55);
-      color: var(--text);
-      padding:10px 10px;
-      outline:none;
-    }
-
-    input[type="range"]{
-      padding:0;
-      height: 38px;
-    }
-
-    button{
-      cursor:pointer;
-      transition: transform .05s ease, border-color .15s ease, background .15s ease;
-    }
-    button:hover{border-color: rgba(96,165,250,.55)}
-    button:active{transform: translateY(1px)}
-    button.secondary:hover{border-color: rgba(52,211,153,.55)}
-
-    .btnRow{
-      display:flex;
-      gap:10px;
-      width:100%;
-    }
-    .btnRow button{flex:1}
-
-    .pill{
-      display:inline-flex;
-      align-items:center;
-      gap:8px;
-      font-size:12px;
-      color: var(--muted);
-      border:1px solid var(--border);
-      background: rgba(2,6,23,.45);
-      padding:8px 10px;
-      border-radius: 999px;
-    }
-    .dot{
-      width:10px;height:10px;border-radius:999px;background:var(--muted);
-      box-shadow: 0 0 0 3px rgba(255,255,255,.05);
-    }
-    .dot.fusion{background: var(--accent2)}
-    .dot.iron{background: var(--warn)}
-    .dot.fission{background: var(--bad)}
-
-    .small{
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .svgWrap{
-      border:1px solid var(--border);
-      border-radius: 14px;
-      background: rgba(2,6,23,.35);
-      overflow:hidden;
-    }
-
-    .infoGrid{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap:10px;
-      margin-top:10px;
-    }
-    @media (max-width: 520px){
-      .infoGrid{grid-template-columns:1fr}
-    }
-
-    .infoBox{
-      border:1px solid var(--border);
-      border-radius: 14px;
-      background: rgba(2,6,23,.35);
-      padding:10px;
-    }
-    .infoBox h3{
-      margin:0 0 6px;
-      font-size: 13px;
-      color: var(--muted);
-      letter-spacing:.2px;
-      text-transform: uppercase;
-    }
-    .kv{
-      display:grid;
-      grid-template-columns: 1fr auto;
-      gap:6px 10px;
-      font-size: 13px;
-    }
-    .kv div:nth-child(odd){color: var(--muted)}
-    .kv div:nth-child(even){font-family: var(--mono)}
-
-    .tooltip{
-      position:fixed;
-      pointer-events:none;
-      z-index:9999;
-      background: rgba(2,6,23,.92);
-      border:1px solid rgba(255,255,255,.18);
-      border-radius: 12px;
-      padding:10px 10px;
-      box-shadow: 0 20px 40px rgba(0,0,0,.45);
-      min-width: 220px;
-      opacity:0;
-      transform: translateY(4px);
-      transition: opacity .12s ease, transform .12s ease;
-      font-size: 12.8px;
-    }
-    .tooltip strong{display:block;font-size:13.3px;margin-bottom:4px}
-    .tooltip .muted{color: var(--muted)}
-    .tooltip .mono{font-family: var(--mono)}
-
-    .callout{
-      border:1px solid rgba(255,255,255,.16);
-      background: rgba(2,6,23,.35);
-      border-radius: 14px;
-      padding:10px;
-      margin-top:10px;
-    }
-    .callout b{color:#fff}
-    .callout .math{font-family: var(--mono)}
-
-    .sticky{
-      position: sticky;
-      top: 12px;
-    }
-
-    details{
-      border:1px solid var(--border);
-      border-radius: 14px;
-      background: rgba(2,6,23,.35);
-      padding:10px;
-    }
-    details summary{
-      cursor:pointer;
-      font-weight:600;
-    }
-
-    .eq{
-      font-family: var(--mono);
-      white-space: nowrap;
-    }
-
-    .result{
-      margin-top:10px;
-      border:1px dashed rgba(255,255,255,.22);
-      border-radius: 14px;
-      padding:10px;
-      background: rgba(2,6,23,.25);
-    }
-    .result .big{
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .hint{
-      margin-top:8px;
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-
-    /* Focus visibility for keyboard users */
-    button:focus, select:focus, input:focus, summary:focus{
-      outline: 2px solid rgba(96,165,250,.55);
-      outline-offset: 2px;
-    }
-  </style>
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:340px; grid-template-rows:100%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+  /* Plot-specific: pointer for picking nuclei */
+  #plot{ cursor:crosshair; }
+</style>
 </head>
 
-<body>
-  <div class="wrap">
-    <header>
-      <h1>Nuclear Binding Energy: The Glue that Holds Atoms Together</h1>
-      <p>An interactive exploration for UK A-Level Physics — focused on the binding energy per nucleon curve, and why iron is “most stable”.</p>
+<body data-room="laboratory">
+<!-- 2. PAGE STRUCTURE ======================================================== -->
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Binding Energy Laboratory</h1></div>
 
-      <details style="margin-top:12px;">
-        <summary>Learning objectives (tap to expand)</summary>
-        <ol class="small">
-          <li>Define binding energy and binding energy per nucleon.</li>
-          <li>Interpret the binding energy per nucleon curve.</li>
-          <li>Explain why some nuclei are more stable than others (especially iron).</li>
-          <li>Relate binding energy to nuclear fission and fusion.</li>
-          <li>Use Δ(total binding energy) to estimate energy released in reactions.</li>
-        </ol>
-      </details>
-    </header>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="what">What is binding energy?</button>
+    <button class="tab" data-tab="reactions">Fission and fusion</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
 
-    <div class="grid">
-      <!-- =========================
-           MAIN: interactive curve
-           ========================= -->
-      <section class="card" aria-label="Interactive binding energy curve">
-        <h2>Section 3 (Phase 1): The Binding Energy per Nucleon Curve</h2>
-
-        <div class="row" style="margin-bottom:10px;">
-          <span class="pill"><span class="dot fusion"></span> Fusion region (light nuclei)</span>
-          <span class="pill"><span class="dot iron"></span> Iron peak (most tightly bound)</span>
-          <span class="pill"><span class="dot fission"></span> Fission region (very heavy nuclei)</span>
-        </div>
-
-        <!-- Controls above the graph -->
-        <div class="row">
-          <div class="control" style="min-width:220px;">
-            <label for="viewMode">Vertical axis view</label>
-            <select id="viewMode" aria-label="Choose vertical axis view">
-              <option value="be">AQA view: Binding energy per nucleon (MeV)</option>
-              <option value="md">Mass given up per nucleon (u)</option>
-              <option value="pct">Mass given up per nucleon (%)</option>
-            </select>
-          </div>
-
-          <div class="control">
-            <label for="walkA">Walk along the curve (nucleon number A)</label>
-            <input id="walkA" type="range" min="1" max="240" step="1" value="56" aria-label="Slider to walk along nucleon number" />
-            <div class="small" id="walkLabel">A = 56</div>
-          </div>
-
-          <div class="control" style="min-width:220px;">
-            <label for="isotopePick">Jump to a common isotope</label>
-            <select id="isotopePick" aria-label="Choose a common isotope">
-              <!-- filled by JS -->
-            </select>
-          </div>
-        </div>
-
-        <!-- The SVG graph -->
-        <div class="svgWrap" style="margin-top:10px;">
-          <svg id="plot" width="100%" height="430" viewBox="0 0 900 430" role="img" aria-label="Binding energy per nucleon curve"></svg>
-        </div>
-
-        <!-- Explanatory callout: the key AQA confusion -->
-        <div class="callout">
-          <b>Why does AQA plot binding energy per nucleon as a positive number?</b><br/>
-          Because it is the <b>energy that has already been released</b> when the nucleus formed.
-          Higher on the curve means nucleons have <b>given up more mass–energy</b> to become bound.
-          So the iron region is “most stable” because each nucleon has already surrendered
-          close to the maximum mass–energy available for binding.
-        </div>
-
-        <!-- Selected nucleus and comparison panel -->
-        <div class="infoGrid">
-          <div class="infoBox">
-            <h3>Selected nucleus (click a point)</h3>
-            <div class="kv" id="selectedKV">
-              <div>—</div><div>Click a point</div>
-            </div>
-            <div class="btnRow" style="margin-top:10px;">
-              <button id="setCompareA" title="Set this as Compare A">Set as Compare A</button>
-              <button id="setCompareB" class="secondary" title="Set this as Compare B">Set as Compare B</button>
-            </div>
-          </div>
-
-          <div class="infoBox">
-            <h3>Compare two nuclei</h3>
-            <div class="kv" id="compareKV">
-              <div>Compare A</div><div class="mono">—</div>
-              <div>Compare B</div><div class="mono">—</div>
-              <div>Δ(BE/A)</div><div class="mono">—</div>
-              <div>Δ(total BE)</div><div class="mono">—</div>
-              <div class="small" style="grid-column:1/-1;margin-top:6px;">
-                Interpreting the numbers: a higher BE/A means nucleons have given up more mass–energy and are (typically) more tightly bound.
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- =========================
-           SIDEBAR: quick reference + simulators
-           ========================= -->
-      <aside class="card sticky" aria-label="Sidebar with key ideas and calculators">
-        <h2>Sidebar</h2>
-
-        <details open>
-          <summary>Key equations & constants</summary>
-          <div class="small" style="margin-top:8px;">
-            <div class="eq">E = mc²</div>
-            <div class="eq">1 u ≈ 931.5 MeV/c²</div>
-            <div class="eq">Total binding energy ≈ A × (BE per nucleon)</div>
-            <div class="eq">Energy released in reaction: ΔE ≈ BE<sub>products</sub> − BE<sub>reactants</sub></div>
-          </div>
-        </details>
-
-        <details style="margin-top:10px;">
-          <summary>The AQA “positive axis” confusion (quick fix)</summary>
-          <div class="small" style="margin-top:8px;">
-            Think of the vertical axis as:
-            <ul>
-              <li><b>“How much energy was released when this nucleus formed”</b> (per nucleon).</li>
-              <li>Or equivalently: <b>“how much mass each nucleon has already given up”</b>.</li>
-            </ul>
-            That’s why iron is at the top: it has released (per nucleon) close to the maximum possible binding energy.
-          </div>
-        </details>
-
-        <details style="margin-top:10px;" open>
-          <summary>Fission & fusion energy (Phase 1 calculator)</summary>
-          <div class="small" style="margin-top:8px;">
-            Choose a reaction. This uses the embedded isotope list and estimates
-            <span class="eq">ΔE ≈ ΣBE(products) − ΣBE(reactants)</span>.
-          </div>
-
-          <div class="row" style="margin-top:10px;">
-            <div class="control">
-              <label for="rxnPreset">Reaction preset</label>
-              <select id="rxnPreset" aria-label="Choose reaction preset">
-                <option value="DT">Fusion: D + T → He-4 + n</option>
-                <option value="PP">Fusion: p + p → D (toy, ignores neutrinos etc.)</option>
-                <option value="U235">Fission: U-235 → Ba-141 + Kr-92 + 3n</option>
-                <option value="PU239">Fission: Pu-239 → Xe-140 + Sr-98 + n</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="result" id="rxnResult" aria-live="polite">
-            <div class="big">ΔE = —</div>
-            <div class="hint">This is an estimate based on typical BE/A values.</div>
-          </div>
-
-          <div class="hint">
-            Pedagogical point: energy is released when the products have a <b>higher total binding energy</b>
-            (i.e. nucleons end up giving up more mass–energy overall).
-          </div>
-        </details>
-
-        <details style="margin-top:10px;">
-          <summary>Worked example: helium-4 (mass defect idea)</summary>
-          <div class="small" style="margin-top:8px;">
-            In full detail you’d use a mass table. Here’s the story the curve is telling:
-            <ul>
-              <li>Start with free nucleons (separate p and n).</li>
-              <li>When they bind into He-4, the nucleus has a smaller mass than the separate nucleons.</li>
-              <li>The “missing” mass has become binding energy: <span class="eq">E = Δmc²</span>.</li>
-            </ul>
-            On the graph, He-4 sits quite high (about 7 MeV per nucleon), meaning each nucleon has already “paid” a lot of mass–energy to become bound.
-          </div>
-        </details>
-
-        <details style="margin-top:10px;">
-          <summary>Glossary (mini)</summary>
-          <div class="small" style="margin-top:8px;">
-            <b>Binding energy</b>: energy needed to completely separate a nucleus into free nucleons.<br/>
-            <b>Binding energy per nucleon</b>: binding energy divided by nucleon number A (a “tightness” measure).<br/>
-            <b>Mass defect</b>: difference between the mass of separate nucleons and the mass of the bound nucleus.
-          </div>
-        </details>
-      </aside>
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel">
+        <canvas id="plot"></canvas>
+        <div class="readout" id="readout"></div>
+      </div>
     </div>
-  </div>
 
-  <!-- Tooltip floating div -->
-  <div id="tooltip" class="tooltip" role="status" aria-live="polite"></div>
-
-  <script>
-    /***********************************************************************
-     * 0) DATA: a curated set of isotopes with typical BE/A values
-     *
-     * IMPORTANT:
-     * - This is a teaching dataset for patterns + intuition.
-     * - Values are approximate (good enough to show the curve shape).
-     *
-     * Fields:
-     * - symbol: element symbol
-     * - name: element name (for students)
-     * - A: nucleon number
-     * - Z: proton number
-     * - N: neutron number
-     * - beA: binding energy per nucleon (MeV/nucleon)
-     ***********************************************************************/
-    const isotopes = [
-      // Light nuclei (fusion region)
-      {symbol:"H",  name:"Hydrogen",  A:1,   Z:1,  N:0,  beA:0.00},
-      {symbol:"D",  name:"Hydrogen",  A:2,   Z:1,  N:1,  beA:1.11},
-      {symbol:"T",  name:"Hydrogen",  A:3,   Z:1,  N:2,  beA:2.83},
-      {symbol:"He", name:"Helium",    A:3,   Z:2,  N:1,  beA:2.57},
-      {symbol:"He", name:"Helium",    A:4,   Z:2,  N:2,  beA:7.07},
-      {symbol:"Li", name:"Lithium",   A:6,   Z:3,  N:3,  beA:5.33},
-      {symbol:"Li", name:"Lithium",   A:7,   Z:3,  N:4,  beA:5.60},
-      {symbol:"Be", name:"Beryllium", A:9,   Z:4,  N:5,  beA:6.46},
-      {symbol:"B",  name:"Boron",     A:11,  Z:5,  N:6,  beA:6.93},
-      {symbol:"C",  name:"Carbon",    A:12,  Z:6,  N:6,  beA:7.68},
-      {symbol:"N",  name:"Nitrogen",  A:14,  Z:7,  N:7,  beA:7.48},
-      {symbol:"O",  name:"Oxygen",    A:16,  Z:8,  N:8,  beA:7.98},
-      {symbol:"Ne", name:"Neon",      A:20,  Z:10, N:10, beA:8.03},
-      {symbol:"Mg", name:"Magnesium", A:24,  Z:12, N:12, beA:8.26},
-      {symbol:"Si", name:"Silicon",   A:28,  Z:14, N:14, beA:8.45},
-      {symbol:"S",  name:"Sulfur",    A:32,  Z:16, N:16, beA:8.49},
-      {symbol:"Ar", name:"Argon",     A:36,  Z:18, N:18, beA:8.52},
-      {symbol:"Ca", name:"Calcium",   A:40,  Z:20, N:20, beA:8.55},
-
-      // Around the iron peak
-      {symbol:"Ti", name:"Titanium",  A:48,  Z:22, N:26, beA:8.72},
-      {symbol:"Cr", name:"Chromium",  A:52,  Z:24, N:28, beA:8.79},
-      {symbol:"Fe", name:"Iron",      A:56,  Z:26, N:30, beA:8.79},
-      {symbol:"Ni", name:"Nickel",    A:58,  Z:28, N:30, beA:8.73},
-      {symbol:"Ni", name:"Nickel",    A:62,  Z:28, N:34, beA:8.79}, // close competitor (students often hear about Ni-62)
-
-      // Medium/heavy nuclei (gradual decline)
-      {symbol:"Cu", name:"Copper",    A:63,  Z:29, N:34, beA:8.75},
-      {symbol:"Zn", name:"Zinc",      A:64,  Z:30, N:34, beA:8.70},
-      {symbol:"Ge", name:"Germanium", A:74,  Z:32, N:42, beA:8.66},
-      {symbol:"Se", name:"Selenium",  A:80,  Z:34, N:46, beA:8.60},
-      {symbol:"Kr", name:"Krypton",   A:84,  Z:36, N:48, beA:8.58},
-      {symbol:"Sr", name:"Strontium", A:88,  Z:38, N:50, beA:8.57},
-      {symbol:"Zr", name:"Zirconium", A:90,  Z:40, N:50, beA:8.71},
-      {symbol:"Mo", name:"Molybdenum",A:98,  Z:42, N:56, beA:8.64},
-      {symbol:"Cd", name:"Cadmium",   A:112, Z:48, N:64, beA:8.52},
-      {symbol:"Sn", name:"Tin",       A:120, Z:50, N:70, beA:8.52},
-      {symbol:"Xe", name:"Xenon",     A:132, Z:54, N:78, beA:8.39},
-      {symbol:"Ba", name:"Barium",    A:138, Z:56, N:82, beA:8.36},
-      {symbol:"Ce", name:"Cerium",    A:140, Z:58, N:82, beA:8.33},
-      {symbol:"Nd", name:"Neodymium", A:144, Z:60, N:84, beA:8.28},
-      {symbol:"Sm", name:"Samarium",  A:152, Z:62, N:90, beA:8.18},
-      {symbol:"Gd", name:"Gadolinium",A:158, Z:64, N:94, beA:8.13},
-      {symbol:"Dy", name:"Dysprosium",A:164, Z:66, N:98, beA:8.10},
-      {symbol:"Yb", name:"Ytterbium", A:174, Z:70, N:104,beA:8.03},
-      {symbol:"Hf", name:"Hafnium",   A:178, Z:72, N:106,beA:7.97},
-      {symbol:"W",  name:"Tungsten",  A:184, Z:74, N:110,beA:7.98},
-      {symbol:"Pt", name:"Platinum",  A:195, Z:78, N:117,beA:7.92},
-      {symbol:"Au", name:"Gold",      A:197, Z:79, N:118,beA:7.92},
-      {symbol:"Hg", name:"Mercury",   A:202, Z:80, N:122,beA:7.89},
-      {symbol:"Pb", name:"Lead",      A:208, Z:82, N:126,beA:7.87},
-      {symbol:"Bi", name:"Bismuth",   A:209, Z:83, N:126,beA:7.84},
-
-      // Very heavy (fission region)
-      {symbol:"Th", name:"Thorium",   A:232, Z:90, N:142,beA:7.60},
-      {symbol:"U",  name:"Uranium",   A:235, Z:92, N:143,beA:7.59},
-      {symbol:"U",  name:"Uranium",   A:238, Z:92, N:146,beA:7.57},
-      {symbol:"Pu", name:"Plutonium", A:239, Z:94, N:145,beA:7.56},
-    ];
-
-    /***********************************************************************
-     * 1) Utility functions for derived quantities (mass defect per nucleon)
-     *
-     * Physics link used:
-     * - 1 u ≈ 931.5 MeV/c^2
-     * - mass given up per nucleon (in u) ≈ (BE/A) / 931.5
-     *
-     * This is the "flip" that helps students:
-     * - AQA graph shows BE/A (MeV), higher = more stable
-     * - Equivalent "mass given up" shows why: more mass surrendered = more tightly bound
-     ***********************************************************************/
-    const U_TO_MEV = 931.5; // MeV per atomic mass unit (approx)
-    function massGivenUp_u(beA){
-      return beA / U_TO_MEV; // u per nucleon
-    }
-    function massGivenUp_pct(beA){
-      // Treat 1 nucleon as "about 1 u" for a pedagogical percentage
-      return (massGivenUp_u(beA) / 1.0) * 100;
-    }
-    function totalBE(iso){
-      return iso.A * iso.beA; // MeV (approx)
-    }
-
-    /***********************************************************************
-     * 2) DOM references
-     ***********************************************************************/
-    const svg = document.getElementById("plot");
-    const tooltip = document.getElementById("tooltip");
-    const viewMode = document.getElementById("viewMode");
-    const walkA = document.getElementById("walkA");
-    const walkLabel = document.getElementById("walkLabel");
-    const isotopePick = document.getElementById("isotopePick");
-
-    const selectedKV = document.getElementById("selectedKV");
-    const compareKV = document.getElementById("compareKV");
-    const setCompareA = document.getElementById("setCompareA");
-    const setCompareB = document.getElementById("setCompareB");
-
-    const rxnPreset = document.getElementById("rxnPreset");
-    const rxnResult = document.getElementById("rxnResult");
-
-    /***********************************************************************
-     * 3) Plot geometry
-     *
-     * We draw in an SVG viewBox of 900 x 430:
-     * - margins allow axes labels and tick marks
-     ***********************************************************************/
-    const W = 900, H = 430;
-    const margin = {l:72, r:18, t:18, b:58};
-    const innerW = W - margin.l - margin.r;
-    const innerH = H - margin.t - margin.b;
-
-    /***********************************************************************
-     * 4) Scale functions (map data -> pixels)
-     *
-     * x maps nucleon number A (1..240) onto inner width.
-     * y depends on chosen view:
-     *   - be: 0..9.2 MeV
-     *   - md: 0..0.010 u (since 9.2/931.5 ~ 0.0099)
-     *   - pct: 0..1.1 %
-     ***********************************************************************/
-    function xScale(A){
-      const xMin = 1, xMax = 240;
-      return margin.l + (A - xMin) * (innerW / (xMax - xMin));
-    }
-
-    function yDomain(mode){
-      if(mode === "be")  return {min:0,    max:9.2,  label:"Binding energy per nucleon (MeV)"};
-      if(mode === "md")  return {min:0,    max:0.0105,label:"Mass given up per nucleon (u)"};
-      return {min:0,     max:1.10, label:"Mass given up per nucleon (%)"};
-    }
-
-    function yValue(iso, mode){
-      if(mode === "be") return iso.beA;
-      if(mode === "md") return massGivenUp_u(iso.beA);
-      return massGivenUp_pct(iso.beA);
-    }
-
-    function yScale(v, mode){
-      const d = yDomain(mode);
-      // SVG y axis increases downward; invert.
-      return margin.t + (d.max - v) * (innerH / (d.max - d.min));
-    }
-
-    /***********************************************************************
-     * 5) Render helpers (create SVG elements)
-     ***********************************************************************/
-    function clearSVG(){
-      while(svg.firstChild) svg.removeChild(svg.firstChild);
-    }
-
-    function el(name, attrs = {}, parent = svg){
-      const e = document.createElementNS("http://www.w3.org/2000/svg", name);
-      for(const [k,v] of Object.entries(attrs)) e.setAttribute(k, v);
-      parent.appendChild(e);
-      return e;
-    }
-
-    /***********************************************************************
-     * 6) Find the closest isotope by A (for slider + keyboard navigation)
-     ***********************************************************************/
-    function nearestByA(A){
-      let best = isotopes[0];
-      let bestD = Math.abs(best.A - A);
-      for(const iso of isotopes){
-        const d = Math.abs(iso.A - A);
-        if(d < bestD){ best = iso; bestD = d; }
-      }
-      return best;
-    }
-
-    /***********************************************************************
-     * 7) State: selected nucleus + two comparison slots
-     ***********************************************************************/
-    let selected = nearestByA(56);
-    let compA = null;
-    let compB = null;
-
-    /***********************************************************************
-     * 8) Tooltip behaviour
-     ***********************************************************************/
-    function showTooltip(evt, iso){
-      const mode = viewMode.value;
-      const yv = yValue(iso, mode);
-      const yText =
-        mode === "be" ? `${iso.beA.toFixed(2)} MeV/nucleon` :
-        mode === "md" ? `${massGivenUp_u(iso.beA).toFixed(5)} u per nucleon` :
-                        `${massGivenUp_pct(iso.beA).toFixed(3)} % per nucleon`;
-
-      tooltip.innerHTML = `
-        <strong>${iso.name}-${iso.A} (${iso.symbol})</strong>
-        <div class="muted">A = <span class="mono">${iso.A}</span> &nbsp; Z = <span class="mono">${iso.Z}</span> &nbsp; N = <span class="mono">${iso.N}</span></div>
-        <div style="margin-top:6px;">
-          <div><span class="muted">BE/A:</span> <span class="mono">${iso.beA.toFixed(2)} MeV</span></div>
-          <div><span class="muted">Total BE:</span> <span class="mono">${totalBE(iso).toFixed(0)} MeV</span></div>
-          <div><span class="muted">This axis:</span> <span class="mono">${yText}</span></div>
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segAxis">
+          <button data-v="mev" class="on">Binding energy per nucleon (MeV)</button>
+          <button data-v="u">Mass defect per nucleon (u)</button>
         </div>
-      `;
-      tooltip.style.opacity = "1";
-      tooltip.style.transform = "translateY(0px)";
+      </div>
 
-      // Position tooltip slightly offset from cursor
-      const pad = 14;
-      let x = evt.clientX + pad;
-      let y = evt.clientY + pad;
+      <div class="sliders">
+        <div class="slider"><label>Nucleus <output id="oPick"></output></label>
+          <input type="range" id="pick" min="0" max="0" step="1"></div>
+        <div class="slider"><label>Compare with <output id="oComp"></output></label>
+          <input type="range" id="comp" min="0" max="0" step="1"></div>
+      </div>
 
-      // Keep on-screen
-      const rect = tooltip.getBoundingClientRect();
-      if(x + rect.width > window.innerWidth - 8) x = evt.clientX - rect.width - pad;
-      if(y + rect.height > window.innerHeight - 8) y = evt.clientY - rect.height - pad;
+      <div class="presets" id="presets"><span>Try:</span></div>
 
-      tooltip.style.left = x + "px";
-      tooltip.style.top = y + "px";
-    }
-
-    function hideTooltip(){
-      tooltip.style.opacity = "0";
-      tooltip.style.transform = "translateY(4px)";
-    }
-
-    /***********************************************************************
-     * 9) Region highlights (fusion / iron / fission)
-     *
-     * These are pedagogical, not hard physics boundaries:
-     * - fusion region ~ A < 56
-     * - iron peak ~ around 56–62
-     * - fission region ~ A > 120 (very rough)
-     ***********************************************************************/
-    function drawRegions(mode){
-      const yTop = margin.t;
-      const yBot = margin.t + innerH;
-
-      // Fusion region: A = 1..55
-      el("rect", {
-        x: xScale(1),
-        y: yTop,
-        width: xScale(55) - xScale(1),
-        height: yBot - yTop,
-        fill: "rgba(52,211,153,0.08)"
-      });
-
-      // Iron peak region: A = 54..64
-      el("rect", {
-        x: xScale(54),
-        y: yTop,
-        width: xScale(64) - xScale(54),
-        height: yBot - yTop,
-        fill: "rgba(245,158,11,0.10)"
-      });
-
-      // Fission region: A = 120..240
-      el("rect", {
-        x: xScale(120),
-        y: yTop,
-        width: xScale(240) - xScale(120),
-        height: yBot - yTop,
-        fill: "rgba(251,113,133,0.08)"
-      });
-
-      // Region labels (subtle)
-      el("text", {x: xScale(15), y: margin.t+22, fill:"rgba(229,231,235,.55)", "font-size":"12"}, svg).textContent = "Fusion region";
-      el("text", {x: xScale(56)-28, y: margin.t+22, fill:"rgba(229,231,235,.65)", "font-size":"12"}, svg).textContent = "Iron peak";
-      el("text", {x: xScale(180), y: margin.t+22, fill:"rgba(229,231,235,.55)", "font-size":"12"}, svg).textContent = "Fission region";
-    }
-
-    /***********************************************************************
-     * 10) Draw axes, ticks, labels
-     ***********************************************************************/
-    function drawAxes(mode){
-      const d = yDomain(mode);
-
-      // Axis lines
-      el("line", {x1:margin.l, y1:margin.t, x2:margin.l, y2:margin.t+innerH, stroke:"rgba(255,255,255,.25)"});
-      el("line", {x1:margin.l, y1:margin.t+innerH, x2:margin.l+innerW, y2:margin.t+innerH, stroke:"rgba(255,255,255,.25)"});
-
-      // X ticks every 25
-      for(let A=0; A<=250; A+=25){
-        if(A===0) continue;
-        const x = xScale(Math.min(A,240));
-        el("line", {x1:x, y1:margin.t+innerH, x2:x, y2:margin.t+innerH+6, stroke:"rgba(255,255,255,.25)"});
-        const t = el("text", {x:x, y:margin.t+innerH+26, fill:"rgba(229,231,235,.65)", "font-size":"12", "text-anchor":"middle"});
-        t.textContent = String(Math.min(A,240));
-        if(A>=240) break;
-      }
-
-      // Y ticks
-      const tickCount = 6;
-      for(let i=0;i<=tickCount;i++){
-        const v = d.min + (i*(d.max-d.min)/tickCount);
-        const y = yScale(v, mode);
-        el("line", {x1:margin.l-6, y1:y, x2:margin.l, y2:y, stroke:"rgba(255,255,255,.25)"});
-        el("line", {x1:margin.l, y1:y, x2:margin.l+innerW, y2:y, stroke:"rgba(255,255,255,.08)"});
-
-        const t = el("text", {x:margin.l-10, y:y+4, fill:"rgba(229,231,235,.65)", "font-size":"12", "text-anchor":"end"});
-        // Format tick labels sensibly per mode
-        if(mode === "be") t.textContent = v.toFixed(1);
-        else if(mode === "md") t.textContent = v.toFixed(4);
-        else t.textContent = v.toFixed(2);
-      }
-
-      // Axis labels
-      const xLab = el("text", {x:margin.l + innerW/2, y:H-18, fill:"rgba(229,231,235,.8)", "font-size":"13", "text-anchor":"middle"});
-      xLab.textContent = "Nucleon number A";
-
-      const yLab = el("text", {
-        x:18, y: margin.t + innerH/2,
-        fill:"rgba(229,231,235,.8)", "font-size":"13",
-        transform:`rotate(-90 18 ${margin.t + innerH/2})`,
-        "text-anchor":"middle"
-      });
-      yLab.textContent = d.label;
-    }
-
-    /***********************************************************************
-     * 11) Draw the curve (polyline through sorted isotopes)
-     ***********************************************************************/
-    function drawCurve(mode){
-      const sorted = [...isotopes].sort((a,b)=>a.A-b.A);
-
-      // Build points string for SVG polyline
-      const pts = sorted.map(iso => {
-        const x = xScale(iso.A);
-        const y = yScale(yValue(iso, mode), mode);
-        return `${x},${y}`;
-      }).join(" ");
-
-      el("polyline", {
-        points: pts,
-        fill: "none",
-        stroke: "rgba(96,165,250,.70)",
-        "stroke-width": "2.2"
-      });
-
-      // Subtle glow stroke behind
-      el("polyline", {
-        points: pts,
-        fill: "none",
-        stroke: "rgba(96,165,250,.18)",
-        "stroke-width": "7",
-        "stroke-linecap":"round",
-        "stroke-linejoin":"round"
-      });
-    }
-
-    /***********************************************************************
-     * 12) Draw points (interactive circles)
-     ***********************************************************************/
-    function drawPoints(mode){
-      const g = el("g", {}, svg);
-
-      isotopes.forEach(iso=>{
-        const x = xScale(iso.A);
-        const y = yScale(yValue(iso, mode), mode);
-
-        const c = el("circle", {
-          cx:x, cy:y, r:5.2,
-          fill:"rgba(229,231,235,.92)",
-          stroke:"rgba(2,6,23,.75)",
-          "stroke-width":"2",
-          tabindex:"0", // keyboard focusable
-          role:"button",
-          "aria-label": `${iso.name}-${iso.A}, click for details`
-        }, g);
-
-        // Colour-code a few famous ones
-        const key = `${iso.symbol}-${iso.A}`;
-        if(key==="Fe-56" || key==="Ni-62") c.setAttribute("fill","rgba(245,158,11,.95)");
-        if(key==="U-235" || key==="U-238" || key==="Pu-239") c.setAttribute("fill","rgba(251,113,133,.92)");
-        if(key==="He-4" || key==="D-2" || key==="T-3") c.setAttribute("fill","rgba(52,211,153,.90)");
-
-        // Hover & focus -> tooltip
-        c.addEventListener("mousemove", (e)=>showTooltip(e, iso));
-        c.addEventListener("mouseenter", (e)=>showTooltip(e, iso));
-        c.addEventListener("mouseleave", hideTooltip);
-        c.addEventListener("focus", (e)=>{
-          // For keyboard focus, position tooltip near the element centre
-          const fake = {clientX: (window.innerWidth*0.45), clientY: (window.innerHeight*0.25)};
-          showTooltip(fake, iso);
-        });
-        c.addEventListener("blur", hideTooltip);
-
-        // Click -> select
-        c.addEventListener("click", ()=>{
-          selected = iso;
-          updatePanels();
-          redraw(); // so selected marker can update
-        });
-
-        // Enter/space -> select
-        c.addEventListener("keydown", (ev)=>{
-          if(ev.key === "Enter" || ev.key === " "){
-            ev.preventDefault();
-            selected = iso;
-            updatePanels();
-            redraw();
-          }
-        });
-      });
-    }
-
-    /***********************************************************************
-     * 13) Draw a marker for the current selected isotope + compare markers
-     ***********************************************************************/
-    function drawMarkers(mode){
-      // Selected marker (ring)
-      if(selected){
-        const x = xScale(selected.A);
-        const y = yScale(yValue(selected, mode), mode);
-        el("circle", {
-          cx:x, cy:y, r:10.5,
-          fill:"none",
-          stroke:"rgba(255,255,255,.85)",
-          "stroke-width":"2.2"
-        });
-      }
-
-      // Compare markers (A & B)
-      function marker(iso, colour){
-        if(!iso) return;
-        const x = xScale(iso.A);
-        const y = yScale(yValue(iso, mode), mode);
-        el("circle", {
-          cx:x, cy:y, r:8.5,
-          fill:"none",
-          stroke: colour,
-          "stroke-width":"2.5"
-        });
-      }
-      marker(compA, "rgba(96,165,250,.95)");
-      marker(compB, "rgba(52,211,153,.95)");
-
-      // If both compare points exist, draw a connecting line
-      if(compA && compB){
-        el("line", {
-          x1:xScale(compA.A),
-          y1:yScale(yValue(compA, mode), mode),
-          x2:xScale(compB.A),
-          y2:yScale(yValue(compB, mode), mode),
-          stroke:"rgba(255,255,255,.18)",
-          "stroke-width":"2",
-          "stroke-dasharray":"6 6"
-        });
-      }
-    }
-
-    /***********************************************************************
-     * 14) Panels: selected nucleus + compare readout
-     ***********************************************************************/
-    function fmtIso(iso){
-      if(!iso) return "—";
-      return `${iso.symbol}-${iso.A}`;
-    }
-
-    function updatePanels(){
-      // Selected
-      if(selected){
-        selectedKV.innerHTML = `
-          <div>Nucleus</div><div class="mono">${selected.name}-${selected.A} (${selected.symbol})</div>
-          <div>A (nucleons)</div><div class="mono">${selected.A}</div>
-          <div>Z (protons)</div><div class="mono">${selected.Z}</div>
-          <div>N (neutrons)</div><div class="mono">${selected.N}</div>
-          <div>BE/A</div><div class="mono">${selected.beA.toFixed(2)} MeV</div>
-          <div>Total BE</div><div class="mono">${totalBE(selected).toFixed(0)} MeV</div>
-          <div>Mass given up / nucleon</div><div class="mono">${massGivenUp_u(selected.beA).toFixed(5)} u</div>
-        `;
-      }
-
-      // Compare
-      const a = compA, b = compB;
-      let dBeA = "—", dTot = "—";
-      if(a && b){
-        dBeA = (b.beA - a.beA).toFixed(2) + " MeV/nucleon";
-        dTot = (totalBE(b) - totalBE(a)).toFixed(0) + " MeV";
-      }
-      compareKV.innerHTML = `
-        <div>Compare A</div><div class="mono">${fmtIso(compA)}</div>
-        <div>Compare B</div><div class="mono">${fmtIso(compB)}</div>
-        <div>Δ(BE/A)</div><div class="mono">${dBeA}</div>
-        <div>Δ(total BE)</div><div class="mono">${dTot}</div>
-        <div class="small" style="grid-column:1/-1;margin-top:6px;">
-          Tip: if Compare B has a higher BE/A than Compare A, then (per nucleon) B has surrendered more mass–energy and is typically more tightly bound.
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="switchRow" style="margin:8px 0 4px">
+          <label class="check"><input type="checkbox" id="regions" checked> Shade the fusion and fission regions</label>
+          <label class="check"><input type="checkbox" id="labels" checked> Label well-known nuclei</label>
+          <label class="check"><input type="checkbox" id="useComp"> Show the comparison</label>
         </div>
-      `;
-    }
+      </details>
 
-    /***********************************************************************
-     * 15) Dropdown: populate common isotope jump list
-     ***********************************************************************/
-    function populateIsotopePick(){
-      // We'll include every isotope in the dropdown, but group the famous ones first.
-      const famousKeys = new Set(["D-2","T-3","He-4","C-12","O-16","Ca-40","Fe-56","Ni-62","U-235","U-238","Pu-239"]);
-      const sorted = [...isotopes].sort((a,b)=>a.A-b.A);
-
-      const famous = sorted.filter(i => famousKeys.has(`${i.symbol}-${i.A}`));
-      const rest = sorted.filter(i => !famousKeys.has(`${i.symbol}-${i.A}`));
-
-      isotopePick.innerHTML = "";
-      const addGroup = (label, arr)=>{
-        const og = document.createElement("optgroup");
-        og.label = label;
-        arr.forEach(iso=>{
-          const opt = document.createElement("option");
-          opt.value = `${iso.symbol}-${iso.A}`;
-          opt.textContent = `${iso.name}-${iso.A} (${iso.symbol}), A=${iso.A}`;
-          og.appendChild(opt);
-        });
-        isotopePick.appendChild(og);
-      };
-
-      addGroup("Common isotopes", famous);
-      addGroup("More isotopes (pattern view)", rest);
-
-      // Default selection to iron-56 if present
-      const fe = isotopes.find(i => i.symbol==="Fe" && i.A===56);
-      if(fe) isotopePick.value = `${fe.symbol}-${fe.A}`;
-    }
-
-    function findByKey(key){
-      const [sym, A] = key.split("-");
-      const a = Number(A);
-      return isotopes.find(i => i.symbol===sym && i.A===a) || null;
-    }
-
-    /***********************************************************************
-     * 16) Reaction presets (Phase 1)
-     *
-     * We compute ΔE = ΣBE(products) − ΣBE(reactants),
-     * where total BE ≈ A × (BE/A).
-     ***********************************************************************/
-    function rxnEnergyMeV(preset){
-      // Helper to fetch isotope by symbol-A; neutrons are treated with BE=0.
-      const get = (sym, A)=>{
-        if(sym==="n") return {symbol:"n", name:"neutron", A:A, Z:0, N:A, beA:0.0};
-        return isotopes.find(i => i.symbol===sym && i.A===A) || null;
-      };
-
-      if(preset==="DT"){
-        // D + T -> He-4 + n
-        const D = get("D",2), T = get("T",3), He4 = get("He",4), n = get("n",1);
-        if(!D || !T || !He4) return null;
-        return (totalBE(He4)+totalBE(n)) - (totalBE(D)+totalBE(T));
-      }
-
-      if(preset==="PP"){
-        // Toy: p + p -> D (ignores positron, neutrino, gamma etc.)
-        // This underestimates complexity, but illustrates direction on curve.
-        const p1 = get("H",1), p2 = get("H",1), D = get("D",2);
-        if(!p1 || !p2 || !D) return null;
-        return totalBE(D) - (totalBE(p1)+totalBE(p2));
-      }
-
-      if(preset==="U235"){
-        // U-235 -> Ba-141 + Kr-92 + 3n
-        const U = get("U",235), Ba = get("Ba",141), Kr = get("Kr",92);
-        const n3 = get("n",3);
-        // Note: our dataset includes Kr-84, not Kr-92; and Ba-138, not Ba-141.
-        // We'll handle this by approximating products with nearby points:
-        // - Use Xe-132 or Ba-138 and Sr-88-ish to show "mid-mass higher BE/A".
-        // For Phase 1, we provide a robust fallback:
-        const fallback = ()=>{
-          const U = isotopes.find(i => i.symbol==="U" && i.A===235);
-          const Xe = isotopes.find(i => i.symbol==="Xe" && i.A===132);
-          const Sr = isotopes.find(i => i.symbol==="Sr" && i.A===88);
-          if(!U || !Xe || !Sr) return null;
-          return (totalBE(Xe)+totalBE(Sr)) - totalBE(U); // neutrons have ~0 BE
-        };
-
-        // If exact products are missing, use fallback
-        if(!U) return null;
-        if(!Ba || !Kr) return fallback();
-
-        return (totalBE(Ba)+totalBE(Kr)+totalBE(n3)) - totalBE(U);
-      }
-
-      if(preset==="PU239"){
-        // Pu-239 -> Xe-140 + Sr-98 + n
-        // Similar issue: we do not have Xe-140 or Sr-98 exactly.
-        // Use nearby Xe-132 and Mo-98 (or Zr-90) as a demonstration.
-        const Pu = isotopes.find(i => i.symbol==="Pu" && i.A===239);
-        if(!Pu) return null;
-
-        const Xe = isotopes.find(i => i.symbol==="Xe" && i.A===132);
-        const Mo = isotopes.find(i => i.symbol==="Mo" && i.A===98);
-        if(!Xe || !Mo) return null;
-
-        return (totalBE(Xe)+totalBE(Mo)) - totalBE(Pu);
-      }
-
-      return null;
-    }
-
-    function updateReactionBox(){
-      const preset = rxnPreset.value;
-      const dE = rxnEnergyMeV(preset);
-
-      if(dE === null){
-        rxnResult.innerHTML = `
-          <div class="big">ΔE = (data missing)</div>
-          <div class="hint">This preset needs isotopes not in the embedded dataset.</div>
-        `;
-        return;
-      }
-
-      const sign = dE >= 0 ? "+" : "−";
-      const mag = Math.abs(dE);
-
-      // Also compute Joules per reaction for perspective
-      // 1 eV = 1.602e-19 J -> 1 MeV = 1.602e-13 J
-      const J_PER_MEV = 1.602e-13;
-      const dJ = dE * J_PER_MEV;
-
-      rxnResult.innerHTML = `
-        <div class="big">ΔE = ${sign}${mag.toFixed(1)} MeV (per reaction)</div>
-        <div class="hint">≈ ${dJ.toExponential(3)} J per reaction</div>
-        <div class="hint">
-          Interpretation: if ΔE is positive, the products have a higher total binding energy, so energy is released.
+      <details class="drawer">
+        <summary>Equations and data</summary>
+        <div class="info">
+          <table>
+            <tr><td>Mass defect</td><td>\( \Delta m = Z\,m_\text{p} + N\,m_\text{n} - m_\text{nucleus} \)</td></tr>
+            <tr><td>Binding energy</td><td>\( E = \Delta m\,c^2, \quad 1\ \text{u} \equiv 931.5\ \text{MeV} \)</td></tr>
+            <tr><td>Per nucleon</td><td>\( E/A \)</td></tr>
+            <tr><td>Energy released</td><td>\( Q = \sum E_\text{products} - \sum E_\text{reactants} \)</td></tr>
+          </table>
+          <p><b>Data.</b> Binding energies are calculated from measured atomic masses (NIST tables), for the most common isotope of every element from hydrogen to plutonium (filled points), plus the nuclei in the fusion and fission examples (hollow points). Free neutrons and protons have zero binding energy. The line joins the points in order of A as a guide to the eye; real nuclei only exist at the points.</p>
         </div>
-      `;
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-what"></section>
+  <section class="tabPanel" id="tab-reactions"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+
+<script>
+/* ============================================================================
+   3. DATA (generated from NIST atomic masses; see header)
+============================================================================ */
+const NUCLIDES = [
+  {s:"H", name:"Hydrogen", Z:1, A:1, beA:0.0000, m:1.0078250},
+  {s:"H", name:"Hydrogen", Z:1, A:2, beA:1.1123, m:2.0141018, tag:"deuterium"},
+  {s:"H", name:"Hydrogen", Z:1, A:3, beA:2.8273, m:3.0160493, tag:"tritium"},
+  {s:"He", name:"Helium", Z:2, A:3, beA:2.5727, m:3.0160293},
+  {s:"He", name:"Helium", Z:2, A:4, beA:7.0739, m:4.0026033},
+  {s:"Li", name:"Lithium", Z:3, A:6, beA:5.3323, m:6.0151229},
+  {s:"Li", name:"Lithium", Z:3, A:7, beA:5.6064, m:7.0160034},
+  {s:"Be", name:"Beryllium", Z:4, A:9, beA:6.4627, m:9.0121831},
+  {s:"B", name:"Boron", Z:5, A:11, beA:6.9277, m:11.0093052},
+  {s:"C", name:"Carbon", Z:6, A:12, beA:7.6801, m:12.0000000},
+  {s:"N", name:"Nitrogen", Z:7, A:14, beA:7.4756, m:14.0030740},
+  {s:"O", name:"Oxygen", Z:8, A:16, beA:7.9762, m:15.9949146},
+  {s:"F", name:"Fluorine", Z:9, A:19, beA:7.7790, m:18.9984032},
+  {s:"Ne", name:"Neon", Z:10, A:20, beA:8.0322, m:19.9924402},
+  {s:"Na", name:"Sodium", Z:11, A:23, beA:8.1115, m:22.9897693},
+  {s:"Mg", name:"Magnesium", Z:12, A:24, beA:8.2607, m:23.9850417},
+  {s:"Al", name:"Aluminum", Z:13, A:27, beA:8.3316, m:26.9815384},
+  {s:"Si", name:"Silicon", Z:14, A:28, beA:8.4477, m:27.9769265},
+  {s:"P", name:"Phosphorus", Z:15, A:31, beA:8.4812, m:30.9737620},
+  {s:"S", name:"Sulfur", Z:16, A:32, beA:8.4931, m:31.9720712},
+  {s:"Cl", name:"Chlorine", Z:17, A:35, beA:8.5203, m:34.9688527},
+  {s:"K", name:"Potassium", Z:19, A:39, beA:8.5570, m:38.9637065},
+  {s:"Ar", name:"Argon", Z:18, A:40, beA:8.5953, m:39.9623831},
+  {s:"Ca", name:"Calcium", Z:20, A:40, beA:8.5513, m:39.9625909},
+  {s:"Sc", name:"Scandium", Z:21, A:45, beA:8.6189, m:44.9559071},
+  {s:"Ti", name:"Titanium", Z:22, A:48, beA:8.7230, m:47.9479407},
+  {s:"V", name:"Vanadium", Z:23, A:51, beA:8.7421, m:50.9439577},
+  {s:"Cr", name:"Chromium", Z:24, A:52, beA:8.7760, m:51.9405047},
+  {s:"Mn", name:"Manganese", Z:25, A:55, beA:8.7650, m:54.9380430},
+  {s:"Fe", name:"Iron", Z:26, A:56, beA:8.7904, m:55.9349355},
+  {s:"Ni", name:"Nickel", Z:28, A:58, beA:8.7321, m:57.9353417},
+  {s:"Co", name:"Cobalt", Z:27, A:59, beA:8.7680, m:58.9331935},
+  {s:"Ni", name:"Nickel", Z:28, A:62, beA:8.7946, m:61.9283448, tag:"tightest"},
+  {s:"Cu", name:"Copper", Z:29, A:63, beA:8.7521, m:62.9295971},
+  {s:"Zn", name:"Zinc", Z:30, A:64, beA:8.7359, m:63.9291418},
+  {s:"Ga", name:"Gallium", Z:31, A:69, beA:8.7246, m:68.9255735},
+  {s:"Ge", name:"Germanium", Z:32, A:74, beA:8.7252, m:73.9211778},
+  {s:"As", name:"Arsenic", Z:33, A:75, beA:8.7009, m:74.9215946},
+  {s:"Br", name:"Bromine", Z:35, A:79, beA:8.6876, m:78.9183376},
+  {s:"Se", name:"Selenium", Z:34, A:80, beA:8.7108, m:79.9165218},
+  {s:"Kr", name:"Krypton", Z:36, A:84, beA:8.7174, m:83.9114977},
+  {s:"Rb", name:"Rubidium", Z:37, A:85, beA:8.6974, m:84.9117897},
+  {s:"Sr", name:"Strontium", Z:38, A:88, beA:8.7326, m:87.9056123},
+  {s:"Y", name:"Yttrium", Z:39, A:89, beA:8.7140, m:88.9058382},
+  {s:"Zr", name:"Zirconium", Z:40, A:90, beA:8.7100, m:89.9046988},
+  {s:"Kr", name:"Krypton", Z:36, A:92, beA:8.5127, m:91.9261731, tag:"fission product"},
+  {s:"Nb", name:"Niobium", Z:41, A:93, beA:8.6642, m:92.9063732},
+  {s:"Sr", name:"Strontium", Z:38, A:98, beA:8.4457, m:97.9286930, tag:"fission product"},
+  {s:"Mo", name:"Molybdenum", Z:42, A:98, beA:8.6352, m:97.9054036},
+  {s:"Tc", name:"Technetium", Z:43, A:98, beA:8.6100, m:97.9072110},
+  {s:"Ru", name:"Ruthenium", Z:44, A:102, beA:8.6074, m:101.9043403},
+  {s:"Rh", name:"Rhodium", Z:45, A:103, beA:8.5842, m:102.9054941},
+  {s:"Pd", name:"Palladium", Z:46, A:106, beA:8.5800, m:105.9034803},
+  {s:"Ag", name:"Silver", Z:47, A:107, beA:8.5539, m:106.9050915},
+  {s:"Cd", name:"Cadmium", Z:48, A:114, beA:8.5315, m:113.9033650},
+  {s:"In", name:"Indium", Z:49, A:115, beA:8.5165, m:114.9038788},
+  {s:"Sn", name:"Tin", Z:50, A:120, beA:8.5045, m:119.9022026},
+  {s:"Sb", name:"Antimony", Z:51, A:121, beA:8.4821, m:120.9038114},
+  {s:"I", name:"Iodine", Z:53, A:127, beA:8.4455, m:126.9044730},
+  {s:"Te", name:"Tellurium", Z:52, A:130, beA:8.4303, m:129.9062227},
+  {s:"Xe", name:"Xenon", Z:54, A:132, beA:8.4276, m:131.9041551},
+  {s:"Cs", name:"Cesium", Z:55, A:133, beA:8.4100, m:132.9054520},
+  {s:"Ba", name:"Barium", Z:56, A:138, beA:8.3934, m:137.9052471},
+  {s:"La", name:"Lanthanum", Z:57, A:139, beA:8.3780, m:138.9063629},
+  {s:"Xe", name:"Xenon", Z:54, A:140, beA:8.2909, m:139.9216458, tag:"fission product"},
+  {s:"Ce", name:"Cerium", Z:58, A:140, beA:8.3763, m:139.9054484},
+  {s:"Ba", name:"Barium", Z:56, A:141, beA:8.3261, m:140.9144040, tag:"fission product"},
+  {s:"Pr", name:"Praseodymium", Z:59, A:141, beA:8.3540, m:140.9076596},
+  {s:"Nd", name:"Neodymium", Z:60, A:142, beA:8.3460, m:141.9077288},
+  {s:"Pm", name:"Promethium", Z:61, A:145, beA:8.3027, m:144.9127560},
+  {s:"Sm", name:"Samarium", Z:62, A:152, beA:8.2441, m:151.9197386},
+  {s:"Eu", name:"Europium", Z:63, A:153, beA:8.2287, m:152.9212368},
+  {s:"Gd", name:"Gadolinium", Z:64, A:158, beA:8.2018, m:157.9241112},
+  {s:"Tb", name:"Terbium", Z:65, A:159, beA:8.1888, m:158.9253537},
+  {s:"Dy", name:"Dysprosium", Z:66, A:164, beA:8.1587, m:163.9291808},
+  {s:"Ho", name:"Holmium", Z:67, A:165, beA:8.1470, m:164.9303291},
+  {s:"Er", name:"Erbium", Z:68, A:166, beA:8.1419, m:165.9303011},
+  {s:"Tm", name:"Thulium", Z:69, A:169, beA:8.1145, m:168.9342190},
+  {s:"Yb", name:"Ytterbium", Z:70, A:174, beA:8.0838, m:173.9388675},
+  {s:"Lu", name:"Lutetium", Z:71, A:175, beA:8.0691, m:174.9407772},
+  {s:"Hf", name:"Hafnium", Z:72, A:180, beA:8.0349, m:179.9465595},
+  {s:"Ta", name:"Tantalum", Z:73, A:181, beA:8.0234, m:180.9479985},
+  {s:"W", name:"Tungsten", Z:74, A:184, beA:8.0051, m:183.9509332},
+  {s:"Re", name:"Rhenium", Z:75, A:187, beA:7.9780, m:186.9557522},
+  {s:"Os", name:"Osmium", Z:76, A:192, beA:7.9485, m:191.9614788},
+  {s:"Ir", name:"Iridium", Z:77, A:193, beA:7.9381, m:192.9629238},
+  {s:"Pt", name:"Platinum", Z:78, A:195, beA:7.9266, m:194.9647943},
+  {s:"Au", name:"Gold", Z:79, A:197, beA:7.9157, m:196.9665701},
+  {s:"Hg", name:"Mercury", Z:80, A:202, beA:7.8969, m:201.9706436},
+  {s:"Tl", name:"Thallium", Z:81, A:205, beA:7.8784, m:204.9744273},
+  {s:"Pb", name:"Lead", Z:82, A:208, beA:7.8675, m:207.9766520},
+  {s:"Bi", name:"Bismuth", Z:83, A:209, beA:7.8480, m:208.9803986},
+  {s:"Po", name:"Polonium", Z:84, A:209, beA:7.8352, m:208.9824304},
+  {s:"At", name:"Astatine", Z:85, A:210, beA:7.8117, m:209.9871470},
+  {s:"Rn", name:"Radon", Z:86, A:222, beA:7.6945, m:222.0175760},
+  {s:"Fr", name:"Francium", Z:87, A:223, beA:7.6837, m:223.0197342},
+  {s:"Ra", name:"Radium", Z:88, A:226, beA:7.6620, m:226.0254082},
+  {s:"Ac", name:"Actinium", Z:89, A:227, beA:7.6507, m:227.0277506},
+  {s:"Pa", name:"Protactinium", Z:91, A:231, beA:7.6184, m:231.0358825},
+  {s:"Th", name:"Thorium", Z:90, A:232, beA:7.6150, m:232.0380536},
+  {s:"U", name:"Uranium", Z:92, A:235, beA:7.5909, m:235.0439281},
+  {s:"Np", name:"Neptunium", Z:93, A:237, beA:7.5750, m:237.0481716},
+  {s:"U", name:"Uranium", Z:92, A:238, beA:7.5701, m:238.0507869},
+  {s:"Pu", name:"Plutonium", Z:94, A:239, beA:7.5603, m:239.0521616},
+  {s:"Pu", name:"Plutonium", Z:94, A:244, beA:7.5248, m:244.0642044}
+];
+const U_MEV = 931.494;                     // MeV per atomic mass unit
+
+/* Nuclides added for the examples, which are not their element's most
+   common isotope. They are drawn as hollow points and left off the guide
+   line (fission products are neutron-rich, so they sit below the trend). */
+const EXTRAS = new Set(["H-2","H-3","He-3","Li-6","Ni-62","U-235","Pu-239","Ba-141","Kr-92","Xe-140","Sr-98"]);
+const isExtra = n => EXTRAS.has(`${n.s}-${n.A}`);
+
+/* Reactions for the presets: reactants → products, with neutron counts */
+const REACTIONS = {
+  DT:  { name:"Fusion: D + T → He-4 + n",
+         reactants:[["H",2],["H",3]], products:[["He",4]], nIn:0, nOut:1 },
+  U235:{ name:"Fission: n + U-235 → Ba-141 + Kr-92 + 3n",
+         reactants:[["U",235]], products:[["Ba",141],["Kr",92]], nIn:1, nOut:3 },
+  PU239:{ name:"Fission: n + Pu-239 → Xe-140 + Sr-98 + 2n",
+         reactants:[["Pu",239]], products:[["Xe",140],["Sr",98]], nIn:1, nOut:2 }
+};
+
+/* Labels drawn on the curve when "Label well-known nuclei" is on */
+const NOTABLE = [["H",2],["He",4],["C",12],["O",16],["Fe",56],["Ni",62],["U",235],["U",238]];
+
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const find = (s, A) => NUCLIDES.findIndex(n => n.s === s && n.A === A);
+const S = { axis:"mev", pick:find("Fe",56), comp:find("U",235), useComp:false,
+            regions:true, labels:true, reaction:null };
+
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+function totalBE(n){ return n.beA * n.A; }                       // MeV
+function massDefect(n){ return totalBE(n) / U_MEV; }              // u
+function yValue(n){ return S.axis === "mev" ? n.beA : n.beA / U_MEV; }
+function nuclideName(n){
+  if (n.s === "H" && n.A === 2) return "deuterium (H-2)";
+  if (n.s === "H" && n.A === 3) return "tritium (H-3)";
+  return `${n.name}-${n.A}`;
+}
+/* Q value of a reaction from total binding energies; free neutrons have E = 0 */
+function reactionQ(r){
+  const sum = list => list.reduce((t, [s, A]) => t + totalBE(NUCLIDES[find(s, A)]), 0);
+  return sum(r.products) - sum(r.reactants);
+}
+
+/* ============================================================================
+   6. DRAWING
+============================================================================ */
+const plot = $("plot"), ctx = plot.getContext("2d");
+let geom = null;                                                  // last drawn geometry (for picking)
+
+function fitCanvas(c){
+  const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
+  return dpr;
+}
+
+function draw(){
+  const dpr = fitCanvas(plot), W = plot.width, H = plot.height;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+
+  // 6a. Plot area (leave room for the readout line at the top)
+  const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 10) * dpr;
+  const L = 62 * dpr, R = W - 16 * dpr, T = Math.max(textBottom, 40 * dpr), B = H - 44 * dpr;
+  const xMax = 250, yMax = S.axis === "mev" ? 9.5 : 9.5 / U_MEV;
+  const X = A => L + (R - L) * A / xMax, Y = v => B - (B - T) * v / yMax;
+  geom = { X, Y };
+
+  // 6b. Fusion and fission regions either side of the peak
+  const peakA = 62;
+  if (S.regions){
+    ctx.fillStyle = "rgba(124,255,178,0.05)"; ctx.fillRect(L, T, X(peakA) - L, B - T);
+    ctx.fillStyle = "rgba(212,175,106,0.06)"; ctx.fillRect(X(peakA), T, R - X(peakA), B - T);
+    ctx.font = `${12 * dpr}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(124,255,178,0.75)"; ctx.fillText("fusion releases energy  →", (L + X(peakA)) / 2, B - 10 * dpr);
+    ctx.fillStyle = "rgba(212,175,106,0.85)"; ctx.fillText("←  fission releases energy", (X(peakA) + R) / 2, B - 10 * dpr);
+  }
+
+  // 6c. Grid and axes
+  ctx.strokeStyle = "rgba(103,183,255,0.12)"; ctx.lineWidth = 1; ctx.fillStyle = "rgba(170,183,223,0.85)";
+  ctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`;
+  for (let A = 0; A <= xMax; A += 25){
+    ctx.beginPath(); ctx.moveTo(X(A), T); ctx.lineTo(X(A), B); ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillText(A, X(A), B + 16 * dpr);
+  }
+  const yStep = S.axis === "mev" ? 1 : 0.001;
+  for (let v = 0; v <= yMax + 1e-12; v += yStep){
+    ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke();
+    ctx.textAlign = "right"; ctx.fillText(S.axis === "mev" ? v.toFixed(0) : v.toFixed(3), L - 8 * dpr, Y(v) + 4 * dpr);
+  }
+  ctx.textAlign = "center"; ctx.fillText("nucleon number A", (L + R) / 2, H - 8 * dpr);
+  ctx.save(); ctx.translate(16 * dpr, (T + B) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText(S.axis === "mev" ? "binding energy per nucleon / MeV" : "mass defect per nucleon / u", 0, 0); ctx.restore();
+
+  // 6d. Guide line through the points, then the points
+  ctx.strokeStyle = "rgba(234,240,255,0.35)"; ctx.lineWidth = 1.5 * dpr; ctx.beginPath();
+  NUCLIDES.filter(n => !isExtra(n)).forEach((n, i) => { const x = X(n.A), y = Y(yValue(n)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+  for (const n of NUCLIDES){
+    ctx.beginPath(); ctx.arc(X(n.A), Y(yValue(n)), 3 * dpr, 0, 2 * Math.PI);
+    if (isExtra(n)){ ctx.strokeStyle = "#67B7FF"; ctx.lineWidth = 1.5 * dpr; ctx.stroke(); }
+    else { ctx.fillStyle = "#67B7FF"; ctx.fill(); }
+  }
+
+  // 6e. Labels for well-known nuclei
+  if (S.labels){
+    ctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(234,240,255,0.8)";
+    // [dx, dy, align] for each label, chosen so neighbours don't collide
+    const place = { "Fe-56":[-6,-10,"right"], "Ni-62":[6,-10,"left"], "U-235":[6,-10,"left"], "U-238":[6,16,"left"] };
+    for (const [s, A] of NOTABLE){
+      const n = NUCLIDES[find(s, A)], x = X(n.A), y = Y(yValue(n));
+      const [dx, dy, al] = place[`${s}-${A}`] || [6, -8, "left"];
+      ctx.textAlign = al; ctx.fillText(`${s}-${A}`, x + dx * dpr, y + dy * dpr);
     }
+  }
 
-    /***********************************************************************
-     * 17) Redraw the entire plot for the chosen view
-     ***********************************************************************/
-    function redraw(){
-      const mode = viewMode.value;
-      clearSVG();
-
-      drawRegions(mode);
-      drawAxes(mode);
-      drawCurve(mode);
-      drawPoints(mode);
-      drawMarkers(mode);
-
-      // Also draw a vertical line for the "walk A" slider position
-      const A = Number(walkA.value);
-      const x = xScale(A);
-      el("line", {
-        x1:x, y1:margin.t,
-        x2:x, y2:margin.t+innerH,
-        stroke:"rgba(255,255,255,.12)",
-        "stroke-width":"2"
-      });
-
-      // And a label near the bottom
-      const txt = el("text", {
-        x:x, y:margin.t+innerH+44,
-        fill:"rgba(229,231,235,.55)",
-        "font-size":"12",
-        "text-anchor":"middle"
-      });
-      txt.textContent = `A=${A}`;
+  // 6f. Reaction arrows: reactants → products
+  if (S.reaction){
+    const r = REACTIONS[S.reaction];
+    const pts = list => list.map(([s, A]) => NUCLIDES[find(s, A)]);
+    ctx.strokeStyle = "#FFCC66"; ctx.fillStyle = "#FFCC66"; ctx.lineWidth = 2 * dpr;
+    for (const a of pts(r.reactants)) for (const b of pts(r.products)) arrow(X(a.A), Y(yValue(a)), X(b.A), Y(yValue(b)), dpr);
+    for (const n of [...pts(r.reactants), ...pts(r.products)]){
+      ctx.beginPath(); ctx.arc(X(n.A), Y(yValue(n)), 6 * dpr, 0, 2 * Math.PI); ctx.stroke();
     }
+  }
 
-    /***********************************************************************
-     * 18) Hook up controls
-     ***********************************************************************/
-    viewMode.addEventListener("change", ()=>{
-      redraw();
-    });
+  // 6g. Selected and comparison rings
+  ring(NUCLIDES[S.pick], "#EAF0FF", dpr);
+  if (S.useComp) ring(NUCLIDES[S.comp], "#7CFFB2", dpr);
+}
+function ring(n, colour, dpr){
+  const x = geom.X(n.A), y = geom.Y(yValue(n));
+  ctx.strokeStyle = colour; ctx.lineWidth = 2 * dpr;
+  ctx.beginPath(); ctx.arc(x, y, 9 * dpr, 0, 2 * Math.PI); ctx.stroke();
+}
+function arrow(x1, y1, x2, y2, dpr){
+  const ang = Math.atan2(y2 - y1, x2 - x1), back = 10 * dpr;
+  const ex = x2 - Math.cos(ang) * back, ey = y2 - Math.sin(ang) * back;
+  ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x2 - Math.cos(ang) * 8 * dpr, y2 - Math.sin(ang) * 8 * dpr);
+  ctx.lineTo(ex - Math.cos(ang - 0.5) * 9 * dpr, ey - Math.sin(ang - 0.5) * 9 * dpr);
+  ctx.lineTo(ex - Math.cos(ang + 0.5) * 9 * dpr, ey - Math.sin(ang + 0.5) * 9 * dpr); ctx.closePath(); ctx.fill();
+}
 
-    walkA.addEventListener("input", ()=>{
-      const A = Number(walkA.value);
-      walkLabel.textContent = `A = ${A}`;
-
-      // Snap selection to nearest isotope to help students connect slider -> actual nuclide
-      selected = nearestByA(A);
-      updatePanels();
-      redraw();
-
-      // Also keep the dropdown roughly in sync (only if exact key exists)
-      const key = `${selected.symbol}-${selected.A}`;
-      const opt = [...isotopePick.querySelectorAll("option")].find(o => o.value === key);
-      if(opt) isotopePick.value = key;
-    });
-
-    isotopePick.addEventListener("change", ()=>{
-      const iso = findByKey(isotopePick.value);
-      if(!iso) return;
-      selected = iso;
-      walkA.value = String(iso.A);
-      walkLabel.textContent = `A = ${iso.A}`;
-      updatePanels();
-      redraw();
-    });
-
-    setCompareA.addEventListener("click", ()=>{
-      compA = selected;
-      updatePanels();
-      redraw();
-    });
-
-    setCompareB.addEventListener("click", ()=>{
-      compB = selected;
-      updatePanels();
-      redraw();
-    });
-
-    rxnPreset.addEventListener("change", updateReactionBox);
-
-    // Clicking outside the SVG hides tooltip (nice for phones)
-    document.addEventListener("click", (e)=>{
-      // If click is not inside tooltip or a circle, hide it
-      const isCircle = e.target && e.target.ownerSVGElement === svg && e.target.tagName.toLowerCase() === "circle";
-      const isTip = tooltip.contains(e.target);
-      if(!isCircle && !isTip) hideTooltip();
-    });
-
-    /***********************************************************************
-     * 19) Initialise
-     ***********************************************************************/
-    populateIsotopePick();
-    updatePanels();
-    updateReactionBox();
-
-    // Ensure slider label is correct at load
-    walkLabel.textContent = `A = ${walkA.value}`;
-
-    // Default selection: Fe-56 if available
-    const fe56 = isotopes.find(i => i.symbol==="Fe" && i.A===56);
-    if(fe56){
-      selected = fe56;
-      walkA.value = "56";
-      isotopePick.value = "Fe-56";
-      updatePanels();
+/* ============================================================================
+   7. READOUT (one line, above the plot)
+============================================================================ */
+function updateReadout(){
+  const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  if (S.reaction){
+    const r = REACTIONS[S.reaction], Q = reactionQ(r);
+    add(val(r.name));
+    add(`${sym("Q")} = ${val(Q.toFixed(1) + " MeV")}`);
+    add(`= ${val((Q / U_MEV).toFixed(4) + " u")} of mass converted`);
+    add(`= ${val((Q * 1.602176634e-13).toExponential(2) + " J")} per reaction`);
+  } else {
+    const n = NUCLIDES[S.pick];
+    add(val(nuclideName(n)));
+    add(`${sym("Z")} = ${val(n.Z)}`); add(`${sym("N")} = ${val(n.A - n.Z)}`);
+    add(`${sym("E")}/${sym("A")} = ${val(n.beA.toFixed(3) + " MeV")}`);
+    add(`${sym("E")} = ${val(totalBE(n).toFixed(1) + " MeV")}`);
+    add(`${sym("Δm")} = ${val(massDefect(n).toFixed(4) + " u")}`);
+    if (S.useComp){
+      const c = NUCLIDES[S.comp], d = n.beA - c.beA;
+      add(`${d >= 0 ? "+" : "−"}${val(Math.abs(d).toFixed(3) + " MeV")} per nucleon compared with ${nuclideName(c)}`, d >= 0 ? "" : "warn");
     }
+  }
+  $("readout").innerHTML = items.join("");
+}
 
-    redraw();
+/* ============================================================================
+   8. CONTROLS AND PRESETS
+============================================================================ */
+function render(){ updateReadout(); draw(); syncLabels(); }
+let pending = false;
+function requestRender(){ if (!pending){ pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+function syncLabels(){
+  $("oPick").textContent = nuclideName(NUCLIDES[S.pick]);
+  $("oComp").textContent = nuclideName(NUCLIDES[S.comp]);
+  $("pick").value = S.pick; $("comp").value = S.comp;
+  $("useComp").checked = S.useComp;
+  document.querySelectorAll("#segAxis button").forEach(b => b.classList.toggle("on", b.dataset.v === S.axis));
+}
+$("pick").max = $("comp").max = NUCLIDES.length - 1;
+$("pick").addEventListener("input", e => { S.pick = +e.target.value; S.reaction = null; requestRender(); });
+$("comp").addEventListener("input", e => { S.comp = +e.target.value; S.useComp = true; S.reaction = null; requestRender(); });
+$("useComp").addEventListener("change", e => { S.useComp = e.target.checked; requestRender(); });
+$("regions").addEventListener("change", e => { S.regions = e.target.checked; requestRender(); });
+$("labels").addEventListener("change", e => { S.labels = e.target.checked; requestRender(); });
+document.querySelectorAll("#segAxis button").forEach(b => b.addEventListener("click", () => { S.axis = b.dataset.v; requestRender(); }));
 
-    /***********************************************************************
-     * 20) Small optional improvement students love:
-     *     if they resize the window, the SVG still scales fine, but tooltip
-     *     position can be odd mid-move; so we hide on resize.
-     ***********************************************************************/
-    window.addEventListener("resize", hideTooltip);
-  </script>
+/* Click or tap the plot: select the nearest nucleus */
+plot.addEventListener("click", e => {
+  if (!geom) return;
+  const dpr = window.devicePixelRatio || 1, r = plot.getBoundingClientRect();
+  const px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  let best = 0, bd = Infinity;
+  NUCLIDES.forEach((n, i) => { const d = Math.hypot(geom.X(n.A) - px, geom.Y(yValue(n)) - py); if (d < bd){ bd = d; best = i; } });
+  S.pick = best; S.reaction = null; requestRender();
+});
+
+/* Preset chips: well-known nuclei and the three reactions */
+const PRESETS = [
+  ["Iron-56", () => { S.pick = find("Fe",56); }],
+  ["Nickel-62: the most tightly bound", () => { S.pick = find("Ni",62); }],
+  ["Helium-4", () => { S.pick = find("He",4); }],
+  ["Uranium-235", () => { S.pick = find("U",235); }],
+  [REACTIONS.DT.name, () => { S.reaction = "DT"; }],
+  [REACTIONS.U235.name, () => { S.reaction = "U235"; }],
+  [REACTIONS.PU239.name, () => { S.reaction = "PU239"; }],
+];
+PRESETS.forEach(([name, fn]) => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.addEventListener("click", () => { S.reaction = null; fn(); requestRender(); });
+  $("presets").appendChild(b);
+});
+window.addEventListener("resize", requestRender);
+
+/* ============================================================================
+   9. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { what:"content/what-is-binding-energy.html", reactions:"content/fission-and-fusion.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+  if (key === "sim") requestRender();
+}));
+
+/* ============================================================================
+   10. START-UP: iron-56 selected
+============================================================================ */
+render();
+</script>
 </body>
 </html>
