@@ -214,7 +214,7 @@
             <tr><td>Nuclear radius</td><td>\( R = R_0 A^{1/3} \), with \( R_0 \approx 1.2\ \text{fm} \)</td></tr>
             <tr><td>Deflection (going further)</td><td>\( \tan\dfrac{\theta}{2} = \dfrac{d}{2b} \)</td></tr>
           </table>
-          <p><b>Model limits.</b> One alpha particle and one nucleus at a time, drawn to scale in femtometres (1 fm = 10⁻¹⁵ m). The nucleus is held fixed: its recoil is ignored, which is a good approximation for gold (49 times the alpha’s mass) but not for aluminium. Only the Coulomb force acts; if the alpha would reach the nucleus (closest approach less than the two radii added), the strong force would act too and the path shown is no longer correct. In a beam, alphas are spread over a disc of impact parameters around one nucleus, so large deflections are far more common here than in a real foil, where about 1 in 8000 alphas was deflected by more than 90°.</p>
+          <p><b>Model limits.</b> One alpha particle and one nucleus at a time, drawn to scale in femtometres (1 fm = 10⁻¹⁵ m). The nucleus is held fixed: its recoil is ignored, which is a good approximation for gold (49 times the alpha’s mass) but not for aluminium. Only the Coulomb force acts; if the alpha would reach the nucleus (closest approach less than the two radii added), the strong force acts too: the alpha may scatter in a way Coulomb’s law alone does not predict, or be absorbed in a nuclear reaction, so the path is stopped there. The model is classical: in reality quantum tunnelling lets some alphas reach the nucleus with less energy than this, which is how many nuclear reactions happen. In a beam, alphas are spread over a disc of impact parameters around one nucleus, so large deflections are far more common here than in a real foil, where about 1 in 8000 alphas was deflected by more than 90°.</p>
         </div>
       </details>
     </div>
@@ -367,7 +367,7 @@ function draw(){
     ctx.beginPath(); a.path.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); if (!a.done) ctx.lineTo(X(a.x), Y(a.y)); else if (a.ex !== undefined) ctx.lineTo(X(a.ex), Y(a.ey)); ctx.stroke();
     if (a.hit){ ctx.fillStyle = "rgba(255,159,67,0.9)"; ctx.beginPath(); ctx.arc(X(a.path.at(-1)[0]), Y(a.path.at(-1)[1]), 6 * d, 0, 2 * Math.PI); ctx.fill();
       if (S.mode === "one"){ ctx.fillStyle = "#FF9F43"; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
-        ctx.fillText("contact: the strong force takes over", X(a.path.at(-1)[0]) - 10 * d, Y(a.path.at(-1)[1]) - 10 * d); } }
+        label("contact: the strong force acts, so the alpha may scatter or cause a nuclear reaction", X(a.path.at(-1)[0]) - 10 * d, Y(a.path.at(-1)[1]) - 10 * d, "right", d, cv.width); } }
     if (!a.done){ ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(X(a.x), Y(a.y), 4 * d, 0, 2 * Math.PI); ctx.fill(); }
   }
   // one alpha: closest approach marker
@@ -449,7 +449,7 @@ function updateReadout(){
   if (S.mode === "one"){
     const rm = rminOf(S.b), th = S.b === 0 ? 180 : thetaOf(S.b);
     add(`${sym("b")} = ${val(S.b + " fm")}: closest approach ${val(rm.toFixed(1) + " fm")}, deflected ${val(th.toFixed(0) + "°")}`);
-    if (rm < Rsum) add("reaches the nucleus: the strong force acts", "warn");
+    if (rm < Rsum) add("reaches the nucleus: scattering or a nuclear reaction", "warn");
   } else {
     const done = S.hist.reduce((s, n) => s + n, 0);
     add(`counted ${val(done)}`);
