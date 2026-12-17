@@ -18,9 +18,10 @@
     Wave speed:              v = √(T/μ)
     Harmonics:               f_n = n v / (2L) = (n / 2L) √(T/μ)
     Driven response:         y(x, t) = Re Σ a_n sin(nπx/L) e^{iωt},
-                             a_n = (f_n²/Q) / (f_n² − f² + i f f_n / Q),   Q = 60
-                             so each harmonic reaches the same peak amplitude at
-                             resonance and the string barely moves in between.
+                             a_n = (f_n f/Q) / (f_n² − f² + i f f_n / Q),   Q = 60
+                             so each harmonic reaches the same peak amplitude at its
+                             own resonance, the others' leftover response is small,
+                             and the string barely moves between harmonics.
     Stroboscope:             the string is drawn at the flash instants t = k/f_flash,
                              so it appears to move at the difference frequency.
 
@@ -67,6 +68,14 @@
   .act{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 14px; border-radius:999px; cursor:pointer;
         border:1px solid var(--border); background:rgba(255,255,255,0.04); color:var(--ink); }
   .act.on{ background:rgba(124,255,178,0.16); border-color:rgba(124,255,178,0.45); }
+  .act.strobe{ font-weight:600; border-color:rgba(212,175,106,0.6); }
+  .act.strobe.on{ background:rgba(212,175,106,0.22); border-color:#D4AF6A; color:#fff; }
+  .strobeRow{ display:none; align-items:end; gap:10px; flex-wrap:wrap; padding:10px 12px; border:1px solid rgba(212,175,106,0.45);
+              border-radius:var(--radius-m); background:rgba(212,175,106,0.06); }
+  .strobeRow.show{ display:flex; }
+  .strobeRow .slider{ flex:1 1 260px; }
+  .apparent{ font-family:var(--font-ui); font-size:1.05rem; color:var(--muted); margin-left:auto; }
+  .apparent b{ color:#D4AF6A; font-size:1.2rem; }
   table.data{ border-collapse:collapse; font-family:var(--font-ui); font-size:0.85rem; margin-top:8px; font-variant-numeric:tabular-nums; }
   table.data th, table.data td{ border:1px solid var(--border); padding:4px 10px; text-align:right; }
   table.data th{ color:var(--brass); font-weight:600; }
@@ -175,10 +184,20 @@
 
     <div class="controls">
       <div class="switchRow">
-        <button class="act" id="btnStrobe">Stroboscope off</button>
-        <button class="act" id="btnSync">Strobe at the generator frequency</button>
+        <button class="act strobe" id="btnStrobe">Stroboscope off</button>
         <button class="act" id="btnSound">Sound off</button>
         <button class="act" id="btnNodes">Show nodes and antinodes</button>
+      </div>
+
+      <!-- The stroboscope's own controls: shown whenever it is switched on -->
+      <div class="strobeRow" id="strobeRow">
+        <div class="slider"><label>Flash frequency <output id="oFl"></output></label>
+          <input type="range" id="fl" min="1" max="150" step="0.1"></div>
+        <button class="act" id="flDown">−0.1 Hz</button>
+        <button class="act" id="flUp">+0.1 Hz</button>
+        <button class="act" id="btnSync">Match the generator</button>
+        <button class="act" id="btnHalf">Half the generator</button>
+        <div class="apparent" id="apparent"></div>
       </div>
       <div class="sliders">
         <div class="slider"><label>Frequency f <output id="oF"></output></label>
@@ -193,10 +212,8 @@
       <div class="presets" id="presets"><span>Try:</span></div>
 
       <details class="drawer">
-        <summary>More settings: stroboscope and oscilloscope</summary>
+        <summary>More settings: oscilloscope</summary>
         <div class="sliders">
-          <div class="slider"><label>Strobe flash frequency <output id="oFl"></output></label>
-            <input type="range" id="fl" min="1" max="150" step="0.1"></div>
           <div class="slider"><label>Oscilloscope time base <output id="oTb"></output></label>
             <input type="range" id="tb" min="0" max="6" step="1"></div>
           <div class="slider"><label>Oscilloscope volts per division <output id="oVd"></output></label>
@@ -241,7 +258,7 @@
    3. CONSTANTS
 ============================================================================ */
 const Q = 60;                                   // quality factor of each harmonic
-const NMODES = 12;                              // harmonics included in the response
+const NMODES = 8;                               // harmonics included in the response
 const TIMEBASES = [1, 2, 5, 10, 20, 50, 100];   // ms per division
 const VOLTSDIV = [0.5, 1, 2, 5, 10];            // V per division
 const GEN_VOLTS = 5;                            // signal generator amplitude, V
@@ -260,7 +277,7 @@ function speed(){ return Math.sqrt(S.T / (S.mu / 1000)); }             // μ ent
 function harmonic(n){ return n * speed() / (2 * S.L); }
 /* Complex amplitude of harmonic n at drive frequency f */
 function modeAmp(n){
-  const fn = harmonic(n), re = fn * fn - S.f * S.f, im = S.f * fn / Q, k = fn * fn / Q, den = re * re + im * im;
+  const fn = harmonic(n), re = fn * fn - S.f * S.f, im = S.f * fn / Q, k = fn * S.f / Q, den = re * re + im * im;
   return [k * re / den, -k * im / den];                                // k / (re + i im)
 }
 /* Displacement at fraction u along the string (0..1) and time t */
@@ -286,7 +303,7 @@ function fit(c){ const d = window.devicePixelRatio || 1, r = c.getBoundingClient
 function drawString(amps){
   const cv = $("string"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
   const W = cv.width, H = cv.height;
-  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = S.strobe ? "#000000" : "#04060c"; ctx.fillRect(0, 0, W, H);      // lab blacked out for the strobe
   const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 8) * d;
   const top = Math.max(textBottom, 36 * d), bot = H - 30 * d, mid = (top + bot) / 2, amp = (bot - top) * 0.40;
   // The string is drawn to scale: 1.5 m fills the width
@@ -312,13 +329,16 @@ function drawString(amps){
   const tDraw = S.strobe ? Math.floor(S.tr * S.fl) / S.fl : S.t;
 
   // The string
-  ctx.strokeStyle = "#EAF0FF"; ctx.lineWidth = 2.5 * d; ctx.beginPath();
+  // Under the strobe the string is lit only by the flashes: bright white with a glow
+  ctx.strokeStyle = "#EAF0FF"; ctx.lineWidth = (S.strobe ? 3 : 2.5) * d;
+  ctx.shadowColor = S.strobe ? "rgba(255,255,240,0.9)" : "transparent"; ctx.shadowBlur = S.strobe ? 12 * d : 0;
+  ctx.beginPath();
   const N = 240;
   for (let i = 0; i <= N; i++){
     const u = i / N, y = mid - amp * Math.max(-1.2, Math.min(1.2, displacement(u, tDraw, amps)));
     const x = x0 + u * (x1 - x0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
   }
-  ctx.stroke();
+  ctx.stroke(); ctx.shadowBlur = 0;
 
   // Nodes and antinodes of the nearest harmonic
   if (S.nodes){
@@ -367,13 +387,23 @@ function updateReadouts(amps){
   add(`${sym("f")}<sub>1</sub> = ${val(harmonic(1).toFixed(1) + " Hz")}`);
   const fn = harmonic(n), near = Math.abs(S.f - fn) / fn < 0.02;
   add(near ? `resonance: harmonic ${n} (${n} loop${n > 1 ? "s" : ""})` : `nearest harmonic ${val(n)} at ${val(fn.toFixed(1) + " Hz")}`, near ? "good" : "");
-  if (S.strobe) add(`strobe ${val(S.fl.toFixed(1) + " Hz")}: motion appears at ${val(Math.abs(S.f - S.fl).toFixed(1) + " Hz")}`);
+  if (S.strobe) add(`strobe ${val(S.fl.toFixed(1) + " Hz")}: ${strobeText(false)}`);
   else add("shown in slow motion");
   $("readout").innerHTML = items.join("");
 
   const tTotal = 10 * TIMEBASES[S.tb], dt = Math.abs(S.cur[1] - S.cur[0]) * tTotal;
   $("croTitle").innerHTML = [`oscilloscope: signal generator output`, `time base ${val(TIMEBASES[S.tb] + " ms/div")}`,
     `${val(VOLTSDIV[S.vd] + " V/div")}`, `between cursors Δ${sym("t")} = ${val(dt.toFixed(1) + " ms")}`].map(h => `<span class="item">${h}</span>`).join("");
+}
+
+/* What the strobe shows. With k the nearest whole number to f / f_flash, the
+   string appears to move at f − k f_flash; zero means frozen, negative means
+   it appears to run backwards. */
+function strobeText(big){
+  const k = Math.max(1, Math.round(S.f / S.fl)), app = S.f - k * S.fl;
+  const b = t => big ? `<b>${t}</b>` : `<span class="val">${t}</span>`;
+  if (Math.abs(app) < 0.05) return `${b("frozen")} (one flash every ${k === 1 ? "cycle" : k + " cycles"})`;
+  return `appears to move ${app < 0 ? "backwards " : ""}at ${b(Math.abs(app).toFixed(1) + " Hz")}`;
 }
 
 /* ============================================================================
@@ -404,6 +434,8 @@ function sync(){
   $("oMu").textContent = `${S.mu.toFixed(1)} g/m`; $("oL").textContent = `${S.L.toFixed(2)} m`;
   $("oFl").textContent = `${S.fl.toFixed(1)} Hz`; $("oTb").textContent = `${TIMEBASES[S.tb]} ms/div`; $("oVd").textContent = `${VOLTSDIV[S.vd]} V/div`;
   $("btnStrobe").textContent = S.strobe ? "Stroboscope on" : "Stroboscope off"; $("btnStrobe").classList.toggle("on", S.strobe);
+  $("strobeRow").classList.toggle("show", S.strobe);
+  $("apparent").innerHTML = strobeText(true);
   $("btnSound").textContent = S.sound ? "Sound on" : "Sound off"; $("btnSound").classList.toggle("on", S.sound);
   $("btnNodes").classList.toggle("on", S.nodes);
 }
@@ -411,6 +443,9 @@ function sync(){
 ["tb", "vd"].forEach(k => $(k).oninput = e => { S[k] = +e.target.value; sync(); });
 $("btnStrobe").onclick = () => { S.strobe = !S.strobe; sync(); };
 $("btnSync").onclick = () => { S.strobe = true; S.fl = S.f; sync(); };
+$("btnHalf").onclick = () => { S.strobe = true; S.fl = +(S.f / 2).toFixed(1); sync(); };
+$("flDown").onclick = () => { S.fl = Math.max(1, +(S.fl - 0.1).toFixed(1)); sync(); };
+$("flUp").onclick = () => { S.fl = Math.min(150, +(S.fl + 0.1).toFixed(1)); sync(); };
 $("btnSound").onclick = () => { S.sound = !S.sound; setSound(S.sound); sync(); };
 $("btnNodes").onclick = () => { S.nodes = !S.nodes; sync(); };
 
@@ -433,6 +468,8 @@ const PRESETS = [
   ["Between harmonics", () => { S.f = +(harmonic(1) * 1.5).toFixed(1); }],
   ["Freeze it with the strobe", () => { S.f = +harmonic(3).toFixed(1); S.strobe = true; S.fl = S.f; }],
   ["Slow motion with the strobe", () => { S.f = +harmonic(2).toFixed(1); S.strobe = true; S.fl = +(S.f - 0.5).toFixed(1); }],
+  ["Strobe at half the frequency: still frozen", () => { S.f = +harmonic(2).toFixed(1); S.strobe = true; S.fl = +(S.f / 2).toFixed(1); }],
+  ["Strobe slightly fast: runs backwards", () => { S.f = +harmonic(3).toFixed(1); S.strobe = true; S.fl = +(S.f + 0.4).toFixed(1); }],
 ];
 PRESETS.forEach(([name, fn]) => {
   const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
