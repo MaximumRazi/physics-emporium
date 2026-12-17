@@ -1,25 +1,42 @@
-
 <div class="content">
-  <h3>Common misconceptions (and quick fixes)</h3>
+<h2>Misconceptions</h2>
+<p>Each of these is a mistake that comes up again and again, in lessons and in exam answers. For each one: what people think, what actually happens, and how to check it on the simulation.</p>
 
-  <div class="qa">
-    <b>1) “Doubling slit width halves the pattern width exactly.”</b><br/>
-    Close for small angles, but strictly \(\theta=\arcsin(\lambda/a)\) and the screen position is
-    \(x=L\tan\theta\). Once angles grow, the relationship is no longer linear.
-  </div>
+<h3>1. “A wider slit gives a wider pattern.”</h3>
+<p><b>Actually:</b> the opposite. A <b>narrower</b> slit gives a <b>wider</b> central maximum, because diffraction is strongest when the gap is close to the wavelength.</p>
+<p class="try"><b>Check:</b> <i>Single slit</i>, then drag the slit width a down.</p>
 
-  <div class="qa">
-    <b>2) “Gratings should always show lots of orders.”</b><br/>
-    Not if \(d&lt;\lambda\). Then \(m=1\) doesn’t exist. The sim now prints this explicitly in grating mode.
-  </div>
+<h3>2. “All the bright bands in a single-slit pattern are the same width.”</h3>
+<p><b>Actually:</b> the central maximum is <b>twice as wide</b> as the others, and much brighter. (For two slits it is the other way round: the fringes are evenly spaced.)</p>
+<figure>
+<svg viewBox="0 0 560 70" role="img" aria-label="Single-slit pattern: a central band twice as wide as the side bands">
+  <defs><radialGradient id="g1" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7CFFB2"/><stop offset="1" stop-color="#7CFFB2" stop-opacity="0"/></radialGradient></defs>
+  <rect x="0" y="0" width="560" height="70" fill="#000"/>
+  <ellipse cx="280" cy="35" rx="80" ry="26" fill="url(#g1)"/>
+  <ellipse cx="400" cy="35" rx="38" ry="22" fill="url(#g1)" opacity="0.35"/><ellipse cx="160" cy="35" rx="38" ry="22" fill="url(#g1)" opacity="0.35"/>
+  <ellipse cx="480" cy="35" rx="36" ry="20" fill="url(#g1)" opacity="0.15"/><ellipse cx="80" cy="35" rx="36" ry="20" fill="url(#g1)" opacity="0.15"/>
+</svg>
+<figcaption>Central band twice as wide as the side bands, which fade outwards.</figcaption>
+</figure>
 
-  <div class="qa">
-    <b>3) “If N increases, the whole screen gets brighter.”</b><br/>
-    Energy is redistributed: maxima get taller and narrower, but darkness between orders increases.
-  </div>
+<h3>3. “More slits make the whole screen brighter.”</h3>
+<p><b>Actually:</b> more slits let more light through, but it is <b>concentrated</b> into the bright fringes. They get taller and narrower, and the regions between them get darker.</p>
+<p class="try"><b>Check:</b> <i>Young’s double slit</i>, then raise N from 2 to 6 and watch the graph.</p>
 
-  <div class="qa">
-    <b>4) “White light is just one wavelength.”</b><br/>
-    It’s a range. In the simulator we approximate with three representative colours (RGB) for clarity.
-  </div>
+<h3>4. “Use w = λD/s for a diffraction grating.”</h3>
+<p><b>Actually:</b> w = λD/s only works for small angles, and grating orders are at large angles. For a grating, always use <b>d sin θ = nλ</b>.</p>
+
+<h3>5. “The number of orders is d/λ.”</h3>
+<p><b>Actually:</b> work out d/λ and <b>round down</b> to get the highest order. If d/λ came out exactly whole, that order would be at 90°, along the grating, and you would not see it on a screen.</p>
+
+<h3>6. “In a spectrum, red is bent least.”</h3>
+<p><b>Actually:</b> that’s true for a <b>prism</b>, but in a <b>grating</b> spectrum red is diffracted <b>most</b>, because sin θ = nλ/d and red has the longest wavelength.</p>
+<p class="try"><b>Check:</b> <i>White light grating</i>: violet is nearest the centre in every order.</p>
+
+<h3>7. “Diffraction only happens when the gap is the same size as the wavelength.”</h3>
+<p><b>Actually:</b> waves diffract through any gap. The spreading is just <b>most noticeable</b> when the gap is comparable to the wavelength. Light through a doorway diffracts too, by an angle far too small to notice.</p>
+<p class="try"><b>Check:</b> <i>Wide slit</i>: the pattern is narrow, but it is still a diffraction pattern.</p>
+
+<h3>8. “Dark fringes are where the light has been destroyed.”</h3>
+<p><b>Actually:</b> energy is never destroyed. Waves cancel at the dark fringes and reinforce at the bright ones; the energy is <b>redistributed</b> across the screen, not lost.</p>
 </div>
