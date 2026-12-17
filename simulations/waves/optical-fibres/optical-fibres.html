@@ -9,8 +9,10 @@
   Mr Hassan’s Physics Emporium: Optical Fibre Laboratory (v2)
 
   WHAT IT SHOWS
-    Top: a ray entering an optical fibre and travelling by total internal
-    reflection (or escaping, if it meets the boundary below the critical angle).
+    Top: packets of light (the 1s of a digital signal) travelling along the fibre
+    on several paths and, for an LED, in several colours, spreading out as they go;
+    plus a single ray entering at a chosen angle, trapped by total internal
+    reflection or escaping if it meets the boundary below the critical angle.
     Bottom: a stream of light pulses (digital bits) before and after the fibre,
     spread out by dispersion, and what a receiver reads from them.
 
@@ -325,6 +327,35 @@ function decode(){
 function fit(c){ const d = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
   if (r.width < 20) return 0; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); return d; }
 
+/* 6a. Travelling packets of light: one packet for each 1 in the bit stream.
+       Each packet is several "photons" on different paths (modes) and, for an LED,
+       of different colours. Their speeds along the fibre are set so that, by the
+       far end, the packet has spread by the same fraction of a bit slot as the
+       received pulses on the scope (the real spread, shown to scale in time). */
+const SLOTS_VISIBLE = 5;                 // bit slots across the visible fibre
+const SLOT_SECONDS = 0.7;                // screen time for one bit slot
+const MODE_FRACS = [0, 0.35, 0.6, 0.8, 1];
+let packets = [], nextBit = 0, slotClock = 0, lastFrame = performance.now();
+
+function packetPhotons(){
+  // Modal: steeper paths lag by (fraction)²; material: LED colours lag by position in the spectrum
+  const modes = S.type === "single" ? [0] : MODE_FRACS;
+  const cols = S.src === "led" ? [[255,90,90],[120,255,120],[90,170,255]] : [[255,204,102]];
+  const list = [];
+  modes.forEach(f => cols.forEach((c, ci) => list.push({ f, colour: c, colourLag: cols.length > 1 ? ci / (cols.length - 1) : 0 })));
+  return list;
+}
+function spawnPacket(){
+  const bit = S.bits[nextBit % S.bits.length]; nextBit++;
+  if (bit) packets.push({ x0Time: performance.now() / 1000, photons: packetPhotons() });
+}
+function stepPackets(now){
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  slotClock += dt;
+  while (slotClock >= SLOT_SECONDS){ slotClock -= SLOT_SECONDS; spawnPacket(); }
+  packets = packets.filter(p => now / 1000 - p.x0Time < SLOT_SECONDS * (SLOTS_VISIBLE + 6));
+}
+
 function drawFibre(){
   const cv = $("fibre"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
   const W = cv.width, H = cv.height;
@@ -332,32 +363,62 @@ function drawFibre(){
   const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 10) * d;
   const top = Math.max(textBottom, 40 * d), bot = H - 14 * d, mid = (top + bot) / 2;
   const coreHalf = (S.type === "single" ? 0.08 : 0.30) * (bot - top), cladHalf = 0.46 * (bot - top);
-  const x0 = W * 0.16, x1 = W - 10 * d;
+  const x0 = W * 0.16, x1 = W - 10 * d, len = x1 - x0;
 
   // Cladding and core
-  ctx.fillStyle = "rgba(103,183,255,0.07)"; ctx.fillRect(x0, mid - cladHalf, x1 - x0, 2 * cladHalf);
+  ctx.fillStyle = "rgba(103,183,255,0.07)"; ctx.fillRect(x0, mid - cladHalf, len, 2 * cladHalf);
   if (S.type === "graded"){
     const g = ctx.createLinearGradient(0, mid - coreHalf, 0, mid + coreHalf);
     g.addColorStop(0, "rgba(103,183,255,0.10)"); g.addColorStop(0.5, "rgba(103,183,255,0.30)"); g.addColorStop(1, "rgba(103,183,255,0.10)");
     ctx.fillStyle = g;
   } else ctx.fillStyle = "rgba(103,183,255,0.20)";
-  ctx.fillRect(x0, mid - coreHalf, x1 - x0, 2 * coreHalf);
+  ctx.fillRect(x0, mid - coreHalf, len, 2 * coreHalf);
   ctx.strokeStyle = "rgba(234,240,255,0.35)"; ctx.lineWidth = 1 * d;
   ctx.beginPath(); ctx.moveTo(x0, mid - coreHalf); ctx.lineTo(x1, mid - coreHalf); ctx.moveTo(x0, mid + coreHalf); ctx.lineTo(x1, mid + coreHalf); ctx.stroke();
   ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.textAlign = "right";
   ctx.fillText(`cladding n₂ = ${S.n2.toFixed(3)}`, x1 - 6 * d, mid - cladHalf + 14 * d);
   ctx.fillText(`core n₁ = ${S.n1.toFixed(3)}`, x1 - 6 * d, mid - coreHalf + 14 * d);
 
-  // Normal at the fibre end, and the incoming ray in air (from below left)
-  ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "rgba(234,240,255,0.3)";
+  // 6b. Packets of light travelling along the fibre
+  const { T } = received([0]), sp = spreads();
+  const qMod = sp.modal / T, qMat = sp.material / T;           // spread at the far end, in bit slots
+  const slotPx = len / SLOTS_VISIBLE, v0 = slotPx / SLOT_SECONDS;
+  const now = performance.now() / 1000;
+  for (const p of packets){
+    const age = now - p.x0Time;
+    for (const ph of p.photons){
+      const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;           // extra slots behind by the far end
+      const v = v0 / (1 + lagSlots * slotPx / len);
+      const x = x0 + v * age;
+      if (x > x1 || x < x0) continue;
+      let y = mid;
+      if (S.type === "step" && ph.f > 0){                                  // zig-zag between the walls
+        const period = 2 * coreHalf * 2 / (0.15 + 0.85 * ph.f) * 0.9;
+        const u = ((x - x0) / period + 0.25) % 1;                          // start on the axis
+        y = mid + 0.9 * coreHalf * (u < 0.5 ? 4 * u - 1 : 3 - 4 * u) * -1;
+        y = mid - (y - mid);
+      } else if (S.type === "graded" && ph.f > 0){                         // smooth curves back to the axis
+        y = mid - 0.9 * coreHalf * ph.f * Math.sin(2 * Math.PI * (x - x0) / (4 * coreHalf));
+      }
+      // A short streak behind each photon so the packet reads as moving light
+      const g = ctx.createLinearGradient(x - 14 * d, 0, x, 0);
+      g.addColorStop(0, `rgba(${ph.colour},0)`); g.addColorStop(1, `rgba(${ph.colour},0.8)`);
+      ctx.strokeStyle = g; ctx.lineWidth = 2.5 * d;
+      ctx.beginPath(); ctx.moveTo(x - 14 * d, y); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = `rgb(${ph.colour})`;
+      ctx.beginPath(); ctx.arc(x, y, (S.type === "single" ? 4.5 : 3.2) * d, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+
+  // 6c. The single launched ray (from the slider), faint, with its entry angle and any escape
+  ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "rgba(234,240,255,0.3)"; ctx.lineWidth = 1 * d;
   ctx.beginPath(); ctx.moveTo(x0 - 70 * d, mid); ctx.lineTo(x0 + 40 * d, mid); ctx.stroke(); ctx.setLineDash([]);
   const r = ray(), a = rad(S.ang), inLen = 90 * d;
-  ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2.5 * d;
+  ctx.strokeStyle = "rgba(255,204,102,0.85)"; ctx.lineWidth = 2 * d;
   ctx.beginPath(); ctx.moveTo(x0 - inLen * Math.cos(a), mid + inLen * Math.sin(a)); ctx.lineTo(x0, mid); ctx.stroke();
   ctx.fillStyle = "#FFCC66"; ctx.textAlign = "left";
   ctx.fillText(`${S.ang.toFixed(1)}° in air`, x0 - inLen * Math.cos(a) - 10 * d, mid + inLen * Math.sin(a) + 14 * d);
-
-  // Inside: bounce between the core boundaries (step), follow a wave (graded), or straight (single)
+  ctx.strokeStyle = "rgba(255,204,102,0.45)"; ctx.lineWidth = 1.5 * d;
   ctx.beginPath(); ctx.moveTo(x0, mid);
   if (S.type === "graded"){
     const amp = Math.min(coreHalf * 0.95, Math.tan(r.inCore) * coreHalf * 6), period = 4 * coreHalf;
@@ -366,7 +427,7 @@ function drawFibre(){
   } else if (S.type === "single"){
     ctx.lineTo(x1, mid); ctx.stroke();
   } else {
-    let x = x0, y = mid, dir = -1;                               // heading up first
+    let x = x0, y = mid, dir = -1;
     const slope = Math.tan(r.inCore);
     if (slope < 1e-6){ ctx.lineTo(x1, mid); ctx.stroke(); }
     else {
@@ -374,11 +435,11 @@ function drawFibre(){
         const yb = dir < 0 ? mid - coreHalf : mid + coreHalf, dx = Math.abs(yb - y) / slope;
         if (x + dx > x1){ ctx.lineTo(x1, y + dir * slope * (x1 - x)); break; }
         x += dx; y = yb; ctx.lineTo(x, y);
-        if (!r.tir){                                              // escapes: refract into the cladding and leave
+        if (!r.tir){
           const out = Math.asin(Math.min(1, S.n1 * Math.sin(r.incidence) / S.n2));
           const ex = x + 60 * d * Math.sin(out), ey = y + dir * 60 * d * Math.cos(out);
-          ctx.stroke(); ctx.strokeStyle = "rgba(255,107,138,0.9)"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
-          ctx.fillStyle = "#FF6B8A"; ctx.fillText("escapes into the cladding", x + 10 * d, y + dir * 30 * d);
+          ctx.stroke(); ctx.strokeStyle = "rgba(255,107,138,0.95)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.fillStyle = "#FF6B8A"; ctx.fillText("this ray escapes into the cladding", x + 10 * d, y + dir * 30 * d);
           break;
         }
         dir = -dir;
@@ -520,6 +581,8 @@ document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click",
    11. START-UP
 ============================================================================ */
 newBits(); sync();
+function loop(now){ stepPackets(now); drawFibre(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
