@@ -169,6 +169,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="sim">Simulation</button>
     <button class="tab" data-tab="experiment">The experiment</button>
+    <button class="tab" data-tab="how">How he did it</button>
     <button class="tab" data-tab="implications">Implications</button>
     <button class="tab" data-tab="misconceptions">Misconceptions</button>
     <button class="tab" data-tab="exam">Exam-style questions</button>
@@ -225,6 +226,7 @@
   </section>
 
   <section class="tabPanel" id="tab-experiment"></section>
+  <section class="tabPanel" id="tab-how"></section>
   <section class="tabPanel" id="tab-implications"></section>
   <section class="tabPanel" id="tab-misconceptions"></section>
   <section class="tabPanel" id="tab-exam"></section>
@@ -321,8 +323,12 @@ function drawPath(b){
   ctx.strokeStyle = "rgba(255,204,102,0.9)"; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(xL + 8 * d, yA); ctx.lineTo(xP, yA); ctx.stroke();
   // wheel (edge-on)
   ctx.fillStyle = "#2a3350"; ctx.fillRect(xW - 4 * d, yA - 34 * d, 8 * d, 68 * d); label(narrow ? "wheel" : "toothed wheel", xW, yA - 40 * d, MUTED, "center");
-  // mirror
-  ctx.fillStyle = "#cfd8f0"; ctx.fillRect(xM, yA - 22 * d, 5 * d, 52 * d); label("mirror", xM, yA - 28 * d, MUTED, "center");
+  // two telescopes facing each other: Suresnes objective just after the wheel; on Montmartre an objective with the mirror at its focus
+  const lens = (x, lab) => { ctx.fillStyle = "rgba(103,183,255,0.25)"; ctx.strokeStyle = BLUE; ctx.lineWidth = 1.2 * d;
+    ctx.beginPath(); ctx.ellipse(x, (yA + yB) / 2, 4 * d, 22 * d, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); if (lab) label(lab, x, yB + 34 * d, BLUE, "center", 10.5); };
+  const xO1 = xW + (narrow ? 34 : 70) * d, xO2 = xM - (narrow ? 26 : 46) * d;
+  lens(xO1, narrow ? "" : "telescope, Suresnes"); lens(xO2, narrow ? "" : "telescope, Montmartre");
+  ctx.fillStyle = "#cfd8f0"; ctx.fillRect(xM, yA - 22 * d, 5 * d, 52 * d); label(narrow ? "mirror" : "mirror at the focus", xM, yA - 28 * d, MUTED, narrow ? "center" : "right");
   // break in the line, with the distance
   const xm = (xW + xM) / 2;
   label(`${fmtDist(S.D)} (not to scale)`, xm, b.y + b.h - 10 * d, MUTED, "center");
@@ -534,7 +540,7 @@ PRESETS.forEach(([name, p]) => {
 /* ============================================================================
    9. EXPLAINER TABS
 ============================================================================ */
-const TAB_FILES = { experiment:"content/the-experiment.html", implications:"content/implications.html",
+const TAB_FILES = { experiment:"content/the-experiment.html", how:"content/how-he-did-it.html", implications:"content/implications.html",
                     misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
 const loaded = {};
 document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
