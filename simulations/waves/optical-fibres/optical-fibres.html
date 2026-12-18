@@ -9,7 +9,9 @@
   Mr Hassan’s Physics Emporium: Optical Fibre Laboratory (v2)
 
   WHAT IT SHOWS
-    Top: packets of light (the 1s of a digital signal) travelling along the fibre
+    Top: a transmitter (an LED or laser switched on for each 1 and off for each 0)
+    and a receiver (a photodiode and a circuit that reads each bit) at the two ends.
+    Between them, packets of light (the 1s of a digital signal) travelling along the fibre
     on several paths and, for an LED, in several colours, spreading out as they go;
     plus a single ray entering at a chosen angle, trapped by total internal
     reflection or escaping if it meets the boundary below the critical angle.
@@ -26,6 +28,10 @@
     Material dispersion:           Δt = D L Δλ, D = 100 ps nm⁻¹ km⁻¹ at 850 nm, 3 at 1310 nm;
                                    source width Δλ: LED 40 nm, laser 1 nm
     Total spread:                  added in quadrature
+    Repeaters:                     split the link into equal spans; each repeater reads the
+                                   bits that reach it and resends them as fresh pulses, so
+                                   spread and absorption are worked out per span, and
+                                   errors made in one span pass on to the next
     Attenuation (absorption):      2.5 dB/km for multimode at 850 nm, 0.35 dB/km for
                                    single-mode at 1310 nm; the receiver amplifies the
                                    signal (∝ optical power), so relative noise ∝ 1/power
@@ -201,6 +207,12 @@
           <button data-v="led" class="on">LED</button>
           <button data-v="laser">Laser</button>
         </div>
+        <div class="seg" id="segRep">
+          <button data-v="0" class="on">No repeaters</button>
+          <button data-v="1">1 repeater</button>
+          <button data-v="3">3 repeaters</button>
+          <button data-v="7">7 repeaters</button>
+        </div>
       </div>
       <div class="sliders">
         <div class="slider"><label>Core index n₁ <output id="oN1"></output></label>
@@ -268,7 +280,8 @@ const ratePos = mb => Math.round(100 * Math.log10(mb) / 4);
    4. STATE AND DOM
 ============================================================================ */
 const $ = id => document.getElementById(id);
-const S = { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:1, rate:10, noise:0.002, bits:[], t:0 };
+const S = { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10, noise:0.002, rep:0, bits:[], t:0 };   // starts with the problem: 3 km of step-index is too long at 10 Mbit/s
+function clearRead(){ slots = []; readOut = []; packets = []; }
 function newBits(){ S.bits = Array.from({ length: NBITS }, (_, i) => (i === 0 ? 1 : (Math.random() < 0.5 ? 1 : 0))); }
 
 /* ============================================================================
@@ -283,42 +296,79 @@ function ray(){
   return { inCore, incidence, tir: incidence >= critical() };
 }
 /* Pulse spreading, in seconds */
+/* Repeaters split the link into equal spans. Each repeater reads the bits that reach it and
+   sends them on as fresh, full-strength, sharp pulses, so spreading and absorption start again. */
+const spans = () => S.rep + 1;
+const spanKm = () => S.L / spans();
 function spreads(){
-  const L = S.L * 1000, delta = (S.n1 - S.n2) / S.n1;
+  const L = spanKm() * 1000, delta = (S.n1 - S.n2) / S.n1;
   let modal = 0;
   if (S.type === "step") modal = (S.n1 * L / C) * (S.n1 / S.n2 - 1);
   if (S.type === "graded") modal = S.n1 * L * delta * delta / (8 * C);
-  const material = (S.type === "single" ? D_MAT.single : D_MAT.multi) * S.L * WIDTH[S.src];
+  const material = (S.type === "single" ? D_MAT.single : D_MAT.multi) * spanKm() * WIDTH[S.src];
   return { modal, material, total: Math.hypot(modal, material) };
 }
-function signalLeft(){ return Math.pow(10, -ALPHA[S.type] * S.L / 10); }    // fraction of power remaining
+function signalLeft(){ return Math.pow(10, -ALPHA[S.type] * spanKm() / 10); }    // fraction of power remaining at the end of a span
 
 /* Received waveform: each '1' is a pulse half a bit slot wide, spread into a
    Gaussian whose width combines the pulse and the dispersion spread. */
-function received(tArr){
+function received(tArr, bits = S.bits){
   const T = 1 / (S.rate * 1e6), tau = T / 2, sp = spreads().total;
   const sigma = Math.hypot(tau, sp) / 2.355;
   const peakNoSpread = 1, area = tau;                           // pulse area is conserved
   const out = tArr.map(t => {
     let v = 0;
-    S.bits.forEach((b, k) => { if (b){ const c = (k + 0.5) * T; v += area / (sigma * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * ((t - c) / sigma) ** 2); } });
+    bits.forEach((b, k) => { if (b){ const c = (k + 0.5) * T; v += area / (sigma * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * ((t - c) / sigma) ** 2); } });
     return v;
   });
   const single = area / (sigma * Math.sqrt(2 * Math.PI));        // peak height of one lone pulse
   return { out, single, T };
 }
-/* Receiver: sample the middle of each slot; noise grows as the amplified signal weakens */
+/* Receiver: sample the middle of each slot and compare with half a pulse height. Noise grows
+   as the amplified signal weakens (the gain needed, and the noise, ∝ 1/power).
+   Rather than one random noise sample, each bit gets a probability of being misread:
+   P = Q(margin/σ), where the margin is how far the sampled level is from the threshold on the
+   correct side (negative if spreading has already pushed it to the wrong side) and Q is the
+   normal tail. With repeaters, each span reads the bits the previous span delivered; an error
+   made in any span is passed on (two errors are not assumed to cancel), so a bit is right only
+   if every span reads it right: P(wrong) = 1 − Π(1 − pᵢ), capped at ½ (no information).
+   Shorter spans lower each pᵢ. Where the spans are short enough to work, adding repeaters only
+   lowers the error rate; where every span is already unreadable, the link stays unusable. */
+const Q = z => 0.5 * erfc(z / Math.SQRT2);
+function erfc(x){                                                // Numerical Recipes approximation, |error| < 1.2e-7
+  const t = 1 / (1 + 0.5 * Math.abs(x)), y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? y : 2 - y;
+}
+const PEAK0 = 2.355 / Math.sqrt(2 * Math.PI);      // peak of an undispersed pulse in received()'s units
+function readSpan(bits){
+  const { T } = received([0], bits);
+  const { out, single } = received(bits.map((_, k) => (k + 0.5) * T), bits);
+  const sigma = S.noise / signalLeft();
+  // the decision threshold sits midway between the levels the receiver sees for 1s and 0s
+  // (like a real receiver, it adapts to the signal rather than assuming a fixed pulse height)
+  const lv = out.map(v => v / PEAK0), ones = lv.filter((_, k) => bits[k]), zeros = lv.filter((_, k) => !bits[k]);   // 1 = a sharp, full-size pulse
+  const avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+  const thr = ones.length && zeros.length ? (avg(ones) + avg(zeros)) / 2 : 0.5;
+  const p = lv.map((v, k) => {
+    const margin = bits[k] ? v - thr : thr - v;
+    return sigma > 0 ? Q(margin / sigma) : (margin > 0 ? 0 : 1);
+  });
+  return { p, thr, likely: bits.map((b, k) => p[k] < 0.5 ? b : 1 - b), noiseAmp: sigma };
+}
 function decode(){
-  const { T } = received([0]);
-  const centres = S.bits.map((_, k) => (k + 0.5) * T);
-  const { out, single } = received(centres);
-  const noiseAmp = S.noise / signalLeft();                      // signal ∝ optical power, so the gain needed (and the noise) ∝ 1/power
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-  const read = out.map(v => (v / single + noiseAmp * gauss()) > 0.5 ? 1 : 0);
-  const correct = read.filter((b, k) => b === S.bits[k]).length;
-  return { read, correct, noiseAmp };
+  let bits = S.bits, lastIn = S.bits, keep = S.bits.map(() => 1), last = null;
+  for (let k = 0; k < spans(); k++){ lastIn = bits; last = readSpan(bits); last.p.forEach((pk, i) => keep[i] *= 1 - pk); bits = last.likely; }
+  // probability that each bit is finally misread; above ½ a reading carries no information, so it counts as ½
+  const pWrong = keep.map(x => Math.min(0.5, 1 - x));
+  // the bits shown as read: the expected number of errors, placed on the bits most likely to be misread,
+  // so the picture always matches the error rate (and fewer errors can only mean fewer red bits)
+  const ber = pWrong.reduce((a, b) => a + b, 0) / pWrong.length;
+  const nWrong = Math.round(NBITS * ber);
+  const order = pWrong.map((p, i) => [p, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, nWrong).map(x => x[1]);
+  const read = S.bits.map((b, i) => order.includes(i) ? 1 - b : b);
+  const correct = NBITS - nWrong;
+  return { read, lastIn, correct, ber, thr: last.thr, noiseAmp: last.noiseAmp };
 }
 
 /* ============================================================================
@@ -336,6 +386,7 @@ const SLOTS_VISIBLE = 5;                 // bit slots across the visible fibre
 const SLOT_SECONDS = 0.7;                // screen time for one bit slot
 const MODE_FRACS = [0, 0.35, 0.6, 0.8, 1];
 let packets = [], nextBit = 0, slotClock = 0, lastFrame = performance.now();
+let slots = [], readOut = [];          // every slot sent (1s and 0s), and the bits the receiver has read so far
 
 function packetPhotons(){
   // Modal: steeper paths lag by (fraction)²; material: LED colours lag by position in the spectrum
@@ -346,16 +397,34 @@ function packetPhotons(){
   return list;
 }
 function spawnPacket(){
-  const bit = S.bits[nextBit % S.bits.length]; nextBit++;
-  if (bit) packets.push({ x0Time: performance.now() / 1000, photons: packetPhotons() });
+  const k = nextBit % S.bits.length, bit = S.bits[k]; nextBit++;
+  const t0 = performance.now() / 1000;
+  slots.push({ k, bit, t0 });
+  if (bit) packets.push({ x0Time: t0, k, photons: packetPhotons() });
 }
 function stepPackets(now){
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
   slotClock += dt;
   while (slotClock >= SLOT_SECONDS){ slotClock -= SLOT_SECONDS; spawnPacket(); }
   packets = packets.filter(p => now / 1000 - p.x0Time < SLOT_SECONDS * (SLOTS_VISIBLE + 6));
+  // a slot reaches the receiver after the straight-through travel time; the receiver then reads it
+  const dec = decode(), tTravel = SLOT_SECONDS * SLOTS_VISIBLE;
+  while (slots.length && now / 1000 - slots[0].t0 >= tTravel + SLOT_SECONDS * 0.5){
+    const sl = slots.shift(); readOut.push({ sent: sl.bit, read: dec.read[sl.k] });
+    if (readOut.length > 12) readOut.shift();
+  }
 }
 
+/* Where a photon is, age seconds after its packet left the transmitter. The link is split into
+   equal spans; along each span the steeper paths and slower colours fall behind, and at each
+   repeater the packet is regenerated, so every span starts with a sharp packet again. */
+function photonX(ph, age, x0, len, qMod, qMat, slotPx, v0){
+  const spanPx = len / spans(), Ts = spanPx / v0;
+  const j = Math.floor(age / Ts); if (j >= spans() || age < 0) return null;
+  const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;              // slots behind by the end of a span
+  const v = v0 / (1 + lagSlots * slotPx / spanPx);
+  return x0 + j * spanPx + v * (age - j * Ts);
+}
 function drawFibre(){
   const cv = $("fibre"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
   const W = cv.width, H = cv.height;
@@ -363,7 +432,9 @@ function drawFibre(){
   const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 10) * d;
   const top = Math.max(textBottom, 40 * d), bot = H - 14 * d, mid = (top + bot) / 2;
   const coreHalf = (S.type === "single" ? 0.08 : 0.30) * (bot - top), cladHalf = 0.46 * (bot - top);
-  const x0 = W * 0.16, x1 = W - 10 * d, len = x1 - x0;
+  const narrow = W < 700 * d;
+  const txW = (narrow ? 70 : 130) * d, rxW = (narrow ? 70 : 140) * d;
+  const x0 = 10 * d + txW + (narrow ? 50 : 100) * d, x1 = W - 10 * d - rxW - (narrow ? 14 : 24) * d, len = x1 - x0;
 
   // Cladding and core
   ctx.fillStyle = "rgba(103,183,255,0.07)"; ctx.fillRect(x0, mid - cladHalf, len, 2 * cladHalf);
@@ -378,6 +449,19 @@ function drawFibre(){
   ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.textAlign = "right";
   ctx.fillText(`cladding n₂ = ${S.n2.toFixed(3)}`, x1 - 6 * d, mid - cladHalf + 14 * d);
   ctx.fillText(`core n₁ = ${S.n1.toFixed(3)}`, x1 - 6 * d, mid - coreHalf + 14 * d);
+  // repeaters: each reads the bits arriving and sends them on as fresh pulses
+  for (let k = 1; k <= S.rep; k++){
+    const xr = x0 + k * len / spans(), rw = 14 * d;
+    ctx.fillStyle = "#1f2638"; ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 1.2 * d;
+    ctx.beginPath(); ctx.roundRect(xr - rw / 2, mid - cladHalf - 4 * d, rw, 2 * cladHalf + 8 * d, 3 * d); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#FFCC66"; ctx.textAlign = "center"; ctx.fillText("R", xr, mid + cladHalf + 18 * d);
+  }
+  ctx.fillStyle = "rgba(170,183,223,0.75)"; ctx.textAlign = "left";
+  ctx.fillText(S.type === "single" ? "each dot is one pulse (one 1); a real pulse carries millions of photons"
+               : `each pulse is drawn as ${S.src === "led" ? "15 dots: 5 paths × 3 colours" : "5 dots, one for each path"}; a real pulse carries millions of photons`,
+               x0, mid - cladHalf - 8 * d);
+  if (S.rep){ ctx.fillStyle = "rgba(255,204,102,0.85)"; ctx.textAlign = "left";
+    ctx.fillText(`R = repeater: reads the bits and sends them on as fresh, full-strength pulses`, x0 + 4 * d, mid + cladHalf + 32 * d); }
 
   // 6b. Packets of light travelling along the fibre
   const { T } = received([0]), sp = spreads();
@@ -387,10 +471,11 @@ function drawFibre(){
   for (const p of packets){
     const age = now - p.x0Time;
     for (const ph of p.photons){
-      const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;           // extra slots behind by the far end
-      const v = v0 / (1 + lagSlots * slotPx / len);
-      const x = x0 + v * age;
+      const pos = photonX(ph, age, x0, len, qMod, qMat, slotPx, v0); if (pos === null) continue;
+      const x = pos;
       if (x > x1 || x < x0) continue;
+      const spanFrac = ((x - x0) / (len / spans())) % 1;                     // how far along its span
+      ctx.globalAlpha = Math.max(0.12, Math.pow(signalLeft(), 0.3 * spanFrac)); // absorption: fainter further along (eye-like scale)
       let y = mid;
       if (S.type === "step" && ph.f > 0){                                  // zig-zag between the walls
         const period = 2 * coreHalf * 2 / (0.15 + 0.85 * ph.f) * 0.9;
@@ -407,17 +492,18 @@ function drawFibre(){
       ctx.beginPath(); ctx.moveTo(x - 14 * d, y); ctx.lineTo(x, y); ctx.stroke();
       ctx.fillStyle = `rgb(${ph.colour})`;
       ctx.beginPath(); ctx.arc(x, y, (S.type === "single" ? 4.5 : 3.2) * d, 0, 2 * Math.PI); ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 
   // 6c. The single launched ray (from the slider), faint, with its entry angle and any escape
   ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "rgba(234,240,255,0.3)"; ctx.lineWidth = 1 * d;
-  ctx.beginPath(); ctx.moveTo(x0 - 70 * d, mid); ctx.lineTo(x0 + 40 * d, mid); ctx.stroke(); ctx.setLineDash([]);
-  const r = ray(), a = rad(S.ang), inLen = 90 * d;
+  ctx.beginPath(); ctx.moveTo(x0 - 60 * d, mid); ctx.lineTo(x0 + 40 * d, mid); ctx.stroke(); ctx.setLineDash([]);
+  const r = ray(), a = rad(S.ang), inLen = (x0 - 10 * d - txW) / Math.cos(a);
   ctx.strokeStyle = "rgba(255,204,102,0.85)"; ctx.lineWidth = 2 * d;
   ctx.beginPath(); ctx.moveTo(x0 - inLen * Math.cos(a), mid + inLen * Math.sin(a)); ctx.lineTo(x0, mid); ctx.stroke();
   ctx.fillStyle = "#FFCC66"; ctx.textAlign = "left";
-  ctx.fillText(`${S.ang.toFixed(1)}° in air`, x0 - inLen * Math.cos(a) - 10 * d, mid + inLen * Math.sin(a) + 14 * d);
+  ctx.fillText(`${S.ang.toFixed(1)}° in air`, x0 - inLen * Math.cos(a) + 4 * d, mid + inLen * Math.sin(a) + 16 * d);
   ctx.strokeStyle = "rgba(255,204,102,0.45)"; ctx.lineWidth = 1.5 * d;
   ctx.beginPath(); ctx.moveTo(x0, mid);
   if (S.type === "graded"){
@@ -447,6 +533,79 @@ function drawFibre(){
       if (r.tir) ctx.stroke();
     }
   }
+
+  /* 6d. The transmitter and the receiver at the two ends of the fibre.
+       The transmitter turns each bit into light: the source is on for a 1 and off for a 0.
+       The receiver's photodiode responds to the light arriving; a decision circuit
+       reads a 1 if the light in the middle of a slot is above half a pulse, otherwise a 0. */
+function drawEnds(ctx, d, g){
+  const { top, bot, mid, x0, x1, txW, rxW, narrow } = g, now = performance.now() / 1000;
+  const bh = Math.min(bot - top - 6 * d, 210 * d), by = mid - bh / 2;
+  const box = (x, w, title) => { ctx.fillStyle = "#151a28"; ctx.strokeStyle = "rgba(170,183,223,0.4)"; ctx.lineWidth = 1 * d;
+    ctx.beginPath(); ctx.roundRect(x, by, w, bh, 10 * d); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#AAB7DF"; ctx.font = `600 ${(narrow ? 9 : 10.5) * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    ctx.fillText(title, x + w / 2, by + 16 * d); };
+  const glow = (x, y, r, rgb, a) => { if (a < 0.02) return; const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); };
+  const bitRow = (x, y, w, items, colour) => {          // a row of bits, newest on the right
+    const n = items.length, step = Math.min(14 * d, (w - 8 * d) / Math.max(1, n));
+    ctx.font = `600 ${(narrow ? 10 : 12) * d}px ui-monospace, monospace`; ctx.textAlign = "center";
+    items.forEach((it, i) => { ctx.fillStyle = colour(it, i); ctx.fillText(it.v, x + w - 4 * d - (n - 1 - i + 0.5) * step, y); });
+  };
+
+  // transmitter
+  const tx = 10 * d; box(tx, txW, "TRANSMITTER");
+  const cur = slots.length ? slots[slots.length - 1] : null;
+  const on = cur && cur.bit && now - cur.t0 < SLOT_SECONDS * 0.5;      // the source is on for the first half of a 1's slot
+  // the source sits where the launched ray starts, at the transmitter's edge
+  const sx = tx + txW - 14 * d, sy = Math.max(by + 34 * d, Math.min(by + bh - 50 * d, mid + (x0 - tx - txW) * Math.tan(rad(S.ang))));
+  const rgb = S.src === "laser" ? "255,90,60" : "255,204,102";
+  glow(sx, sy, 34 * d, rgb, on ? 0.9 : 0);
+  ctx.fillStyle = on ? `rgb(${rgb})` : "#3a4258"; ctx.beginPath(); ctx.arc(sx, sy, 9 * d, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = "#AAB7DF"; ctx.font = `${(narrow ? 9 : 10) * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText(S.src === "laser" ? "laser" : "LED", sx, sy + 24 * d);
+  // the bits waiting to be sent, the one being sent highlighted
+  const upcoming = []; for (let i = 0; i < (narrow ? 4 : 8); i++){ const k = (nextBit - 1 + i) % S.bits.length; upcoming.push({ v: S.bits[(k + S.bits.length) % S.bits.length], i }); }
+  ctx.fillStyle = "#AAB7DF"; ctx.font = `${(narrow ? 9 : 10) * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+  if (!narrow) ctx.fillText("bits to send", tx + 10 * d, by + bh - 30 * d);
+  ctx.font = `600 ${(narrow ? 10 : 12) * d}px ui-monospace, monospace`;
+  upcoming.forEach((u, i) => { ctx.fillStyle = i === 0 ? "#FFCC66" : "rgba(170,183,223,0.7)"; ctx.textAlign = "center";
+    ctx.fillText(u.v, tx + 14 * d + i * 13 * d, by + bh - 12 * d); });
+
+  // receiver: photodiode lit by the light arriving now
+  const rx = x1 + (narrow ? 14 : 24) * d; box(rx, rxW, "RECEIVER");
+  let arriving = 0;
+  const { T } = received([0]), sp = spreads(), qMod = sp.modal / T, qMat = sp.material / T;
+  const len = x1 - x0, slotPx = len / SLOTS_VISIBLE, v0 = slotPx / SLOT_SECONDS;
+  for (const p of packets){ const age = now - p.x0Time;
+    for (const ph of p.photons){ const x = photonX(ph, age, x0, len, qMod, qMat, slotPx, v0);
+      if (x !== null && x > x1 - 22 * d && x <= x1 + 6 * d) arriving += 1 / p.photons.length; } }
+  const px = rx + 22 * d, py = mid;
+  glow(px, py, 30 * d, "124,255,178", Math.min(0.9, arriving * 1.6 * Math.pow(signalLeft(), 0.3)));   // dimmer when little light arrives
+  ctx.fillStyle = "#26304a"; ctx.fillRect(px - 8 * d, py - 10 * d, 16 * d, 20 * d);
+  ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 1.5 * d; ctx.strokeRect(px - 8 * d, py - 10 * d, 16 * d, 20 * d);
+  ctx.fillStyle = "#AAB7DF"; ctx.font = `${(narrow ? 9 : 10) * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("photodiode", px, py + 24 * d);
+  // what the receiver makes of it: the bits read, the fidelity, and whether the link is usable
+  const dec = decode(), fid = 100 * (1 - dec.ber), v = verdictOf(dec.ber), good = v === "usable";
+  const rowY = k => py + (42 + 14 * k) * d;
+  if (!narrow){ ctx.textAlign = "left"; ctx.fillText("bits read", rx + 10 * d, rowY(0)); }
+  bitRow(rx, rowY(narrow ? 0.4 : 1), rxW, readOut.slice(narrow ? -4 : -9).map(r => ({ v: r.read, ok: r.read === r.sent })),
+         it => it.ok ? "#7CFFB2" : "#FF6B8A");
+  ctx.textAlign = "center"; ctx.font = `600 ${(narrow ? 9.5 : 11) * d}px Inter, system-ui, sans-serif`;
+  ctx.fillStyle = good ? "#7CFFB2" : "#FFCC66";
+  ctx.fillText(`fidelity ${fid >= 99.9999 ? "100" : fid >= 99 ? fid.toFixed(2) : fid.toFixed(0)}%`, rx + rxW / 2, rowY(narrow ? 1.5 : 2));
+  if (!narrow){ ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = "#AAB7DF";
+    ctx.fillText(`misread: ${berText(dec.ber)}`, rx + rxW / 2, rowY(3)); }
+  const pulse = good ? 1 : 0.55 + 0.45 * Math.sin(now * 5);                          // an unusable link flashes
+  const vy = rowY(narrow ? 2.6 : 4), vw = rxW - 20 * d;
+  ctx.globalAlpha = pulse; ctx.fillStyle = good ? "rgba(124,255,178,0.18)" : "rgba(255,107,138,0.22)";
+  ctx.beginPath(); ctx.roundRect(rx + 10 * d, vy - 12 * d, vw, 17 * d, 8 * d); ctx.fill();
+  ctx.fillStyle = good ? "#7CFFB2" : v === "unusable" ? "#FF6B8A" : "#FFCC66"; ctx.font = `700 ${(narrow ? 9 : 10.5) * d}px Inter, system-ui, sans-serif`;
+  ctx.fillText(v.toUpperCase(), rx + rxW / 2, vy + 1 * d); ctx.globalAlpha = 1;
+}
+
+drawEnds(ctx, d, { top, bot, mid, x0, x1, txW, rxW, narrow, cladHalf });
 }
 
 /* ============================================================================
@@ -472,14 +631,26 @@ function drawScope(){
   });
   ctx.lineTo(R, y1); ctx.stroke();
 
-  // Row 2: what arrives (amplified back to full size, with dispersion), and the receiver's threshold
+  // Row 2: what arrives. The receiver amplifies by 1/(power left) to undo absorption, so a sharp pulse
+  // comes back to full size, but the receiver's noise is amplified by the same factor. A faint grey trace
+  // shows the signal at its true size before amplification.
   const y2 = top + rowH * 1.88, h2 = rowH * 0.55, N = Math.round((R - L) / d);
-  const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out, single } = received(ts);
-  ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.5)"; ctx.lineWidth = 1 * d;
-  ctx.beginPath(); ctx.moveTo(L, y2 - 0.5 * h2); ctx.lineTo(R, y2 - 0.5 * h2); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 2 * d; ctx.beginPath();
-  out.forEach((v, i) => { const x = L + (R - L) * i / N, y = y2 - h2 * Math.min(1.35, v / single); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out } = received(ts, dec.lastIn);
+  const left = signalLeft(), sigma = dec.noiseAmp;
+  let seed = 99; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const clampY = v => y2 - h2 * Math.max(-0.4, Math.min(1.28, v));
+  ctx.save(); ctx.beginPath(); ctx.rect(L, y2 - h2 * 1.3, R - L, h2 * 1.75); ctx.clip();
+  ctx.strokeStyle = "rgba(170,183,223,0.45)"; ctx.lineWidth = 1 * d; ctx.beginPath();          // true size, before amplification
+  out.forEach((v, i) => { const x = L + (R - L) * i / N, y = clampY(v / PEAK0 * left); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
   ctx.stroke();
+  ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.6)"; ctx.lineWidth = 1 * d;   // the decision threshold
+  ctx.beginPath(); ctx.moveTo(L, y2 - dec.thr * h2); ctx.lineTo(R, y2 - dec.thr * h2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 1.6 * d; ctx.beginPath();                          // amplified, with amplified noise
+  let nz = 0;
+  out.forEach((v, i) => { nz = 0.6 * nz + 0.4 * gauss();                                          // noise with a little smoothing
+    const x = L + (R - L) * i / N, y = clampY(v / PEAK0 + sigma * nz * 1.6); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.restore();
 
   // Bits sent and read, under each slot (red where they differ)
   ctx.font = `${11 * d}px ui-monospace, monospace`; ctx.textAlign = "center";
@@ -489,13 +660,25 @@ function drawScope(){
     ctx.fillStyle = dec.read[k] === b ? "#7CFFB2" : "#FF6B8A"; ctx.fillText(dec.read[k], x, y2 + 14 * d);
   });
   ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(170,183,223,0.85)";
-  ctx.fillText("sent", L, y1 - h1 - 4 * d); ctx.fillText("received (amplified) and read", L, y2 - h2 - 4 * d);
+  ctx.fillText("sent by the transmitter", L, y1 - h1 - 4 * d); ctx.fillText(`arriving at the receiver: grey at its true size (${pct(signalLeft())} of the power sent), green after amplification, noise included; and the bits it reads`, L, y2 - h2 * 1.35 - 6 * d);
 }
 
 /* ============================================================================
    8. READOUTS
 ============================================================================ */
 const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function pct(f){                    // a fraction as a percentage that stays readable when tiny
+  const p = 100 * f;
+  if (p >= 10) return p.toFixed(0) + "%";
+  if (p >= 0.01) return p.toPrecision(2) + "%";
+  const e = Math.floor(Math.log10(p)), m = p / 10 ** e;
+  return `${m.toFixed(0)} × 10${String(e).split("").map(c => ({ "-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹" })[c]).join("")}%`;
+}
+function berText(b){
+  return b >= 0.4 ? "about 50%" : b >= 0.01 ? `${(100 * b).toFixed(0)}%` :
+         b >= 1e-12 ? `1 in ${Number(Math.round(1 / b)).toLocaleString("en-GB", { maximumSignificantDigits: 2 })}` : "under 1 in 10¹²";
+}
+const verdictOf = b => b < 1e-9 ? "usable" : b < 1e-3 ? "occasional errors" : "unusable";
 function fmtT(s){ return s >= 1e-6 ? (s * 1e6).toFixed(2) + " µs" : s >= 1e-9 ? (s * 1e9).toFixed(1) + " ns" : (s * 1e12).toFixed(0) + " ps"; }
 function updateReadouts(){
   const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
@@ -511,12 +694,14 @@ function updateReadouts(){
 
   const sp = spreads(), { T } = received([0]), dec = decode(), left = signalLeft();
   const items2 = [], add2 = (h, c = "") => items2.push(`<span class="item ${c}">${h}</span>`);
-  add2(`${val(S.L.toFixed(S.L < 10 ? 1 : 0) + " km")}`);
-  add2(`modal spread ${val(fmtT(sp.modal))}`);
+  const fmtKm = x => val(x.toFixed(x < 1 ? 2 : x < 100 ? 1 : 0).replace(/\.0$/, "") + " km");
+  add2(S.rep ? `${fmtKm(S.L)} in ${spans()} spans of ${fmtKm(spanKm())}` : fmtKm(S.L));
+  add2(`modal spread ${val(fmtT(sp.modal))}${S.rep ? " per span" : ""}`);
   add2(`material spread ${val(fmtT(sp.material))}`);
   add2(`bit slot ${val(fmtT(T))} (${val(S.rate < 1000 ? S.rate.toFixed(S.rate < 10 ? 1 : 0) + " Mbit/s" : (S.rate / 1000).toFixed(1) + " Gbit/s")})`);
-  add2(`power left ${val(left >= 0.01 ? (100 * left).toFixed(0) + "%" : left.toExponential(0))}`);
+  add2(`power left${S.rep ? " at each repeater" : ""} ${val(pct(left))} (${val((-10 * Math.log10(left)).toFixed(left > 0.1 ? 1 : 0) + " dB")} lost)`);
   add2(`read correctly ${val(dec.correct + "/" + NBITS)}`, dec.correct === NBITS ? "good" : "warn");
+  add2(`chance of misreading a bit ${val(berText(dec.ber) + (dec.ber >= 0.4 ? ": no better than guessing" : ""))}`, dec.ber < 1e-9 ? "good" : "warn");
   $("scopeTitle").innerHTML = items2.join("");
 }
 
@@ -531,6 +716,7 @@ function sync(){
   $("oNoise").textContent = S.noise.toFixed(4);
   document.querySelectorAll("#segType button").forEach(b => b.classList.toggle("on", b.dataset.v === S.type));
   document.querySelectorAll("#segSrc button").forEach(b => b.classList.toggle("on", b.dataset.v === S.src));
+  document.querySelectorAll("#segRep button").forEach(b => b.classList.toggle("on", +b.dataset.v === S.rep));
   updateReadouts(); drawFibre(); drawScope();
 }
 $("n1").oninput = e => { S.n1 = +e.target.value; sync(); };
@@ -539,21 +725,26 @@ $("ang").oninput = e => { S.ang = +e.target.value; sync(); };
 $("L").oninput = e => { S.L = lenKm(+e.target.value); sync(); };
 $("rate").oninput = e => { S.rate = rateMb(+e.target.value); sync(); };
 $("noise").oninput = e => { S.noise = +e.target.value; sync(); };
-$("btnBits").onclick = () => { newBits(); sync(); };
+$("btnBits").onclick = () => { newBits(); clearRead(); sync(); };
 document.querySelectorAll("#segType button").forEach(b => b.onclick = () => { S.type = b.dataset.v; sync(); });
 document.querySelectorAll("#segSrc button").forEach(b => b.onclick = () => { S.src = b.dataset.v; sync(); });
+document.querySelectorAll("#segRep button").forEach(b => b.onclick = () => { S.rep = +b.dataset.v; clearRead(); sync(); });
 
 const PRESETS = [
-  ["Total internal reflection", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:1, rate:10 }],
+  ["Step-index over 3 km: errors", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10 }],
+  ["A short step-index fibre works", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:0.5, rate:10 }],
   ["Too steep: the ray escapes", { type:"step", src:"led", n1:1.48, n2:1.46, ang:25, L:1, rate:10 }],
   ["No cladding (glass in air)", { type:"step", src:"led", n1:1.50, n2:1.00, ang:40, L:0.1, rate:10 }],
   ["Modal dispersion ruins the signal", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
   ["Fix 1: graded-index fibre", { type:"graded", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
   ["Fix 2: single-mode fibre and a laser", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:50, rate:2500 }],
+  ["Fix 3: repeaters along the step-index fibre", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10, rep:3 }],
+  ["100 km of single-mode: too weak", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:100, rate:2500 }],
+  ["100 km with a repeater every 25 km", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:100, rate:2500, rep:3 }],
 ];
 PRESETS.forEach(([name, s]) => {
   const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
-  b.onclick = () => { Object.assign(S, s); sync(); };
+  b.onclick = () => { Object.assign(S, { rep: 0 }, s); clearRead(); sync(); };
   $("presets").appendChild(b);
 });
 window.addEventListener("resize", sync);

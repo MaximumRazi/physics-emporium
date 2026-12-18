@@ -35,7 +35,12 @@
 
 <h3>3. Absorption: weaker signals</h3>
 <p>The glass absorbs a little of the light, so the signal gets weaker along the fibre (its <b>amplitude falls</b>). The receiver has to amplify a weaker signal, and amplifies the noise with it.</p>
-<p><b>Fix:</b> very pure glass, wavelengths the glass absorbs least (around 1310 nm and 1550 nm), and <b>regenerators</b> along long fibres that read and resend clean pulses.</p>
+<p><b>Fix:</b> very pure glass, wavelengths the glass absorbs least (around 1310 nm and 1550 nm), and <b>repeaters</b> (regenerators) along long fibres that read and resend clean pulses (section 4).</p>
+
+<h3>4. Repeaters: start again</h3>
+<p>However good the fibre, a long enough link will spread and weaken the pulses until the receiver misreads them. The answer is to stop before that happens. A <b>repeater</b> (or regenerator) is placed along the fibre: it receives the pulses, reads each bit as 1 or 0 while they can still be told apart, and sends the same bits on as fresh, sharp, full-strength pulses. Each section of fibre between repeaters then only has to carry the signal a short distance, so dispersion and absorption both start again from zero.</p>
+<p>A repeater must read the bits <i>before</i> they have spread too far: once one span has made errors, every later span faithfully passes them on.</p>
+<div class="try"><b>Try it.</b> Start with <i>Step-index over 3 km: errors</i>, then add 1 or 3 repeaters. The pulses spread along each span but are sharp again after each R, and the receiver reads every bit. Then compare <i>100 km of single-mode: too weak</i> with <i>100 km with a repeater every 25 km</i>: here the problem is absorption, and the repeaters fix that too.</div>
 
 <div class="try"><b>Try it.</b> Click <i>Modal dispersion ruins the signal</i> and look at the red bits the receiver gets wrong. Then try <i>Fix 1: graded-index fibre</i> and <i>Fix 2: single-mode fibre and a laser</i>, which carries 2.5 Gbit/s for 50 km.</div>
 
