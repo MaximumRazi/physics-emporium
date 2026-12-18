@@ -28,6 +28,10 @@
     Material dispersion:           Δt = D L Δλ, D = 100 ps nm⁻¹ km⁻¹ at 850 nm, 3 at 1310 nm;
                                    source width Δλ: LED 40 nm, laser 1 nm
     Total spread:                  added in quadrature
+    Repeaters:                     split the link into equal spans; each repeater reads the
+                                   bits that reach it and resends them as fresh pulses, so
+                                   spread and absorption are worked out per span, and
+                                   errors made in one span pass on to the next
     Attenuation (absorption):      2.5 dB/km for multimode at 850 nm, 0.35 dB/km for
                                    single-mode at 1310 nm; the receiver amplifies the
                                    signal (∝ optical power), so relative noise ∝ 1/power
@@ -203,6 +207,12 @@
           <button data-v="led" class="on">LED</button>
           <button data-v="laser">Laser</button>
         </div>
+        <div class="seg" id="segRep">
+          <button data-v="0" class="on">No repeaters</button>
+          <button data-v="1">1 repeater</button>
+          <button data-v="3">3 repeaters</button>
+          <button data-v="7">7 repeaters</button>
+        </div>
       </div>
       <div class="sliders">
         <div class="slider"><label>Core index n₁ <output id="oN1"></output></label>
@@ -270,7 +280,7 @@ const ratePos = mb => Math.round(100 * Math.log10(mb) / 4);
    4. STATE AND DOM
 ============================================================================ */
 const $ = id => document.getElementById(id);
-const S = { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10, noise:0.002, bits:[], t:0 };   // starts with the problem: 3 km of step-index is too long at 10 Mbit/s
+const S = { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10, noise:0.002, rep:0, bits:[], t:0 };   // starts with the problem: 3 km of step-index is too long at 10 Mbit/s
 function clearRead(){ slots = []; readOut = []; packets = []; }
 function newBits(){ S.bits = Array.from({ length: NBITS }, (_, i) => (i === 0 ? 1 : (Math.random() < 0.5 ? 1 : 0))); }
 
@@ -286,42 +296,52 @@ function ray(){
   return { inCore, incidence, tir: incidence >= critical() };
 }
 /* Pulse spreading, in seconds */
+/* Repeaters split the link into equal spans. Each repeater reads the bits that reach it and
+   sends them on as fresh, full-strength, sharp pulses, so spreading and absorption start again. */
+const spans = () => S.rep + 1;
+const spanKm = () => S.L / spans();
 function spreads(){
-  const L = S.L * 1000, delta = (S.n1 - S.n2) / S.n1;
+  const L = spanKm() * 1000, delta = (S.n1 - S.n2) / S.n1;
   let modal = 0;
   if (S.type === "step") modal = (S.n1 * L / C) * (S.n1 / S.n2 - 1);
   if (S.type === "graded") modal = S.n1 * L * delta * delta / (8 * C);
-  const material = (S.type === "single" ? D_MAT.single : D_MAT.multi) * S.L * WIDTH[S.src];
+  const material = (S.type === "single" ? D_MAT.single : D_MAT.multi) * spanKm() * WIDTH[S.src];
   return { modal, material, total: Math.hypot(modal, material) };
 }
-function signalLeft(){ return Math.pow(10, -ALPHA[S.type] * S.L / 10); }    // fraction of power remaining
+function signalLeft(){ return Math.pow(10, -ALPHA[S.type] * spanKm() / 10); }    // fraction of power remaining at the end of a span
 
 /* Received waveform: each '1' is a pulse half a bit slot wide, spread into a
    Gaussian whose width combines the pulse and the dispersion spread. */
-function received(tArr){
+function received(tArr, bits = S.bits){
   const T = 1 / (S.rate * 1e6), tau = T / 2, sp = spreads().total;
   const sigma = Math.hypot(tau, sp) / 2.355;
   const peakNoSpread = 1, area = tau;                           // pulse area is conserved
   const out = tArr.map(t => {
     let v = 0;
-    S.bits.forEach((b, k) => { if (b){ const c = (k + 0.5) * T; v += area / (sigma * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * ((t - c) / sigma) ** 2); } });
+    bits.forEach((b, k) => { if (b){ const c = (k + 0.5) * T; v += area / (sigma * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * ((t - c) / sigma) ** 2); } });
     return v;
   });
   const single = area / (sigma * Math.sqrt(2 * Math.PI));        // peak height of one lone pulse
   return { out, single, T };
 }
-/* Receiver: sample the middle of each slot; noise grows as the amplified signal weakens */
-function decode(){
-  const { T } = received([0]);
-  const centres = S.bits.map((_, k) => (k + 0.5) * T);
-  const { out, single } = received(centres);
+/* Receiver: sample the middle of each slot; noise grows as the amplified signal weakens.
+   With repeaters, each span's receiver reads the bits that the previous span delivered,
+   and its reading is what the next span sends. Errors made in one span are passed on. */
+function readSpan(bits, span){
+  const { T } = received([0], bits);
+  const centres = bits.map((_, k) => (k + 0.5) * T);
+  const { out, single } = received(centres, bits);
   const noiseAmp = S.noise / signalLeft();                      // signal ∝ optical power, so the gain needed (and the noise) ∝ 1/power
-  let seed = 7;
+  let seed = 7 + 1013 * span;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-  const read = out.map(v => (v / single + noiseAmp * gauss()) > 0.5 ? 1 : 0);
-  const correct = read.filter((b, k) => b === S.bits[k]).length;
-  return { read, correct, noiseAmp };
+  return { read: out.map(v => (v / single + noiseAmp * gauss()) > 0.5 ? 1 : 0), noiseAmp };
+}
+function decode(){
+  let bits = S.bits, last = null, lastIn = S.bits;
+  for (let k = 0; k < spans(); k++){ lastIn = bits; last = readSpan(bits, k); bits = last.read; }
+  const correct = bits.filter((b, k) => b === S.bits[k]).length;
+  return { read: bits, lastIn, correct, noiseAmp: last.noiseAmp };
 }
 
 /* ============================================================================
@@ -368,6 +388,16 @@ function stepPackets(now){
   }
 }
 
+/* Where a photon is, age seconds after its packet left the transmitter. The link is split into
+   equal spans; along each span the steeper paths and slower colours fall behind, and at each
+   repeater the packet is regenerated, so every span starts with a sharp packet again. */
+function photonX(ph, age, x0, len, qMod, qMat, slotPx, v0){
+  const spanPx = len / spans(), Ts = spanPx / v0;
+  const j = Math.floor(age / Ts); if (j >= spans() || age < 0) return null;
+  const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;              // slots behind by the end of a span
+  const v = v0 / (1 + lagSlots * slotPx / spanPx);
+  return x0 + j * spanPx + v * (age - j * Ts);
+}
 function drawFibre(){
   const cv = $("fibre"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
   const W = cv.width, H = cv.height;
@@ -392,6 +422,15 @@ function drawFibre(){
   ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.textAlign = "right";
   ctx.fillText(`cladding n₂ = ${S.n2.toFixed(3)}`, x1 - 6 * d, mid - cladHalf + 14 * d);
   ctx.fillText(`core n₁ = ${S.n1.toFixed(3)}`, x1 - 6 * d, mid - coreHalf + 14 * d);
+  // repeaters: each reads the bits arriving and sends them on as fresh pulses
+  for (let k = 1; k <= S.rep; k++){
+    const xr = x0 + k * len / spans(), rw = 14 * d;
+    ctx.fillStyle = "#1f2638"; ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 1.2 * d;
+    ctx.beginPath(); ctx.roundRect(xr - rw / 2, mid - cladHalf - 4 * d, rw, 2 * cladHalf + 8 * d, 3 * d); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#FFCC66"; ctx.textAlign = "center"; ctx.fillText("R", xr, mid - cladHalf - 8 * d);
+  }
+  if (S.rep){ ctx.fillStyle = "rgba(255,204,102,0.85)"; ctx.textAlign = "left";
+    ctx.fillText(`R = repeater: reads the bits and sends them on as fresh, full-strength pulses`, x0, mid + cladHalf + 14 * d); }
 
   // 6b. Packets of light travelling along the fibre
   const { T } = received([0]), sp = spreads();
@@ -401,9 +440,8 @@ function drawFibre(){
   for (const p of packets){
     const age = now - p.x0Time;
     for (const ph of p.photons){
-      const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;           // extra slots behind by the far end
-      const v = v0 / (1 + lagSlots * slotPx / len);
-      const x = x0 + v * age;
+      const pos = photonX(ph, age, x0, len, qMod, qMat, slotPx, v0); if (pos === null) continue;
+      const x = pos;
       if (x > x1 || x < x0) continue;
       let y = mid;
       if (S.type === "step" && ph.f > 0){                                  // zig-zag between the walls
@@ -506,8 +544,8 @@ function drawEnds(ctx, d, g){
   const { T } = received([0]), sp = spreads(), qMod = sp.modal / T, qMat = sp.material / T;
   const len = x1 - x0, slotPx = len / SLOTS_VISIBLE, v0 = slotPx / SLOT_SECONDS;
   for (const p of packets){ const age = now - p.x0Time;
-    for (const ph of p.photons){ const lag = qMod * ph.f * ph.f + qMat * ph.colourLag, v = v0 / (1 + lag * slotPx / len), x = x0 + v * age;
-      if (x > x1 - 22 * d && x <= x1 + 6 * d) arriving += 1 / p.photons.length; } }
+    for (const ph of p.photons){ const x = photonX(ph, age, x0, len, qMod, qMat, slotPx, v0);
+      if (x !== null && x > x1 - 22 * d && x <= x1 + 6 * d) arriving += 1 / p.photons.length; } }
   const px = rx + 22 * d, py = mid;
   glow(px, py, 30 * d, "124,255,178", Math.min(0.9, arriving * 1.6));
   ctx.fillStyle = "#26304a"; ctx.fillRect(px - 8 * d, py - 10 * d, 16 * d, 20 * d);
@@ -547,7 +585,7 @@ function drawScope(){
 
   // Row 2: what arrives (amplified back to full size, with dispersion), and the receiver's threshold
   const y2 = top + rowH * 1.88, h2 = rowH * 0.55, N = Math.round((R - L) / d);
-  const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out, single } = received(ts);
+  const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out, single } = received(ts, dec.lastIn);
   ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.5)"; ctx.lineWidth = 1 * d;
   ctx.beginPath(); ctx.moveTo(L, y2 - 0.5 * h2); ctx.lineTo(R, y2 - 0.5 * h2); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 2 * d; ctx.beginPath();
@@ -584,11 +622,12 @@ function updateReadouts(){
 
   const sp = spreads(), { T } = received([0]), dec = decode(), left = signalLeft();
   const items2 = [], add2 = (h, c = "") => items2.push(`<span class="item ${c}">${h}</span>`);
-  add2(`${val(S.L.toFixed(S.L < 10 ? 1 : 0) + " km")}`);
-  add2(`modal spread ${val(fmtT(sp.modal))}`);
+  const fmtKm = x => val(x.toFixed(x < 1 ? 2 : x < 10 ? 1 : 0) + " km");
+  add2(S.rep ? `${fmtKm(S.L)} in ${spans()} spans of ${fmtKm(spanKm())}` : fmtKm(S.L));
+  add2(`modal spread ${val(fmtT(sp.modal))}${S.rep ? " per span" : ""}`);
   add2(`material spread ${val(fmtT(sp.material))}`);
   add2(`bit slot ${val(fmtT(T))} (${val(S.rate < 1000 ? S.rate.toFixed(S.rate < 10 ? 1 : 0) + " Mbit/s" : (S.rate / 1000).toFixed(1) + " Gbit/s")})`);
-  add2(`power left ${val(left >= 0.01 ? (100 * left).toFixed(0) + "%" : left.toExponential(0))}`);
+  add2(`power left${S.rep ? " at each repeater" : ""} ${val(left >= 0.01 ? (100 * left).toFixed(0) + "%" : left.toExponential(0))}`);
   add2(`read correctly ${val(dec.correct + "/" + NBITS)}`, dec.correct === NBITS ? "good" : "warn");
   $("scopeTitle").innerHTML = items2.join("");
 }
@@ -604,6 +643,7 @@ function sync(){
   $("oNoise").textContent = S.noise.toFixed(4);
   document.querySelectorAll("#segType button").forEach(b => b.classList.toggle("on", b.dataset.v === S.type));
   document.querySelectorAll("#segSrc button").forEach(b => b.classList.toggle("on", b.dataset.v === S.src));
+  document.querySelectorAll("#segRep button").forEach(b => b.classList.toggle("on", +b.dataset.v === S.rep));
   updateReadouts(); drawFibre(); drawScope();
 }
 $("n1").oninput = e => { S.n1 = +e.target.value; sync(); };
@@ -615,6 +655,7 @@ $("noise").oninput = e => { S.noise = +e.target.value; sync(); };
 $("btnBits").onclick = () => { newBits(); clearRead(); sync(); };
 document.querySelectorAll("#segType button").forEach(b => b.onclick = () => { S.type = b.dataset.v; sync(); });
 document.querySelectorAll("#segSrc button").forEach(b => b.onclick = () => { S.src = b.dataset.v; sync(); });
+document.querySelectorAll("#segRep button").forEach(b => b.onclick = () => { S.rep = +b.dataset.v; clearRead(); sync(); });
 
 const PRESETS = [
   ["Step-index over 3 km: errors", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10 }],
@@ -624,10 +665,13 @@ const PRESETS = [
   ["Modal dispersion ruins the signal", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
   ["Fix 1: graded-index fibre", { type:"graded", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
   ["Fix 2: single-mode fibre and a laser", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:50, rate:2500 }],
+  ["Fix 3: repeaters along the step-index fibre", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:3, rate:10, rep:3 }],
+  ["100 km of single-mode: too weak", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:100, rate:2500 }],
+  ["100 km with a repeater every 25 km", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:100, rate:2500, rep:3 }],
 ];
 PRESETS.forEach(([name, s]) => {
   const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
-  b.onclick = () => { Object.assign(S, s); clearRead(); sync(); };
+  b.onclick = () => { Object.assign(S, { rep: 0 }, s); clearRead(); sync(); };
   $("presets").appendChild(b);
 });
 window.addEventListener("resize", sync);
