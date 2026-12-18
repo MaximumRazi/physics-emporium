@@ -521,7 +521,7 @@ function draw(){
     ctx.font = `600 ${13 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
     for (const Lp of lagrangePoints()){
       const [px, py] = P(Lp.x, Lp.y), s = 6 * d;
-      if (S.bodies.some(b => Math.hypot(b.x - Lp.x, b.y - Lp.y) * sc < 25 * d)) continue;   // too close to a body to label at this scale
+      if (S.bodies.some(b => Math.hypot(b.x - Lp.x, b.y - Lp.y) * sc < 40 * d)) continue;   // too close to a body: shown in the magnified inset (6i)
       ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d;
       ctx.beginPath(); ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s); ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s); ctx.stroke();
       ctx.fillStyle = "#FFCC66";
@@ -590,6 +590,48 @@ function draw(){
   ctx.strokeStyle = "rgba(170,183,223,0.8)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + len * sc, y0); ctx.stroke();
   ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.textAlign = "left";
   ctx.fillText(len >= 1e9 ? `${(len / 1e9).toLocaleString("en-GB")} million km` : `${(len / 1e3).toLocaleString("en-GB")} km`, x0, y0 - 6 * d);
+
+  // 6i. Magnified inset for Lagrange points too close to a body to see (L1 and L2 near Earth or the Moon)
+  if (rot()){
+    const Ls = lagrangePoints();
+    for (const b of S.bodies){
+      const near = Ls.filter(Lp => Math.hypot(b.x - Lp.x, b.y - Lp.y) * sc < 40 * d);
+      if (!near.length) continue;
+      const [bx, by] = P(b.x, b.y), R = Math.min(78 * d, W * 0.17), maxR = Math.max(...near.map(Lp => Math.hypot(b.x - Lp.x, b.y - Lp.y)));
+      const k = R * 0.6 / maxR;                                        // inset scale, px per metre
+      // place the inset beside the body, clear of the picture's edges and of the other bodies and Lagrange points
+      const others = S.bodies.map(o => P(o.x, o.y)).concat(Ls.map(Lp => P(Lp.x, Lp.y)));
+      const fits = ([x, y]) => x - R > 6 * d && x + R < W - 6 * d && y - R > top + 6 * d && y + R < H - 28 * d &&
+                               others.every(([ox, oy]) => Math.hypot(ox - x, oy - y) > R + 14 * d);
+      const off = R + 60 * d, tries = [[bx + off, by], [bx, by + off], [bx, by - off], [bx - off, by], [bx + off, by + off], [bx + off, by - off], [bx - off, by + off], [bx - off, by - off],
+                     [W - R - 8 * d, H - R - 30 * d], [W - R - 8 * d, top + R + 8 * d], [R + 8 * d, H - R - 30 * d]];   // corners as a last resort
+      let [ix, iy] = tries.find(fits) || tries[0];
+      ix = Math.max(R + 6 * d, Math.min(W - R - 6 * d, ix)); iy = Math.max(top + R + 6 * d, Math.min(H - R - 28 * d, iy));
+      // a ring round the body in the main picture, and a dashed line to the inset
+      ctx.strokeStyle = "rgba(255,204,102,0.8)"; ctx.lineWidth = 1.2 * d;
+      ctx.beginPath(); ctx.arc(bx, by, 12 * d, 0, 2 * Math.PI); ctx.stroke();
+      const ang = Math.atan2(iy - by, ix - bx);
+      ctx.setLineDash([4 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(bx + 12 * d * Math.cos(ang), by + 12 * d * Math.sin(ang));
+      ctx.lineTo(ix - R * Math.cos(ang), iy - R * Math.sin(ang)); ctx.stroke(); ctx.setLineDash([]);
+      // the inset: the body at its centre, the nearby Lagrange points at their true positions, magnified
+      ctx.fillStyle = "rgba(5,8,18,0.94)"; ctx.beginPath(); ctx.arc(ix, iy, R, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 1.5 * d; ctx.stroke();
+      ctx.strokeStyle = "rgba(234,240,255,0.25)"; ctx.lineWidth = 1 * d; ctx.beginPath(); ctx.moveTo(ix - R, iy); ctx.lineTo(ix + R, iy); ctx.stroke();
+      ctx.fillStyle = b.colour || "#67B7FF"; ctx.beginPath(); ctx.arc(ix, iy, 5 * d, 0, 2 * Math.PI); ctx.fill();
+      ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#EAF0FF";
+      ctx.fillText(b.name || "", ix, iy - 10 * d);
+      for (const Lp of near){
+        const qx = ix + (Lp.x - b.x) * k, qy = iy + (Lp.y - b.y) * k, s6 = 5 * d;
+        ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d;
+        ctx.beginPath(); ctx.moveTo(qx - s6, qy - s6); ctx.lineTo(qx + s6, qy + s6); ctx.moveTo(qx + s6, qy - s6); ctx.lineTo(qx - s6, qy + s6); ctx.stroke();
+        ctx.fillStyle = "#FFCC66"; ctx.font = `600 ${12 * d}px Inter, system-ui, sans-serif`; ctx.fillText(Lp.name, qx, qy - 10 * d);
+        ctx.fillStyle = "#AAB7DF"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`;
+        ctx.fillText(dist(Math.hypot(b.x - Lp.x, b.y - Lp.y)), qx, qy + (R < 70 * d && Lp.name === "L2" ? 31 : 18) * d);   // stagger the labels in a small inset
+      }
+      ctx.fillStyle = "#AAB7DF"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`;
+      const mag = k / sc; ctx.fillText(`magnified ×${mag < 10 ? mag.toFixed(1) : Math.round(mag)}`, ix, iy + R - 12 * d);
+    }
+  }
 }
 
 /* ============================================================================

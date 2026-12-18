@@ -60,11 +60,11 @@
   /* 1b. The stage: screen pattern above, intensity graph below.
          Height is set so stage ≥ 65% of a 768 px laptop screen. */
   .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
-          display:grid; grid-template-rows:60% 40%; gap:8px; }
+          display:grid; grid-template-rows:54% 46%; gap:8px; }
   .gtitle{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); pointer-events:none; }
   .gtitle .val{ color:var(--ink); } .gtitle .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
   .readout .good{ color:var(--accent2); }
-  #cro{ cursor:ew-resize; }
+  #cro{ cursor:pointer; }
   .act{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 14px; border-radius:999px; cursor:pointer;
         border:1px solid var(--border); background:rgba(255,255,255,0.04); color:var(--ink); }
   .act.on{ background:rgba(124,255,178,0.16); border-color:rgba(124,255,178,0.45); }
@@ -219,7 +219,7 @@
           <div class="slider"><label>Oscilloscope volts per division <output id="oVd"></output></label>
             <input type="range" id="vd" min="0" max="4" step="1"></div>
         </div>
-        <p class="check">Drag on the oscilloscope screen to move the nearer cursor; the time between the cursors is shown above the trace.</p>
+        <p class="check">Click either side of a knob on the oscilloscope to turn it down or up. Drag on the screen to move the nearer cursor; the time between the cursors is shown above the screen.</p>
       </details>
 
       <details class="drawer">
@@ -354,24 +354,105 @@ function drawString(amps){
 function drawCRO(){
   const cv = $("cro"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
   const W = cv.width, H = cv.height;
-  ctx.fillStyle = "#020a04"; ctx.fillRect(0, 0, W, H);
-  const textBottom = ($("croTitle").offsetTop + $("croTitle").offsetHeight + 6) * d;
-  const top = Math.max(textBottom, 30 * d), bot = H - 8 * d, L = 10 * d, R = W - 10 * d;
-  const divX = (R - L) / 10, divY = (bot - top) / 8, mid = (top + bot) / 2;
-  ctx.strokeStyle = "rgba(57,255,20,0.12)"; ctx.lineWidth = 1;
-  for (let i = 0; i <= 10; i++){ ctx.beginPath(); ctx.moveTo(L + i * divX, top); ctx.lineTo(L + i * divX, bot); ctx.stroke(); }
-  for (let j = 0; j <= 8; j++){ ctx.beginPath(); ctx.moveTo(L, top + j * divY); ctx.lineTo(R, top + j * divY); ctx.stroke(); }
-  const tTotal = 10 * TIMEBASES[S.tb] / 1000, vPerPx = VOLTSDIV[S.vd] / divY;
-  ctx.strokeStyle = "#39ff14"; ctx.lineWidth = 2 * d; ctx.beginPath();
-  for (let px = 0; px <= R - L; px += 1){
-    const t = px / (R - L) * tTotal, v = GEN_VOLTS * Math.sin(2 * Math.PI * S.f * t);
-    const y = Math.max(top, Math.min(bot, mid - v / vPerPx)); px ? ctx.lineTo(L + px, y) : ctx.moveTo(L + px, y);
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+  const textBottom = ($("croTitle").offsetTop + $("croTitle").offsetHeight + 8) * d;
+  const top = Math.max(textBottom, 30 * d), bot = H - 8 * d;
+  const narrow = W < 700 * d;
+
+  /* 7a. The signal generator (left), with a lead to the oscilloscope's input */
+  const gW = narrow ? 0 : Math.min(230 * d, W * 0.2);
+  let genOut = null;
+  if (!narrow){
+    const gx = 10 * d, gy = top + (bot - top) * 0.18, gh = (bot - top) * 0.64;
+    rrect(ctx, gx, gy, gW, gh, 10 * d, "#1a1f2e", "rgba(170,183,223,0.35)");
+    ctx.fillStyle = "#AAB7DF"; ctx.font = `600 ${10.5 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+    ctx.fillText("SIGNAL GENERATOR", gx + 12 * d, gy + 18 * d);
+    // red LED display of the frequency
+    const dx = gx + 12 * d, dy = gy + 28 * d, dw = gW - 24 * d, dh = Math.min(46 * d, gh * 0.4);
+    rrect(ctx, dx, dy, dw, dh, 4 * d, "#140404", "rgba(255,80,80,0.25)");
+    ctx.fillStyle = "#ff3b30"; ctx.shadowColor = "rgba(255,59,48,0.8)"; ctx.shadowBlur = 8 * d;
+    ctx.font = `700 ${Math.min(30 * d, dh * 0.7)}px ui-monospace, Menlo, monospace`; ctx.textAlign = "right";
+    ctx.fillText(S.f.toFixed(1), dx + dw - 40 * d, dy + dh * 0.72); ctx.shadowBlur = 0;
+    ctx.font = `600 ${12 * d}px ui-monospace, monospace`; ctx.fillText("Hz", dx + dw - 8 * d, dy + dh * 0.72);
+    ctx.fillStyle = "#AAB7DF"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+    ctx.fillText(`sine wave, ${GEN_VOLTS} V peak`, dx, dy + dh + 18 * d);
+    // output socket
+    genOut = { x: gx + gW - 22 * d, y: gy + gh - 22 * d };
+    socket(ctx, genOut.x, genOut.y, d); ctx.fillText("OUTPUT", genOut.x - 58 * d, genOut.y + 4 * d);
   }
-  ctx.stroke();
-  ctx.strokeStyle = "#67B7FF"; ctx.setLineDash([5 * d, 5 * d]);
-  S.cur.forEach(c => { const x = L + c * (R - L); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bot); ctx.stroke(); });
-  ctx.setLineDash([]);
-  drawCRO.geom = { L, R, d };
+
+  /* 7b. The oscilloscope: body, screen with 10 × 8 square divisions, two knobs */
+  const by = top, bh = bot - top, avail = W - gW - (narrow ? 14 : 50) * d;
+  const kr = Math.min(26 * d, bh * 0.17), knobW = 2 * (2 * kr + 46 * d);                // two knobs side by side
+  const sh = Math.min(bh - 24 * d, (avail - knobW - 44 * d) / 1.25), sw = sh * 1.25;      // square divisions: 10 across, 8 up
+  const bw = sw + knobW + 44 * d, bx = gW + (narrow ? 6 * d : 34 * d + Math.max(0, (avail - bw) / 2));
+  rrect(ctx, bx, by, bw, bh, 12 * d, "#1a1f2e", "rgba(170,183,223,0.35)");
+  const sx = bx + 14 * d, sy = by + (bh - sh) / 2;
+  rrect(ctx, sx - 6 * d, sy - 6 * d, sw + 12 * d, sh + 12 * d, 10 * d, "#0b0f18", "rgba(0,0,0,0.6)");   // bezel
+  const g = ctx.createRadialGradient(sx + sw / 2, sy + sh / 2, sh * 0.1, sx + sw / 2, sy + sh / 2, sw * 0.7);
+  g.addColorStop(0, "#082a12"); g.addColorStop(1, "#03140a");
+  ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
+  const div = sw / 10, mid = sy + sh / 2, cx = sx + sw / 2;
+  // graticule: 10 × 8 divisions, centre lines with fifth-of-a-division ticks
+  ctx.strokeStyle = "rgba(120,255,140,0.16)"; ctx.lineWidth = 1 * d;
+  for (let i = 0; i <= 10; i++){ ctx.beginPath(); ctx.moveTo(sx + i * div, sy); ctx.lineTo(sx + i * div, sy + sh); ctx.stroke(); }
+  for (let j = 0; j <= 8; j++){ ctx.beginPath(); ctx.moveTo(sx, sy + j * div); ctx.lineTo(sx + sw, sy + j * div); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(120,255,140,0.32)";
+  ctx.beginPath(); ctx.moveTo(sx, mid); ctx.lineTo(sx + sw, mid); ctx.moveTo(cx, sy); ctx.lineTo(cx, sy + sh); ctx.stroke();
+  for (let k = 0; k <= 50; k++){ const x = sx + k * div / 5; ctx.beginPath(); ctx.moveTo(x, mid - 3 * d); ctx.lineTo(x, mid + 3 * d); ctx.stroke(); }
+  for (let k = 0; k <= 40; k++){ const y = sy + k * div / 5; ctx.beginPath(); ctx.moveTo(cx - 3 * d, y); ctx.lineTo(cx + 3 * d, y); ctx.stroke(); }
+  // the trace, with a phosphor glow
+  const tTotal = 10 * TIMEBASES[S.tb] / 1000, vPerPx = VOLTSDIV[S.vd] / div;
+  ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+  ctx.strokeStyle = "#39ff14"; ctx.lineWidth = 2 * d; ctx.shadowColor = "rgba(57,255,20,0.8)"; ctx.shadowBlur = 6 * d;
+  ctx.beginPath();
+  for (let px = 0; px <= sw; px += 1){
+    const t = px / sw * tTotal, v = GEN_VOLTS * Math.sin(2 * Math.PI * S.f * t);
+    const y = mid - v / vPerPx; px ? ctx.lineTo(sx + px, y) : ctx.moveTo(sx + px, y);
+  }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  // cursors
+  ctx.strokeStyle = "#67B7FF"; ctx.lineWidth = 1.5 * d; ctx.setLineDash([5 * d, 5 * d]);
+  S.cur.forEach(c => { const x = sx + c * sw; ctx.beginPath(); ctx.moveTo(x, sy); ctx.lineTo(x, sy + sh); ctx.stroke(); });
+  ctx.setLineDash([]); ctx.restore();
+  // knobs: click the left half to turn down, the right half to turn up
+  const kxa = sx + sw + 24 * d + knobW / 4, kxb = sx + sw + 24 * d + 3 * knobW / 4, ky = by + bh * 0.45;
+  const knobs = [
+    { key:"tb", label:"TIME/DIV", value:`${TIMEBASES[S.tb]} ms`, n:TIMEBASES.length, x:kxa, y:ky },
+    { key:"vd", label:"VOLTS/DIV", value:`${VOLTSDIV[S.vd]} V`, n:VOLTSDIV.length, x:kxb, y:ky },
+  ];
+  for (const k of knobs){ const kx = k.x;
+    ctx.fillStyle = "#AAB7DF"; ctx.font = `600 ${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    ctx.fillText(k.label, kx, k.y - kr - 10 * d);
+    // scale ticks
+    for (let i = 0; i < k.n; i++){ const a = Math.PI * (0.75 + 1.5 * i / (k.n - 1));
+      ctx.strokeStyle = i === S[k.key] ? "#FFCC66" : "rgba(170,183,223,0.5)"; ctx.lineWidth = 1.5 * d;
+      ctx.beginPath(); ctx.moveTo(kx + Math.cos(a) * (kr + 3 * d), k.y + Math.sin(a) * (kr + 3 * d)); ctx.lineTo(kx + Math.cos(a) * (kr + 7 * d), k.y + Math.sin(a) * (kr + 7 * d)); ctx.stroke(); }
+    const kg = ctx.createRadialGradient(kx - kr / 3, k.y - kr / 3, kr / 6, kx, k.y, kr);
+    kg.addColorStop(0, "#5a6278"); kg.addColorStop(1, "#262c3c");
+    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, k.y, kr, 0, 2 * Math.PI); ctx.fill();
+    const a = Math.PI * (0.75 + 1.5 * S[k.key] / (k.n - 1));
+    ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.moveTo(kx, k.y); ctx.lineTo(kx + Math.cos(a) * kr * 0.85, k.y + Math.sin(a) * kr * 0.85); ctx.stroke();
+    ctx.fillStyle = "#EAF0FF"; ctx.font = `600 ${11 * d}px Inter, system-ui, sans-serif`; ctx.fillText(k.value, kx, k.y + kr + 20 * d);
+    k.r = kr;
+  }
+  // input socket and the lead from the generator
+  const inS = { x: sx + sw + 24 * d + 10 * d, y: by + bh - 18 * d };
+  if (genOut){
+    socket(ctx, inS.x, inS.y, d);
+    ctx.strokeStyle = "#c33"; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(genOut.x, genOut.y);
+    ctx.bezierCurveTo(genOut.x + 30 * d, bot + 4 * d, inS.x - 60 * d, bot + 4 * d, inS.x, inS.y); ctx.stroke();
+    ctx.fillStyle = "#AAB7DF"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillText("CH1", inS.x + 10 * d, inS.y + 4 * d);
+  }
+  drawCRO.geom = { L: sx, R: sx + sw, d, knobs };
+}
+function rrect(ctx, x, y, w, h, r, fill, stroke){
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+function socket(ctx, x, y, d){
+  ctx.fillStyle = "#0b0f18"; ctx.beginPath(); ctx.arc(x, y, 7 * d, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 2 * d; ctx.stroke();
 }
 
 /* ============================================================================
@@ -457,7 +538,15 @@ function moveCursor(e){
   const u = Math.max(0, Math.min(1, x)), k = Math.abs(u - S.cur[0]) < Math.abs(u - S.cur[1]) ? 0 : 1;
   S.cur[k] = u;
 }
-$("cro").addEventListener("pointerdown", e => { dragging = true; moveCursor(e); });
+$("cro").addEventListener("pointerdown", e => {
+  const g = drawCRO.geom; if (!g) return;
+  const r = $("cro").getBoundingClientRect(), px = (e.clientX - r.left) * g.d, py = (e.clientY - r.top) * g.d;
+  const k = (g.knobs || []).find(k => Math.hypot(px - k.x, py - k.y) < k.r + 10 * g.d);
+  if (k){ const n = k.key === "tb" ? TIMEBASES.length : VOLTSDIV.length;      // left half turns down, right half up
+    S[k.key] = Math.max(0, Math.min(n - 1, S[k.key] + (px < k.x ? -1 : 1))); sync(); return; }
+  if (px < g.L || px > g.R) return;
+  dragging = true; moveCursor(e);
+});
 window.addEventListener("pointermove", e => { if (dragging) moveCursor(e); });
 window.addEventListener("pointerup", () => { dragging = false; });
 
