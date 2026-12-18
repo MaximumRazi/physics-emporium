@@ -324,24 +324,50 @@ function received(tArr, bits = S.bits){
   const single = area / (sigma * Math.sqrt(2 * Math.PI));        // peak height of one lone pulse
   return { out, single, T };
 }
-/* Receiver: sample the middle of each slot; noise grows as the amplified signal weakens.
-   With repeaters, each span's receiver reads the bits that the previous span delivered,
-   and its reading is what the next span sends. Errors made in one span are passed on. */
-function readSpan(bits, span){
+/* Receiver: sample the middle of each slot and compare with half a pulse height. Noise grows
+   as the amplified signal weakens (the gain needed, and the noise, ∝ 1/power).
+   Rather than one random noise sample, each bit gets a probability of being misread:
+   P = Q(margin/σ), where the margin is how far the sampled level is from the threshold on the
+   correct side (negative if spreading has already pushed it to the wrong side) and Q is the
+   normal tail. With repeaters, each span reads the bits the previous span delivered; an error
+   made in any span is passed on (two errors are not assumed to cancel), so a bit is right only
+   if every span reads it right: P(wrong) = 1 − Π(1 − pᵢ), capped at ½ (no information).
+   Shorter spans lower each pᵢ. Where the spans are short enough to work, adding repeaters only
+   lowers the error rate; where every span is already unreadable, the link stays unusable. */
+const Q = z => 0.5 * erfc(z / Math.SQRT2);
+function erfc(x){                                                // Numerical Recipes approximation, |error| < 1.2e-7
+  const t = 1 / (1 + 0.5 * Math.abs(x)), y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+    t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? y : 2 - y;
+}
+function readSpan(bits){
   const { T } = received([0], bits);
-  const centres = bits.map((_, k) => (k + 0.5) * T);
-  const { out, single } = received(centres, bits);
-  const noiseAmp = S.noise / signalLeft();                      // signal ∝ optical power, so the gain needed (and the noise) ∝ 1/power
-  let seed = 7 + 1013 * span;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
-  return { read: out.map(v => (v / single + noiseAmp * gauss()) > 0.5 ? 1 : 0), noiseAmp };
+  const { out, single } = received(bits.map((_, k) => (k + 0.5) * T), bits);
+  const sigma = S.noise / signalLeft();
+  // the decision threshold sits midway between the levels the receiver sees for 1s and 0s
+  // (like a real receiver, it adapts to the signal rather than assuming a fixed pulse height)
+  const lv = out.map(v => v / single), ones = lv.filter((_, k) => bits[k]), zeros = lv.filter((_, k) => !bits[k]);
+  const avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+  const thr = ones.length && zeros.length ? (avg(ones) + avg(zeros)) / 2 : 0.5;
+  const p = lv.map((v, k) => {
+    const margin = bits[k] ? v - thr : thr - v;
+    return sigma > 0 ? Q(margin / sigma) : (margin > 0 ? 0 : 1);
+  });
+  return { p, thr, likely: bits.map((b, k) => p[k] < 0.5 ? b : 1 - b), noiseAmp: sigma };
 }
 function decode(){
-  let bits = S.bits, last = null, lastIn = S.bits;
-  for (let k = 0; k < spans(); k++){ lastIn = bits; last = readSpan(bits, k); bits = last.read; }
-  const correct = bits.filter((b, k) => b === S.bits[k]).length;
-  return { read: bits, lastIn, correct, noiseAmp: last.noiseAmp };
+  let bits = S.bits, lastIn = S.bits, keep = S.bits.map(() => 1), last = null;
+  for (let k = 0; k < spans(); k++){ lastIn = bits; last = readSpan(bits); last.p.forEach((pk, i) => keep[i] *= 1 - pk); bits = last.likely; }
+  // probability that each bit is finally misread; above ½ a reading carries no information, so it counts as ½
+  const pWrong = keep.map(x => Math.min(0.5, 1 - x));
+  // the bits shown as read: the expected number of errors, placed on the bits most likely to be misread,
+  // so the picture always matches the error rate (and fewer errors can only mean fewer red bits)
+  const ber = pWrong.reduce((a, b) => a + b, 0) / pWrong.length;
+  const nWrong = Math.round(NBITS * ber);
+  const order = pWrong.map((p, i) => [p, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, nWrong).map(x => x[1]);
+  const read = S.bits.map((b, i) => order.includes(i) ? 1 - b : b);
+  const correct = NBITS - nWrong;
+  return { read, lastIn, correct, ber, thr: last.thr, noiseAmp: last.noiseAmp };
 }
 
 /* ============================================================================
@@ -587,9 +613,11 @@ function drawScope(){
   const y2 = top + rowH * 1.88, h2 = rowH * 0.55, N = Math.round((R - L) / d);
   const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out, single } = received(ts, dec.lastIn);
   ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.5)"; ctx.lineWidth = 1 * d;
-  ctx.beginPath(); ctx.moveTo(L, y2 - 0.5 * h2); ctx.lineTo(R, y2 - 0.5 * h2); ctx.stroke(); ctx.setLineDash([]);
+  // the receiver's amplifier scales the arriving signal to fill the display (so a weak or smeared signal is still visible)
+  const gainTo = Math.max(...out) / single || 1;
+  ctx.beginPath(); ctx.moveTo(L, y2 - dec.thr / gainTo * h2); ctx.lineTo(R, y2 - dec.thr / gainTo * h2); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 2 * d; ctx.beginPath();
-  out.forEach((v, i) => { const x = L + (R - L) * i / N, y = y2 - h2 * Math.min(1.35, v / single); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  out.forEach((v, i) => { const x = L + (R - L) * i / N, y = y2 - h2 * (v / single) / gainTo; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
   ctx.stroke();
 
   // Bits sent and read, under each slot (red where they differ)
@@ -622,13 +650,17 @@ function updateReadouts(){
 
   const sp = spreads(), { T } = received([0]), dec = decode(), left = signalLeft();
   const items2 = [], add2 = (h, c = "") => items2.push(`<span class="item ${c}">${h}</span>`);
-  const fmtKm = x => val(x.toFixed(x < 1 ? 2 : x < 10 ? 1 : 0) + " km");
+  const fmtKm = x => val(x.toFixed(x < 1 ? 2 : x < 100 ? 1 : 0).replace(/\.0$/, "") + " km");
   add2(S.rep ? `${fmtKm(S.L)} in ${spans()} spans of ${fmtKm(spanKm())}` : fmtKm(S.L));
   add2(`modal spread ${val(fmtT(sp.modal))}${S.rep ? " per span" : ""}`);
   add2(`material spread ${val(fmtT(sp.material))}`);
   add2(`bit slot ${val(fmtT(T))} (${val(S.rate < 1000 ? S.rate.toFixed(S.rate < 10 ? 1 : 0) + " Mbit/s" : (S.rate / 1000).toFixed(1) + " Gbit/s")})`);
   add2(`power left${S.rep ? " at each repeater" : ""} ${val(left >= 0.01 ? (100 * left).toFixed(0) + "%" : left.toExponential(0))}`);
   add2(`read correctly ${val(dec.correct + "/" + NBITS)}`, dec.correct === NBITS ? "good" : "warn");
+  const berTxt = dec.ber >= 0.4 ? "about 50%: no better than guessing" : dec.ber >= 0.01 ? `${(100 * dec.ber).toFixed(0)}%` :
+                 dec.ber >= 1e-12 ? `1 in ${Number(Math.round(1 / dec.ber)).toLocaleString("en-GB", { maximumSignificantDigits: 2 })}` : "less than 1 in a million million";
+  const verdict = dec.ber < 1e-9 ? "a usable link" : dec.ber < 1e-3 ? "occasional errors" : "unusable";
+  add2(`chance of misreading a bit ${val(berTxt)}: ${verdict}`, dec.ber < 1e-9 ? "good" : "warn");
   $("scopeTitle").innerHTML = items2.join("");
 }
 
