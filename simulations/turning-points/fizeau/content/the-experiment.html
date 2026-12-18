@@ -1,0 +1,55 @@
+<div class="content">
+<h2>The experiment</h2>
+<p>In the summer of 1849 Hippolyte Fizeau measured the speed of light without looking at the sky. Every earlier value had come from astronomy. Fizeau timed light over a measured path on the ground: from his father’s house in Suresnes, west of Paris, to a mirror on the hill of Montmartre, 8633 m away, and back.</p>
+
+<h3>The apparatus</h3>
+<figure>
+<svg viewBox="0 0 560 230" role="img" aria-label="Fizeau's apparatus: light from a lamp reflects off a half-silvered plate, passes through the rim of a toothed wheel, travels 8633 metres to a mirror, returns through the wheel and the plate to an eyepiece" font-family="Inter, sans-serif" font-size="12">
+  <circle cx="60" cy="40" r="10" fill="#FFCC66"/><text x="60" y="20" fill="#AAB7DF" text-anchor="middle">lamp</text>
+  <line x1="60" y1="50" x2="60" y2="110" stroke="#FFCC66" stroke-width="3"/>
+  <line x1="44" y1="96" x2="76" y2="124" stroke="#AAB7DF" stroke-width="3"/>
+  <text x="86" y="86" fill="#AAB7DF">half-silvered</text><text x="86" y="100" fill="#AAB7DF">plate</text>
+  <line x1="60" y1="110" x2="190" y2="110" stroke="#FFCC66" stroke-width="3"/>
+  <rect x="190" y="60" width="10" height="100" fill="#3a4258" stroke="#AAB7DF"/>
+  <g fill="#03050b"><rect x="190" y="70" width="10" height="8"/><rect x="190" y="86" width="10" height="8"/><rect x="190" y="102" width="10" height="8"/><rect x="190" y="118" width="10" height="8"/><rect x="190" y="134" width="10" height="8"/></g>
+  <text x="195" y="178" fill="#AAB7DF" text-anchor="middle">toothed wheel</text>
+  <text x="195" y="194" fill="#AAB7DF" text-anchor="middle">720 teeth</text>
+  <line x1="200" y1="110" x2="300" y2="110" stroke="#FFCC66" stroke-width="3"/>
+  <line x1="300" y1="110" x2="320" y2="110" stroke="#FFCC66" stroke-width="3" stroke-dasharray="3 4"/>
+  <path d="M306 100 l6 20 M314 100 l6 20" stroke="#AAB7DF"/>
+  <line x1="320" y1="110" x2="500" y2="110" stroke="#FFCC66" stroke-width="3"/>
+  <rect x="500" y="80" width="6" height="60" fill="#cfd8f0"/><text x="503" y="72" fill="#AAB7DF" text-anchor="middle">mirror</text>
+  <text x="330" y="94" fill="#AAB7DF" text-anchor="middle">8633 m (Suresnes to Montmartre)</text>
+  <line x1="60" y1="124" x2="60" y2="196" stroke="#FFCC66" stroke-width="2" stroke-dasharray="5 4"/>
+  <circle cx="60" cy="206" r="10" fill="none" stroke="#AAB7DF" stroke-width="2"/><text x="78" y="210" fill="#AAB7DF">eyepiece</text>
+</svg>
+<figcaption>The returning light passes back through the same point on the rim, then through the plate to the eyepiece. Lenses (not shown) focused the light onto the rim and onto the distant mirror.</figcaption>
+</figure>
+<p>The wheel was driven by falling weights through a set of gears, and could reach just under 41 revolutions per second. With the wheel still, Fizeau saw a bright point of light in the eyepiece: the lamp’s light had gone out through a gap, reflected from the mirror, and come back through the same gap.</p>
+
+<h3>Why the light disappears</h3>
+<p>Spin the wheel and the beam is chopped into flashes. Each flash takes time to reach the mirror and return. Meanwhile the wheel keeps turning. If, by the time a flash comes back, the gap it left through has been replaced by a tooth, the flash is blocked and the eyepiece goes dark.</p>
+<p>The wheel has \(N\) teeth and \(N\) gaps, so \(2N\) equal sections round the rim. Turning at \(f\) revolutions per second, it takes \(1/f\) seconds per turn, so the time to move from a gap to the next tooth is</p>
+<p>\[ t_{\text{wheel}} = \frac{1}{2Nf} \]</p>
+<p>The light’s round trip takes \(t_{\text{light}} = 2D/c\). The first eclipse comes when these are equal:</p>
+<p>\[ \frac{2D}{c} = \frac{1}{2Nf} \quad\Rightarrow\quad c = 4DNf \]</p>
+<div class="try"><b>Try it.</b> Choose “The first eclipse”. Watch the magnified rim: in the time the light is away, the rim moves exactly half a tooth-and-gap, and the returning light meets a tooth.</div>
+
+<h3>Fizeau’s numbers</h3>
+<p>Fizeau saw the first eclipse at 12.6 revolutions per second:</p>
+<p>\[ c = 4 \times 8633 \times 720 \times 12.6 = 3.13 \times 10^8\ \text{m s}^{-1} \]</p>
+<p>That is 4.5% above the true value. At the true speed of light in air the eclipse is at 12.05 revolutions per second, and the round trip takes 57.6 µs.</p>
+<div class="try"><b>Try it.</b> Set the wheel speed by eye to the darkest point you can find, press <i>record it</i>, and compare your value of \(c\) with Fizeau’s. Then try again with <i>A narrow spot: a sharp eclipse</i>.</div>
+
+<h3>Why the eclipse was hard to judge</h3>
+<p>Fizeau focused the light onto the rim, but not to a point: the spot had a width. When part of the spot is on a gap and part on a tooth, some light gets through even at the eclipse. The minimum is then shallow and broad, and its exact position is hard to judge by eye. In the simulation, with a spot 60% of a gap wide, the brightness at 12.6 revolutions per second (Fizeau’s reading) is within half a percentage point of its lowest value at 12.05: no eye could tell them apart.</p>
+<div class="try"><b>Try it.</b> Open <i>More settings</i> and change the spot width. Watch the shape of the dip on the graph: a V for a point spot, a broad, flat bowl for a wide one.</div>
+
+<h3>Light again, then dark again</h3>
+<p>At twice the first-eclipse speed, the rim moves a whole tooth-and-gap while the light is away, so the light returns through the <i>next</i> gap: bright again. At three times the speed it meets the tooth after that: dark again. Fizeau saw both, which confirmed that the dimming really came from the light’s travel time.</p>
+
+<div class="further"><b>Going further: each flash is 17 km long.</b>
+<p>At the first eclipse, each gap lets light through for \(1/(2Nf) = 57.6\ \mu\text{s}\). In that time light travels \(c \times 57.6\ \mu\text{s} \approx 17\ \text{km}\): the whole round trip. So the eclipse has a second picture. Each flash is exactly as long as the path, and the light arrives back during exactly the time that the gap is closed. Watch the path panel at <i>The first eclipse</i>: the bright and dark stretches of the beam are each as long as the out-and-back path.</p>
+<p><b>Why use later eclipses?</b> An error in judging the darkest speed is roughly the same in revolutions per second whichever eclipse you use. But the third eclipse is at three times the speed, so the same error is a third of the percentage. Using \(c = 4DNf/(2k-1)\) at the \(k\)-th eclipse improves the result.</p>
+</div>
+</div>
