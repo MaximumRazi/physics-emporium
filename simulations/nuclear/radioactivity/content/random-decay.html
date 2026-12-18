@@ -1,0 +1,59 @@
+<div class="content">
+<h2>Random decay and half-life</h2>
+<p>An unstable nucleus can decay at any moment. Nothing outside it (temperature, pressure, chemical bonding) changes when that happens, and there is no way to predict which nucleus in a sample will be next. Decay is <b>random</b> (we cannot say when a particular nucleus will decay) and <b>spontaneous</b> (it is not triggered by anything outside the nucleus).</p>
+<p>What we <i>can</i> say is the <b>probability</b> that a given nucleus decays in the next second. This probability per unit time is the <b>decay constant</b> λ, measured in s<sup>−1</sup>. Every nucleus of the same isotope has the same λ, and it does not change with the nucleus’s age: a nucleus that has survived an hour is no more “due” to decay than a new one.</p>
+
+<h3>Activity</h3>
+<p>If a sample holds \(N\) undecayed nuclei, each with probability λ per second of decaying, then on average λ\(N\) of them decay each second. This rate is the <b>activity</b> \(A\), measured in becquerels (1 Bq = 1 decay per second):</p>
+<p>\[ A = \lambda N \qquad\text{and}\qquad \frac{\Delta N}{\Delta t} = -\lambda N \]</p>
+<p>The minus sign says that \(N\) goes down. The rate of decrease is proportional to how many nuclei are left, which is the definition of <b>exponential decay</b>:</p>
+<p>\[ N = N_0 e^{-\lambda t} \qquad A = A_0 e^{-\lambda t} \]</p>
+<p>The count rate \(C\) from a detector is a fixed fraction of the activity (most radiation misses the tube), so after subtracting background it follows the same curve.</p>
+
+<h3>Half-life</h3>
+<p>The <b>half-life</b> \(t_{1/2}\) is the average time for the number of undecayed nuclei, or the activity, to halve. Put \(N = N_0/2\) into the equation: \( \tfrac12 = e^{-\lambda t_{1/2}} \), so</p>
+<p>\[ t_{1/2} = \frac{\ln 2}{\lambda} \approx \frac{0.693}{\lambda} \]</p>
+<figure>
+<svg viewBox="0 0 560 260" role="img" aria-label="Exponential decay curve of N against t, with the number halving each half-life" font-family="Inter, sans-serif" font-size="12">
+  <line x1="60" y1="220" x2="530" y2="220" stroke="#AAB7DF"/><line x1="60" y1="220" x2="60" y2="20" stroke="#AAB7DF"/>
+  <path d="M60.0 30.0 L64.6 36.5 L69.2 42.7 L73.8 48.8 L78.4 54.6 L83.0 60.2 L87.6 65.7 L92.2 70.9 L96.8 76.0 L101.4 80.9 L106.0 85.6 L110.6 90.2 L115.2 94.6 L119.8 98.9 L124.4 103.0 L129.0 107.0 L133.6 110.9 L138.2 114.6 L142.8 118.2 L147.4 121.6 L152.0 125.0 L156.6 128.2 L161.2 131.4 L165.8 134.4 L170.4 137.3 L175.0 140.1 L179.6 142.8 L184.2 145.5 L188.8 148.0 L193.4 150.5 L198.0 152.8 L202.6 155.1 L207.2 157.3 L211.8 159.5 L216.4 161.5 L221.0 163.5 L225.6 165.4 L230.2 167.3 L234.8 169.1 L239.4 170.8 L244.0 172.5 L248.6 174.1 L253.2 175.7 L257.8 177.2 L262.4 178.6 L267.0 180.1 L271.6 181.4 L276.2 182.7 L280.8 184.0 L285.4 185.2 L290.0 186.4 L294.6 187.6 L299.2 188.7 L303.8 189.7 L308.4 190.8 L313.0 191.8 L317.6 192.7 L322.2 193.6 L326.8 194.5 L331.4 195.4 L336.0 196.2 L340.6 197.1 L345.2 197.8 L349.8 198.6 L354.4 199.3 L359.0 200.0 L363.6 200.7 L368.2 201.4 L372.8 202.0 L377.4 202.6 L382.0 203.2 L386.6 203.8 L391.2 204.3 L395.8 204.9 L400.4 205.4 L405.0 205.9 L409.6 206.4 L414.2 206.8 L418.8 207.3 L423.4 207.7 L428.0 208.1 L432.6 208.5 L437.2 208.9 L441.8 209.3 L446.4 209.7 L451.0 210.0 L455.6 210.4 L460.2 210.7 L464.8 211.0 L469.4 211.3 L474.0 211.6 L478.6 211.9 L483.2 212.2 L487.8 212.4 L492.4 212.7 L497.0 212.9 L501.6 213.2 L506.2 213.4 L510.8 213.6 L515.4 213.9 L520.0 214.1" fill="none" stroke="#FFCC66" stroke-width="2.5"/>
+  <g stroke="#FFCC66" stroke-opacity="0.45" stroke-dasharray="4 4" fill="none">
+    <path d="M60 125 H152 V220"/><path d="M60 172.5 H244 V220"/><path d="M60 196.25 H336 V220"/>
+  </g>
+  <g fill="#AAB7DF" text-anchor="end"><text x="54" y="34">N₀</text><text x="54" y="129">N₀/2</text><text x="54" y="176">N₀/4</text><text x="54" y="200">N₀/8</text></g>
+  <g fill="#AAB7DF" text-anchor="middle"><text x="152" y="238">t½</text><text x="244" y="238">2t½</text><text x="336" y="238">3t½</text><text x="500" y="250">time t</text></g>
+  <text x="70" y="16" fill="#AAB7DF">number of undecayed nuclei N</text>
+  <text x="380" y="150" fill="#FFCC66">the curve never reaches zero:</text>
+  <text x="380" y="166" fill="#FFCC66">it halves again every half-life</text>
+</svg>
+<figcaption>Exponential decay. Each half-life the number left halves, whatever the starting point.</figcaption>
+</figure>
+
+<div class="try"><b>Try it.</b> Choose “A small sample: randomness shows” (100 nuclei). Reset it a few times: the dots wander around the prediction and the time to reach 50 is different every run. Then choose “A large sample: a smooth curve” (10,000 nuclei). The randomness is still there for each nucleus, but the sample as a whole follows \(N_0e^{-\lambda t}\) closely. Half-life is a statistical idea: it describes large numbers of nuclei, not one.</div>
+
+<h3>Getting a straight line: ln N against t</h3>
+<p>Take natural logs of \(N = N_0 e^{-\lambda t}\):</p>
+<p>\[ \ln N = \ln N_0 - \lambda t \]</p>
+<p>Compare with \(y = c + mx\): a graph of \(\ln N\) (or \(\ln A\), or \(\ln C\)) against \(t\) is a straight line with gradient \(-\lambda\) and intercept \(\ln N_0\). This is the reliable way to find λ from experimental data, because a straight line uses all the points, not just one halving.</p>
+<div class="try"><b>Try it.</b> Choose “ln N against t: a straight line”. Read two points off the line, work out the gradient and compare \(-\)gradient with λ in the readout. Then find \(t_{1/2} = \ln 2/\lambda\).</div>
+
+<h3>Worked example</h3>
+<p>A sample of iodine-131 (\(t_{1/2}\) = 8.0 days) has an activity of 4.0 × 10<sup>6</sup> Bq. Find the number of iodine-131 nuclei, and the activity 20 days later.</p>
+<p>\( \lambda = \dfrac{\ln 2}{8.0 \times 24 \times 3600} = 1.0 \times 10^{-6}\ \text{s}^{-1} \) (always convert the half-life to seconds when you want \(A\) in Bq)</p>
+<p>\( N = \dfrac{A}{\lambda} = \dfrac{4.0\times10^{6}}{1.0\times10^{-6}} = 4.0 \times 10^{12} \) nuclei</p>
+<p>After 20 days, \( A = A_0 e^{-\lambda t} = 4.0\times10^6 \times e^{-(\ln 2)(20/8.0)} = 7.1 \times 10^{5}\ \text{Bq} \). (Check: 20 days is 2.5 half-lives, and \(2^{-2.5} = 0.177\).)</p>
+
+<h3>Choosing a half-life for a job</h3>
+<ul>
+<li><b>Medical tracers</b> (for example technetium-99m, \(t_{1/2}\) ≈ 6 hours): long enough to prepare, inject and image; short enough that the patient’s dose ends quickly. A gamma emitter is chosen so the radiation leaves the body and reaches the camera.</li>
+<li><b>Radioactive dating</b> (carbon-14, \(t_{1/2}\) ≈ 5700 years): the half-life must be comparable with the age being measured, or the change in activity is too small to measure or the activity is too low to detect.</li>
+<li><b>Smoke alarms</b> (americium-241, \(t_{1/2}\) ≈ 430 years): the alpha activity barely changes over the alarm’s life.</li>
+</ul>
+
+<div class="further"><b>Going further: two isotopes, and parent and daughter.</b>
+<p><b>A mixture.</b> If a sample contains two isotopes, each decays exponentially on its own and the total is the sum of two exponentials. The graph of \(\ln N\) against \(t\) is then <i>curved</i>: steep at first while the short-lived isotope dominates, then a straight line with the gradient of the long-lived one. Extrapolating that straight part back and subtracting lets you find both half-lives. Try “Two isotopes mixed” with Graph: ln N.</p>
+<p><b>A chain.</b> When a parent decays into a daughter that is itself radioactive, the number of daughter nuclei first rises (made faster than it decays), peaks, then falls. For parent constant \(\lambda_A\) and daughter \(\lambda_B\), starting with no daughter,</p>
+<p>\[ N_B = N_0\,\frac{\lambda_A}{\lambda_B - \lambda_A}\left(e^{-\lambda_A t} - e^{-\lambda_B t}\right) \]</p>
+<p>At the peak, \(\Delta N_B/\Delta t = 0\), so the daughter is being made as fast as it decays: \(\lambda_A N_A = \lambda_B N_B\). The two activities are equal there. If the parent lives much longer than the daughter, the activities stay equal (secular equilibrium). This is why the school protactinium generator works: uranium decays slowly, keeping a steady supply of protactinium-234m, which you separate chemically and watch decay with \(t_{1/2}\) ≈ 70 s. Try “Parent and daughter”.</p>
+</div>
+</div>

@@ -1,0 +1,92 @@
+<div class="content">
+<h2>Alpha, beta, gamma and detection</h2>
+<p>The three kinds of nuclear radiation differ in what they are, and that decides how strongly they ionise and how far they travel. The rule of thumb: <b>the more strongly a radiation ionises, the faster it loses energy, so the shorter its range.</b></p>
+
+<table>
+<tr><th></th><th>alpha (α)</th><th>beta-minus (β<sup>−</sup>)</th><th>gamma (γ)</th></tr>
+<tr><td>What it is</td><td>helium nucleus, 2 protons + 2 neutrons</td><td>fast electron from the nucleus</td><td>high-energy electromagnetic radiation (a photon)</td></tr>
+<tr><td>Charge</td><td>+2e</td><td>−e</td><td>0</td></tr>
+<tr><td>Ionisation</td><td>strong</td><td>weak (about 1/100 of alpha)</td><td>very weak</td></tr>
+<tr><td>Range in air</td><td>a few centimetres</td><td>up to about a metre</td><td>no definite range: intensity follows the inverse-square law</td></tr>
+<tr><td>Stopped by</td><td>a sheet of paper (or skin)</td><td>a few millimetres of aluminium</td><td>never completely; reduced by several centimetres of lead or metres of concrete</td></tr>
+<tr><td>Deflection in a magnetic field</td><td>small (heavy)</td><td>large, opposite way to alpha</td><td>none</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 560 220" role="img" aria-label="Alpha stopped by paper, beta stopped by aluminium, gamma reduced but not stopped by lead" font-family="Inter, sans-serif" font-size="12">
+  <defs>
+    <marker id="aA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFCC66"/></marker>
+    <marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#67B7FF"/></marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7CFFB2"/></marker>
+  </defs>
+  <rect x="200" y="20" width="4" height="170" fill="#EAF0FF" fill-opacity="0.85"/><text x="202" y="208" fill="#AAB7DF" text-anchor="middle">paper</text>
+  <rect x="310" y="20" width="10" height="170" fill="#AAB7DF"/><text x="315" y="208" fill="#AAB7DF" text-anchor="middle">aluminium (a few mm)</text>
+  <rect x="420" y="20" width="30" height="170" fill="#6E788C"/><text x="435" y="208" fill="#AAB7DF" text-anchor="middle">lead (several cm)</text>
+  <text x="20" y="54" fill="#FFCC66">α</text><line x1="40" y1="50" x2="196" y2="50" stroke="#FFCC66" stroke-width="2" marker-end="url(#aA)"/>
+  <text x="20" y="109" fill="#67B7FF">β⁻</text><line x1="40" y1="105" x2="306" y2="105" stroke="#67B7FF" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="20" y="164" fill="#7CFFB2">γ</text><line x1="40" y1="160" x2="418" y2="160" stroke="#7CFFB2" stroke-width="2"/>
+  <line x1="452" y1="160" x2="535" y2="160" stroke="#7CFFB2" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aG)"/>
+  <text x="455" y="148" fill="#7CFFB2" font-size="11">fewer get through</text>
+</svg>
+<figcaption>Typical absorbers. Gamma intensity falls through lead but never reaches zero.</figcaption>
+</figure>
+
+<div class="try"><b>Try it.</b> In “Detecting radiation”, put each source behind each absorber and watch the count rate. Americium-241 drops to background with paper (and with just a few centimetres of air: try “Alpha: a few centimetres of air”). Strontium-90 drops to near background with aluminium. Cobalt-60 drops by about half with 1 cm of lead but never to background. That pattern is how you identify an unknown source.</div>
+
+<h3>Background radiation</h3>
+<p>A Geiger–Müller (GM) tube clicks even with no source nearby. This <b>background radiation</b> comes from radon gas from the ground (the largest share in the UK), rocks and building materials, cosmic rays, food and drink, and medical uses. Before any measurement you must:</p>
+<ol>
+<li>remove all sources from the room (or far away), and record the count over a long time, say 5 to 10 minutes;</li>
+<li>work out the background count rate \(B\) = counts ÷ time;</li>
+<li>subtract \(B\) from every count rate you then measure: the <b>corrected count rate</b> is \(C - B\).</li>
+</ol>
+<p>Background matters most when the source is weak or far away. In the simulation it is 0.50 counts per second, so at 50 cm from the cobalt source it is a large fraction of what you measure.</p>
+
+<h3>Counting is random too</h3>
+<p>Because decay is random, repeating a count never gives exactly the same number. For a count of \(N\), the spread is about \(\sqrt{N}\), so the percentage uncertainty is about</p>
+<p>\[ \frac{\sqrt N}{N}\times 100\% = \frac{100}{\sqrt N}\ \% \]</p>
+<p>100 counts gives about ±10%; 10,000 counts gives about ±1%. To make a count more precise, count for longer (or move the tube closer). The readout shows this percentage for each record, and the graph shows it as an error bar.</p>
+
+<h3>Required practical 12: the inverse-square law for gamma rays</h3>
+<p>Gamma rays spread out equally in all directions from a small source and are hardly absorbed by air. The same number of photons per second passes through every sphere around the source, and the area of a sphere is \(4\pi r^2\). So the intensity, and the corrected count rate, falls as</p>
+<p>\[ C - B = \frac{k}{r^2} \]</p>
+<p><b>The problem:</b> you cannot measure \(r\) directly. The radioactive material sits somewhere inside its holder, and the radiation is detected somewhere inside the tube. What you measure is the distance \(d\) between two convenient marks, which differs from \(r\) by an unknown amount \(d_0\): \(r = d + d_0\).</p>
+<p><b>The solution:</b> rearrange so that \(d_0\) appears in a straight line.</p>
+<p>\[ C - B = \frac{k}{(d + d_0)^2} \quad\Rightarrow\quad \frac{1}{\sqrt{C - B}} = \frac{d}{\sqrt k} + \frac{d_0}{\sqrt k} \]</p>
+<p>A graph of \(1/\sqrt{C-B}\) against \(d\) is a straight line. It confirms the inverse-square law, and it meets the \(d\) axis at \(d = -d_0\).</p>
+<figure>
+<svg viewBox="0 0 560 260" role="img" aria-label="Graph of 1 over root of corrected count rate against distance: a straight line crossing the distance axis at minus d nought" font-family="Inter, sans-serif" font-size="12">
+  <line x1="40" y1="220" x2="530" y2="220" stroke="#AAB7DF"/><line x1="125.7" y1="230" x2="125.7" y2="20" stroke="#AAB7DF"/>
+  <line x1="99.4" y1="220" x2="520" y2="54.5" stroke="#67B7FF" stroke-width="2"/>
+  <g fill="#FFCC66"><circle cx="191.4" cy="183.8" r="4"/><circle cx="257.1" cy="157.9" r="4"/><circle cx="322.9" cy="132.1" r="4"/><circle cx="388.6" cy="106.2" r="4"/><circle cx="454.3" cy="80.4" r="4"/><circle cx="520" cy="54.5" r="4"/></g>
+  <circle cx="99.4" cy="220" r="4" fill="none" stroke="#FF6B8A" stroke-width="2"/>
+  <text x="80" y="246" fill="#FF6B8A">d = −d₀</text>
+  <text x="132" y="34" fill="#AAB7DF">1/√(C − B)</text>
+  <text x="500" y="244" fill="#AAB7DF" text-anchor="end">distance d</text>
+  <text x="129" y="236" fill="#AAB7DF">0</text>
+  <text x="300" y="80" fill="#67B7FF">gradient = 1/√k</text>
+</svg>
+<figcaption>Values from the simulation’s cobalt-60 model: the line crosses the d axis at −0.8 cm.</figcaption>
+</figure>
+<p><b>Method.</b></p>
+<ol>
+<li>Measure the background count over several minutes with the source locked away.</li>
+<li>Using tongs, place the gamma source in its holder in line with the GM tube, on a metre rule or bench scale.</li>
+<li>Record the count at a distance \(d\) for a fixed time (long enough for at least a few hundred counts). Repeat and average.</li>
+<li>Repeat for at least six distances, then return the source to its lead-lined box.</li>
+<li>Calculate \(C\) for each distance, subtract \(B\), and plot \(1/\sqrt{C-B}\) against \(d\).</li>
+</ol>
+<div class="try"><b>Try it.</b> Choose “Required practical 12: cobalt-60”, press Measure background, then Record a count at six or more distances. Or press “Run RP12 for me”. Read where the best-fit line meets the \(d\) axis. The hidden offset in the model is 0.8 cm; with 100 s counts your answer will usually land within about 0.3 cm of it. Count for longer and see the scatter shrink.</div>
+<p><b>Why it must be gamma.</b> Alpha and beta are absorbed by the air, so their count rate falls faster than inverse-square. Try strontium-90 or americium-241 with Graph: 1/√(C − B): the points curve away from a straight line.</p>
+
+<h3>Safety</h3>
+<ul>
+<li>Handle sources with tongs, holding them at arm’s length, and never point them at anyone.</li>
+<li>Keep the time out of the lead-lined box as short as possible.</li>
+<li>Stand as far away as is practical: for gamma, doubling the distance quarters the dose rate.</li>
+<li>Store sources in their lead-lined box, in a locked cabinet, and record when they are used.</li>
+</ul>
+
+<div class="further"><b>Going further: dead time.</b>
+<p>After a GM tube detects one particle, the ionised gas takes a short time (typically 100 to 300 μs) to recover. Any particle arriving in this <b>dead time</b> is not counted. At low count rates this hardly matters; at high count rates a noticeable fraction is missed, so the measured rate is too low. This is one reason not to put the tube too close to a strong source. If the true rate is \(n\) and the dead time is τ, the tube is dead for a fraction of about \(m\tau\) of each second (where \(m\) is the measured rate), so \(m \approx n(1 - m\tau)\). At \(m\) = 1000 s<sup>−1</sup> and τ = 200 μs, about 20% of counts are missed. The simulation ignores dead time.</div>
+</div>
