@@ -14,7 +14,11 @@
     returns to the wheel. If the wheel has turned by half a tooth-and-gap in that
     time, a tooth blocks the returning light and the eyepiece goes dark.
 
-    Three linked pictures:
+    Four linked pictures:
+      0. The wheel face-on, as you would see it standing in front of it (Razi's
+         original view, kept at his request): real speed with motion blur, or
+         slowed 50 times; the light through the gaps, and the returning light
+         that lands on the teeth, averaged as the eye sees them.
       1. The path: lamp, half-silvered plate, wheel, 8633 m, mirror. The chopped
          beam travels out and back (time slowed so that the light can be seen).
       2. The rim of the wheel, magnified, at the point where the beam crosses it:
@@ -179,6 +183,10 @@
       <div class="switchRow">
         <button class="chip" id="btnRecord">This is the darkest: record it</button>
         <button class="chip" id="btnClear">Clear records</button>
+        <div class="seg" id="segFace">
+          <button data-v="real" class="on">Wheel face-on: real speed</button>
+          <button data-v="slow">Slowed 50 times</button>
+        </div>
         <div class="right">
           <button class="chip" id="btnPause">Pause the light</button>
         </div>
@@ -235,7 +243,7 @@ const TRIP_SCREEN = 2.4;                        // seconds on screen for one rou
    4. STATE AND DOM
 ============================================================================ */
 const $ = id => document.getElementById(id);
-const S = { f:0, N:720, D:8633, w:0.3, paused:false, ts:0, phase0:0.25, records:[] };   // phase0 ¼: beam centred in a gap
+const S = { faceSlow:false, f:0, N:720, D:8633, w:0.3, paused:false, ts:0, phase0:0.25, records:[] };   // phase0 ¼: beam centred in a gap
 const cv = $("cv"), ctx = cv.getContext("2d");
 
 /* ============================================================================
@@ -272,12 +280,24 @@ function layout(){
   const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect(); if (r.width < 20) return false;
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   const top = ($("readout").offsetTop + $("readout").offsetHeight + 6) * d, W = cv.width, H = cv.height, gap = 10 * d;
-  const wide = W > 1.3 * (H - top);
-  const path = { x: 0, y: top, w: W, h: (H - top) * (wide ? 0.34 : 0.26) };
-  const lowY = path.y + path.h + gap, lowH = H - lowY;
-  const rim = wide ? { x: 0, y: lowY, w: W * 0.42, h: lowH } : { x: 0, y: lowY, w: W, h: lowH * 0.48 };
-  const gr = wide ? { x: rim.w + gap, y: lowY, w: W - rim.w - gap, h: lowH } : { x: 0, y: lowY + rim.h + gap, w: W, h: lowH - rim.h - gap };
-  G = { d, W, H, path, rim, gr }; return true;
+  const wide = W > 1.3 * (H - top), Hs = H - top;
+  let face, path, rim, gr;
+  if (wide){
+    // top row: the wheel face-on (left) beside the path; bottom row: the magnified rim (under the wheel) beside the graph
+    const topH = Hs * 0.42, leftW = W * 0.36, lowY = top + topH + gap;
+    face = { x: 0, y: top, w: leftW, h: topH };
+    path = { x: leftW + gap, y: top, w: W - leftW - gap, h: topH };
+    rim = { x: 0, y: lowY, w: leftW, h: H - lowY };
+    gr = { x: leftW + gap, y: lowY, w: W - leftW - gap, h: H - lowY };
+  } else {
+    // phone: path across the top; wheel and rim side by side; graph below
+    const pH = Hs * 0.22, mH = Hs * 0.36, half = (W - gap) / 2;
+    path = { x: 0, y: top, w: W, h: pH };
+    face = { x: 0, y: top + pH + gap, w: half, h: mH };
+    rim = { x: half + gap, y: top + pH + gap, w: half, h: mH };
+    gr = { x: 0, y: top + pH + mH + 2 * gap, w: W, h: H - (top + pH + mH + 2 * gap) };
+  }
+  G = { d, W, H, face, path, rim, gr, wide }; return true;
 }
 function box(b){ ctx.strokeStyle = "rgba(170,183,223,0.25)"; ctx.lineWidth = G.d; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
 function label(t, x, y, col = MUTED, align = "left", size = 11.5){ ctx.fillStyle = col; ctx.font = `${size * G.d}px Inter, system-ui, sans-serif`; ctx.textAlign = align; ctx.fillText(t, x, y); }
@@ -287,7 +307,8 @@ const outLight = t => T(rimPhase(t));
 /* 6a. The path: lamp → plate → wheel → 8633 m → mirror, and back to the eyepiece */
 function drawPath(b){
   const d = G.d; box(b);
-  const yA = b.y + b.h * 0.42, yB = yA + 10 * d, xL = b.x + 34 * d, xP = b.x + 110 * d, xW = b.x + 190 * d, xM = b.x + b.w - 40 * d;
+  const narrow = b.w < 520 * d, yA = b.y + b.h * 0.42, yB = yA + 10 * d;
+  const xL = b.x + (narrow ? 18 : 34) * d, xP = narrow ? b.x + b.w * 0.22 : b.x + 110 * d, xW = narrow ? b.x + b.w * 0.4 : b.x + 190 * d, xM = b.x + b.w - (narrow ? 20 : 40) * d;
   const tt = tripTime();
   // lamp and eyepiece
   ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(xL, yA, 7 * d, 0, 2 * Math.PI); ctx.fill(); label("lamp", xL, yA + 22 * d, MUTED, "center");
@@ -295,11 +316,11 @@ function drawPath(b){
   label("eyepiece", xP, yB + 54 * d, MUTED, "center");
   // half-silvered plate
   ctx.strokeStyle = "rgba(170,183,223,0.9)"; ctx.lineWidth = 2.5 * d; ctx.beginPath(); ctx.moveTo(xP - 12 * d, yA - 12 * d); ctx.lineTo(xP + 12 * d, yB + 12 * d); ctx.stroke();
-  label("half-silvered", xP, yA - 30 * d, MUTED, "center"); label("plate", xP, yA - 17 * d, MUTED, "center");
+  if (!narrow) label("half-silvered", xP, yA - 30 * d, MUTED, "center"); label("plate", xP, yA - 17 * d, MUTED, "center");
   // lamp to plate (steady)
   ctx.strokeStyle = "rgba(255,204,102,0.9)"; ctx.lineWidth = 3 * d; ctx.beginPath(); ctx.moveTo(xL + 8 * d, yA); ctx.lineTo(xP, yA); ctx.stroke();
   // wheel (edge-on)
-  ctx.fillStyle = "#2a3350"; ctx.fillRect(xW - 4 * d, yA - 34 * d, 8 * d, 68 * d); label("toothed wheel", xW, yA - 40 * d, MUTED, "center");
+  ctx.fillStyle = "#2a3350"; ctx.fillRect(xW - 4 * d, yA - 34 * d, 8 * d, 68 * d); label(narrow ? "wheel" : "toothed wheel", xW, yA - 40 * d, MUTED, "center");
   // mirror
   ctx.fillStyle = "#cfd8f0"; ctx.fillRect(xM, yA - 22 * d, 5 * d, 52 * d); label("mirror", xM, yA - 28 * d, MUTED, "center");
   // break in the line, with the distance
@@ -322,12 +343,67 @@ function drawPath(b){
   // mirror turn-around
   ctx.strokeStyle = "rgba(255,204,102,0.35)"; ctx.lineWidth = 1 * d; ctx.beginPath(); ctx.moveTo(xM, yA); ctx.lineTo(xM, yB); ctx.stroke();
   label("out", xW + 14 * d, yA - 6 * d, GOLD); label("back", xW + 14 * d, yB + 16 * d, GOLD);
-  label(`time slowed ${fmtBig(slow())} times`, b.x + b.w - 10 * d, b.y + 16 * d, MUTED, "right");
+  if (!narrow) label(`time slowed ${fmtBig(slow())} times`, b.x + b.w - 10 * d, b.y + 16 * d, MUTED, "right");
 }
+/* 6a′. The wheel face-on: what you would see standing in front of it, looking back towards the lamp.
+   It turns at its real speed (or slowed 50 times); fast motion is blurred, as the eye blurs it.
+   The beam crosses the rim at 12 o'clock. Two glows, both averaged over time as the eye sees them:
+     gold: lamp light coming through the gaps towards you;
+     red:  light returning from the mirror that lands on the front faces of the teeth. */
+const ND = 72;                                    // teeth drawn (the real wheel had 720)
+let faceAngle = 0;
+function stepFace(dt){ faceAngle += 2 * Math.PI * S.f * dt / (S.faceSlow ? 50 : 1); }
+function blockedGlow(){                           // mean fraction of returning light that lands on teeth
+  const M = 200; let num = 0, den = 0, s = shift();
+  for (let i = 0; i < M; i++){ const x = (i + 0.5) / M, a = T(x); num += a * (1 - T(x + s)); den += a * a; }
+  return num / den;
+}
+let lastFaceAngle = 0;
+function drawFace(b){
+  const d = G.d; box(b);
+  const narrow = b.w < 320 * d;
+  label(narrow ? "the wheel, face-on" : "face-on: what you would see in front of the wheel", b.x + 10 * d, b.y + 16 * d);
+  const R = Math.min(b.w * 0.3, (b.h - 78 * d) / 2), cx = b.x + b.w / 2, cy = b.y + 44 * d + R;
+  const pitch = 2 * Math.PI / ND, sweep = Math.abs(faceAngle - lastFaceAngle);
+  const K = Math.max(1, Math.min(18, Math.ceil(sweep / (pitch / 5))));     // motion-blur sub-frames
+  // disc and hub
+  ctx.fillStyle = "#1b2238"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = "rgba(212,175,106,0.5)"; ctx.lineWidth = 1.5 * d; ctx.stroke();
+  ctx.fillStyle = "#3a4258"; ctx.beginPath(); ctx.arc(cx, cy, R * 0.12, 0, 2 * Math.PI); ctx.fill();
+  // spokes and teeth, blurred over the angle swept since the last frame
+  ctx.globalAlpha = 1 / K;
+  for (let k = 0; k < K; k++){
+    const a0 = lastFaceAngle + (faceAngle - lastFaceAngle) * (k + 0.5) / K;
+    ctx.strokeStyle = "rgba(170,183,223,0.6)"; ctx.lineWidth = 3 * d;
+    for (let j = 0; j < 6; j++){ const a = a0 + j * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R * 0.14, cy + Math.sin(a) * R * 0.14); ctx.lineTo(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9); ctx.stroke(); }
+    ctx.fillStyle = "#d4af6a";
+    for (let i = 0; i < ND; i++){
+      const a = a0 + i * pitch; ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+      ctx.fillRect(R * 0.98, -R * pitch / 4, R * 0.1, R * pitch / 2); ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1; lastFaceAngle = faceAngle;
+  // the light at 12 o'clock on the rim
+  const sx = cx, sy = cy - R * 1.03, still = S.f === 0;
+  const through = still ? 1 : 0.5;                                    // lamp light reaching you through the gaps
+  const onTeeth = still ? 0 : blockedGlow();                          // returning light caught on the teeth
+  const glow = (r, rgb, a) => { if (a < 0.02) return; const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 2 * Math.PI); ctx.fill(); };
+  glow(26 * d, "255,107,138", Math.min(0.9, onTeeth));
+  glow(14 * d, "255,220,150", 0.95 * through);
+  // the zoom box, matching the magnified panel
+  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.setLineDash([3 * d, 3 * d]); ctx.lineWidth = d;
+  ctx.strokeRect(sx - 14 * d, sy - 14 * d, 28 * d, 28 * d); ctx.setLineDash([]);
+  if (!narrow) label(G.wide ? "magnified below ↓" : "magnified →", sx - 18 * d, sy + 4 * d, MUTED, "right", 10.5);
+  label(narrow ? `${ND} of 720 teeth drawn` : `drawn with ${ND} teeth; Fizeau’s had 720 · ${S.faceSlow ? "slowed 50 times" : "real speed"}`, b.x + b.w / 2, b.y + b.h - 8 * d, MUTED, "center", 10.5);
+  if (!still && onTeeth > 0.3 && !narrow) label("light lands on the teeth", sx + 18 * d, sy + 4 * d, RED, "left", 10.5);
+}
+
 /* 6b. The rim, magnified, where the beam crosses it. Teeth move downwards. */
 function drawRim(b){
   const d = G.d; box(b);
-  label("the rim at the beam, magnified (time slowed)", b.x + 10 * d, b.y + 16 * d);
+  const narrow = b.w < 320 * d;
+  label(narrow ? "the rim, magnified" : "the rim at the beam, magnified (time slowed)", b.x + 10 * d, b.y + 16 * d);
   const cx = b.x + b.w * 0.5, cy = b.y + b.h * 0.55, P = Math.min(b.h * 0.34, b.w * 0.42), tw = 34 * d;   // P: screen size of one period
   const ph = rimPhase(S.ts);
   ctx.save(); ctx.beginPath(); ctx.rect(b.x + 1, b.y + 24 * d, b.w - 2, b.h - 26 * d); ctx.clip();
@@ -353,13 +429,13 @@ function drawRim(b){
   if (ret > 0.05 && T(ph) < 0.5){ ctx.fillStyle = `rgba(255,107,138,${(0.7 * ret * (1 - T(ph))).toFixed(3)})`; ctx.beginPath(); ctx.arc(cx + tw / 2, cy + 6 * d, 9 * d, 0, 2 * Math.PI); ctx.fill(); }
   ctx.restore();
   // arrows and labels
-  label("from the lamp →", b.x + 10 * d, cy - 14 * d, GOLD);
-  label("→ to the mirror", b.x + b.w - 10 * d, cy - 14 * d, GOLD, "right");
-  label("← back from the mirror", b.x + b.w - 10 * d, cy + 26 * d, GOLD, "right");
-  label("← to the eyepiece", b.x + 10 * d, cy + 26 * d, GOLD);
-  label("teeth move ↓", cx + tw / 2 + 8 * d, b.y + 40 * d, MUTED);
+  label(narrow ? "lamp →" : "from the lamp →", b.x + 6 * d, cy - 14 * d, GOLD, "left", narrow ? 10 : 11.5);
+  label(narrow ? "→ mirror" : "→ to the mirror", b.x + b.w - 6 * d, cy - 14 * d, GOLD, "right", narrow ? 10 : 11.5);
+  label(narrow ? "← mirror" : "← back from the mirror", b.x + b.w - 6 * d, cy + 26 * d, GOLD, "right", narrow ? 10 : 11.5);
+  label(narrow ? "← eye" : "← to the eyepiece", b.x + 6 * d, cy + 26 * d, GOLD, "left", narrow ? 10 : 11.5);
+  if (!narrow) label("teeth move ↓", cx + tw / 2 + 8 * d, b.y + 40 * d, MUTED);
   const turned = shift();
-  label(`while the light is away, the rim moves ${turned.toFixed(2)} of a tooth-and-gap`, b.x + b.w / 2, b.y + b.h - 10 * d, turned % 1 > 0.4 && turned % 1 < 0.6 ? RED : INK, "center", 12);
+  label(narrow ? `moves ${turned.toFixed(2)} of a tooth-and-gap` : `while the light is away, the rim moves ${turned.toFixed(2)} of a tooth-and-gap`, b.x + b.w / 2, b.y + b.h - 10 * d, turned % 1 > 0.4 && turned % 1 < 0.6 ? RED : INK, "center", narrow ? 10 : 12);
 }
 /* 6c. Brightness against wheel speed, with the eyepiece */
 function drawGraph(b){
@@ -401,7 +477,7 @@ function drawGraph(b){
 function draw(){
   if (!layout()) return;
   ctx.fillStyle = "#03050b"; ctx.fillRect(0, 0, G.W, G.H);
-  drawPath(G.path); drawRim(G.rim); drawGraph(G.gr);
+  drawFace(G.face); drawPath(G.path); drawRim(G.rim); drawGraph(G.gr);
 }
 
 /* ============================================================================
@@ -440,6 +516,8 @@ $("f").oninput = e => { S.f = +e.target.value; changed(); };
 $("n").oninput = e => { S.N = +e.target.value; changed(); S.records = []; };
 $("d").oninput = e => { S.D = Math.round(10 ** +e.target.value); changed(); S.records = []; };
 $("w").oninput = e => { S.w = +e.target.value; sync(); };
+document.querySelectorAll("#segFace button").forEach(b => b.onclick = () => { S.faceSlow = b.dataset.v === "slow";
+  document.querySelectorAll("#segFace button").forEach(x => x.classList.toggle("on", x === b)); });
 $("btnPause").onclick = () => { S.paused = !S.paused; sync(); };
 $("btnRecord").onclick = () => { S.records.push({ f: S.f, b: brightness(shift()) }); };
 $("btnClear").onclick = () => { S.records = []; };
@@ -484,6 +562,7 @@ let last = performance.now();
 function frame(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!S.paused) S.ts += dt / slow();
+  stepFace(dt);
   updateReadout(); draw();
   requestAnimationFrame(frame);
 }
