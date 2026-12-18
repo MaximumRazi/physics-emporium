@@ -1,0 +1,41 @@
+<div class="content">
+<h2>Orbits and escape</h2>
+<p>A satellite in orbit is falling all the time. It is also moving sideways so fast that, as it falls, the Earth’s surface curves away beneath it, and it never gets any closer.</p>
+
+<h3>Circular orbits</h3>
+<figure>
+<svg viewBox="0 0 560 220" role="img" aria-label="A satellite in a circular orbit, with its velocity along the orbit and the gravitational force towards the Earth" font-family="Inter, sans-serif" font-size="12">
+  <circle cx="200" cy="110" r="40" fill="#3f7fd6"/><text x="200" y="114" fill="#fff" text-anchor="middle">Earth</text>
+  <circle cx="200" cy="110" r="90" fill="none" stroke="rgba(255,204,102,0.6)" stroke-dasharray="5 4"/>
+  <circle cx="290" cy="110" r="6" fill="#FFCC66"/>
+  <line x1="290" y1="110" x2="290" y2="40" stroke="#7CFFB2" stroke-width="2.5"/><path d="M290 36 l-6 10 h12 z" fill="#7CFFB2"/>
+  <text x="298" y="50" fill="#7CFFB2">velocity v (along the orbit)</text>
+  <line x1="290" y1="110" x2="240" y2="110" stroke="#67B7FF" stroke-width="2.5"/><path d="M236 110 l10 -6 v12 z" fill="#67B7FF"/>
+  <text x="300" y="134" fill="#67B7FF">gravitational force F = GMm/r²</text><text x="300" y="150" fill="#67B7FF">towards the centre of the Earth</text>
+  <line x1="200" y1="110" x2="200" y2="20" stroke="rgba(255,255,255,0.3)"/><text x="206" y="66" fill="#AAB7DF">r</text>
+</svg>
+<figcaption>Gravity provides exactly the centripetal force needed for a circle.</figcaption>
+</figure>
+<p>For a circular orbit, gravity provides the centripetal force:</p>
+<p style="text-align:center">\( \dfrac{GMm}{r^2} = \dfrac{mv^2}{r} \;\Rightarrow\; v = \sqrt{\dfrac{GM}{r}} \)</p>
+<p>The satellite’s mass m cancels, so every object at the same radius orbits at the same speed. Using v = 2πr/T gives <b>Kepler’s third law</b>:</p>
+<p style="text-align:center">\( T^2 = \dfrac{4\pi^2}{GM}\,r^3, \qquad T^2 \propto r^3 \)</p>
+<p>Low orbits are fast: at 400 km up (the International Space Station), v = 7.7 km s<sup>−1</sup> and T = 92 minutes.</p>
+
+<h3>Geostationary orbits</h3>
+<p>A geostationary satellite stays above the same point on the equator. It must orbit in the same direction as the Earth turns, with a period of 24 hours, above the equator. Putting T = 24 h into Kepler’s third law gives r = 42 200 km from the centre, about 35 800 km above the surface. Satellite dishes for TV can then point at a fixed spot in the sky.</p>
+
+<h3>Escape velocity</h3>
+<p>To escape completely, a projectile’s kinetic energy must be enough to climb all the way to V = 0 at infinity:</p>
+<p style="text-align:center">\( \tfrac{1}{2}mv^2 = \dfrac{GMm}{R} \;\Rightarrow\; v_\text{esc} = \sqrt{\dfrac{2GM}{R}} \)</p>
+<p>From the Earth’s surface this is 11.2 km s<sup>−1</sup>. It is √2 times the circular orbit speed at the same radius. Below the circular speed a launched object falls back in; between the two it follows an ellipse; above the escape speed it leaves for good.</p>
+
+<div class="try"><b>Try it.</b> Click <i>Earth</i>, then try <i>A circular orbit</i> and <i>Geostationary orbit</i>. Then choose <i>Launch a test mass</i>, press somewhere, and drag: the readout shows your launch speed beside the circular and escape speeds for that point. Try one launch just below the circular speed, one between, and one above the escape speed.</div>
+
+<div class="further">
+<b>Going further: energy in orbit</b>
+<p>In a circular orbit, the kinetic energy is \( E_k = \tfrac{1}{2}mv^2 = \dfrac{GMm}{2r} \) and the potential energy is \( E_p = -\dfrac{GMm}{r} \), so the total is</p>
+<p style="text-align:center">\( E = -\dfrac{GMm}{2r}. \)</p>
+<p>Something surprising follows. If air resistance slowly takes energy away, E becomes more negative, so r gets <b>smaller</b> and the speed √(GM/r) gets <b>bigger</b>: drag makes a satellite speed up. <b>Challenge:</b> show that the satellite gains exactly as much kinetic energy as it loses to drag, while its potential energy falls by twice that.</p>
+</div>
+</div>

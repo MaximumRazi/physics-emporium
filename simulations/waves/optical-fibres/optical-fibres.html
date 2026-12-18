@@ -1,984 +1,588 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Mr Hassan’s Optical Fibre Laboratory</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Optical Fibre Laboratory (v2)
+
+  WHAT IT SHOWS
+    Top: packets of light (the 1s of a digital signal) travelling along the fibre
+    on several paths and, for an LED, in several colours, spreading out as they go;
+    plus a single ray entering at a chosen angle, trapped by total internal
+    reflection or escaping if it meets the boundary below the critical angle.
+    Bottom: a stream of light pulses (digital bits) before and after the fibre,
+    spread out by dispersion, and what a receiver reads from them.
+
+  PHYSICS MODEL
+    Refraction at the fibre end:   sin θ(air) = n₁ sin θ(core)
+    Critical angle:                sin θc = n₂ / n₁
+    Acceptance angle (in air):     sin θa = √(n₁² − n₂²)
+    Modal dispersion, step-index:  Δt = (n₁L/c)(n₁/n₂ − 1)   (straight ray vs ray at θc)
+    Modal dispersion, graded-index:Δt ≈ n₁LΔ²/(8c), Δ = (n₁ − n₂)/n₁
+    Single-mode fibre:             one path only, so no modal dispersion
+    Material dispersion:           Δt = D L Δλ, D = 100 ps nm⁻¹ km⁻¹ at 850 nm, 3 at 1310 nm;
+                                   source width Δλ: LED 40 nm, laser 1 nm
+    Total spread:                  added in quadrature
+    Attenuation (absorption):      2.5 dB/km for multimode at 850 nm, 0.35 dB/km for
+                                   single-mode at 1310 nm; the receiver amplifies the
+                                   signal (∝ optical power), so relative noise ∝ 1/power
+    Receiver:                      samples the middle of each bit slot; above half
+                                   the expected peak reads 1, otherwise 0
+
+  GENOME LINKS
+    AQA 7408 section 3.3.2.3 (refraction at a plane surface): critical angle, total
+    internal reflection, step-index fibre, cladding, modal and material dispersion,
+    absorption, pulse broadening.
+
+  CHANGES FROM v1
+    Ray angles now come from the critical angle of the core and cladding (v1 used an
+    invented formula), so the simulation supports calculations.
+
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants  4. State and DOM  5. Physics
+    6. Drawing: fibre  7. Drawing: pulses  8. Readouts  9. Controls and presets
+    10. Explainer tabs  11. Start-up
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
 <style>
-  :root{
-    --bg:#0b1020;
-    --panel:#111a33;
-    --text:#f1f5f9;
-    --muted:#94a3b8;
-    --accent:#3b82f6;
-    --good:#22c55e;
-    --warn:#f59e0b;
-    --bad:#ef4444;
-    --border:rgba(255,255,255,0.12);
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{
-    margin:0;
-    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
-    color:var(--text);
-    background: radial-gradient(1200px 800px at 20% 10%, #18245a 0%, var(--bg) 62%);
-  }
-  .wrap{max-width:1180px;margin:0 auto;padding:10px 12px;}
-  .header{
-    display:flex;justify-content:space-between;gap:12px;align-items:baseline;
-    margin-bottom:8px;
-  }
-  h1{margin:0;font-size:18px;letter-spacing:.2px;}
-  .sub{color:var(--muted);font-size:12.5px;line-height:1.35;margin:0;max-width:780px;}
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
 
-  .controls{
-    background: rgba(17,26,51,0.78);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:10px;
-    display:grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap:8px;
-    align-items:end;
-  }
-  .control{
-    background: rgba(2,6,23,0.35);
-    border:1px solid rgba(255,255,255,0.10);
-    border-radius:12px;
-    padding:8px 10px 7px 10px;
-    min-width:0;
-  }
-  .c2{grid-column:span 2}
-  .c3{grid-column:span 3}
-  .c4{grid-column:span 4}
-  .c6{grid-column:span 6}
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:48% 52%; gap:8px; }
+  .graphs{ display:grid; grid-template-columns:1fr; gap:8px; min-height:0; }
+  .graphs .panel{ min-height:0; }
+  .gtitle{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); pointer-events:none; line-height:1.5; font-variant-numeric:tabular-nums; }
+  .gtitle .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .gtitle .val{ color:var(--ink); } .gtitle .warn{ color:var(--warn); } .gtitle .good{ color:var(--accent2); }
+  .gtitle .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .banner{ position:absolute; right:10px; bottom:8px; font-family:var(--font-ui); font-size:0.8rem; color:var(--warn);
+           background:rgba(4,6,12,0.8); border:1px solid rgba(255,204,102,0.35); border-radius:8px; padding:4px 9px; display:none; }
+  .banner.show{ display:block; }
+  .foodRow{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .foodRow span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip.on{ border-color:var(--border2); background:rgba(103,183,255,0.16); }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
 
-  .label{
-    display:flex;justify-content:space-between;gap:10px;
-    color:var(--muted);font-size:12px;margin-bottom:6px;white-space:nowrap;
-  }
-  .label .v{color:var(--text);font-weight:800}
-  select, input[type="range"], button{width:100%;font-size:14px;}
-  select{
-    padding:7px 8px;
-    border-radius:10px;
-    border:1px solid rgba(255,255,255,0.18);
-    background: rgba(2,6,23,0.68);
-    color:var(--text);
-    outline:none;
-  }
-  input[type="range"]{margin:0}
-  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
-  button{
-    padding:9px 10px;
-    border-radius:10px;
-    border:1px solid rgba(59,130,246,0.45);
-    background: rgba(59,130,246,0.18);
-    color:var(--text);
-    font-weight:900;
-    cursor:pointer;
-  }
-  button.secondary{
-    border:1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.06);
-    font-weight:800;
-  }
-  button.danger{
-    border:1px solid rgba(239,68,68,0.35);
-    background: rgba(239,68,68,0.14);
-  }
-  button:active{transform:translateY(1px)}
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .readout .good{ color:var(--accent2); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
 
-  .tabs{display:flex;gap:8px;margin-top:8px}
-  .tabBtn{
-    border:1px solid rgba(255,255,255,0.16);
-    background: rgba(2,6,23,0.35);
-    color: var(--muted);
-    padding:6px 10px;border-radius:999px;cursor:pointer;
-    font-weight:900;font-size:12.5px;user-select:none;
-  }
-  .tabBtn.active{
-    border:1px solid rgba(59,130,246,0.55);
-    background: rgba(59,130,246,0.18);
-    color: var(--text);
-  }
-  .pane{display:none}
-  .pane.active{display:block}
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
 
-  .grid{
-    margin-top:10px;
-    display:grid;
-    grid-template-columns: 1.55fr 1fr;
-    gap:10px;
-    align-items:start;
-  }
-  .panel{
-    background: rgba(17,26,51,0.78);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:10px;
-  }
-  .ptitle{
-    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
-    margin-bottom:8px;
-  }
-  .ptitle .t{font-size:14px;font-weight:900}
-  .pill{
-    font-size:12px;color:var(--muted);
-    border:1px solid rgba(255,255,255,0.12);
-    background: rgba(2,6,23,0.30);
-    padding:2px 8px;border-radius:999px;white-space:nowrap;
-  }
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
 
-  canvas{
-    width:100%;
-    height:220px;
-    display:block;
-    border-radius:12px;
-    border:1px solid rgba(255,255,255,0.12);
-    background: rgba(2,6,23,0.85);
-  }
-  #scopeCanvas{height:210px}
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
 
-  .bitsBox{
-    margin-top:8px;
-    border:1px solid rgba(255,255,255,0.12);
-    background: rgba(2,6,23,0.30);
-    border-radius:12px;
-    padding:8px 10px;
-  }
-  .bitsRow{
-    display:grid;
-    grid-template-columns: 95px 1fr;
-    gap:10px;
-    align-items:start;
-    margin: 5px 0;
-  }
-  .bitsLabel{color:var(--muted);font-size:12px;white-space:nowrap}
-  .bits{
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    font-size:12.5px;line-height:1.35;word-break:break-word;
-  }
-  .bitOk{color:var(--good)}
-  .bitBad{color:var(--bad);font-weight:900;text-decoration:underline}
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
 
-  .qa{
-    background: rgba(17,26,51,0.78);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:12px 14px;
-    color:var(--muted);
-    line-height:1.55;
-    font-size:13px;
-    margin-top:10px;
-  }
-  .qa h3{margin:12px 0 6px 0;color:var(--text);font-size:14px}
-  .qa ul{margin:8px 0 0 18px}
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:70vh; min-height:420px; grid-template-rows:44% 56%; }
 
-  @media (max-width: 980px){
-    .grid{grid-template-columns:1fr}
-  }
-  @media (max-width: 860px){
-    .controls{grid-template-columns: repeat(6, 1fr);}
-    .c2,.c3,.c4,.c6{grid-column:span 6}
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
   }
 </style>
 </head>
-<body>
-<div class="wrap">
 
-  <div class="header">
-    <div>
-      <h1>Mr Hassan’s Optical Fibre Laboratory</h1>
-      <p class="sub">Watch <b>pulse broadening</b> from modal and material dispersion. Then see what the receiver reads (threshold decoding) and how <b>bit accuracy</b> collapses when pulses overlap or noise rises.</p>
-    </div>
-    <div class="pill" id="statusPill">Ready</div>
-  </div>
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Optical Fibre Laboratory</h1></div>
 
-  <div class="controls">
-    <div class="control c3">
-      <div class="label"><span>Fibre type</span><span class="v" id="modeLbl">Step-index</span></div>
-      <select id="mode">
-        <option value="step">Step-index (multimode)</option>
-        <option value="graded">Graded-index</option>
-      </select>
-    </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="how">How an optical fibre works</button>
+    <button class="tab" data-tab="dispersion">Pulse broadening</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
 
-    <div class="control c3">
-      <div class="label"><span>Light source</span><span class="v" id="srcLbl">Laser</span></div>
-      <select id="source">
-        <option value="laser">Laser (monochromatic)</option>
-        <option value="led">LED (wide spectrum)</option>
-      </select>
-    </div>
-
-    <!-- (CHANGE #1) Length now 0.2 to 100 km -->
-    <div class="control c2">
-      <div class="label"><span>Length</span><span class="v" id="lenLbl">2.0 km</span></div>
-      <input id="len" type="range" min="0.2" max="100" step="0.5" value="2.0" />
-    </div>
-
-    <div class="control c2">
-      <div class="label"><span>Bit rate</span><span class="v" id="brLbl">200 Mb/s</span></div>
-      <input id="br" type="range" min="50" max="800" step="10" value="200" />
-    </div>
-
-    <div class="control c2">
-      <div class="label"><span>Modes</span><span class="v" id="mLbl">7</span></div>
-      <input id="modes" type="range" min="1" max="15" step="1" value="7" />
-    </div>
-
-    <div class="control c4">
-      <div class="label"><span>Core diameter (relative)</span><span class="v" id="coreLbl">1.00×</span></div>
-      <input id="coreScale" type="range" min="0.35" max="1.35" step="0.01" value="1.00" />
-      <div class="label" style="margin-top:6px"><span>Interpretation</span><span class="v" id="coreNote">baseline</span></div>
-    </div>
-
-    <div class="control c4">
-      <div class="label"><span>n<sub>core</sub></span><span class="v" id="nCoreLbl">1.480</span></div>
-      <input id="nCore" type="range" min="1.450" max="1.520" step="0.001" value="1.480" />
-      <div class="label" style="margin-top:6px"><span>n<sub>clad</sub></span><span class="v" id="nCladLbl">1.468</span></div>
-      <input id="nClad" type="range" min="1.430" max="1.510" step="0.001" value="1.468" />
-    </div>
-
-    <div class="control c4">
-      <div class="label"><span>Material dispersion (LED)</span><span class="v" id="matLbl">medium</span></div>
-      <input id="mat" type="range" min="0" max="1" step="0.01" value="0.55" />
-      <div class="label" style="margin-top:6px"><span>Noise σ</span><span class="v" id="noiseLbl">0.003</span></div>
-      <input id="noise" type="range" min="0" max="0.20" step="0.001" value="0.003" />
-    </div>
-
-    <div class="control c6">
-      <div class="label"><span>Run</span><span class="v">send + decode</span></div>
-      <div class="btnrow">
-        <button id="send">Send signal</button>
-        <button class="secondary" id="rand">Randomise</button>
-        <button class="secondary" id="pause">Pause</button>
-        <button class="danger" id="reset">Reset</button>
-      </div>
-    </div>
-
-    <div class="control c6">
-      <div class="label"><span>Metrics</span><span class="v" id="metricPill">Accuracy: — · SNR: — · BER: —</span></div>
-      <div class="bitsBox">
-        <div class="bitsRow">
-          <div class="bitsLabel">Input bits</div>
-          <div class="bits" id="inBits">—</div>
-        </div>
-        <div class="bitsRow">
-          <div class="bitsLabel">Output bits</div>
-          <div class="bits" id="outBits">—</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="tabs">
-    <div class="tabBtn active" id="tabSim">Simulation</div>
-    <div class="tabBtn" id="tabQA">Student Q&amp;A</div>
-  </div>
-
-  <div class="pane active" id="paneSim">
-    <div class="grid">
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
       <div class="panel">
-        <div class="ptitle">
-          <div class="t">Fibre view (modes travelling)</div>
-          <div class="pill">Input (grey) vs Output (green)</div>
-        </div>
-        <canvas id="fibreCanvas"></canvas>
-
-        <div class="ptitle" style="margin-top:10px">
-          <div class="t">Comparator scope</div>
-          <div class="pill">threshold decode + sample dots</div>
-        </div>
-        <canvas id="scopeCanvas"></canvas>
+        <canvas id="fibre"></canvas>
+        <div class="readout" id="readout"></div>
       </div>
-
-      <div class="panel">
-        <div class="ptitle">
-          <div class="t">What narrowing the core does</div>
-          <div class="pill">fewer modes → less modal dispersion</div>
-        </div>
-        <div style="color:var(--muted);font-size:13px;line-height:1.5">
-          <p style="margin:0 0 10px 0">
-            Narrower core → fewer modes → smaller spread in arrival times → cleaner pulses.
-            LED can still broaden pulses via <b>material dispersion</b>.
-          </p>
-          <p style="margin:0">
-            Suggested demo: step-index + LED + long fibre, then narrow the core and watch the pulses separate again.
-          </p>
-        </div>
+      <div class="graphs">
+        <div class="panel"><canvas id="scope"></canvas><div class="gtitle" id="scopeTitle"></div></div>
       </div>
     </div>
-  </div>
 
-  <div class="pane" id="paneQA">
-    <div class="qa">
-      <h3>Modal vs material dispersion</h3>
-      <ul>
-        <li><b>Modal dispersion:</b> different paths arrive at different times (worst for step-index multimode).</li>
-        <li><b>Material dispersion:</b> different wavelengths travel at different speeds (worse for LED than laser).</li>
-      </ul>
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segType">
+          <button data-v="step" class="on">Step-index</button>
+          <button data-v="graded">Graded-index</button>
+          <button data-v="single">Single-mode</button>
+        </div>
+        <div class="seg" id="segSrc">
+          <button data-v="led" class="on">LED</button>
+          <button data-v="laser">Laser</button>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label>Core index n₁ <output id="oN1"></output></label>
+          <input type="range" id="n1" min="1.40" max="1.60" step="0.005"></div>
+        <div class="slider"><label>Cladding index n₂ <output id="oN2"></output></label>
+          <input type="range" id="n2" min="1.00" max="1.595" step="0.005"></div>
+        <div class="slider"><label>Ray angle entering the fibre <output id="oAng"></output></label>
+          <input type="range" id="ang" min="0" max="60" step="0.5"></div>
+        <div class="slider"><label>Fibre length L <output id="oL"></output></label>
+          <input type="range" id="L" min="0" max="100" step="1"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
 
-      <h3>Noise σ</h3>
-      <p>σ sets the typical size of random fluctuations added to the received signal (detector/electronics noise).</p>
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="sliders">
+          <div class="slider"><label>Bit rate <output id="oRate"></output></label>
+            <input type="range" id="rate" min="0" max="100" step="1"></div>
+          <div class="slider"><label>Receiver noise <output id="oNoise"></output></label>
+            <input type="range" id="noise" min="0" max="0.02" step="0.0005"></div>
+        </div>
+        <div class="switchRow"><button class="act" id="btnBits">New bit pattern</button></div>
+      </details>
 
-      <h3>Accuracy and BER</h3>
-      <p>Accuracy is the % of bits decoded correctly. BER is the fraction wrong. Overlap (ISI) can break decoding even with low noise.</p>
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Refraction (Snell’s law)</td><td>\( n_1 \sin\theta_1 = n_2 \sin\theta_2 \)</td></tr>
+            <tr><td>Critical angle</td><td>\( \sin\theta_c = \dfrac{n_2}{n_1} \)</td></tr>
+            <tr><td>Acceptance angle (in air)</td><td>\( \sin\theta_a = \sqrt{n_1^2 - n_2^2} \)</td></tr>
+            <tr><td>Modal dispersion, step-index</td><td>\( \Delta t = \dfrac{n_1 L}{c}\left(\dfrac{n_1}{n_2} - 1\right) \)</td></tr>
+            <tr><td>Material dispersion</td><td>\( \Delta t = D\,L\,\Delta\lambda \), D = 100 ps nm⁻¹ km⁻¹ at 850 nm, 3 ps nm⁻¹ km⁻¹ at 1310 nm</td></tr>
+          </table>
+          <p><b>Model limits.</b> Light of wavelength 850 nm (1310 nm for single-mode). LED spectral width 40 nm, laser 1 nm. Absorption 2.5 dB/km (multimode) or 0.35 dB/km (single-mode). The modal spread compares the straight-through ray with the steepest ray the fibre can trap. Typical, not manufacturer, values.</p>
+        </div>
+      </details>
     </div>
-  </div>
+  </section>
 
+  <section class="tabPanel" id="tab-how"></section>
+  <section class="tabPanel" id="tab-dispersion"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
 </div>
 
 <script>
-/* ============================================================
-   Mr Hassan’s Optical Fibre Laboratory
-   CHANGE #1: length up to 100 km (with sane scaling)
-   CHANGE #2: hide fidelity metrics/output bits until animation ends
-   ============================================================ */
+/* ============================================================================
+   3. CONSTANTS
+============================================================================ */
+const C = 3.00e8;                         // m/s
+const D_MAT = { multi:100e-12, single:3e-12 };   // material dispersion, s per nm per km: 850 nm (multimode), 1310 nm (single-mode)
+const WIDTH = { led:40, laser:1 };        // source spectral width, nm
+const ALPHA = { step:2.5, graded:2.5, single:0.35 };   // attenuation, dB/km
+const NBITS = 16;
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
 
-const $ = (id)=>document.getElementById(id);
+/* Slider mappings: length 0..100 → 0.1..100 km (log); bit rate 0..100 → 1..10 000 Mbit/s (log) */
+const lenKm = v => 0.1 * Math.pow(1000, v / 100);
+const lenPos = km => Math.round(100 * Math.log10(km / 0.1) / 3);
+const rateMb = v => Math.pow(10, 4 * v / 100);
+const ratePos = mb => Math.round(100 * Math.log10(mb) / 4);
 
-const ui = {
-  mode: $("mode"),
-  source: $("source"),
-  len: $("len"),
-  br: $("br"),
-  modes: $("modes"),
-  nCore: $("nCore"),
-  nClad: $("nClad"),
-  mat: $("mat"),
-  noise: $("noise"),
-  coreScale: $("coreScale"),
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:1, rate:10, noise:0.002, bits:[], t:0 };
+function newBits(){ S.bits = Array.from({ length: NBITS }, (_, i) => (i === 0 ? 1 : (Math.random() < 0.5 ? 1 : 0))); }
 
-  send: $("send"),
-  rand: $("rand"),
-  pause: $("pause"),
-  reset: $("reset"),
-
-  modeLbl: $("modeLbl"),
-  srcLbl: $("srcLbl"),
-  lenLbl: $("lenLbl"),
-  brLbl: $("brLbl"),
-  mLbl: $("mLbl"),
-  nCoreLbl: $("nCoreLbl"),
-  nCladLbl: $("nCladLbl"),
-  matLbl: $("matLbl"),
-  noiseLbl: $("noiseLbl"),
-  coreLbl: $("coreLbl"),
-  coreNote: $("coreNote"),
-
-  statusPill: $("statusPill"),
-  metricPill: $("metricPill"),
-  inBits: $("inBits"),
-  outBits: $("outBits"),
-
-  tabSim: $("tabSim"),
-  tabQA: $("tabQA"),
-  paneSim: $("paneSim"),
-  paneQA: $("paneQA"),
-};
-
-function setStatus(t){ ui.statusPill.textContent = t; }
-
-function setTab(which){
-  const simOn = (which === "sim");
-  ui.tabSim.classList.toggle("active", simOn);
-  ui.tabQA.classList.toggle("active", !simOn);
-  ui.paneSim.classList.toggle("active", simOn);
-  ui.paneQA.classList.toggle("active", !simOn);
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+function critical(){ return S.n2 < S.n1 ? Math.asin(S.n2 / S.n1) : Math.PI / 2; }   // radians
+function acceptance(){ const s = Math.sqrt(Math.max(0, S.n1 * S.n1 - S.n2 * S.n2)); return s >= 1 ? Math.PI / 2 : Math.asin(s); }
+/* The ray: angle inside the core (to the axis) and the angle it meets the boundary at */
+function ray(){
+  const inCore = Math.asin(Math.sin(rad(S.ang)) / S.n1);
+  const incidence = Math.PI / 2 - inCore;
+  return { inCore, incidence, tir: incidence >= critical() };
 }
-ui.tabSim.onclick = ()=>setTab("sim");
-ui.tabQA.onclick  = ()=>setTab("qa");
+/* Pulse spreading, in seconds */
+function spreads(){
+  const L = S.L * 1000, delta = (S.n1 - S.n2) / S.n1;
+  let modal = 0;
+  if (S.type === "step") modal = (S.n1 * L / C) * (S.n1 / S.n2 - 1);
+  if (S.type === "graded") modal = S.n1 * L * delta * delta / (8 * C);
+  const material = (S.type === "single" ? D_MAT.single : D_MAT.multi) * S.L * WIDTH[S.src];
+  return { modal, material, total: Math.hypot(modal, material) };
+}
+function signalLeft(){ return Math.pow(10, -ALPHA[S.type] * S.L / 10); }    // fraction of power remaining
 
-/* Canvases (DPR scaling) */
-const fibCan = $("fibreCanvas");
-const scpCan = $("scopeCanvas");
-const fibCtx = fibCan.getContext("2d");
-const scpCtx = scpCan.getContext("2d");
-
-function fitCanvas(canvas, ctx){
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+/* Received waveform: each '1' is a pulse half a bit slot wide, spread into a
+   Gaussian whose width combines the pulse and the dispersion spread. */
+function received(tArr){
+  const T = 1 / (S.rate * 1e6), tau = T / 2, sp = spreads().total;
+  const sigma = Math.hypot(tau, sp) / 2.355;
+  const peakNoSpread = 1, area = tau;                           // pulse area is conserved
+  const out = tArr.map(t => {
+    let v = 0;
+    S.bits.forEach((b, k) => { if (b){ const c = (k + 0.5) * T; v += area / (sigma * Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * ((t - c) / sigma) ** 2); } });
+    return v;
+  });
+  const single = area / (sigma * Math.sqrt(2 * Math.PI));        // peak height of one lone pulse
+  return { out, single, T };
 }
-function resize(){
-  fitCanvas(fibCan, fibCtx);
-  fitCanvas(scpCan, scpCtx);
-  drawStatic();
-}
-window.addEventListener("resize", resize);
-
-/* Helpers */
-function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
-function randn(){
-  let u=0,v=0;
-  while(u===0) u=Math.random();
-  while(v===0) v=Math.random();
-  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
-}
-function gaussian(x,s){ return Math.exp(-0.5*(x*x)/(s*s)); }
-function enforceIndices(){
-  let nc = Number(ui.nCore.value);
-  let ncl = Number(ui.nClad.value);
-  if(ncl >= nc){
-    ncl = nc - 0.001;
-    ui.nClad.value = ncl.toFixed(3);
-  }
-}
-function indexDelta(){
-  return Math.max(0.0001, Number(ui.nCore.value) - Number(ui.nClad.value));
+/* Receiver: sample the middle of each slot; noise grows as the amplified signal weakens */
+function decode(){
+  const { T } = received([0]);
+  const centres = S.bits.map((_, k) => (k + 0.5) * T);
+  const { out, single } = received(centres);
+  const noiseAmp = S.noise / signalLeft();                      // signal ∝ optical power, so the gain needed (and the noise) ∝ 1/power
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const read = out.map(v => (v / single + noiseAmp * gauss()) > 0.5 ? 1 : 0);
+  const correct = read.filter((b, k) => b === S.bits[k]).length;
+  return { read, correct, noiseAmp };
 }
 
-/* Signal model */
-const T_START = 60;
-const N_BITS = 36;
-let N_SCOPE = 1000;
+/* ============================================================================
+   6. DRAWING: THE FIBRE AND THE RAY
+============================================================================ */
+function fit(c){ const d = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (r.width < 20) return 0; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); return d; }
 
-function framesPerBit(){
-  const br = Number(ui.br.value);
-  return clamp(Math.floor(32 * (200 / br)), 8, 44);
+/* 6a. Travelling packets of light: one packet for each 1 in the bit stream.
+       Each packet is several "photons" on different paths (modes) and, for an LED,
+       of different colours. Their speeds along the fibre are set so that, by the
+       far end, the packet has spread by the same fraction of a bit slot as the
+       received pulses on the scope (the real spread, shown to scale in time). */
+const SLOTS_VISIBLE = 5;                 // bit slots across the visible fibre
+const SLOT_SECONDS = 0.7;                // screen time for one bit slot
+const MODE_FRACS = [0, 0.35, 0.6, 0.8, 1];
+let packets = [], nextBit = 0, slotClock = 0, lastFrame = performance.now();
+
+function packetPhotons(){
+  // Modal: steeper paths lag by (fraction)²; material: LED colours lag by position in the spectrum
+  const modes = S.type === "single" ? [0] : MODE_FRACS;
+  const cols = S.src === "led" ? [[255,90,90],[120,255,120],[90,170,255]] : [[255,204,102]];
+  const list = [];
+  modes.forEach(f => cols.forEach((c, ci) => list.push({ f, colour: c, colourLag: cols.length > 1 ? ci / (cols.length - 1) : 0 })));
+  return list;
 }
-function computeScopeLength(){
-  const spacing = framesPerBit();
-  const margin = Math.max(180, Math.floor(7 * spacing));
-  const needed = T_START + (N_BITS * spacing) + margin;
-  return clamp(needed, 860, 2400);
+function spawnPacket(){
+  const bit = S.bits[nextBit % S.bits.length]; nextBit++;
+  if (bit) packets.push({ x0Time: performance.now() / 1000, photons: packetPhotons() });
 }
-
-let bits = [];
-let inputTrace, outputNoiseless, outputFull, outputShown;
-
-function allocateArrays(){
-  N_SCOPE = computeScopeLength();
-  inputTrace = new Float32Array(N_SCOPE).fill(0);
-  outputNoiseless = new Float32Array(N_SCOPE).fill(0);
-  outputFull = new Float32Array(N_SCOPE).fill(0);
-  outputShown = new Float32Array(N_SCOPE).fill(0);
-}
-function randomiseBits(){
-  bits = new Array(N_BITS).fill(0).map(()=> (Math.random()<0.5?0:1));
-}
-function bitsToString(a){ return a.map(b=>b?"1":"0").join(""); }
-
-function buildInputTrace(){
-  inputTrace.fill(0);
-  const spacing = framesPerBit();
-
-  for(let k=0;k<N_BITS;k++){
-    const bit = bits[k];
-    const t0 = T_START + k*spacing;
-    const width = Math.floor(spacing * 0.72);
-    const edge = Math.max(2, Math.floor(spacing*0.12));
-
-    for(let i=0;i<N_SCOPE;i++){
-      const s0 = 1/(1+Math.exp(-(i - t0)/edge));
-      const s1 = 1/(1+Math.exp(-(i - (t0+width))/edge));
-      inputTrace[i] += bit * (s0 - s1);
-    }
-  }
-  let m = 1e-9;
-  for(let i=0;i<N_SCOPE;i++) m = Math.max(m, inputTrace[i]);
-  for(let i=0;i<N_SCOPE;i++) inputTrace[i] /= m;
+function stepPackets(now){
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  slotClock += dt;
+  while (slotClock >= SLOT_SECONDS){ slotClock -= SLOT_SECONDS; spawnPacket(); }
+  packets = packets.filter(p => now / 1000 - p.x0Time < SLOT_SECONDS * (SLOTS_VISIBLE + 6));
 }
 
-/* Kernel utilities */
-function kernelMeanDelay(h){
-  let sum=0, wsum=0;
-  for(let i=0;i<h.length;i++){ sum += h[i]; wsum += i*h[i]; }
-  return (sum>0) ? (wsum/sum) : 0;
-}
-function shiftLeft(arr, s){
-  const N = arr.length;
-  const out = new Float32Array(N);
-  const sh = Math.max(0, Math.floor(s));
-  for(let i=0;i<N;i++){
-    const j = i + sh;
-    out[i] = (j < N) ? arr[j] : 0;
-  }
-  return out;
-}
-function convolve(input, h){
-  const N = input.length;
-  const K = h.length;
-  const out = new Float32Array(N).fill(0);
-  for(let i=0;i<N;i++){
-    let acc = 0;
-    for(let k=0;k<K;k++){
-      const j = i - k;
-      if(j < 0) break;
-      acc += input[j] * h[k];
-    }
-    out[i] = acc;
-  }
-  return out;
-}
-
-/* (CHANGE #1) Sane length scaling to 100 km:
-   use a log-like factor so 100 km is ~ "twice as bad" as 10 km, not 10× worse.
-*/
-function lengthFactor01(L){
-  // normalise so L=10 -> ~1, L=100 -> ~2
-  return Math.log10(1 + L) / Math.log10(11);
-}
-
-function buildKernel(){
-  const K = 260;
-  const h = new Float32Array(K).fill(0);
-
-  const mode = ui.mode.value;
-  const src  = ui.source.value;
-  const L    = Number(ui.len.value);
-  const dN   = indexDelta();
-  const Mraw = Math.max(1, Number(ui.modes.value));
-  const spacing = framesPerBit();
-  const mat = Number(ui.mat.value);
-
-  const core = Number(ui.coreScale.value);
-  const Meff = Math.max(1, Math.round(Mraw * core * core));
-  const coreSpreadFactor = Math.pow(core, 1.25);
-
-  const base = (mode === "step") ? 1.0 : 0.30;
-  const modeFactor = (Meff <= 1) ? 0.0 : (Math.sqrt(Meff - 1) / 4.2);
-  const dnFactor   = Math.pow(dN / 0.012, 0.90);
-  const lenFactor  = lengthFactor01(L); // <<< updated
-
-  const modalSpreadFrames = base * spacing * modeFactor * dnFactor * coreSpreadFactor * (0.30 + 1.10*lenFactor);
-
-  const sigmaMode = Math.max(0.55, 0.03 * spacing);
-  const centre = Math.floor(K * 0.35);
-
-  if(Meff <= 1 || modalSpreadFrames < 0.60){
-    for(let t=0;t<K;t++){
-      h[t] = gaussian(t - centre, sigmaMode);
-    }
-  } else {
-    const range = modalSpreadFrames;
-    for(let m=0;m<Meff;m++){
-      const u = (Meff===1)?0.5 : m/(Meff-1);
-      const di = (u - 0.5) * range;
-      for(let t=0;t<K;t++){
-        h[t] += gaussian(t - (centre + di), sigmaMode);
-      }
-    }
-  }
-
-  if(src === "led"){
-    const extraShift = mat * 0.18 * spacing;
-    const extraSigma = sigmaMode * (1.0 + 0.25*mat);
-    const h2 = new Float32Array(K).fill(0);
-    for(let t=0;t<K;t++){
-      h2[t] = gaussian(t - (centre + extraShift), extraSigma);
-    }
-    for(let t=0;t<K;t++){
-      h[t] = 0.75*h[t] + 0.25*h2[t];
-    }
-  }
-
-  let sum = 0;
-  for(let t=0;t<K;t++) sum += h[t];
-  for(let t=0;t<K;t++) h[t] /= sum;
-
-  return h;
-}
-
-function computeOutput(){
-  const h = buildKernel();
-  outputNoiseless = convolve(inputTrace, h);
-
-  const gd = kernelMeanDelay(h);
-  outputNoiseless = shiftLeft(outputNoiseless, gd);
-
-  const sigma = Number(ui.noise.value);
-  outputFull = new Float32Array(N_SCOPE);
-  for(let i=0;i<N_SCOPE;i++){
-    outputFull[i] = clamp(outputNoiseless[i] + sigma*randn(), -0.35, 1.8);
-  }
-  outputShown.fill(0);
-}
-
-/* Metrics + decoding */
-function peak(arr){
-  let m=-1e9;
-  for(let i=0;i<arr.length;i++) m = Math.max(m, arr[i]);
-  return m;
-}
-function decodeBits(){
-  const outMax = Math.max(1e-9, peak(outputFull));
-  const outNorm = new Float32Array(N_SCOPE);
-  for(let i=0;i<N_SCOPE;i++) outNorm[i] = outputFull[i]/outMax;
-
-  const spacing = framesPerBit();
-  const width = Math.floor(spacing*0.72);
-  const sampleOffset = Math.floor(width*0.50);
-  const thr = 0.5;
-
-  const decoded = new Array(N_BITS).fill(0);
-  const sampleTimes = new Array(N_BITS).fill(0);
-
-  for(let k=0;k<N_BITS;k++){
-    const t0 = T_START + k*spacing;
-    const ts = t0 + sampleOffset;
-    sampleTimes[k] = ts;
-    decoded[k] = (outNorm[ts] > thr) ? 1 : 0;
-  }
-  return { decoded, outNorm, sampleTimes };
-}
-let lastDecode = null;
-
-function computeMetricsAndReveal(){
-  // SNR estimate from noiseless vs noise
-  let sigP=0, noiseP=0;
-  for(let i=0;i<N_SCOPE;i++){
-    sigP += outputNoiseless[i]*outputNoiseless[i];
-    const n = outputFull[i] - outputNoiseless[i];
-    noiseP += n*n;
-  }
-  sigP /= N_SCOPE;
-  noiseP /= N_SCOPE;
-  const snr = sigP/(noiseP+1e-12);
-  const snrDb = 10*Math.log10(snr+1e-12);
-
-  const { decoded, outNorm, sampleTimes } = decodeBits();
-  lastDecode = { decoded, outNorm, sampleTimes };
-
-  let errors=0;
-  for(let k=0;k<N_BITS;k++) if(decoded[k] !== bits[k]) errors++;
-  const ber = errors/N_BITS;
-  const acc = (1-ber)*100;
-
-  ui.metricPill.textContent = `Accuracy: ${acc.toFixed(1)}% · SNR: ${snrDb.toFixed(1)} dB · BER: ${ber.toFixed(3)}`;
-  ui.inBits.textContent = bitsToString(bits);
-
-  let html="";
-  for(let k=0;k<N_BITS;k++){
-    const ok = decoded[k] === bits[k];
-    html += `<span class="${ok ? "bitOk":"bitBad"}">${decoded[k]?"1":"0"}</span>`;
-  }
-  ui.outBits.innerHTML = html;
-}
-
-/* Fibre particle animation */
-let particles = [];
-let running=false;
-let paused=false;
-let frame=0;
-
-class Particle{
-  constructor(angle, speed, colour, delay, mode){
-    this.x = 18;
-    this.y = 0;
-    this.midY = 0;
-    this.angle = angle;
-    this.speed = speed;
-    this.colour = colour;
-    this.delay = delay;
-    this.mode = mode;
-    this.active=false;
-    this.done=false;
-  }
-  update(coreTop, coreBot, midY){
-    if(this.done) return;
-    if(frame < this.delay) return;
-    if(!this.active){
-      this.active=true;
-      this.midY = midY;
-      this.y = midY;
-    }
-
-    if(this.mode === "graded"){
-      const k = 0.0026;
-      this.angle -= (this.y - this.midY) * k;
-      this.y += this.angle * 5.1;
-      this.x += this.speed;
-    }else{
-      this.x += Math.cos(this.angle) * this.speed;
-      this.y += Math.sin(this.angle) * this.speed;
-      if(this.y < coreTop){ this.y = coreTop; this.angle *= -1; }
-      if(this.y > coreBot){ this.y = coreBot; this.angle *= -1; }
-    }
-
-    if(this.x > fibCan.clientWidth - 26){
-      this.done=true;
-    }
-  }
-  draw(ctx){
-    if(!this.active || this.done) return;
-    ctx.fillStyle = this.colour;
-    ctx.fillRect(this.x, this.y, 2, 2);
-  }
-}
-
-function spawnParticles(){
-  particles = [];
-  const mode = ui.mode.value;
-  const src = ui.source.value;
-
-  const L = Number(ui.len.value);
-  const spacing = framesPerBit();
-  const Mraw = Math.max(1, Number(ui.modes.value));
-  const core = Number(ui.coreScale.value);
-  const Meff = Math.max(1, Math.round(Mraw * core * core));
-
-  const dN = indexDelta();
-  const angMaxBase = clamp(0.10 + 0.30*Math.pow(dN/0.012,0.8) + 0.02*Math.sqrt(Meff-1), 0.08, 0.55);
-  const angMax = angMaxBase * Math.pow(core, 0.85);
-
-  // (CHANGE #1) speed scaling for up to 100 km
-  const baseSpeed = 3.15 / (1 + 0.02*clamp(L,0.2,100));
-
-  const ledCols = ["rgb(255,90,90)","rgb(120,255,120)","rgb(90,170,255)"];
-  const mat = Number(ui.mat.value);
-
-  for(let k=0;k<N_BITS;k++){
-    if(bits[k] !== 1) continue;
-    const delay = T_START + k*spacing;
-
-    for(let i=0;i<Meff;i++){
-      const u = (Meff===1)?0.5 : i/(Meff-1);
-      const angle = -angMax + 2*angMax*u;
-
-      if(src === "laser"){
-        particles.push(new Particle(angle, baseSpeed, "rgb(120,255,120)", delay, mode));
-      } else {
-        for(let c=0;c<3;c++){
-          const dv = (c===0? +1 : c===2? -1 : 0) * (0.12*mat);
-          particles.push(new Particle(angle, baseSpeed*(1+dv), ledCols[c], delay, mode));
-        }
-      }
-    }
-  }
-}
-
-/* Draw */
 function drawFibre(){
-  const w = fibCan.clientWidth, h = fibCan.clientHeight;
-  fibCtx.clearRect(0,0,w,h);
+  const cv = $("fibre"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+  const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 10) * d;
+  const top = Math.max(textBottom, 40 * d), bot = H - 14 * d, mid = (top + bot) / 2;
+  const coreHalf = (S.type === "single" ? 0.08 : 0.30) * (bot - top), cladHalf = 0.46 * (bot - top);
+  const x0 = W * 0.16, x1 = W - 10 * d, len = x1 - x0;
 
-  const midY = h/2;
+  // Cladding and core
+  ctx.fillStyle = "rgba(103,183,255,0.07)"; ctx.fillRect(x0, mid - cladHalf, len, 2 * cladHalf);
+  if (S.type === "graded"){
+    const g = ctx.createLinearGradient(0, mid - coreHalf, 0, mid + coreHalf);
+    g.addColorStop(0, "rgba(103,183,255,0.10)"); g.addColorStop(0.5, "rgba(103,183,255,0.30)"); g.addColorStop(1, "rgba(103,183,255,0.10)");
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = "rgba(103,183,255,0.20)";
+  ctx.fillRect(x0, mid - coreHalf, len, 2 * coreHalf);
+  ctx.strokeStyle = "rgba(234,240,255,0.35)"; ctx.lineWidth = 1 * d;
+  ctx.beginPath(); ctx.moveTo(x0, mid - coreHalf); ctx.lineTo(x1, mid - coreHalf); ctx.moveTo(x0, mid + coreHalf); ctx.lineTo(x1, mid + coreHalf); ctx.stroke();
+  ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.textAlign = "right";
+  ctx.fillText(`cladding n₂ = ${S.n2.toFixed(3)}`, x1 - 6 * d, mid - cladHalf + 14 * d);
+  ctx.fillText(`core n₁ = ${S.n1.toFixed(3)}`, x1 - 6 * d, mid - coreHalf + 14 * d);
 
-  const CORE_BASE = 90;
-  const coreH = CORE_BASE * Number(ui.coreScale.value);
-  const coreTop = midY - coreH/2;
-  const coreBot = midY + coreH/2;
-
-  fibCtx.strokeStyle = "rgba(255,255,255,0.14)";
-  fibCtx.lineWidth = 2;
-  fibCtx.strokeRect(12, coreTop-14, w-24, coreH+28);
-
-  fibCtx.fillStyle = "rgba(59,130,246,0.10)";
-  fibCtx.fillRect(12, coreTop, w-24, coreH);
-
-  fibCtx.fillStyle = "rgba(220,220,220,0.9)";
-  fibCtx.font = "13px Segoe UI, system-ui, sans-serif";
-  fibCtx.fillText(`L=${Number(ui.len.value).toFixed(1)} km   cladding n=${Number(ui.nClad.value).toFixed(3)}   core n=${Number(ui.nCore.value).toFixed(3)}   core=${Number(ui.coreScale.value).toFixed(2)}×`, 18, 18);
-
-  const detX = w - 26;
-  fibCtx.strokeStyle = "rgba(34,197,94,0.55)";
-  fibCtx.beginPath();
-  fibCtx.moveTo(detX, coreTop);
-  fibCtx.lineTo(detX, coreBot);
-  fibCtx.stroke();
-
-  let any=false;
-  for(const p of particles){
-    p.update(coreTop, coreBot, midY);
-    p.draw(fibCtx);
-    if(!p.done) any=true;
+  // 6b. Packets of light travelling along the fibre
+  const { T } = received([0]), sp = spreads();
+  const qMod = sp.modal / T, qMat = sp.material / T;           // spread at the far end, in bit slots
+  const slotPx = len / SLOTS_VISIBLE, v0 = slotPx / SLOT_SECONDS;
+  const now = performance.now() / 1000;
+  for (const p of packets){
+    const age = now - p.x0Time;
+    for (const ph of p.photons){
+      const lagSlots = qMod * ph.f * ph.f + qMat * ph.colourLag;           // extra slots behind by the far end
+      const v = v0 / (1 + lagSlots * slotPx / len);
+      const x = x0 + v * age;
+      if (x > x1 || x < x0) continue;
+      let y = mid;
+      if (S.type === "step" && ph.f > 0){                                  // zig-zag between the walls
+        const period = 2 * coreHalf * 2 / (0.15 + 0.85 * ph.f) * 0.9;
+        const u = ((x - x0) / period + 0.25) % 1;                          // start on the axis
+        y = mid + 0.9 * coreHalf * (u < 0.5 ? 4 * u - 1 : 3 - 4 * u) * -1;
+        y = mid - (y - mid);
+      } else if (S.type === "graded" && ph.f > 0){                         // smooth curves back to the axis
+        y = mid - 0.9 * coreHalf * ph.f * Math.sin(2 * Math.PI * (x - x0) / (4 * coreHalf));
+      }
+      // A short streak behind each photon so the packet reads as moving light
+      const g = ctx.createLinearGradient(x - 14 * d, 0, x, 0);
+      g.addColorStop(0, `rgba(${ph.colour},0)`); g.addColorStop(1, `rgba(${ph.colour},0.8)`);
+      ctx.strokeStyle = g; ctx.lineWidth = 2.5 * d;
+      ctx.beginPath(); ctx.moveTo(x - 14 * d, y); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = `rgb(${ph.colour})`;
+      ctx.beginPath(); ctx.arc(x, y, (S.type === "single" ? 4.5 : 3.2) * d, 0, 2 * Math.PI); ctx.fill();
+    }
   }
-  return any;
-}
 
-function drawScope(maxDraw){
-  const w = scpCan.clientWidth, h = scpCan.clientHeight;
-  scpCtx.clearRect(0,0,w,h);
-
-  const pad=18;
-  const x0=pad, x1=w-pad;
-  const y0=pad, y1=h-pad;
-
-  scpCtx.strokeStyle = "rgba(255,255,255,0.10)";
-  scpCtx.lineWidth=2;
-  scpCtx.strokeRect(x0,y0,x1-x0,y1-y0);
-
-  const thr = 0.5;
-  const thrY = y1 - (0.04 + thr*0.92)*(y1-y0);
-  scpCtx.strokeStyle = "rgba(245,158,11,0.28)";
-  scpCtx.beginPath();
-  scpCtx.moveTo(x0,thrY);
-  scpCtx.lineTo(x1,thrY);
-  scpCtx.stroke();
-
-  function X(i){ return x0 + (x1-x0)*(i/(N_SCOPE-1)); }
-  function Y(v){ return y1 - (0.04+0.92*v)*(y1-y0); }
-
-  scpCtx.strokeStyle = "rgba(203,213,225,0.82)";
-  scpCtx.lineWidth=2.6;
-  scpCtx.beginPath();
-  for(let i=0;i<N_SCOPE;i++){
-    const y = Y(clamp(inputTrace[i],0,1.2));
-    const x = X(i);
-    if(i===0) scpCtx.moveTo(x,y); else scpCtx.lineTo(x,y);
+  // 6c. The single launched ray (from the slider), faint, with its entry angle and any escape
+  ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "rgba(234,240,255,0.3)"; ctx.lineWidth = 1 * d;
+  ctx.beginPath(); ctx.moveTo(x0 - 70 * d, mid); ctx.lineTo(x0 + 40 * d, mid); ctx.stroke(); ctx.setLineDash([]);
+  const r = ray(), a = rad(S.ang), inLen = 90 * d;
+  ctx.strokeStyle = "rgba(255,204,102,0.85)"; ctx.lineWidth = 2 * d;
+  ctx.beginPath(); ctx.moveTo(x0 - inLen * Math.cos(a), mid + inLen * Math.sin(a)); ctx.lineTo(x0, mid); ctx.stroke();
+  ctx.fillStyle = "#FFCC66"; ctx.textAlign = "left";
+  ctx.fillText(`${S.ang.toFixed(1)}° in air`, x0 - inLen * Math.cos(a) - 10 * d, mid + inLen * Math.sin(a) + 14 * d);
+  ctx.strokeStyle = "rgba(255,204,102,0.45)"; ctx.lineWidth = 1.5 * d;
+  ctx.beginPath(); ctx.moveTo(x0, mid);
+  if (S.type === "graded"){
+    const amp = Math.min(coreHalf * 0.95, Math.tan(r.inCore) * coreHalf * 6), period = 4 * coreHalf;
+    for (let x = x0; x <= x1; x += 2 * d) ctx.lineTo(x, mid - amp * Math.sin(2 * Math.PI * (x - x0) / period));
+    ctx.stroke();
+  } else if (S.type === "single"){
+    ctx.lineTo(x1, mid); ctx.stroke();
+  } else {
+    let x = x0, y = mid, dir = -1;
+    const slope = Math.tan(r.inCore);
+    if (slope < 1e-6){ ctx.lineTo(x1, mid); ctx.stroke(); }
+    else {
+      while (x < x1){
+        const yb = dir < 0 ? mid - coreHalf : mid + coreHalf, dx = Math.abs(yb - y) / slope;
+        if (x + dx > x1){ ctx.lineTo(x1, y + dir * slope * (x1 - x)); break; }
+        x += dx; y = yb; ctx.lineTo(x, y);
+        if (!r.tir){
+          const out = Math.asin(Math.min(1, S.n1 * Math.sin(r.incidence) / S.n2));
+          const ex = x + 60 * d * Math.sin(out), ey = y + dir * 60 * d * Math.cos(out);
+          ctx.stroke(); ctx.strokeStyle = "rgba(255,107,138,0.95)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.fillStyle = "#FF6B8A"; ctx.fillText("this ray escapes into the cladding", x + 10 * d, y + dir * 30 * d);
+          break;
+        }
+        dir = -dir;
+      }
+      if (r.tir) ctx.stroke();
+    }
   }
-  scpCtx.stroke();
-
-  const g = 1/Math.max(1e-9, peak(outputShown));
-  scpCtx.strokeStyle = "rgba(74,222,128,0.95)";
-  scpCtx.lineWidth=2.6;
-  scpCtx.beginPath();
-  for(let i=0;i<=maxDraw;i++){
-    const y = Y(clamp(outputShown[i]*g,0,1.2));
-    const x = X(i);
-    if(i===0) scpCtx.moveTo(x,y); else scpCtx.lineTo(x,y);
-  }
-  scpCtx.stroke();
 }
 
-function drawStatic(){
-  if(!inputTrace || !outputShown) return;
-  drawFibre();
-  drawScope(clamp(frame,0,N_SCOPE-1));
+/* ============================================================================
+   7. DRAWING: PULSES IN AND OUT
+============================================================================ */
+function drawScope(){
+  const cv = $("scope"), ctx = cv.getContext("2d"), d = fit(cv); if (!d) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, H);
+  const textBottom = ($("scopeTitle").offsetTop + $("scopeTitle").offsetHeight + 8) * d;
+  const L = 16 * d, R = W - 16 * d, top = Math.max(textBottom, 34 * d), bot = H - 22 * d;
+  const rowH = (bot - top) / 2;
+  const { T } = received([0]), tMax = NBITS * T;
+  const X = t => L + (R - L) * t / tMax;
+  const dec = decode();
+
+  // Row 1: what was sent (square pulses half a slot wide)
+  const y1 = top + rowH * 0.80, h1 = rowH * 0.55;
+  ctx.strokeStyle = "rgba(170,183,223,0.8)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(L, y1);
+  S.bits.forEach((b, k) => {
+    const s = X((k + 0.25) * T), e = X((k + 0.75) * T);
+    ctx.lineTo(s, y1); if (b){ ctx.lineTo(s, y1 - h1); ctx.lineTo(e, y1 - h1); ctx.lineTo(e, y1); }
+  });
+  ctx.lineTo(R, y1); ctx.stroke();
+
+  // Row 2: what arrives (amplified back to full size, with dispersion), and the receiver's threshold
+  const y2 = top + rowH * 1.88, h2 = rowH * 0.55, N = Math.round((R - L) / d);
+  const ts = Array.from({ length: N + 1 }, (_, i) => i / N * tMax), { out, single } = received(ts);
+  ctx.setLineDash([5 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.5)"; ctx.lineWidth = 1 * d;
+  ctx.beginPath(); ctx.moveTo(L, y2 - 0.5 * h2); ctx.lineTo(R, y2 - 0.5 * h2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 2 * d; ctx.beginPath();
+  out.forEach((v, i) => { const x = L + (R - L) * i / N, y = y2 - h2 * Math.min(1.35, v / single); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+
+  // Bits sent and read, under each slot (red where they differ)
+  ctx.font = `${11 * d}px ui-monospace, monospace`; ctx.textAlign = "center";
+  S.bits.forEach((b, k) => {
+    const x = X((k + 0.5) * T);
+    ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.fillText(b, x, y1 + 13 * d);
+    ctx.fillStyle = dec.read[k] === b ? "#7CFFB2" : "#FF6B8A"; ctx.fillText(dec.read[k], x, y2 + 14 * d);
+  });
+  ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillStyle = "rgba(170,183,223,0.85)";
+  ctx.fillText("sent", L, y1 - h1 - 4 * d); ctx.fillText("received (amplified) and read", L, y2 - h2 - 4 * d);
 }
 
-/* Loop */
-function animate(){
-  if(!running) return;
-  if(paused){ requestAnimationFrame(animate); return; }
+/* ============================================================================
+   8. READOUTS
+============================================================================ */
+const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function fmtT(s){ return s >= 1e-6 ? (s * 1e6).toFixed(2) + " µs" : s >= 1e-9 ? (s * 1e9).toFixed(1) + " ns" : (s * 1e12).toFixed(0) + " ps"; }
+function updateReadouts(){
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  const r = ray();
+  add(`critical angle ${sym("θ")}<sub>c</sub> = ${val(S.n2 < S.n1 ? deg(critical()).toFixed(1) + "°" : "none")}`);
+  add(`acceptance angle ${val(deg(acceptance()).toFixed(1) + "°")}`);
+  if (S.type === "step"){
+    add(`ray meets the boundary at ${val(deg(r.incidence).toFixed(1) + "°")}`);
+    add(r.tir ? "greater than θc: total internal reflection" : "less than θc: the ray escapes", r.tir ? "good" : "warn");
+  } else if (S.type === "graded") add("core index falls towards the edge, so rays bend back gradually");
+  else add("core so narrow that light travels by only one path");
+  $("readout").innerHTML = items.join("");
 
-  frame++;
-  const idx = clamp(frame, 0, N_SCOPE-1);
-  outputShown[idx] = outputFull[idx];
-
-  const any = drawFibre();
-  drawScope(idx);
-
-  // (CHANGE #2) Reveal metrics only when animation ends
-  if(!any && idx >= N_SCOPE-1){
-    running=false;
-    setStatus("Done");
-    computeMetricsAndReveal();
-    return;
-  }
-  requestAnimationFrame(animate);
+  const sp = spreads(), { T } = received([0]), dec = decode(), left = signalLeft();
+  const items2 = [], add2 = (h, c = "") => items2.push(`<span class="item ${c}">${h}</span>`);
+  add2(`${val(S.L.toFixed(S.L < 10 ? 1 : 0) + " km")}`);
+  add2(`modal spread ${val(fmtT(sp.modal))}`);
+  add2(`material spread ${val(fmtT(sp.material))}`);
+  add2(`bit slot ${val(fmtT(T))} (${val(S.rate < 1000 ? S.rate.toFixed(S.rate < 10 ? 1 : 0) + " Mbit/s" : (S.rate / 1000).toFixed(1) + " Gbit/s")})`);
+  add2(`power left ${val(left >= 0.01 ? (100 * left).toFixed(0) + "%" : left.toExponential(0))}`);
+  add2(`read correctly ${val(dec.correct + "/" + NBITS)}`, dec.correct === NBITS ? "good" : "warn");
+  $("scopeTitle").innerHTML = items2.join("");
 }
 
-/* Labels + debounced rebuild */
-function updateLabels(){
-  ui.modeLbl.textContent = ui.mode.value === "step" ? "Step-index" : "Graded-index";
-  ui.srcLbl.textContent = ui.source.value === "laser" ? "Laser" : "LED";
-  ui.lenLbl.textContent = `${Number(ui.len.value).toFixed(1)} km`;
-  ui.brLbl.textContent = `${Number(ui.br.value)} Mb/s`;
-  ui.mLbl.textContent = `${Number(ui.modes.value)}`;
-  ui.nCoreLbl.textContent = Number(ui.nCore.value).toFixed(3);
-  ui.nCladLbl.textContent = Number(ui.nClad.value).toFixed(3);
-
-  const m = Number(ui.mat.value);
-  ui.matLbl.textContent = (m<0.25)?"low":(m<0.65?"medium":"high");
-  ui.noiseLbl.textContent = Number(ui.noise.value).toFixed(3);
-
-  const cs = Number(ui.coreScale.value);
-  ui.coreLbl.textContent = `${cs.toFixed(2)}×`;
-  ui.coreNote.textContent =
-    cs < 0.70 ? "narrow core (fewer modes)" :
-    cs > 1.15 ? "wide core (more modes)" :
-    "baseline";
-
-  ui.mat.disabled = (ui.source.value === "laser");
-  ui.mat.style.opacity = ui.mat.disabled ? 0.45 : 1.0;
+/* ============================================================================
+   9. CONTROLS AND PRESETS
+============================================================================ */
+function sync(){
+  if (S.n2 >= S.n1) S.n2 = Math.max(1.0, +(S.n1 - 0.005).toFixed(3));   // cladding must have the lower index
+  $("n1").value = S.n1; $("n2").value = S.n2; $("ang").value = S.ang; $("L").value = lenPos(S.L); $("rate").value = ratePos(S.rate); $("noise").value = S.noise;
+  $("oN1").textContent = S.n1.toFixed(3); $("oN2").textContent = S.n2.toFixed(3); $("oAng").textContent = `${S.ang.toFixed(1)}°`;
+  $("oL").textContent = `${S.L.toFixed(S.L < 10 ? 1 : 0)} km`; $("oRate").textContent = S.rate < 1000 ? `${S.rate.toFixed(S.rate < 10 ? 1 : 0)} Mbit/s` : `${(S.rate / 1000).toFixed(1)} Gbit/s`;
+  $("oNoise").textContent = S.noise.toFixed(4);
+  document.querySelectorAll("#segType button").forEach(b => b.classList.toggle("on", b.dataset.v === S.type));
+  document.querySelectorAll("#segSrc button").forEach(b => b.classList.toggle("on", b.dataset.v === S.src));
+  updateReadouts(); drawFibre(); drawScope();
 }
+$("n1").oninput = e => { S.n1 = +e.target.value; sync(); };
+$("n2").oninput = e => { S.n2 = Math.min(+e.target.value, S.n1 - 0.005); sync(); };
+$("ang").oninput = e => { S.ang = +e.target.value; sync(); };
+$("L").oninput = e => { S.L = lenKm(+e.target.value); sync(); };
+$("rate").oninput = e => { S.rate = rateMb(+e.target.value); sync(); };
+$("noise").oninput = e => { S.noise = +e.target.value; sync(); };
+$("btnBits").onclick = () => { newBits(); sync(); };
+document.querySelectorAll("#segType button").forEach(b => b.onclick = () => { S.type = b.dataset.v; sync(); });
+document.querySelectorAll("#segSrc button").forEach(b => b.onclick = () => { S.src = b.dataset.v; sync(); });
 
-let rebuildTimer = null;
-function scheduleRebuild(){
-  enforceIndices();
-  updateLabels();
-  clearTimeout(rebuildTimer);
-  rebuildTimer = setTimeout(()=>rebuildAll(true), 120);
-}
-
-function setSpoilerFreeDisplay(){
-  ui.metricPill.textContent = "Decoding… (results revealed at the end)";
-  ui.outBits.textContent = "—";
-  ui.inBits.textContent = bitsToString(bits);
-}
-
-function rebuildAll(keepBits){
-  enforceIndices();
-  updateLabels();
-  allocateArrays();
-  if(!keepBits) randomiseBits();
-  buildInputTrace();
-  computeOutput();
-
-  outputShown.fill(0);
-  particles = [];
-  lastDecode = null;
-
-  frame = 0;
-  running = false;
-  paused = false;
-
-  setStatus("Ready");
-  ui.pause.textContent = "Pause";
-
-  // spoiler-free until a run completes
-  setSpoilerFreeDisplay();
-  drawStatic();
-}
-
-/* Buttons */
-function startRun(){
-  allocateArrays();
-  buildInputTrace();
-  computeOutput();
-  spawnParticles();
-
-  outputShown.fill(0);
-  frame = 0;
-  running = true;
-  paused = false;
-
-  setStatus("Running");
-  setSpoilerFreeDisplay(); // <<< no spoilers at start
-  requestAnimationFrame(animate);
-}
-
-ui.send.onclick = ()=>startRun();
-ui.rand.onclick = ()=>{
-  randomiseBits();
-  rebuildAll(true);
-};
-ui.pause.onclick = ()=>{
-  if(!running) return;
-  paused = !paused;
-  ui.pause.textContent = paused ? "Resume" : "Pause";
-  setStatus(paused ? "Paused" : "Running");
-  if(!paused) requestAnimationFrame(animate);
-};
-ui.reset.onclick = ()=>rebuildAll(false);
-
-/* Events */
-[
-  ui.mode, ui.source,
-  ui.len, ui.br, ui.modes,
-  ui.coreScale,
-  ui.nCore, ui.nClad,
-  ui.mat, ui.noise
-].forEach(el => {
-  el.addEventListener("input", scheduleRebuild);
-  el.addEventListener("change", scheduleRebuild);
+const PRESETS = [
+  ["Total internal reflection", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:1, rate:10 }],
+  ["Too steep: the ray escapes", { type:"step", src:"led", n1:1.48, n2:1.46, ang:25, L:1, rate:10 }],
+  ["No cladding (glass in air)", { type:"step", src:"led", n1:1.50, n2:1.00, ang:40, L:0.1, rate:10 }],
+  ["Modal dispersion ruins the signal", { type:"step", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
+  ["Fix 1: graded-index fibre", { type:"graded", src:"led", n1:1.48, n2:1.46, ang:10, L:2, rate:20 }],
+  ["Fix 2: single-mode fibre and a laser", { type:"single", src:"laser", n1:1.468, n2:1.463, ang:2, L:50, rate:2500 }],
+];
+PRESETS.forEach(([name, s]) => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.onclick = () => { Object.assign(S, s); sync(); };
+  $("presets").appendChild(b);
 });
+window.addEventListener("resize", sync);
 
-/* Init */
-function init(){
-  randomiseBits();
-  resize();
-  rebuildAll(true);
-}
-init();
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { how:"content/how-it-works.html", dispersion:"content/pulse-broadening.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+  if (key === "sim") sync();
+}));
+
+/* ============================================================================
+   11. START-UP
+============================================================================ */
+newBits(); sync();
+function loop(now){ stepPackets(now); drawFibre(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>

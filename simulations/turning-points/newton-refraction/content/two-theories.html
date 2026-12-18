@@ -1,0 +1,109 @@
+<div class="content">
+<h2>Two theories of light</h2>
+<p>In the late 1600s there were two rival pictures of light. Isaac Newton (in <i>Opticks</i>, 1704) said light is a stream of tiny particles, which he called <b>corpuscles</b>. Christiaan Huygens (in his <i>Treatise on Light</i>, 1690) said light is a <b>wave</b>. Both theories could explain reflection and refraction. They disagreed about one thing that nobody could measure for another 150 years: how fast light travels inside glass or water.</p>
+
+<h3>Newton: light is particles</h3>
+<p>Newton’s corpuscles obey his laws of motion. With no force on them they travel in straight lines, which explains why light travels in straight lines and casts sharp shadows.</p>
+<ul>
+<li><b>Reflection.</b> A corpuscle bounces off a surface like a perfectly elastic ball. The component of velocity perpendicular to the surface reverses; the parallel component is unchanged. So the angle of reflection equals the angle of incidence.</li>
+<li><b>Refraction.</b> Newton said a denser material <b>attracts</b> corpuscles, with a force that acts only very close to the surface and at right angles to it. Because the force is perpendicular to the surface, the <b>parallel component of velocity (and momentum) is unchanged</b>. The <b>perpendicular component increases</b>. The velocity therefore turns towards the normal, and the corpuscle ends up <b>faster</b> than before.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 560 300" role="img" aria-label="Newton's explanation of refraction: the parallel component of velocity is unchanged and the perpendicular component increases" font-family="Inter, sans-serif" font-size="12">
+  <defs>
+    <marker id="nA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#EAF0FF"/></marker>
+    <marker id="nG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7CFFB2"/></marker>
+    <marker id="nR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FF6B8A"/></marker>
+  </defs>
+  <rect x="0" y="150" width="560" height="150" fill="rgba(103,183,255,0.10)"/>
+  <rect x="0" y="143" width="560" height="14" fill="rgba(255,204,102,0.15)"/>
+  <line x1="0" y1="150" x2="560" y2="150" stroke="#AAB7DF" stroke-width="1.5"/>
+  <line x1="200" y1="20" x2="200" y2="290" stroke="#AAB7DF" stroke-dasharray="5 5" stroke-opacity="0.6"/>
+  <text x="548" y="138" fill="#AAB7DF" text-anchor="end">air</text>
+  <text x="548" y="172" fill="#AAB7DF" text-anchor="end">glass</text>
+  <text x="548" y="120" fill="#FFCC66" text-anchor="end">thin zone: pull towards the glass</text>
+  <!-- before: speed c drawn 90 px at 50°: v∥ = 69, v⊥ = 58 -->
+  <line x1="116" y1="79" x2="200" y2="150" stroke="#FFCC66" stroke-width="2"/>
+  <line x1="40" y1="40" x2="109" y2="40" stroke="#7CFFB2" stroke-width="2.5" marker-end="url(#nG)"/>
+  <line x1="40" y1="40" x2="40" y2="98" stroke="#FF6B8A" stroke-width="2.5" marker-end="url(#nR)"/>
+  <line x1="40" y1="40" x2="109" y2="98" stroke="#EAF0FF" stroke-width="2.5" marker-end="url(#nA)"/>
+  <text x="64" y="30" fill="#7CFFB2">v∥</text>
+  <text x="14" y="74" fill="#FF6B8A">v⊥</text>
+  <text x="86" y="62" fill="#EAF0FF">v₁</text>
+  <!-- after (n = 1.5): speed 1.5 × 90 = 135 px; v∥ = 69 (unchanged), v⊥ = √(135² − 69²) = 116; θ₂ = 30.7° -->
+  <line x1="200" y1="150" x2="270" y2="268" stroke="#FFCC66" stroke-width="2"/>
+  <line x1="300" y1="165" x2="369" y2="165" stroke="#7CFFB2" stroke-width="2.5" marker-end="url(#nG)"/>
+  <line x1="300" y1="165" x2="300" y2="281" stroke="#FF6B8A" stroke-width="2.5" marker-end="url(#nR)"/>
+  <line x1="300" y1="165" x2="369" y2="281" stroke="#EAF0FF" stroke-width="2.5" marker-end="url(#nA)"/>
+  <text x="377" y="169" fill="#7CFFB2">v∥ unchanged</text>
+  <text x="308" y="297" fill="#FF6B8A">v⊥ bigger</text>
+  <text x="377" y="252" fill="#EAF0FF">v₂ faster, closer</text>
+  <text x="377" y="268" fill="#EAF0FF">to the normal</text>
+  <text x="206" y="34" fill="#AAB7DF">normal</text>
+</svg>
+<figcaption>Newton: a pull at right angles to the surface adds to the perpendicular component only. The parallel component (green) is the same before and after.</figcaption>
+</figure>
+
+<p>Since the parallel component is the same on both sides, \( v_1 \sin\theta_1 = v_2 \sin\theta_2 \), so</p>
+<p style="text-align:center">\( \dfrac{\sin\theta_1}{\sin\theta_2} = \dfrac{v_2}{v_1} \)</p>
+<p>Light bends towards the normal going into glass, so \( \sin\theta_1 > \sin\theta_2 \). Newton’s theory therefore says \( v_2 > v_1 \): <b>light travels faster in glass than in air</b>, by a factor equal to the refractive index.</p>
+
+<div class="try"><b>Try it.</b> Choose <i>Air into glass</i> and watch Newton’s panel. While the particle is inside the orange attraction zone, an orange arrow shows the pull, straight along the normal. The green arrow (v∥) does not change; the red arrow (v⊥) grows. The side-view inset shows the same thing as a ball rolling down a step. Then try <i>A wide pull zone</i> to see the path curve inside the zone.</div>
+
+<h3>Huygens: light is a wave</h3>
+<p>Huygens pictured light as a wave spreading through an invisible medium, later called the aether. His key idea, <b>Huygens’ principle</b>, says that every point on a wavefront acts as a source of small secondary <b>wavelets</b>; the new wavefront a moment later is the line that touches all the wavelets.</p>
+<p><b>Refraction.</b> A wavefront approaches the surface at an angle, so one end (A) reaches the glass before the other end (B). In Huygens’ theory light is <b>slower</b> in glass. While the end B travels the distance BD in air, the wavelet from A travels a shorter distance AC in the glass. The new wavefront CD is therefore turned, and the ray (always at right angles to the wavefront) bends towards the normal.</p>
+
+<figure>
+<svg viewBox="0 0 560 300" role="img" aria-label="Huygens' explanation of refraction with wavelets" font-family="Inter, sans-serif" font-size="12">
+  <rect x="0" y="160" width="560" height="140" fill="rgba(103,183,255,0.10)"/>
+  <line x1="0" y1="160" x2="560" y2="160" stroke="#AAB7DF" stroke-width="1.5"/>
+  <text x="548" y="148" fill="#AAB7DF" text-anchor="end">air: speed v₁</text>
+  <text x="548" y="182" fill="#AAB7DF" text-anchor="end">glass: speed v₂ (slower)</text>
+  <!-- incident at 50 degrees; A at (160,160); wavefront AB perpendicular to ray; |AD| = 200 along surface -->
+  <!-- B = A + 200*cos50 along wavefront: wavefront direction (cos50, -sin50)=(0.643,-0.766); AB length = 200*sin(40)? use BD = 200*sin50 = 153 along ray (0.766,0.643) -->
+  <line x1="160" y1="160" x2="242" y2="62" stroke="#7CFFB2" stroke-width="2.5"/>
+  <line x1="242" y1="62" x2="360" y2="160" stroke="#EAF0FF" stroke-dasharray="4 4"/>
+  <line x1="100" y1="110" x2="160" y2="160" stroke="#EAF0FF" stroke-width="1.5" stroke-opacity="0.6"/>
+  <line x1="182" y1="12" x2="242" y2="62" stroke="#EAF0FF" stroke-width="1.5" stroke-opacity="0.6"/>
+  <!-- wavelet from A in glass: radius = 153/1.5 = 102 -->
+  <path d="M 58 160 A 102 102 0 0 0 262 160" fill="none" stroke="#67B7FF" stroke-dasharray="3 3"/>
+  <!-- refracted wavefront from D (360,160) tangent to circle: tangent point C. sin(theta2)=sin50/1.5=0.511; C = A + 102*(sin θ2, cos θ2) = (160+52, 160+88) -->
+  <line x1="360" y1="160" x2="212" y2="248" stroke="#7CFFB2" stroke-width="2.5"/>
+  <line x1="160" y1="160" x2="212" y2="248" stroke="#67B7FF" stroke-width="1.5"/>
+  <circle cx="160" cy="160" r="3.5" fill="#EAF0FF"/><circle cx="242" cy="62" r="3.5" fill="#EAF0FF"/>
+  <circle cx="360" cy="160" r="3.5" fill="#EAF0FF"/><circle cx="212" cy="248" r="3.5" fill="#EAF0FF"/>
+  <text x="140" y="154" fill="#EAF0FF">A</text><text x="248" y="58" fill="#EAF0FF">B</text>
+  <text x="366" y="154" fill="#EAF0FF">D</text><text x="196" y="264" fill="#EAF0FF">C</text>
+  <text x="306" y="104" fill="#EAF0FF">BD = v₁t</text>
+  <text x="118" y="214" fill="#67B7FF">AC = v₂t</text>
+  <text x="292" y="240" fill="#7CFFB2">new wavefront CD</text>
+  <text x="198" y="100" fill="#7CFFB2" text-anchor="end">wavefront AB</text>
+</svg>
+<figcaption>Huygens: in the time t that the wave takes to travel BD in air, the wavelet from A travels only AC in the glass. The new wavefront CD is turned towards the surface, so the ray bends towards the normal.</figcaption>
+</figure>
+
+<p>From the two right-angled triangles, \( \sin\theta_1 = \dfrac{v_1 t}{AD} \) and \( \sin\theta_2 = \dfrac{v_2 t}{AD} \), so</p>
+<p style="text-align:center">\( \dfrac{\sin\theta_1}{\sin\theta_2} = \dfrac{v_1}{v_2} \)</p>
+<p>This is the opposite of Newton’s result. Huygens’ theory says <b>light travels slower in glass</b>, by a factor equal to the refractive index: \( v_2 = c/n \). This is the version you use at A-level, \( n = c/c_s \).</p>
+
+<div class="try"><b>Try it.</b> Choose <i>Huygens’ wavelets, slowed down</i>. Above the surface, each point on the bright wavefront sends out a small wavelet, and the wavefront a moment later is the line touching them all. As the wavefront sweeps along the surface, each point it reaches starts a blue wavelet in the glass. The wavelets started first have had longest to grow, but they grow slowly, and the line touching them all is the new, turned wavefront. Notice the wavefronts are closer together in the material: the wavelength is shorter, because the frequency is unchanged and the speed is lower.</div>
+
+<h3>Same angles, opposite speeds</h3>
+<table>
+<tr><th></th><th>Newton (corpuscles)</th><th>Huygens (waves)</th></tr>
+<tr><td>What light is</td><td>Tiny particles obeying Newton’s laws</td><td>A wave in a medium (the aether)</td></tr>
+<tr><td>Straight lines and sharp shadows</td><td>Natural: no force, no deflection</td><td>Harder: waves should spread round edges</td></tr>
+<tr><td>Reflection</td><td>Elastic bounce</td><td>Wavelets from the surface</td></tr>
+<tr><td>Refraction</td><td>Attraction at the surface; v∥ unchanged, v⊥ increases</td><td>Wavefront turns because the wave slows down</td></tr>
+<tr><td>Speed in glass or water</td><td><b>Faster</b> than in air: nc</td><td><b>Slower</b> than in air: c/n</td></tr>
+<tr><td>Interference and diffraction</td><td>No natural explanation</td><td>Natural: waves superpose</td></tr>
+</table>
+
+<div class="further">
+<b>Going further: Newton’s pull does work</b>
+<p>Newton’s attraction acts along the normal as the corpuscle crosses the surface, so it does work on the corpuscle and increases its kinetic energy. If the speed in air is c and in the material nc, the work done per unit mass is \( \tfrac{1}{2}(n^2 - 1)c^2 \). Going the other way, from glass into air, the same force slows the corpuscle down. If its perpendicular component is too small, it cannot climb out and is turned back. You can show this happens when \( \sin\theta > 1/n \): exactly the critical angle of the wave theory. Total internal reflection cannot decide between the two theories.</p>
+<p><b>Challenge:</b> Newton keeps the parallel component of <i>velocity</i> the same; Huygens keeps the wavefronts joined up along the surface, which means \( \sin\theta / v \) is the same on both sides. Explain why swapping v for 1/v turns one theory’s equation into the other’s.</p>
+</div>
+</div>

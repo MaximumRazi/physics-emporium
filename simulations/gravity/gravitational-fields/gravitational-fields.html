@@ -1,1658 +1,802 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mr Hassan’s Gravity Lab — Field Lines, Potential, Test Particle</title>
-  <style>
-    :root{
-      --bg:#0b1220;
-      --panel:#121b2e;
-      --text:#e6eefc;
-      --muted:#9bb0d0;
-      --border:rgba(255,255,255,0.10);
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Gravitational Fields Laboratory</title>
 
-      /* Equipotentials (distinct from field lines) */
-      --equipA: rgba(167, 139, 250, 0.62); /* violet */
-      --equipB: rgba(34, 211, 238, 0.52);  /* cyan */
-      --equipC: rgba(74, 222, 128, 0.40);  /* green */
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Gravitational Fields Laboratory (v2)
 
-      /* Field lines */
-      --field: rgba(251, 191, 36, 0.55);     /* amber */
-      --fieldStrong: rgba(251, 191, 36, 0.92);
+  WHAT IT SHOWS
+    The gravitational field around one, two or three bodies: field lines with
+    arrows, equipotentials, and (optionally) a heat map of field strength.
+    A probe reads g and V anywhere. A test mass can be launched by dragging,
+    to see orbits, escapes and crashes.
 
-      /* Local cursor arrow */
-      --localArrow: rgba(34,197,94,0.90);
+  PHYSICS MODEL (real SI units)
+    Field strength:   g = Σ GM / r², directed towards each mass
+    Potential:        V = Σ (−GM / r)
+    Relationship:     g = −ΔV/Δr (field lines cross equipotentials at right angles)
+    Test mass:        a = g, integrated with velocity Verlet in small sub-steps;
+                      it stops if it hits a body's surface
+    Orbit and escape speeds at a point, for the nearest body:
+                      v(circular) = √(GM/r),  v(escape) = √(2GM/r)
+    Bodies are fixed in place (their own motion is ignored).
+    Constants: G = 6.67 × 10⁻¹¹ N m² kg⁻²; Earth 5.97 × 10²⁴ kg, 6.37 × 10⁶ m;
+    Moon 7.35 × 10²² kg, 1.74 × 10⁶ m, 3.84 × 10⁸ m from Earth; Sun 1.99 × 10³⁰ kg.
 
-      /* Test particle */
-      --particle: rgba(244,114,182,0.95);
-      --particleTrail: rgba(244,114,182,0.34);
-      --particleAim: rgba(244,114,182,0.88);
-    }
+  GENOME LINKS
+    AQA 7408 sections 3.7.2 (gravitational fields: Newton's law, g, V, g = −ΔV/Δr,
+    equipotentials) and 3.7.2.4 (orbits of planets and satellites, escape velocity).
 
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{
-      margin:0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: radial-gradient(1200px 800px at 20% 10%, #0e1a33, var(--bg));
-      color:var(--text);
-      overflow:hidden;
-    }
+  CHANGES FROM v1
+    Real SI units and real scenes replace arbitrary units (v1: G = 11000, pixels),
+    so every reading can be checked by calculation. 31 controls reduced to 3 sliders,
+    a mode switch, scene presets and a drawer.
 
-    .wrap{
-      height:100vh;
-      display:grid;
-      grid-template-columns: 330px 1fr;
-      gap:10px;
-      padding:10px;
-      align-items:stretch;
-    }
-    .panel{
-      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
-      border:1px solid var(--border);
-      border-radius:14px;
-      padding:10px;
-      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
-      overflow:auto;
-      min-height:0;
-    }
-    .panel h1{ font-size:15px; margin:0 0 6px 0; }
-    .sub{ color:var(--muted); font-size:12px; line-height:1.35; margin:0 0 10px 0; }
-
-    .tabs{ display:flex; gap:8px; margin:8px 0 10px 0; }
-    .tabBtn{
-      flex:1;
-      border:1px solid var(--border);
-      background: rgba(0,0,0,0.20);
-      color: var(--muted);
-      padding:7px 9px;
-      border-radius:12px;
-      cursor:pointer;
-      font-weight:900;
-      font-size:12px;
-      letter-spacing:0.2px;
-    }
-    .tabBtn.active{
-      background: rgba(255,255,255,0.08);
-      color: var(--text);
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset;
-    }
-    .tabPane{ display:none; }
-    .tabPane.active{ display:block; }
-
-    .group{
-      margin:8px 0 10px 0;
-      padding:9px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background: rgba(0,0,0,0.18);
-    }
-    .group h2{ margin:0 0 8px 0; font-size:12.5px; color:#dbeafe; }
-
-    .row{
-      display:grid;
-      grid-template-columns: 1fr auto;
-      gap:8px;
-      align-items:center;
-      margin:7px 0;
-    }
-    label{ font-size:12px; color:var(--muted); }
-    input[type="range"]{ width:100%; }
-    .val{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      font-size:12px;
-      color:#e2e8f0;
-      min-width:88px;
-      text-align:right;
-    }
-
-    .btnrow{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-    button{
-      appearance:none;
-      border:1px solid var(--border);
-      background: rgba(255,255,255,0.06);
-      color: var(--text);
-      padding:7px 9px;
-      border-radius:12px;
-      cursor:pointer;
-      font-weight:750;
-      font-size:12px;
-    }
-    button:hover{ background: rgba(255,255,255,0.10); }
-
-    .toggles{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap:8px;
-      margin-top:8px;
-    }
-    .chk{
-      display:flex; align-items:center; gap:8px;
-      padding:7px 9px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background: rgba(0,0,0,0.18);
-      font-size:12px;
-      color:var(--muted);
-      user-select:none;
-    }
-    .chk input{ transform: translateY(1px); }
-
-    .hint{ margin-top:9px; font-size:12px; line-height:1.4; color:var(--muted); }
-    kbd{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size:11px;
-      padding:1px 6px;
-      border-radius:7px;
-      border:1px solid var(--border);
-      background: rgba(0,0,0,0.25);
-      color:#e2e8f0;
-    }
-
-    .miniMath{
-      margin-top:9px;
-      padding:9px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background: rgba(0,0,0,0.22);
-      font-size:12px;
-      color: var(--muted);
-      line-height:1.45;
-    }
-    .miniMath b{ color: var(--text); }
-    .mathLine{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size:12px;
-      margin:6px 0 0 0;
-      color:#e2e8f0;
-      background: rgba(255,255,255,0.04);
-      border:1px solid rgba(255,255,255,0.08);
-      border-radius:10px;
-      padding:7px 9px;
-    }
-
-    .qaItem{
-      border:1px solid rgba(255,255,255,0.10);
-      border-radius:12px;
-      padding:9px;
-      background: rgba(0,0,0,0.18);
-      margin:9px 0;
-    }
-    .qaQ{ font-weight:900; font-size:12px; color:#e2e8f0; margin:0 0 6px 0; }
-    .qaA{ margin:0; font-size:12px; color:var(--muted); line-height:1.45; }
-
-    .stage{
-      position:relative;
-      border-radius:14px;
-      border:1px solid var(--border);
-      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.12));
-      overflow:hidden;
-      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
-      min-height:0;
-      height: calc(100vh - 20px);
-    }
-    canvas{ width:100%; height:100%; display:block; }
-
-    .hud{
-      position:absolute;
-      top:10px;
-      right:10px;
-      background: rgba(0,0,0,0.42);
-      border:1px solid var(--border);
-      border-radius:12px;
-      padding:9px 11px;
-      font-size:12px;
-      color:var(--muted);
-      max-width:680px;
-      backdrop-filter: blur(6px);
-      white-space:pre-wrap;
-      pointer-events:none;
-    }
-    .hud b{ color:#e2e8f0; }
-    .legendLine{ display:flex; gap:8px; align-items:center; margin-top:6px; }
-    .swatch{ width:14px; height:4px; border-radius:999px; }
-
-    .probe{
-      position:absolute;
-      left:10px; bottom:10px;
-      background: rgba(0,0,0,0.58);
-      border:1px solid rgba(255,255,255,0.12);
-      border-radius:14px;
-      padding:9px 11px;
-      font-size:12px;
-      color:var(--muted);
-      max-width:560px;
-      backdrop-filter: blur(6px);
-      pointer-events:none;
-      display:none;
-    }
-    .probe b{ color:#e2e8f0; }
-    .probeGrid{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap:8px 14px;
-      margin-top:6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      color:#e2e8f0;
-      font-size:12px;
-    }
-    .probeGrid span{
-      color:var(--muted);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      font-size:12px;
-    }
-    .dirRow{ display:flex; align-items:center; gap:10px; margin-top:8px; }
-    .dirArrow{
-      width:42px; height:42px;
-      border-radius:12px;
-      border:1px solid rgba(255,255,255,0.12);
-      background: rgba(255,255,255,0.04);
-      display:grid;
-      place-items:center;
-    }
-  </style>
-</head>
-
-<body>
-  <div class="wrap">
-    <div class="panel">
-      <h1>Mr Hassan’s Gravity Lab</h1>
-      <p class="sub">
-        Potential <b>V</b> is a scalar. Field strength <b>g</b> is a vector.
-        Use the cursor probe — and a test particle — to see the difference.
-      </p>
-
-      <div class="tabs">
-        <button class="tabBtn active" data-tab="controls">Controls</button>
-        <button class="tabBtn" data-tab="qa">Student Q&amp;A</button>
-      </div>
-
-      <div class="tabPane active" id="tab-controls">
-        <div class="group">
-          <h2>Global settings</h2>
-
-          <div class="row"><label for="gridRes">Contour grid resolution</label><div class="val" id="gridResVal">150</div></div>
-          <input id="gridRes" type="range" min="90" max="260" step="10" value="150" />
-
-          <div class="row"><label for="levels">Equipotential levels</label><div class="val" id="levelsVal">12</div></div>
-          <input id="levels" type="range" min="6" max="22" step="1" value="12" />
-
-          <div class="row"><label for="seeds">Field line density</label><div class="val" id="seedsVal">28</div></div>
-          <input id="seeds" type="range" min="12" max="70" step="1" value="28" />
-
-          <div class="row"><label for="soften">Softening length</label><div class="val" id="softenVal">10 px</div></div>
-          <input id="soften" type="range" min="2" max="35" step="1" value="10" />
-
-          <div class="toggles">
-            <label class="chk"><input id="showEquip" type="checkbox" checked /> Show equipotentials</label>
-            <label class="chk"><input id="showField" type="checkbox" checked /> Show field lines + arrows</label>
-            <label class="chk"><input id="showHeat" type="checkbox" /> Heatmap: |g| = |∇V|</label>
-            <label class="chk"><input id="showCOM" type="checkbox" checked /> Show COM markers</label>
-            <label class="chk"><input id="showLabels" type="checkbox" checked /> Show A/B/C labels</label>
-            <label class="chk"><input id="showProbe" type="checkbox" checked /> Cursor probe (V and g)</label>
-            <label class="chk"><input id="showLocalArrow" type="checkbox" checked /> Local g arrow at cursor</label>
-            <label class="chk"><input id="enableParticle" type="checkbox" /> Test particle mode</label>
-          </div>
-
-          <div class="btnrow">
-            <button id="regen">Regenerate shapes</button>
-            <button id="reset">Reset positions</button>
-          </div>
-
-          <div class="hint">
-            Drag asteroids to move them. Hold <kbd>Shift</kbd> to snap.
-            <br><b>Test particle mode:</b> click to place → <b>drag to set v₀</b> → release to launch.
-          </div>
-
-          <div class="miniMath">
-            <b>Key idea (no vector calculus needed):</b>
-            <div class="mathLine">g = − dV/dr</div>
-            Meaning: <b>g tells you how fast V changes as you move</b>.
-            The field points in the direction where <b>V decreases most quickly</b> (towards the masses).
-          </div>
-        </div>
-
-        <div class="group">
-          <h2>Body A</h2>
-          <div class="row"><label for="mA">Mass A</label><div class="val" id="mAVal">5.0</div></div>
-          <input id="mA" type="range" min="0.5" max="20" step="0.1" value="5.0" />
-          <div class="row"><label for="comAx">COM offset A (x)</label><div class="val" id="comAxVal">0 px</div></div>
-          <input id="comAx" type="range" min="-80" max="80" step="1" value="0" />
-          <div class="row"><label for="comAy">COM offset A (y)</label><div class="val" id="comAyVal">0 px</div></div>
-          <input id="comAy" type="range" min="-80" max="80" step="1" value="0" />
-        </div>
-
-        <div class="group">
-          <h2>Body B</h2>
-          <div class="row"><label for="mB">Mass B</label><div class="val" id="mBVal">8.0</div></div>
-          <input id="mB" type="range" min="0.5" max="20" step="0.1" value="8.0" />
-          <div class="row"><label for="comBx">COM offset B (x)</label><div class="val" id="comBxVal">0 px</div></div>
-          <input id="comBx" type="range" min="-80" max="80" step="1" value="0" />
-          <div class="row"><label for="comBy">COM offset B (y)</label><div class="val" id="comByVal">0 px</div></div>
-          <input id="comBy" type="range" min="-80" max="80" step="1" value="0" />
-        </div>
-
-        <div class="group">
-          <h2>Body C (optional)</h2>
-          <div class="toggles" style="grid-template-columns:1fr;">
-            <label class="chk"><input id="enableC" type="checkbox" /> Enable Body C</label>
-          </div>
-          <div class="row"><label for="mC">Mass C</label><div class="val" id="mCVal">4.0</div></div>
-          <input id="mC" type="range" min="0.5" max="20" step="0.1" value="4.0" disabled />
-          <div class="row"><label for="comCx">COM offset C (x)</label><div class="val" id="comCxVal">0 px</div></div>
-          <input id="comCx" type="range" min="-80" max="80" step="1" value="0" disabled />
-          <div class="row"><label for="comCy">COM offset C (y)</label><div class="val" id="comCyVal">0 px</div></div>
-          <input id="comCy" type="range" min="-80" max="80" step="1" value="0" disabled />
-        </div>
-
-        <div class="group">
-          <h2>Test particle controls</h2>
-          <div class="toggles" style="grid-template-columns:1fr 1fr;">
-            <label class="chk"><input id="particlePause" type="checkbox" /> Pause motion</label>
-            <label class="chk"><input id="particleShowTrail" type="checkbox" checked /> Show trail (persistent)</label>
-          </div>
-
-          <div class="row"><label for="particleDT">Time speed</label><div class="val" id="particleDTVal">1.0×</div></div>
-          <input id="particleDT" type="range" min="0.2" max="10.0" step="0.1" value="1.0" />
-
-          <div class="row"><label for="particleMass">Test mass m</label><div class="val" id="particleMassVal">1.0</div></div>
-          <input id="particleMass" type="range" min="0.2" max="5.0" step="0.1" value="1.0" />
-
-          <div class="btnrow">
-            <button id="particleReset">Reset particle</button>
-          </div>
-
-          <div class="hint" style="margin-top:8px;">
-            With test particle mode on: <b>click to place</b>, then <b>drag to set v₀</b>, release to launch.
-            <br>Tip: place near A, then launch roughly sideways for orbit-ish paths.
-          </div>
-        </div>
-
-      </div>
-
-      <div class="tabPane" id="tab-qa">
-        <div class="group">
-          <h2>Student Q&amp;A (predicted)</h2>
-
-          <div class="qaItem">
-            <p class="qaQ">“If there’s gravity everywhere, why doesn’t something move?”</p>
-            <p class="qaA">
-              The field exists everywhere, but motion requires an object to experience the force.
-              When you place a test particle, it accelerates because <b>F = mg</b>.
-            </p>
-          </div>
-
-          <div class="qaItem">
-            <p class="qaQ">“Does the particle follow a field line exactly?”</p>
-            <p class="qaA">
-              It accelerates in the direction of <b>g</b> (tangent to a field line), but once it has velocity,
-              inertia matters — so the path is generally <b>not</b> the same as a field line.
-            </p>
-          </div>
-
-          <div class="qaItem">
-            <p class="qaQ">“What does the heatmap show?”</p>
-            <p class="qaA">
-              It shows where the potential changes most rapidly with position.
-              Steeper change means stronger field: <b>|g| = |∇V|</b> (outside objects).
-            </p>
-          </div>
-
-          <div class="qaItem">
-            <p class="qaQ">“Why are orbits ‘finicky’?”</p>
-            <p class="qaA">
-              An orbit needs a “just right” sideways speed for that distance.
-              Too small and it falls in; too large and it escapes. Try a few launches.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="stage">
-      <canvas id="c"></canvas>
-      <div class="hud" id="hud"><b>Loading…</b></div>
-      <div class="probe" id="probe"></div>
-    </div>
-  </div>
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants and scenes  4. State and DOM  5. Physics
+    6. Drawing  7. Readout  8. Interaction  9. Controls and presets
+    10. Explainer tabs  11. Start-up
+============================================================================ -->
 
 <script>
-/* ============================================================
-   PATCHES REQUESTED BY RAZI
-   - Comet-style glowy trail (multi-pass + shadow blur)
-   - Trail persists after crash; particle stops instead of disappearing
-   - Trail clears only when a NEW particle is placed or Reset pressed
-   - Asteroid outline much thinner + darker
-   - launchScale default = 0.05
-   ============================================================ */
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .chip.on{ border-color:var(--brass); color:var(--brass); }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
 
-/* ---------------------------
-   1) Constants & helpers
-   --------------------------- */
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-const hud = document.getElementById('hud');
-const probeEl = document.getElementById('probe');
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:100%; gap:8px; }
+  .readout .good{ color:var(--accent2); }
+  #space{ touch-action:none; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
 
-const TAU = Math.PI * 2;
-function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
-function lerp(a,b,t){ return a + (b-a)*t; }
-function hypot(x,y){ return Math.sqrt(x*x + y*y); }
-function rand(a=0,b=1){ return a + Math.random()*(b-a); }
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
 
-/* Physics scaling (screen units) */
-const G = 11000;
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
 
-/* Integration */
-const BASE_DT = 1/240;
-const MAX_SUBSTEPS = 28;
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
 
-let dirty = true;
-let grid = null;
-let heat = null;
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
 
-const ui = {
-  gridRes: document.getElementById('gridRes'),
-  gridResVal: document.getElementById('gridResVal'),
-  levels: document.getElementById('levels'),
-  levelsVal: document.getElementById('levelsVal'),
-  seeds: document.getElementById('seeds'),
-  seedsVal: document.getElementById('seedsVal'),
-  soften: document.getElementById('soften'),
-  softenVal: document.getElementById('softenVal'),
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
 
-  showEquip: document.getElementById('showEquip'),
-  showField: document.getElementById('showField'),
-  showHeat: document.getElementById('showHeat'),
-  showCOM: document.getElementById('showCOM'),
-  showLabels: document.getElementById('showLabels'),
-  showProbe: document.getElementById('showProbe'),
-  showLocalArrow: document.getElementById('showLocalArrow'),
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:360px; grid-template-rows:100%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
+</head>
 
-  enableParticle: document.getElementById('enableParticle'),
-  particlePause: document.getElementById('particlePause'),
-  particleShowTrail: document.getElementById('particleShowTrail'),
-  particleDT: document.getElementById('particleDT'),
-  particleDTVal: document.getElementById('particleDTVal'),
-  particleMass: document.getElementById('particleMass'),
-  particleMassVal: document.getElementById('particleMassVal'),
-  particleReset: document.getElementById('particleReset'),
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Gravitational Fields Laboratory</h1></div>
 
-  mA: document.getElementById('mA'),
-  mAVal: document.getElementById('mAVal'),
-  comAx: document.getElementById('comAx'),
-  comAxVal: document.getElementById('comAxVal'),
-  comAy: document.getElementById('comAy'),
-  comAyVal: document.getElementById('comAyVal'),
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="fields">Field strength and potential</button>
+    <button class="tab" data-tab="orbits">Orbits and escape</button>
+    <button class="tab" data-tab="lagrange">Lagrange points</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
 
-  mB: document.getElementById('mB'),
-  mBVal: document.getElementById('mBVal'),
-  comBx: document.getElementById('comBx'),
-  comBxVal: document.getElementById('comBxVal'),
-  comBy: document.getElementById('comBy'),
-  comByVal: document.getElementById('comByVal'),
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel"><canvas id="space"></canvas><div class="readout" id="readout"></div></div>
+    </div>
 
-  enableC: document.getElementById('enableC'),
-  mC: document.getElementById('mC'),
-  mCVal: document.getElementById('mCVal'),
-  comCx: document.getElementById('comCx'),
-  comCxVal: document.getElementById('comCxVal'),
-  comCy: document.getElementById('comCy'),
-  comCyVal: document.getElementById('comCyVal'),
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segMode">
+          <button data-v="probe" class="on">Probe</button>
+          <button data-v="move">Move bodies</button>
+          <button data-v="launch">Launch a test mass</button>
+        </div>
+        <div class="seg" id="segShow">
+          <button data-v="both" class="on">Field lines and equipotentials</button>
+          <button data-v="lines">Field lines</button>
+          <button data-v="equi">Equipotentials</button>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label>Mass of A <output id="oMA"></output></label>
+          <input type="range" id="mA" min="0.1" max="10" step="0.1"></div>
+        <div class="slider" id="sB"><label>Mass of B <output id="oMB"></output></label>
+          <input type="range" id="mB" min="0.1" max="10" step="0.1"></div>
+        <div class="slider"><label>Simulation speed <output id="oSpeed"></output></label>
+          <input type="range" id="speed" min="0" max="100" step="1"></div>
+      </div>
+      <div class="presets" id="presets"><span>Scenes:</span></div>
+      <div class="presets" id="demos"><span>Try:</span></div>
 
-  regen: document.getElementById('regen'),
-  reset: document.getElementById('reset'),
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="sliders">
+          <div class="slider"><label>Equipotential lines <output id="oLev"></output></label>
+            <input type="range" id="lev" min="4" max="24" step="1"></div>
+          <div class="slider"><label>Field lines per body <output id="oFL"></output></label>
+            <input type="range" id="fl" min="6" max="36" step="2"></div>
+        </div>
+        <div class="switchRow">
+          <label class="check"><input type="checkbox" id="heat"> Heat map of field strength |g|</label>
+          <label class="check"><input type="checkbox" id="trail" checked> Keep the test mass’s trail</label>
+          <label class="check"><input type="checkbox" id="third"> Add a third body, C</label>
+          <button class="act" id="btnClear">Clear test masses</button>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Newton’s law of gravitation</td><td>\( F = \dfrac{Gm_1m_2}{r^2} \)</td></tr>
+            <tr><td>Field strength (point mass)</td><td>\( g = \dfrac{GM}{r^2} \)</td></tr>
+            <tr><td>Potential (point mass)</td><td>\( V = -\dfrac{GM}{r} \)</td></tr>
+            <tr><td>Field and potential</td><td>\( g = -\dfrac{\Delta V}{\Delta r} \)</td></tr>
+            <tr><td>Circular orbit speed</td><td>\( v = \sqrt{\dfrac{GM}{r}} \)</td></tr>
+            <tr><td>Escape speed</td><td>\( v = \sqrt{\dfrac{2GM}{r}} \)</td></tr>
+            <tr><td>Lagrange point (orbits with the Moon)</td><td>\( g_\text{Earth} + g_\text{Moon} = \omega^2 r \), with \( \omega = \dfrac{2\pi}{T} \)</td></tr>
+          </table>
+          <p><b>Model limits.</b> Bodies are uniform spheres, so outside them they act as point masses at their centres. They are held fixed, and the test mass is too small to move them. Bodies too small to see at the scene’s scale are drawn at a minimum size; their true size is used for collisions. G = 6.67 × 10⁻¹¹ N m² kg⁻².</p>
+          <p><b>Lagrange points scene.</b> Here the picture turns with the Moon, centred on the Earth–Moon centre of mass, so Earth and Moon stay still. The lines show the <i>leftover</i> field \( \vec g - (-\omega^2\vec r) \): what is left of gravity after providing the centripetal acceleration needed to go round with the Moon. The contours are of the effective potential \( V - \tfrac12\omega^2 r^2 \). Test masses also feel the Coriolis effect of the turning frame. Orbits are treated as circles.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-fields"></section>
+  <section class="tabPanel" id="tab-orbits"></section>
+  <section class="tabPanel" id="tab-lagrange"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+
+<script>
+/* ============================================================================
+   3. CONSTANTS AND SCENES (SI units)
+============================================================================ */
+const G = 6.67e-11;
+const EARTH = { M:5.97e24, R:6.37e6, name:"Earth", unit:"Earth masses", colour:"#3f7fd6" };
+const MOON  = { M:7.35e22, R:1.74e6, name:"Moon", unit:"Moon masses", colour:"#b8b8b8" };
+const STAR  = { M:1.99e30, R:6.96e8, name:"Star", unit:"solar masses", colour:"#ffcc66" };
+const SUN   = { ...STAR, name:"Sun" };
+/* An irregular (made-up) asteroid: overlapping rocky spheres of density 2000 kg m⁻³, each acting as a point
+   mass. Positions in km, then shifted so the centre of mass is at the body's (x, y). */
+const ASTEROID = (() => {
+  const rho = 2000, lumps = [[-9, 0, 7], [9, 1.5, 6], [0, 0.5, 4], [-15, 2.5, 3.5], [14, -1.5, 3.5], [3, 5, 3], [-4, -5, 3.5]];
+  let parts = lumps.map(([x, y, r]) => ({ dx: x * 1e3, dy: y * 1e3, r: r * 1e3, m: rho * 4 / 3 * Math.PI * (r * 1e3) ** 3 }));
+  const M = parts.reduce((t, q) => t + q.m, 0), cx = parts.reduce((t, q) => t + q.m * q.dx, 0) / M, cy = parts.reduce((t, q) => t + q.m * q.dy, 0) / M;
+  parts = parts.map(q => ({ ...q, dx: q.dx - cx, dy: q.dy - cy, f: q.m / M }));
+  const R = Math.max(...parts.map(q => Math.hypot(q.dx, q.dy) + q.r));
+  return { M, R, parts, name:"Asteroid", unit:"× its real mass", colour:"#9c8a72" };
+})();
+/* Each scene: half-width of view (m), sim-seconds per real second at speed 1×, bodies (x, y in m) */
+const SCENES = {
+  earth: { name:"Earth", half:5.0e7, tScale:900,
+           bodies:[{ ...EARTH, tag:"A", x:0, y:0 }] },
+  earthMoon: { name:"Earth and Moon", half:2.6e8, tScale:3.6e4,
+           bodies:[{ ...EARTH, tag:"A", x:-1.9e8, y:0 }, { ...MOON, tag:"B", x:1.94e8, y:0 }] },
+  lagrange: { name:"Earth and Moon, turning with the Moon", half:4.7e8, tScale:3.6e4, rot:true, D:3.84e8,
+           bodies:[{ ...EARTH, tag:"A", x:0, y:0 }, { ...MOON, tag:"B", x:0, y:0 }] },
+  sunEarth: { name:"Sun and Earth, turning with the Earth", half:2.0e11, tScale:5.0e5, rot:true, D:1.496e11,
+           bodies:[{ ...SUN, tag:"A", x:0, y:0 }, { ...EARTH, tag:"B", x:0, y:0 }] },
+  sunEarthNear: { name:"Sun and Earth, close-up near Earth", half:2.2e9, tScale:5.0e5, rot:true, D:1.496e11, centreOn:"B", family:"sunEarth",
+           bodies:[{ ...SUN, tag:"A", x:0, y:0 }, { ...EARTH, tag:"B", x:0, y:0 }] },
+  asteroid: { name:"Irregular asteroid", half:2.8e4, tScale:300,
+           bodies:[{ ...ASTEROID, tag:"A", x:0, y:0 }] },
+  binary: { name:"Two equal stars", half:3.0e11, tScale:3.0e5,
+           bodies:[{ ...STAR, tag:"A", x:-1.0e11, y:0 }, { ...STAR, tag:"B", x:1.0e11, y:0 }] }
 };
+const THIRD = { earth:{ ...MOON, tag:"C" }, earthMoon:{ ...MOON, tag:"C" }, binary:{ ...STAR, tag:"C" } };
+const ROUTH = 0.0385;          // L4 and L5 are stable only if the smaller mass is below 3.85% of the total
 
-function bindRange(rangeEl, valueEl, fmtFn){
-  const update = () => { valueEl.textContent = fmtFn(rangeEl.value); dirty = true; };
-  rangeEl.addEventListener('input', update);
-  update();
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { scene:"earth", mode:"probe", show:"both", mA:1, mB:1, speed:20, lev:12, fl:18,
+            heat:false, trail:true, third:false, bodies:[], tests:[], probe:null, launch:null };
+let view = null;                                  // world ↔ pixel mapping
+
+function loadScene(key){
+  S.scene = key; S.mA = 1; S.mB = 1; S.third = false; S.tests = []; S.probe = null;
+  S.bodies = SCENES[key].bodies.map(b => ({ ...b, M0: b.M }));
+  if (rot() && S.mode === "move") S.mode = "probe";
+  applyMasses();
 }
-bindRange(ui.gridRes, ui.gridResVal, v => `${v}`);
-bindRange(ui.levels, ui.levelsVal, v => `${v}`);
-bindRange(ui.seeds, ui.seedsVal, v => `${v}`);
-bindRange(ui.soften, ui.softenVal, v => `${v} px`);
-
-bindRange(ui.mA, ui.mAVal, v => (+v).toFixed(1));
-bindRange(ui.mB, ui.mBVal, v => (+v).toFixed(1));
-bindRange(ui.comAx, ui.comAxVal, v => `${v} px`);
-bindRange(ui.comAy, ui.comAyVal, v => `${v} px`);
-bindRange(ui.comBx, ui.comBxVal, v => `${v} px`);
-bindRange(ui.comBy, ui.comByVal, v => `${v} px`);
-
-bindRange(ui.mC, ui.mCVal, v => (+v).toFixed(1));
-bindRange(ui.comCx, ui.comCxVal, v => `${v} px`);
-bindRange(ui.comCy, ui.comCyVal, v => `${v} px`);
-
-bindRange(ui.particleDT, ui.particleDTVal, v => `${(+v).toFixed(1)}×`);
-bindRange(ui.particleMass, ui.particleMassVal, v => `${(+v).toFixed(1)}`);
-
-[ui.showEquip, ui.showField, ui.showHeat, ui.showCOM, ui.showLabels, ui.showProbe, ui.showLocalArrow].forEach(el=>{
-  el.addEventListener('change', ()=> dirty = true);
-});
-
-ui.enableC.addEventListener('change', ()=>{
-  const on = ui.enableC.checked;
-  ui.mC.disabled = !on;
-  ui.comCx.disabled = !on;
-  ui.comCy.disabled = !on;
-  bodyC.active = on;
-  dirty = true;
-});
-
-ui.enableParticle.addEventListener('change', ()=>{
-  if (!ui.enableParticle.checked) resetParticle({clearTrail:false});
-});
-
-ui.particleReset.addEventListener('click', ()=> resetParticle({clearTrail:true}));
-
-/* ---------------------------
-   2) Tabs
-   --------------------------- */
-document.querySelectorAll('.tabBtn').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    document.querySelectorAll('.tabBtn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    const tab = btn.dataset.tab;
-    document.querySelectorAll('.tabPane').forEach(p=>p.classList.remove('active'));
-    document.getElementById(`tab-${tab}`).classList.add('active');
-  });
-});
-
-/* ---------------------------
-   3) Canvas sizing
-   --------------------------- */
-function resizeCanvas(){
-  const r = canvas.getBoundingClientRect();
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
-  canvas.width  = Math.floor(r.width * dpr);
-  canvas.height = Math.floor(r.height * dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  dirty = true;
-}
-window.addEventListener('resize', resizeCanvas);
-
-/* ---------------------------
-   4) Polygon / asteroid helpers
-   --------------------------- */
-function pointInPoly(px, py, poly){
-  let inside = false;
-  for (let i=0, j=poly.length-1; i<poly.length; j=i++){
-    const xi = poly[i].x, yi = poly[i].y;
-    const xj = poly[j].x, yj = poly[j].y;
-    const intersect = ((yi>py)!==(yj>py)) &&
-                      (px < (xj-xi)*(py-yi)/(yj-yi + 1e-12) + xi);
-    if (intersect) inside = !inside;
+function applyMasses(){
+  S.bodies.forEach(b => { b.M = b.M0 * (b.tag === "A" ? S.mA : b.tag === "B" ? S.mB : 1); });
+  if (rot()){                                       // turning frame: centre of mass at the origin, separation D
+    const [A, B] = S.bodies, D = SCENES[S.scene].D, mu = B.M / (A.M + B.M);
+    A.x = -mu * D; A.y = 0; B.x = (1 - mu) * D; B.y = 0;
   }
-  return inside;
+}
+const rot = () => !!SCENES[S.scene].rot;
+const omega = () => { const D = SCENES[S.scene].D, M = S.bodies.reduce((t, b) => t + b.M, 0); return Math.sqrt(G * M / (D * D * D)); };
+function setThird(on){
+  if (rot() || !THIRD[S.scene]) on = false;        // the Lagrange and asteroid scenes keep their own bodies
+  S.third = on;
+  S.bodies = S.bodies.filter(b => b.tag !== "C");
+  if (on){ const h = SCENES[S.scene].half; S.bodies.push({ ...THIRD[S.scene], M0: THIRD[S.scene].M, x: 0, y: -0.55 * h * 0.6 }); }
 }
 
-function makeIrregularPoly(baseR=85, n=30, noiseAmp=0.65){
-  const noise = new Array(n).fill(0).map(()=>rand(-noiseAmp, noiseAmp));
-  for (let k=0;k<2;k++){
-    for (let i=0;i<n;i++){
-      const prev = noise[(i-1+n)%n], curr = noise[i], next = noise[(i+1)%n];
-      noise[i] = (prev + 2*curr + next)/4;
-    }
-  }
-  const lumps = Math.floor(rand(3,6));
-  const centres = [];
-  for (let L=0; L<lumps; L++){
-    centres.push({ a0: rand(0, TAU), amp: rand(0.18, 0.55), sig: rand(0.18, 0.55) });
-  }
-
-  const pts = [];
-  for (let i=0;i<n;i++){
-    const a = (i/n)*TAU;
-    let rScale = 1 + noise[i];
-    for (const L of centres){
-      let da = Math.abs(a - L.a0);
-      da = Math.min(da, TAU - da);
-      rScale += L.amp * Math.exp(-(da*da)/(2*L.sig*L.sig));
-    }
-    rScale = clamp(rScale, 0.45, 2.3);
-    const r = baseR * rScale;
-    pts.push({x: r*Math.cos(a), y: r*Math.sin(a)});
-  }
-  return pts;
-}
-
-function makeBody(tag, fillRGBA, glowRGBA){
-  return {
-    tag,
-    active: true,
-    poly: makeIrregularPoly(rand(70, 112), Math.floor(rand(28, 40)), rand(0.55, 0.80)),
-    pos: {x:0,y:0},
-    mass: tag==='A' ? 5 : (tag==='B' ? 8 : 4),
-    comOffset: {x:0,y:0},
-    fill: fillRGBA,
-    glow: glowRGBA
-  };
-}
-
-const bodyA = makeBody('A','rgba(96,165,250,0.70)','rgba(96,165,250,0.55)');
-const bodyB = makeBody('B','rgba(251,113,133,0.64)','rgba(251,113,133,0.50)');
-const bodyC = makeBody('C','rgba(74,222,128,0.42)','rgba(74,222,128,0.38)');
-bodyC.active = false;
-
-function resetPositions(){
-  const r = canvas.getBoundingClientRect();
-  bodyA.pos.x = r.width*0.34; bodyA.pos.y = r.height*0.52;
-  bodyB.pos.x = r.width*0.68; bodyB.pos.y = r.height*0.52;
-  bodyC.pos.x = r.width*0.52; bodyC.pos.y = r.height*0.28;
-  dirty = true;
-}
-ui.reset.addEventListener('click', resetPositions);
-
-ui.regen.addEventListener('click', ()=>{
-  bodyA.poly = makeIrregularPoly(rand(70,112), Math.floor(rand(28,40)), rand(0.55,0.80));
-  bodyB.poly = makeIrregularPoly(rand(70,112), Math.floor(rand(28,40)), rand(0.55,0.80));
-  bodyC.poly = makeIrregularPoly(rand(70,112), Math.floor(rand(28,40)), rand(0.55,0.80));
-  dirty = true;
-});
-
-/* ---------------------------
-   5) Inside-body tests
-   --------------------------- */
-function insideBodyWorld(x,y, body){
-  if (!body.active) return false;
-  const lx = x - body.pos.x;
-  const ly = y - body.pos.y;
-  return pointInPoly(lx, ly, body.poly);
-}
-function insideAnyBody(x,y){
-  return insideBodyWorld(x,y, bodyA) || insideBodyWorld(x,y, bodyB) || insideBodyWorld(x,y, bodyC);
-}
-
-/* ---------------------------
-   6) Physics: point masses at COM
-   --------------------------- */
-function eps2(){ const e = +ui.soften.value; return e*e; }
-function comOf(body){ return { x: body.pos.x + body.comOffset.x, y: body.pos.y + body.comOffset.y }; }
-function activeBodies(){ return [bodyA, bodyB, bodyC].filter(b=>b.active); }
-
-function potentialAt(x,y){
-  const e2 = eps2();
-  let V = 0;
-  for (const body of activeBodies()){
-    const c = comOf(body);
-    const dx = x - c.x, dy = y - c.y;
-    const r = Math.sqrt(dx*dx + dy*dy + e2);
-    V += -(G * body.mass)/r;
-  }
-  return V;
-}
-
-function fieldAt(x,y){
-  const e2 = eps2();
-  let gx=0, gy=0;
-  for (const body of activeBodies()){
-    const c = comOf(body);
-    const dx = x - c.x, dy = y - c.y;
-    const r2 = dx*dx + dy*dy + e2;
-    const inv = 1/Math.pow(r2, 1.5);
-    gx += -G * body.mass * dx * inv;
-    gy += -G * body.mass * dy * inv;
-  }
-  return {gx,gy};
-}
-
-/* ---------------------------
-   7) Potential grid for equipotentials
-   --------------------------- */
-function buildPotentialGrid(){
-  const r = canvas.getBoundingClientRect();
-  const W=r.width, H=r.height;
-
-  const nx = +ui.gridRes.value;
-  const ny = Math.max(55, Math.floor(nx*(H/W)));
-  const dx = W/(nx-1), dy = H/(ny-1);
-
-  const V = new Float32Array(nx*ny);
-  let vMin=Infinity, vMax=-Infinity;
-
-  let idx=0;
-  for (let j=0;j<ny;j++){
-    const y=j*dy;
-    for (let i=0;i<nx;i++){
-      const x=i*dx;
-      let v = potentialAt(x,y);
-      if (insideAnyBody(x,y)) v = 0;
-      V[idx++] = v;
-      if (v<vMin) vMin=v;
-      if (v>vMax) vMax=v;
-    }
-  }
-
-  idx=0;
-  for (let j=0;j<ny;j++){
-    const y=j*dy;
-    for (let i=0;i<nx;i++){
-      const x=i*dx;
-      if (insideAnyBody(x,y)) V[idx]=vMax;
-      idx++;
-    }
-  }
-
-  grid = {W,H,nx,ny,dx,dy,V,vMin,vMax};
-}
-
-/* ---------------------------
-   8) Heatmap palette: Viridis-style
-   --------------------------- */
-function viridis(t){
-  t = clamp(t,0,1);
-  const r = 255*(0.2803 + 0.7063*t - 0.7241*t*t + 0.2651*t*t*t);
-  const g = 255*(0.0843 + 1.0740*t - 0.8900*t*t + 0.2589*t*t*t);
-  const b = 255*(0.3294 + 0.4672*t + 0.0794*t*t - 0.0952*t*t*t);
-  return [clamp(r,0,255), clamp(g,0,255), clamp(b,0,255)];
-}
-
-function buildHeatmap(){
-  if (!grid) return;
-  const {W,H} = grid;
-
-  const n = Math.max(80, Math.floor(Math.min(W,H)/8));
-  const nx = n;
-  const ny = Math.max(55, Math.floor(n*(H/W)));
-  const dx = W/(nx-1);
-  const dy = H/(ny-1);
-
-  const mag = new Float32Array(nx*ny);
-
-  let k=0;
-  for (let j=0;j<ny;j++){
-    const y=j*dy;
-    for (let i=0;i<nx;i++){
-      const x=i*dx;
-      let m=0;
-      if (!insideAnyBody(x,y)){
-        const g = fieldAt(x,y);
-        m = hypot(g.gx,g.gy);
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+function field(x, y){                              // g vector (N/kg) and V (J/kg) at (x, y)
+  let gx = 0, gy = 0, V = 0;
+  for (const b of S.bodies){
+    if (b.parts){                                  // irregular body: add up its lumps, each a point mass
+      for (const q of b.parts){
+        const dx = b.x + q.dx - x, dy = b.y + q.dy - y, r = Math.hypot(dx, dy), rr = Math.max(r, q.r), m = b.M * q.f;
+        const gm = G * m / (rr * rr); if (r > 0){ gx += gm * dx / r; gy += gm * dy / r; } V -= G * m / rr;
       }
-      mag[k++] = m;
+      continue;
     }
+    const dx = b.x - x, dy = b.y - y, r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
+    const rr = Math.max(r, b.R);                   // inside a body: treat as at its surface (keeps values finite)
+    const gm = G * b.M / (rr * rr);
+    gx += gm * dx / r; gy += gm * dy / r; V -= G * b.M / rr;
   }
-
-  const sample = [];
-  for (let t=0;t<mag.length;t+=4) sample.push(mag[t]);
-  sample.sort((a,b)=>a-b);
-  const p92 = sample[Math.floor(0.92*(sample.length-1))] || 1;
-  const cap = Math.max(1e-6, p92);
-
-  const img = new ImageData(nx, ny);
-  const gamma = 0.55;
-
-  for (let j=0;j<ny;j++){
-    for (let i=0;i<nx;i++){
-      const idx = j*nx+i;
-      let x = mag[idx] / cap;
-      x = clamp(x, 0, 1);
-      x = Math.pow(x, gamma);
-
-      const [R,G,B] = viridis(x);
-      const a = Math.floor(235 * Math.pow(x, 0.90));
-
-      const p = idx*4;
-      img.data[p+0] = R;
-      img.data[p+1] = G;
-      img.data[p+2] = B;
-      img.data[p+3] = a;
-    }
-  }
-
-  heat = {nx,ny,img,cap};
+  return { gx, gy, g: Math.hypot(gx, gy), V };
+}
+/* In the turning frame: the leftover field g + ω²r (what is left after providing the centripetal
+   acceleration ω²r towards the centre of mass) and the effective potential V − ½ω²r². */
+function F(x, y){
+  const f = field(x, y);
+  if (!rot()) return f;
+  const w2 = omega() ** 2, gx = f.gx + w2 * x, gy = f.gy + w2 * y;
+  return { gx, gy, g: Math.hypot(gx, gy), V: f.V - 0.5 * w2 * (x * x + y * y), grav: f, need: w2 * Math.hypot(x, y) };
+}
+/* L1, L2, L3 by bisection on the x-axis (where the leftover field's x-component is zero); L4, L5 make
+   equilateral triangles with Earth and Moon. L4 leads the Moon (the Moon moves up the screen). */
+function lagrangePoints(){
+  const [A, B] = S.bodies, D = SCENES[S.scene].D;
+  const gx = x => F(x, 0).gx;
+  const root = (lo, hi) => { let flo = gx(lo); for (let k = 0; k < 80; k++){ const m = (lo + hi) / 2, fm = gx(m); if (fm * flo > 0){ lo = m; flo = fm; } else hi = m; } return (lo + hi) / 2; };
+  const e = 1e-4 * D;
+  return [
+    { name:"L1", x: root(A.x + A.R * 2, B.x - e), y: 0 },
+    { name:"L2", x: root(B.x + e, B.x + D), y: 0 },
+    { name:"L3", x: root(A.x - 2 * D, A.x - A.R * 2), y: 0 },
+    { name:"L4", x: (A.x + B.x) / 2, y: -Math.sqrt(3) / 2 * D },
+    { name:"L5", x: (A.x + B.x) / 2, y:  Math.sqrt(3) / 2 * D }
+  ];
+}
+function nearest(x, y){
+  let best = null, bd = Infinity;
+  for (const b of S.bodies){ const d = Math.hypot(b.x - x, b.y - y); if (d < bd){ bd = d; best = b; } }
+  return { body: best, r: bd };
+}
+function insideBody(x, y){
+  return S.bodies.find(b => b.parts ? b.parts.some(q => Math.hypot(b.x + q.dx - x, b.y + q.dy - y) < q.r) : Math.hypot(b.x - x, b.y - y) < b.R);
+}
+/* Distance from a body's centre to its surface along a direction (for starting field lines) */
+function surfaceAlong(b, ang){
+  if (!b.parts) return b.R;
+  let r = 0; const c = Math.cos(ang), s = Math.sin(ang);
+  while (r < b.R && insideBody(b.x + r * c, b.y + r * s) === b) r += 0.01 * b.R;
+  return r;
 }
 
-function drawHeatmap(){
-  if (!heat || !grid) return;
-  const {W,H} = grid;
-
-  if (!drawHeatmap.off){
-    drawHeatmap.off = document.createElement('canvas');
-    drawHeatmap.offCtx = drawHeatmap.off.getContext('2d');
+/* Test masses: velocity Verlet in sub-steps short enough for close passes */
+/* Acceleration in the turning frame: leftover field plus Coriolis 2ω(−vy, vx) */
+function accRot(x, y, vx, vy, w){ const f = F(x, y); return [f.gx - 2 * w * vy, f.gy + 2 * w * vx]; }
+function stepRot(t, simDt){
+  const w = omega(); let left = simDt;
+  while (left > 0){
+    const { r, body } = nearest(t.x, t.y);
+    const h = Math.min(left, 0.002 * 2 * Math.PI / w, 0.02 * Math.sqrt(r * r * r / (G * body.M)), 0.02 * r / (Math.hypot(t.vx, t.vy) + 1));
+    const s0 = [t.x, t.y, t.vx, t.vy];
+    const d = s => { const a = accRot(s[0], s[1], s[2], s[3], w); return [s[2], s[3], a[0], a[1]]; };
+    const add = (s, k, c) => s.map((v, i) => v + c * k[i]);
+    const k1 = d(s0), k2 = d(add(s0, k1, h / 2)), k3 = d(add(s0, k2, h / 2)), k4 = d(add(s0, k3, h));
+    [t.x, t.y, t.vx, t.vy] = s0.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    left -= h;
+    const hit = insideBody(t.x, t.y);
+    if (hit){ t.done = `crashed into the ${hit.name}`; break; }
+    if (Math.hypot(t.x, t.y) > 3 * SCENES[S.scene].D){ t.done = "drifted far away"; break; }
   }
-  const off = drawHeatmap.off;
-  const offCtx = drawHeatmap.offCtx;
-
-  off.width = heat.nx;
-  off.height = heat.ny;
-  offCtx.putImageData(heat.img, 0, 0);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  ctx.globalAlpha = 0.92;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(off, 0, 0, heat.nx, heat.ny, 0, 0, W, H);
-  ctx.restore();
+  t.path.push([t.x, t.y]); if (t.path.length > 6000) t.path.shift();
+}
+function stepTests(dtReal){
+  const simDt = dtReal * SCENES[S.scene].tScale * (S.speed / 20);
+  for (const t of S.tests){
+    if (t.done) continue;
+    if (rot()){ stepRot(t, simDt); continue; }
+    let left = simDt;
+    while (left > 0){
+      const { r, body } = nearest(t.x, t.y);
+      const v = Math.hypot(t.vx, t.vy) + 1;
+      const h = Math.min(left, 0.02 * r / v, 0.02 * Math.sqrt(r * r * r / (G * body.M)));
+      const f0 = field(t.x, t.y);
+      t.x += t.vx * h + 0.5 * f0.gx * h * h; t.y += t.vy * h + 0.5 * f0.gy * h * h;
+      const f1 = field(t.x, t.y);
+      t.vx += 0.5 * (f0.gx + f1.gx) * h; t.vy += 0.5 * (f0.gy + f1.gy) * h;
+      left -= h;
+      const hit = insideBody(t.x, t.y);
+      if (hit){ t.done = `crashed into ${hit.name === "Star" ? "star " + hit.tag : "the " + hit.name}`; break; }
+      if (Math.hypot(t.x, t.y) > 6 * SCENES[S.scene].half){ t.done = "escaped"; break; }
+    }
+    t.path.push([t.x, t.y]); if (t.path.length > 4000) t.path.shift();
+  }
 }
 
-/* ---------------------------
-   9) Equipotential contours (marching squares)
-   --------------------------- */
-function drawContours(){
-  if (!grid) return;
-  const {nx,ny,dx,dy,V,vMin,vMax} = grid;
-  const levels = +ui.levels.value;
+/* ============================================================================
+   6. DRAWING
+============================================================================ */
+const cv = $("space"), ctx = cv.getContext("2d");
+function fit(){ const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (r.width < 20) return 0; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); return d; }
 
-  const hi = Math.min(-0.02, vMax);
-  const lo = lerp(vMin, hi, 0.62);
-  const step = (hi-lo)/Math.max(1,(levels-1));
+function draw(){
+  const d = fit(); if (!d) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#02030a"; ctx.fillRect(0, 0, W, H);
+  const top = ($("readout").offsetTop + $("readout").offsetHeight + 6) * d;
+  const sceneNow = SCENES[S.scene], c0 = sceneNow.centreOn ? S.bodies.find(b => b.tag === sceneNow.centreOn).x : 0;
+  const half = sceneNow.half, sc = Math.min(W, H - top) / (2 * half), cx = W / 2 - c0 * sc, cy = top + (H - top) / 2;   // fit the shorter side
+  view = { d, sc, cx, cy, top };
+  const P = (x, y) => [cx + x * sc, cy + y * sc];
+  const Wd = (px, py) => [(px - cx) / sc, (py - cy) / sc];
 
-  ctx.save();
-  ctx.lineWidth=1.15;
-  ctx.lineJoin='round';
-  ctx.lineCap='round';
-
-  function seg(a,b){ ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
-
-  for (let L=0; L<levels; L++){
-    const iso = lo + step*L;
-    const t = levels===1 ? 0 : (L/(levels-1));
-
-    let rr,gg,bb,aa;
-    if (t < 0.5){
-      const u = t/0.5;
-      rr = lerp(167,34,u); gg = lerp(139,211,u); bb = lerp(250,238,u);
-    } else {
-      const u = (t-0.5)/0.5;
-      rr = lerp(34,74,u); gg = lerp(211,222,u); bb = lerp(238,128,u);
+  // 6a. Heat map of |g| (log scale), coarse grid
+  if (S.heat){
+    const step = Math.round(6 * d), gs = [];
+    let gmin = Infinity, gmax = 0;
+    for (let py = top; py < H; py += step) for (let px = 0; px < W; px += step){
+      const [x, y] = Wd(px + step / 2, py + step / 2), g = F(x, y).g; gs.push([px, py, g]);
+      if (g > 0){ gmin = Math.min(gmin, g); gmax = Math.max(gmax, g); }
     }
-    aa = 0.14 + 0.60*t;
-    ctx.strokeStyle = `rgba(${rr.toFixed(0)},${gg.toFixed(0)},${bb.toFixed(0)},${aa.toFixed(3)})`;
+    const lo = Math.log(gmin), hi = Math.log(gmax);
+    for (const [px, py, g] of gs){
+      const u = Math.max(0, Math.min(1, (Math.log(g) - lo) / (hi - lo)));
+      ctx.fillStyle = `rgba(${Math.round(60 + 195 * u)},${Math.round(40 + 120 * u * u)},${Math.round(120 * (1 - u))},0.55)`;
+      ctx.fillRect(px, py, step, step);
+    }
+  }
 
-    ctx.beginPath();
-    for (let j=0;j<ny-1;j++){
-      for (let i=0;i<nx-1;i++){
-        const i00 = j*nx + i;
-        const v00 = V[i00], v10 = V[i00+1], v01 = V[i00+nx], v11 = V[i00+nx+1];
+  // 6b. Equipotentials: marching squares on a grid of V, at levels spaced evenly in ln|V|
+  if (S.show !== "lines"){
+    const step = Math.round((rot() ? 4 : 8) * d), nx = Math.ceil(W / step) + 1, ny = Math.ceil((H - top) / step) + 1;
+    const Vg = new Float64Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const [x, y] = Wd(i * step, top + j * step); Vg[j * nx + i] = F(x, y).V; }
+    let vmin = Infinity, vmax = -Infinity;
+    for (const v of Vg){ vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
+    const a = Math.log(-vmax), b = Math.log(-vmin), levels = [];
+    for (let k = 1; k <= S.lev; k++) levels.push(-Math.exp(a + (b - a) * k / (S.lev + 1)));
+    /* Turning frame: also draw the contours through L1, L2, L3 and just inside L4 (the classic shapes) */
+    const crit = [];
+    if (rot()){ const Lp = lagrangePoints(); [0, 1, 2].forEach(k => crit.push(F(Lp[k].x, Lp[k].y).V)); crit.push(F(Lp[3].x, Lp[3].y).V * 1.004); }
+    const contour = (list) => { for (const L of list){
+      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++){
+        const v = [Vg[j * nx + i], Vg[j * nx + i + 1], Vg[(j + 1) * nx + i + 1], Vg[(j + 1) * nx + i]];
+        const xs = [i * step, (i + 1) * step, (i + 1) * step, i * step], ys = [top + j * step, top + j * step, top + (j + 1) * step, top + (j + 1) * step];
+        const pts = [];
+        for (let e = 0; e < 4; e++){
+          const p = e, q = (e + 1) % 4;
+          if ((v[p] - L) * (v[q] - L) < 0){ const t = (L - v[p]) / (v[q] - v[p]); pts.push([xs[p] + t * (xs[q] - xs[p]), ys[p] + t * (ys[q] - ys[p])]); }
+        }
+        if (pts.length >= 2){ ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); }
+        if (pts.length === 4){ ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]); }
+      }
+    } };
+    ctx.strokeStyle = "rgba(124,255,178,0.55)"; ctx.lineWidth = 1.2 * d; ctx.beginPath(); contour(levels); ctx.stroke();
+    if (crit.length){ ctx.strokeStyle = "rgba(196,160,255,0.85)"; ctx.lineWidth = 1.5 * d; ctx.beginPath(); contour(crit); ctx.stroke(); }
+  }
 
-        let mask=0;
-        if (v00>iso) mask|=1;
-        if (v10>iso) mask|=2;
-        if (v11>iso) mask|=4;
-        if (v01>iso) mask|=8;
-        if (mask===0 || mask===15) continue;
+  // 6c1. Turning frame: arrows on a grid show the direction of the leftover field (brighter where it is stronger)
+  if (rot() && S.show !== "equi"){
+    const gap = 34 * d, L = 13 * d, pts = [];
+    let lo = Infinity, hi = 0;
+    for (let py = top + gap / 2; py < H; py += gap) for (let px = gap / 2; px < W; px += gap){
+      const [x, y] = Wd(px, py); if (insideBody(x, y)) continue;
+      const f = F(x, y); pts.push([px, py, f]); if (f.g > 0){ lo = Math.min(lo, f.g); hi = Math.max(hi, f.g); }
+    }
+    for (const [px, py, f] of pts){
+      if (!(f.g > 0)) continue;
+      const u = Math.max(0.15, (Math.log(f.g) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+      const ux = f.gx / f.g, uy = f.gy / f.g, ex = px + ux * L / 2, ey = py + uy * L / 2;
+      ctx.strokeStyle = ctx.fillStyle = `rgba(103,183,255,${(0.25 + 0.7 * u).toFixed(2)})`; ctx.lineWidth = 1.3 * d;
+      ctx.beginPath(); ctx.moveTo(px - ux * L / 2, py - uy * L / 2); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 5 * d * (ux * 0.9 - uy * 0.45), ey - 5 * d * (uy * 0.9 + ux * 0.45));
+      ctx.lineTo(ex - 5 * d * (ux * 0.9 + uy * 0.45), ey - 5 * d * (uy * 0.9 - ux * 0.45)); ctx.closePath(); ctx.fill();
+    }
+  }
 
-        const x=i*dx, y=j*dy;
-
-        const tTop    = (iso - v00) / (v10 - v00 + 1e-12);
-        const tRight  = (iso - v10) / (v11 - v10 + 1e-12);
-        const tBottom = (iso - v01) / (v11 - v01 + 1e-12);
-        const tLeft   = (iso - v00) / (v01 - v00 + 1e-12);
-
-        const pTop    = {x: x + dx*clamp(tTop,0,1),    y: y};
-        const pRight  = {x: x + dx,                   y: y + dy*clamp(tRight,0,1)};
-        const pBottom = {x: x + dx*clamp(tBottom,0,1), y: y + dy};
-        const pLeft   = {x: x,                        y: y + dy*clamp(tLeft,0,1)};
-
-        switch(mask){
-          case 1:  case 14: seg(pLeft,pTop); break;
-          case 2:  case 13: seg(pTop,pRight); break;
-          case 3:  case 12: seg(pLeft,pRight); break;
-          case 4:  case 11: seg(pRight,pBottom); break;
-          case 6:  case 9:  seg(pTop,pBottom); break;
-          case 7:  case 8:  seg(pLeft,pBottom); break;
-          case 5:  seg(pLeft,pTop); seg(pRight,pBottom); break;
-          case 10: seg(pTop,pRight); seg(pLeft,pBottom); break;
+  // 6c. Field lines: traced outwards from each body (against g), arrows pointing inwards
+  if (S.show !== "equi" && !rot()){
+    const totalM = S.bodies.reduce((t, b) => t + b.M, 0);
+    ctx.strokeStyle = "rgba(103,183,255,0.75)"; ctx.fillStyle = "rgba(103,183,255,0.9)"; ctx.lineWidth = 1.2 * d;
+    for (const b of S.bodies){
+      const n = Math.max(4, Math.round(S.fl * S.bodies.length * b.M / totalM));
+      for (let k = 0; k < n; k++){
+        const ang = 2 * Math.PI * (k + 0.5) / n, rStart = Math.max(surfaceAlong(b, ang), 7 * d / sc) * 1.05;
+        let x = b.x + rStart * Math.cos(ang), y = b.y + rStart * Math.sin(ang);
+        const pts = [P(x, y)];
+        for (let s = 0; s < 600; s++){
+          const f = F(x, y); if (f.g < 1e-9 * (rot() ? 1 : 0)) break;
+          const ds = 4 * d / sc;
+          x -= f.gx / f.g * ds; y -= f.gy / f.g * ds;
+          const [px, py] = P(x, y); pts.push([px, py]);
+          if (px < -10 || px > W + 10 || py < top - 10 || py > H + 10) break;
+          if (S.bodies.some(o => o !== b && Math.hypot(o.x - x, o.y - y) < Math.max(o.R, 7 * d / sc))) break;
+        }
+        ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
+        const m = Math.min(pts.length - 2, 45);                    // arrowhead pointing back towards the body
+        if (m > 2){
+          const [ax, ay] = pts[m], [bx, by] = pts[m - 2], an = Math.atan2(by - ay, bx - ax);
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 7 * d * Math.cos(an - 0.45), by - 7 * d * Math.sin(an - 0.45));
+          ctx.lineTo(bx - 7 * d * Math.cos(an + 0.45), by - 7 * d * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill();
         }
       }
     }
-    ctx.stroke();
   }
-  ctx.restore();
-}
 
-/* ---------------------------
-   10) Field lines + arrows
-   --------------------------- */
-function drawArrowHead(x,y,vx,vy,size=7){
-  const m = hypot(vx,vy)+1e-12;
-  const ux=vx/m, uy=vy/m;
-  const backX = x - ux*size;
-  const backY = y - uy*size;
-  const px=-uy, py=ux;
-  const wing=size*0.55;
-  const leftX  = backX + px*wing, leftY  = backY + py*wing;
-  const rightX = backX - px*wing, rightY = backY - py*wing;
-  ctx.beginPath();
-  ctx.moveTo(x,y);
-  ctx.lineTo(leftX,leftY);
-  ctx.lineTo(rightX,rightY);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawFieldLines(){
-  if (!grid) return;
-  const {W,H} = grid;
-
-  const density = +ui.seeds.value;
-  const seeds = [];
-
-  function addEdgeSeeds(count){
-    const margin = 8;
-    for (let i=0;i<count;i++){
-      const t = (i+0.5)/count;
-      seeds.push({x: lerp(margin, W-margin, t), y: margin});
-      seeds.push({x: lerp(margin, W-margin, t), y: H-margin});
-      seeds.push({x: margin, y: lerp(margin, H-margin, t)});
-      seeds.push({x: W-margin, y: lerp(margin, H-margin, t)});
+  // 6c2. Lagrange points (turning frame only)
+  if (rot()){
+    ctx.font = `600 ${13 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    for (const Lp of lagrangePoints()){
+      const [px, py] = P(Lp.x, Lp.y), s = 6 * d;
+      if (S.bodies.some(b => Math.hypot(b.x - Lp.x, b.y - Lp.y) * sc < 25 * d)) continue;   // too close to a body to label at this scale
+      ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d;
+      ctx.beginPath(); ctx.moveTo(px - s, py - s); ctx.lineTo(px + s, py + s); ctx.moveTo(px + s, py - s); ctx.lineTo(px - s, py + s); ctx.stroke();
+      ctx.fillStyle = "#FFCC66";
+      const below = Lp.name === "L5" || Lp.name === "L1";
+      ctx.fillText(Lp.name, px, below ? py + 20 * d : py - 11 * d);
     }
-  }
-  addEdgeSeeds(density);
-
-  const bodies = activeBodies();
-  const COMs = bodies.map(b=>comOf(b));
-  const stopR = 18;
-
-  ctx.save();
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--field').trim();
-  ctx.fillStyle   = getComputedStyle(document.documentElement).getPropertyValue('--fieldStrong').trim();
-
-  const occN = 90;
-  const occ = new Uint8Array(occN*occN);
-  function occIndex(x,y){
-    const i = clamp(Math.floor((x/W)*occN), 0, occN-1);
-    const j = clamp(Math.floor((y/H)*occN), 0, occN-1);
-    return j*occN+i;
+    // the centre of mass, which the picture turns about
+    const [ox, oy] = P(0, 0); ctx.strokeStyle = "rgba(234,240,255,0.6)"; ctx.lineWidth = 1 * d;
+    ctx.beginPath(); ctx.arc(ox, oy, 3 * d, 0, 2 * Math.PI); ctx.stroke();
   }
 
-  for (const s of seeds){
-    if (insideAnyBody(s.x,s.y)) continue;
-    if (occ[occIndex(s.x,s.y)] > 0) continue;
-
-    const pts = trace(s.x,s.y);
-    if (pts.length < 8) continue;
-
-    for (let k=0;k<pts.length;k+=6){
-      occ[occIndex(pts[k].x, pts[k].y)] = 1;
+  // 6d. Bodies (drawn at least 7 px across so they can be seen)
+  ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  for (const b of S.bodies){
+    if (b.parts){                                     // lumpy body: the union of its rocky spheres
+      const [px, py] = P(b.x, b.y), R = b.R * sc;
+      const gr = ctx.createRadialGradient(px - R / 3, py - R / 3, R / 8, px, py, R);
+      gr.addColorStop(0, "#d9cbb3"); gr.addColorStop(0.5, b.colour); gr.addColorStop(1, "#2a241c");
+      ctx.fillStyle = gr; ctx.beginPath();
+      for (const q of b.parts){ const [qx, qy] = P(b.x + q.dx, b.y + q.dy); ctx.moveTo(qx + q.r * sc, qy); ctx.arc(qx, qy, q.r * sc, 0, 2 * Math.PI); }
+      ctx.fill();
+      ctx.fillStyle = "rgba(234,240,255,0.95)"; ctx.beginPath(); ctx.arc(px, py, 2.5 * d, 0, 2 * Math.PI); ctx.fill();   // centre of mass
+      ctx.fillStyle = "rgba(234,240,255,0.9)"; ctx.fillText(`${b.tag}: ${b.name}`, px, py - R - 8 * d);
+      continue;
     }
+    const [px, py] = P(b.x, b.y), r = Math.max(b.R * sc, 7 * d);
+    const g = ctx.createRadialGradient(px - r / 3, py - r / 3, r / 5, px, py, r);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, b.colour); g.addColorStop(1, "#0b1020");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = "rgba(234,240,255,0.9)"; ctx.fillText(`${b.tag}: ${b.name}`, px, py - r - 8 * d);
+  }
 
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.stroke();
+  // 6e. Test masses and their trails
+  for (const t of S.tests){
+    if (S.trail || !t.done){
+      ctx.strokeStyle = "rgba(255,204,102,0.7)"; ctx.lineWidth = 1.5 * d; ctx.beginPath();
+      t.path.forEach(([x, y], i) => { const [px, py] = P(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
+    }
+    const [px, py] = P(t.x, t.y); ctx.fillStyle = t.done ? "#FF6B8A" : "#FFCC66";
+    ctx.beginPath(); ctx.arc(px, py, 4 * d, 0, 2 * Math.PI); ctx.fill();
+  }
 
-    let acc=0;
-    for (let i=1;i<pts.length-1;i++){
-      const dx=pts[i].x-pts[i-1].x, dy=pts[i].y-pts[i-1].y;
-      acc += Math.sqrt(dx*dx+dy*dy);
-      if (acc>100){
-        acc=0;
-        const g = fieldAt(pts[i].x, pts[i].y);
-        drawArrowHead(pts[i].x, pts[i].y, g.gx, g.gy, 7);
-      }
+  // 6f. Launch arrow while dragging
+  if (S.launch){
+    const [ax, ay] = P(S.launch.x, S.launch.y);
+    ctx.strokeStyle = "#FFCC66"; ctx.lineWidth = 2 * d; ctx.setLineDash([5 * d, 4 * d]);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(S.launch.px, S.launch.py); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 6g. Probe: g arrow at the probe point
+  if (S.probe && S.mode === "probe"){
+    const [px, py] = P(S.probe.x, S.probe.y), f = F(S.probe.x, S.probe.y);
+    ctx.strokeStyle = "#EAF0FF"; ctx.lineWidth = 2 * d;
+    ctx.beginPath(); ctx.arc(px, py, 5 * d, 0, 2 * Math.PI); ctx.stroke();
+    if (f.g > 0){
+      const L = 40 * d, ex = px + f.gx / f.g * L, ey = py + f.gy / f.g * L, an = Math.atan2(ey - py, ex - px);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - 8 * d * Math.cos(an - 0.4), ey - 8 * d * Math.sin(an - 0.4));
+      ctx.lineTo(ex - 8 * d * Math.cos(an + 0.4), ey - 8 * d * Math.sin(an + 0.4)); ctx.closePath(); ctx.fillStyle = "#EAF0FF"; ctx.fill();
     }
   }
 
-  ctx.restore();
+  // 6h. Scale bar
+  const nice = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8, 2e8, 5e8, 1e9, 1e10, 2e10, 5e10, 1e11];
+  const len = nice.find(v => v * sc > 80 * d) || 1e11, x0 = 16 * d, y0 = H - 14 * d;
+  ctx.strokeStyle = "rgba(170,183,223,0.8)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + len * sc, y0); ctx.stroke();
+  ctx.fillStyle = "rgba(170,183,223,0.9)"; ctx.textAlign = "left";
+  ctx.fillText(len >= 1e9 ? `${(len / 1e9).toLocaleString("en-GB")} million km` : `${(len / 1e3).toLocaleString("en-GB")} km`, x0, y0 - 6 * d);
+}
 
-  function trace(x0,y0){
-    const pts=[];
-    let x=x0,y=y0;
-
-    const maxSteps=900;
-    const baseStep=10;
-
-    for (let k=0;k<maxSteps;k++){
-      if (x<-30||x>W+30||y<-30||y>H+30) break;
-      if (insideAnyBody(x,y)) break;
-
-      for (const c of COMs){
-        const d2 = (x-c.x)*(x-c.x)+(y-c.y)*(y-c.y);
-        if (d2 < stopR*stopR) return pts;
-      }
-
-      pts.push({x,y});
-
-      const g1 = fieldAt(x,y);
-      const m1 = hypot(g1.gx,g1.gy);
-      if (m1 < 1e-10) break;
-      const vx1=g1.gx/m1, vy1=g1.gy/m1;
-
-      const step = baseStep * clamp( 1/(0.35 + 0.0009*m1), 0.35, 1.25 );
-
-      const mx = x + 0.5*step*vx1;
-      const my = y + 0.5*step*vy1;
-
-      const g2 = fieldAt(mx,my);
-      const m2 = hypot(g2.gx,g2.gy);
-      if (m2 < 1e-10) break;
-      const vx2=g2.gx/m2, vy2=g2.gy/m2;
-
-      x += step*vx2;
-      y += step*vy2;
+/* ============================================================================
+   7. READOUT
+============================================================================ */
+const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function sci(v, unit, dp = 2){
+  if (v === 0) return `0 ${unit}`;
+  const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  const out = Math.abs(e) <= 2 ? `${v.toFixed(Math.max(0, dp - e))} ${unit}` : `${m.toFixed(dp)} × 10<sup>${e}</sup> ${unit}`;
+  return out.replace(/^-/, "−");                         // a true minus sign
+}
+function dist(r){ return r >= 1e9 ? `${(r / 1e9).toFixed(2)} million km` : r < 1e5 ? `${(r / 1e3).toFixed(1)} km` : `${Math.round(r / 1e3).toLocaleString("en-GB")} km`; }
+function updateReadout(){
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  add(val(SCENES[S.scene].name));
+  if (rot()){ readoutRot(add); finishReadout(items, add); return; }
+  if (S.launch){
+    const { body, r } = nearest(S.launch.x, S.launch.y), v = launchSpeed();
+    const vc = Math.sqrt(G * body.M / r), ve = Math.sqrt(2 * G * body.M / r);
+    add(`launch speed ${val(v < 100 ? v.toFixed(1) + " m/s" : (v / 1000).toFixed(2) + " km/s")}`);
+    const ms = v => v < 100 ? (v).toFixed(1) + " m/s" : (v / 1000).toFixed(2) + " km/s";
+    add(`circular orbit here ${val(ms(vc))}${body.parts ? " (point-mass estimate)" : ""}`);
+    add(`escape speed here ${val(ms(ve))}`);
+  } else if (S.probe){
+    const f = field(S.probe.x, S.probe.y), { body, r } = nearest(S.probe.x, S.probe.y);
+    if (insideBody(S.probe.x, S.probe.y)) add("inside a body: the point-mass formulas don’t apply", "warn");
+    else {
+      add(`${dist(r)} from the ${body.parts ? "centre of mass of the asteroid" : "centre of " + (body.name === "Star" ? "star " + body.tag : body.name)}`);
+      add(`${sym("g")} = ${val(sci(f.g, "N kg⁻¹"))}`);
+      add(`${sym("V")} = ${val(sci(f.V, "J kg⁻¹"))}`);
     }
-    return pts;
+  } else add(S.mode === "probe" ? "move over the picture (or tap) to read g and V" : S.mode === "move" ? "drag a body to move it" : "press, drag to set the velocity, then release to launch");
+  finishReadout(items, add);
+}
+function finishReadout(items, add){
+  const live = S.tests.filter(t => !t.done).length, last = S.tests.at(-1);
+  if (last && last.done) add(`test mass ${last.done}`, last.done === "escaped" ? "good" : "warn");
+  else if (live) add(`${live} test mass${live > 1 ? "es" : ""} moving`);
+  $("readout").innerHTML = items.join("");
+}
+/* Turning frame: compare the gravitational field with the centripetal acceleration needed to keep pace with the Moon */
+function readoutRot(add){
+  const T = 2 * Math.PI / omega() / 86400;
+  add(`one turn every ${val(T.toFixed(1) + " days")}`);
+  if (S.launch){ add(`launch speed ${val(Math.round(launchSpeed()) + " m/s")} relative to the turning frame`); return; }
+  const [A, B] = S.bodies;
+  if (S.mode === "move"){ add(`the ${A.name} and ${B.name} are held in place by their orbit in this view`, "warn"); return; }
+  if (!S.probe){
+    const mu = B.M / (A.M + B.M), pc = 100 * mu;
+    add(`${B.name} is ${val((pc < 0.01 ? pc.toFixed(4) : pc.toFixed(2)) + "%")} of the total mass: L4 and L5 are ${mu < ROUTH ? "stable" : "unstable (above 3.85%)"}`, mu < ROUTH ? "" : "warn");
+    add("move over the picture to compare g with ω²r"); return;
   }
+  if (insideBody(S.probe.x, S.probe.y)){ add("inside a body", "warn"); return; }
+  const f = F(S.probe.x, S.probe.y), near = lagrangePoints().find(L => Math.hypot(L.x - S.probe.x, L.y - S.probe.y) < 0.01 * SCENES[S.scene].half);
+  const craft = S.scene === "lagrange" ? {} : { L1:" (SOHO watches the Sun from here)", L2:" (where JWST orbits)" };
+  if (near) add(`at ${near.name}${craft[near.name] || ""}`, "good");
+  add(`${sym("g")} = ${val(sci(f.grav.g, "N kg⁻¹"))}`);
+  add(`needed to keep pace with the ${B.name} ${sym("ω")}²${sym("r")} = ${val(sci(f.need, "N kg⁻¹"))}`);
+  add(`left over = ${val(sci(f.g, "N kg⁻¹"))}`, f.g < 0.01 * f.need ? "good" : "");
 }
 
-/* ---------------------------
-   11) Body rendering (thin, darker outlines)
-   --------------------------- */
-function drawBody(body){
-  if (!body.active) return;
-
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap  = 'round';
-  ctx.miterLimit = 2;
-
-  // Path in world coords
-  ctx.beginPath();
-  for (let i=0;i<body.poly.length;i++){
-    const p=body.poly[i];
-    const x=body.pos.x+p.x, y=body.pos.y+p.y;
-    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-  }
-  ctx.closePath();
-
-  // Fill
-  ctx.fillStyle = body.fill;
-  ctx.fill();
-
-  // Soft glow edge (keeps it alive, but not "outlined")
-  ctx.save();
-  ctx.shadowColor = body.glow;
-  ctx.shadowBlur  = 16;
-  ctx.lineWidth   = 1.2;
-  ctx.strokeStyle = 'rgba(0,0,0,0.10)';
-  ctx.stroke();
-  ctx.restore();
-
-  // Thin, darker outline (requested)
-  ctx.lineWidth = 0.65;
-  ctx.strokeStyle = 'rgba(6, 12, 24, 0.70)';  // dark navy, subtle
-  ctx.stroke();
-
-  if (ui.showCOM.checked){
-    const c = comOf(body);
-    ctx.strokeStyle='rgba(255,255,255,0.95)';
-    ctx.lineWidth=2;
-    ctx.beginPath(); ctx.arc(c.x,c.y,7,0,TAU); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c.x-10,c.y); ctx.lineTo(c.x+10,c.y);
-    ctx.moveTo(c.x,c.y-10); ctx.lineTo(c.x,c.y+10);
-    ctx.stroke();
-  }
-
-  if (ui.showLabels.checked){
-    const c = comOf(body);
-    ctx.font = '900 16px system-ui, Segoe UI, sans-serif';
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.arc(c.x, c.y-22, 14, 0, TAU); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,0.95)';
-    ctx.fillText(body.tag, c.x, c.y-22);
-
-    ctx.font = '650 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillStyle='rgba(226,232,240,0.92)';
-    ctx.fillText(`M=${body.mass.toFixed(1)}`, c.x, c.y-42);
-  }
-
-  ctx.restore();
+/* ============================================================================
+   8. INTERACTION: probe, drag bodies, launch test masses
+============================================================================ */
+function toWorld(e){
+  const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * view.d, py = (e.clientY - r.top) * view.d;
+  return { x: (px - view.cx) / view.sc, y: (py - view.cy) / view.sc, px, py };
 }
-
-/* ---------------------------
-   12) Background + probe + local arrow
-   --------------------------- */
-function drawBackground(W,H){
-  ctx.clearRect(0,0,W,H);
-  ctx.save();
-  ctx.globalAlpha = 0.22;
-  for (let i=0;i<160;i++){
-    const x=(i*97)%W, y=(i*173)%H;
-    ctx.fillStyle='rgba(226,232,240,0.25)';
-    ctx.fillRect(x,y,1,1);
-  }
-  ctx.restore();
+/* Launch speed: the drag length, scaled so a 100-pixel drag gives the circular speed at that point */
+function launchSpeed(){
+  const L = S.launch; if (!L) return 0;
+  const { body, r } = nearest(L.x, L.y), drag = Math.hypot(L.px - L.p0x, L.py - L.p0y) / view.d;
+  if (rot()) return (S.scene === "lagrange" ? 300 : 1000) * drag / 100;
+  return Math.sqrt(G * body.M / r) * drag / 100;
 }
-
-let mouse = {x:0,y:0, inside:false};
-canvas.addEventListener('mouseenter', ()=>{ mouse.inside=true; });
-canvas.addEventListener('mouseleave', ()=>{
-  mouse.inside=false;
-  probeEl.style.display='none';
+let dragBody = null;
+cv.addEventListener("pointerdown", e => {
+  if (!view) return; cv.setPointerCapture(e.pointerId);
+  const w = toWorld(e);
+  if (S.mode === "move" && !rot()){
+    dragBody = S.bodies.reduce((best, b) => { const d = Math.hypot(b.x - w.x, b.y - w.y); return d < best.d ? { b, d } : best; }, { b:null, d:Infinity }).b;
+  } else if (S.mode === "launch"){
+    if (insideBody(w.x, w.y)) return;
+    S.launch = { x: w.x, y: w.y, p0x: w.px, p0y: w.py, px: w.px, py: w.py };
+  } else S.probe = { x: w.x, y: w.y };
 });
-canvas.addEventListener('mousemove', (e)=>{
-  const r=canvas.getBoundingClientRect();
-  mouse.x = e.clientX - r.left;
-  mouse.y = e.clientY - r.top;
+cv.addEventListener("pointermove", e => {
+  if (!view) return; const w = toWorld(e);
+  if (S.mode === "probe" && (e.pointerType === "mouse" || e.buttons)) S.probe = { x: w.x, y: w.y };
+  if (dragBody){ dragBody.x = w.x; dragBody.y = w.y; S.tests = []; }
+  if (S.launch){ S.launch.px = w.px; S.launch.py = w.py; }
+});
+cv.addEventListener("pointerup", () => {
+  if (S.launch){
+    const L = S.launch, v = launchSpeed(), dx = L.px - L.p0x, dy = L.py - L.p0y, m = Math.hypot(dx, dy) || 1;
+    S.tests.push({ x: L.x, y: L.y, vx: v * dx / m, vy: v * dy / m, path: [[L.x, L.y]], done: null });
+    S.launch = null;
+  }
+  dragBody = null;
 });
 
-function drawLocalFieldArrow(x,y){
-  if (insideAnyBody(x,y)) return;
+/* ============================================================================
+   9. CONTROLS AND PRESETS
+============================================================================ */
+function sync(){
+  applyMasses();
+  const A = S.bodies.find(b => b.tag === "A"), B = S.bodies.find(b => b.tag === "B");
+  $("mA").value = S.mA; $("mB").value = S.mB; $("speed").value = S.speed; $("lev").value = S.lev; $("fl").value = S.fl;
+  $("oMA").textContent = `${S.mA.toFixed(1)} ${A.unit}`;
+  $("sB").style.display = B ? "" : "none"; if (B) $("oMB").textContent = `${S.mB.toFixed(1)} ${B.unit}`;
+  $("oSpeed").textContent = `${(S.speed / 20).toFixed(2)}×`; $("oLev").textContent = S.lev; $("oFL").textContent = S.fl;
+  $("heat").checked = S.heat; $("trail").checked = S.trail; $("third").checked = S.third;
+  document.querySelectorAll("#segMode button").forEach(b => b.classList.toggle("on", b.dataset.v === S.mode));
+  document.querySelectorAll("#segShow button").forEach(b => b.classList.toggle("on", b.dataset.v === S.show));
+  const lbl = { both: rot() ? "Field arrows and contours" : "Field lines and equipotentials", lines: rot() ? "Field arrows" : "Field lines", equi: rot() ? "Contours" : "Equipotentials" };
+  document.querySelectorAll("#segShow button").forEach(b => b.textContent = lbl[b.dataset.v]);
+  document.querySelector('#segMode button[data-v="move"]').disabled = rot();
+  $("third").disabled = rot() || !THIRD[S.scene];
+  if (buildChips.last !== family()){ buildChips.last = family(); buildChips(); }
+}
+$("mA").oninput = e => { S.mA = +e.target.value; S.tests = []; S.probe = null; sync(); };
+$("mB").oninput = e => { S.mB = +e.target.value; S.tests = []; S.probe = null; sync(); };
+$("speed").oninput = e => { S.speed = +e.target.value; sync(); };
+$("lev").oninput = e => { S.lev = +e.target.value; sync(); };
+$("fl").oninput = e => { S.fl = +e.target.value; sync(); };
+$("heat").onchange = e => { S.heat = e.target.checked; };
+$("trail").onchange = e => { S.trail = e.target.checked; };
+$("third").onchange = e => { setThird(e.target.checked); S.tests = []; sync(); };
+$("btnClear").onclick = () => { S.tests = []; };
+document.querySelectorAll("#segMode button").forEach(b => b.onclick = () => { S.mode = b.dataset.v; S.launch = null; sync(); });
+document.querySelectorAll("#segShow button").forEach(b => b.onclick = () => { S.show = b.dataset.v; sync(); });
 
-  const g = fieldAt(x,y);
-  const mag = hypot(g.gx,g.gy);
-  if (mag < 1e-9) return;
-
-  const L = 18 + 75*(1 - Math.exp(-0.00018*mag));
-  const ux = g.gx/mag, uy = g.gy/mag;
-
-  const x2 = x + ux*L;
-  const y2 = y + uy*L;
-
-  ctx.save();
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--localArrow').trim();
-  ctx.fillStyle   = getComputedStyle(document.documentElement).getPropertyValue('--localArrow').trim();
-
-  ctx.beginPath();
-  ctx.moveTo(x,y);
-  ctx.lineTo(x2,y2);
-  ctx.stroke();
-
-  drawArrowHead(x2,y2, ux, uy, 10);
-
-  ctx.font = '800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-  ctx.fillStyle = 'rgba(226,232,240,0.95)';
-  ctx.fillText(`|g|≈${mag.toFixed(0)}`, x2 + 8, y2 - 8);
-
-  ctx.restore();
+/* Scenes (one row), and demonstrations for the current scene (the "Try:" row) */
+function demoLaunch(x, y, vx, vy){ S.tests.push({ x, y, vx, vy, path: [[x, y]], done: null }); }
+const family = () => SCENES[S.scene].family || S.scene;
+const SCENE_CHIPS = [
+  ["earth", "Earth", () => { S.probe = { x: 0, y: -EARTH.R * 1.0001 }; }],
+  ["earthMoon", "Earth and Moon", () => {}],
+  ["binary", "Two equal stars", () => {}],
+  ["asteroid", "Irregular asteroid", () => {}],
+  ["lagrange", "Lagrange points: Earth and Moon", () => {}],
+  ["sunEarth", "Lagrange points: Sun and Earth", () => {}],
+];
+const DEMOS = [
+  ["earth", "A circular orbit", () => { loadScene("earth"); S.speed = 20; const r = 2.0e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
+  ["earth", "Geostationary orbit", () => { loadScene("earth"); S.speed = 100; const r = 4.22e7; demoLaunch(0, -r, Math.sqrt(G * EARTH.M / r), 0); }],
+  ["earth", "Escape speed", () => { loadScene("earth"); S.speed = 40; const r = 1.0e7; demoLaunch(0, -r, Math.sqrt(2 * G * EARTH.M / r) * 1.01, 0); }],
+  ["earthMoon", "The neutral point", () => { loadScene("earthMoon"); S.probe = { x: -1.9e8 + 3.456e8, y: 0 }; }],
+  ["asteroid", "Equipotentials only", () => { loadScene("asteroid"); S.show = "equi"; }],
+  ["asteroid", "A close orbit doesn’t repeat", () => { loadScene("asteroid"); S.speed = 40; const r = 1.15 * ASTEROID.R; demoLaunch(0, -r, Math.sqrt(G * ASTEROID.M / r), 0); }],
+  ["lagrange", "L1 is unstable", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 60;
+      const L1 = lagrangePoints()[0]; demoLaunch(L1.x, L1.y, -3, 0); }],
+  ["lagrange", "L4 is stable", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 100;
+      const L4 = lagrangePoints()[3];       // nudged 50 000 km along the orbit, starting at rest in this frame
+      demoLaunch(L4.x + 5.0e7 * Math.sqrt(3) / 2, L4.y + 5.0e7 / 2, 0, 0); }],
+  ["lagrange", "Make the Moon heavier: L4 fails", () => { loadScene("lagrange"); S.show = "equi"; S.speed = 100; S.mB = 6; applyMasses();
+      const L4 = lagrangePoints()[3]; demoLaunch(L4.x + 5.0e7 * Math.sqrt(3) / 2, L4.y + 5.0e7 / 2, 0, 0); }],
+  ["sunEarth", "Whole orbit", () => { loadScene("sunEarth"); }],
+  ["sunEarth", "Close-up near Earth: L1 and L2", () => { loadScene("sunEarthNear"); S.probe = { ...lagrangePoints()[1] }; }],
+];
+function buildChips(){
+  const row = $("presets"); row.querySelectorAll(".chip").forEach(c => c.remove());
+  SCENE_CHIPS.forEach(([key, name, extra]) => {
+    const b = document.createElement("button"); b.className = "chip" + (family() === key ? " on" : ""); b.textContent = name;
+    b.onclick = () => { loadScene(key); S.show = "both"; extra(); sync(); };
+    row.appendChild(b);
+  });
+  const demos = DEMOS.filter(([fam]) => fam === family()), drow = $("demos");
+  drow.querySelectorAll(".chip").forEach(c => c.remove()); drow.style.display = demos.length ? "" : "none";
+  demos.forEach(([, name, fn]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+    b.onclick = () => { fn(); sync(); };
+    drow.appendChild(b);
+  });
 }
 
-function updateProbe(){
-  if (!ui.showProbe.checked || !mouse.inside){
-    probeEl.style.display='none';
-    return;
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { fields:"content/field-and-potential.html", orbits:"content/orbits.html",
+                    lagrange:"content/lagrange-points.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
   }
+}));
 
-  const x = mouse.x, y = mouse.y;
-
-  if (insideAnyBody(x,y)){
-    probeEl.style.display='block';
-    probeEl.innerHTML =
-      `<b>Cursor probe</b><br>Inside an asteroid: this model shows V and g <b>outside</b> the objects.`;
-    return;
-  }
-
-  const V = potentialAt(x,y);
-  const g = fieldAt(x,y);
-  const mag = hypot(g.gx,g.gy);
-
-  const ang = Math.atan2(g.gy, g.gx) * 180/Math.PI;
-  const bearing = ((90 - ang) % 360 + 360) % 360;
-
-  const L = 8 + 18*(1 - Math.exp(-0.00025*mag));
-  const rot = ang;
-
-  probeEl.style.display='block';
-  probeEl.innerHTML = `
-    <b>Cursor probe</b> <span style="color: var(--muted)">(g is a vector)</span>
-    <div class="probeGrid">
-      <div><span>Potential V</span><br>${V.toFixed(1)}</div>
-      <div><span>|g|</span><br>${mag.toFixed(0)}</div>
-      <div><span>gₓ</span><br>${g.gx.toFixed(0)}</div>
-      <div><span>gᵧ</span><br>${g.gy.toFixed(0)}</div>
-    </div>
-    <div class="dirRow">
-      <div class="dirArrow">
-        <svg width="34" height="34" viewBox="0 0 100 100" style="transform: rotate(${rot}deg)">
-          <defs>
-            <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-              <path d="M0,0 L10,5 L0,10 Z" fill="rgba(251,191,36,0.95)"></path>
-            </marker>
-          </defs>
-          <line x1="${50-L*1.9}" y1="50" x2="${50+L*1.9}" y2="50"
-                stroke="rgba(251,191,36,0.95)" stroke-width="10" marker-end="url(#ah)" />
-        </svg>
-      </div>
-      <div style="line-height:1.35;">
-        <div><span style="color:var(--muted)">Direction</span> <b>${ang.toFixed(1)}°</b> (from +x)</div>
-        <div><span style="color:var(--muted)">Bearing</span> <b>${bearing.toFixed(1)}°</b> (0° = up)</div>
-        <div style="color:var(--muted); margin-top:6px;">
-          Link: <b>g = −dV/dr</b> (field points towards decreasing V)
-        </div>
-      </div>
-    </div>
-  `;
+/* ============================================================================
+   11. START-UP AND MAIN LOOP
+============================================================================ */
+loadScene("earth"); S.probe = { x: 0, y: -EARTH.R * 1.0001 }; sync();
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  stepTests(dt); updateReadout(); draw();
+  requestAnimationFrame(frame);
 }
-
-/* ---------------------------
-   13) Dragging + click-drag launch
-   --------------------------- */
-let dragging=null;
-let dragOff={x:0,y:0};
-
-let launchDrag = {
-  active: false,
-  startX: 0, startY: 0,
-  curX: 0, curY: 0
-};
-
-function mousePos(evt){
-  const r=canvas.getBoundingClientRect();
-  return {x:evt.clientX-r.left, y:evt.clientY-r.top};
-}
-
-function hitBody(pos, body){
-  if (!body.active) return false;
-  const dx=pos.x-body.pos.x, dy=pos.y-body.pos.y;
-  if (dx*dx+dy*dy > 220*220) return false;
-  const lx=pos.x-body.pos.x, ly=pos.y-body.pos.y;
-  return pointInPoly(lx,ly,body.poly);
-}
-
-/* ---------------------------
-   14) Test particle (persistent trail, stop on impact)
-   --------------------------- */
-const particle = {
-  active:false,      // true once placed
-  moving:false,      // true once launched (release mouse)
-  crashed:false,     // true after impact or leaving bounds
-  x:0,y:0,
-  vx:0, vy:0,
-  ax:0, ay:0,
-  trail: [],
-  trailMax: 12000    // bigger cap now that it’s a teaching artefact
-};
-
-function resetParticle({clearTrail=true}={}){
-  particle.active = false;
-  particle.moving = false;
-  particle.crashed = false;
-  particle.vx = particle.vy = 0;
-  particle.ax = particle.ay = 0;
-  if (clearTrail) particle.trail = [];
-  launchDrag.active = false;
-}
-
-function placeParticle(x,y){
-  if (insideAnyBody(x,y)) return;
-
-  // NEW placement: clear old trajectory (requested)
-  resetParticle({clearTrail:true});
-
-  particle.active = true;
-  particle.moving = false;
-  particle.crashed = false;
-  particle.x = x; particle.y = y;
-  particle.vx = 0; particle.vy = 0;
-
-  const a = fieldAt(x,y);
-  particle.ax = a.gx;
-  particle.ay = a.gy;
-
-  particle.trail = [{x,y}];
-}
-
-canvas.addEventListener('mousedown',(e)=>{
-  const p=mousePos(e);
-  dragging=null;
-
-  if (ui.enableParticle.checked){
-    if (!(hitBody(p,bodyC) || hitBody(p,bodyB) || hitBody(p,bodyA))){
-      placeParticle(p.x, p.y);
-
-      launchDrag.active = true;
-      launchDrag.startX = p.x;
-      launchDrag.startY = p.y;
-      launchDrag.curX = p.x;
-      launchDrag.curY = p.y;
-
-      // while aiming, keep it stationary
-      particle.vx = 0; particle.vy = 0;
-      particle.moving = false;
-      return;
-    }
-  }
-
-  if (hitBody(p,bodyC)) dragging=bodyC;
-  else if (hitBody(p,bodyB)) dragging=bodyB;
-  else if (hitBody(p,bodyA)) dragging=bodyA;
-
-  if (dragging){
-    dragOff.x=p.x-dragging.pos.x;
-    dragOff.y=p.y-dragging.pos.y;
-  }
-});
-
-window.addEventListener('mousemove',(e)=>{
-  if (launchDrag.active){
-    const p = mousePos(e);
-    launchDrag.curX = p.x;
-    launchDrag.curY = p.y;
-    return;
-  }
-
-  if (!dragging) return;
-  const p=mousePos(e);
-  let nx=p.x-dragOff.x, ny=p.y-dragOff.y;
-  if (e.shiftKey){
-    const ddx=Math.abs(nx-dragging.pos.x), ddy=Math.abs(ny-dragging.pos.y);
-    if (ddx>ddy) ny=dragging.pos.y; else nx=dragging.pos.x;
-  }
-  dragging.pos.x=nx; dragging.pos.y=ny;
-  dirty=true;
-});
-
-window.addEventListener('mouseup',()=>{
-  if (launchDrag.active){
-    launchDrag.active = false;
-
-    // launchScale requested
-    const launchScale = 0.05;
-
-    const dx = launchDrag.curX - launchDrag.startX;
-    const dy = launchDrag.curY - launchDrag.startY;
-
-    particle.vx = dx * launchScale;
-    particle.vy = dy * launchScale;
-
-    const a = fieldAt(particle.x, particle.y);
-    particle.ax = a.gx;
-    particle.ay = a.gy;
-
-    particle.moving = true;
-    particle.crashed = false;
-
-    return;
-  }
-  dragging=null;
-});
-
-function drawLaunchVector(){
-  if (!launchDrag.active) return;
-
-  const x0 = launchDrag.startX, y0 = launchDrag.startY;
-  const x1 = launchDrag.curX,   y1 = launchDrag.curY;
-
-  const dx = x1 - x0, dy = y1 - y0;
-  const mag = Math.sqrt(dx*dx + dy*dy);
-  if (mag < 2) return;
-
-  ctx.save();
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--particleAim').trim();
-  ctx.fillStyle   = getComputedStyle(document.documentElement).getPropertyValue('--particleAim').trim();
-  ctx.lineWidth = 3;
-
-  ctx.beginPath();
-  ctx.moveTo(x0,y0);
-  ctx.lineTo(x1,y1);
-  ctx.stroke();
-
-  drawArrowHead(x1,y1, dx, dy, 12);
-
-  ctx.font = '900 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-  ctx.fillStyle = 'rgba(226,232,240,0.95)';
-  const v0 = mag * 0.05;
-  ctx.fillText(`v₀ set by drag  |v₀|≈${v0.toFixed(2)}`, x1 + 10, y1 - 10);
-
-  ctx.restore();
-}
-
-function stopParticleInPlace(){
-  particle.vx = 0; particle.vy = 0;
-  particle.ax = 0; particle.ay = 0;
-  particle.moving = false;
-  particle.crashed = true;
-}
-
-function stepParticle(frameDt){
-  if (!particle.active) return;
-  if (!ui.enableParticle.checked) return;
-  if (ui.particlePause.checked) return;
-  if (!particle.moving) return;
-  if (launchDrag.active) return;
-
-  const r = canvas.getBoundingClientRect();
-  const W=r.width, H=r.height;
-
-  const timeSpeed = +ui.particleDT.value;
-
-  const v = hypot(particle.vx, particle.vy);
-  const a = hypot(particle.ax, particle.ay);
-
-  const speedFactor = clamp(v / 6.0, 1, 6);
-  const accelFactor = clamp(a / 250.0, 1, 7);
-
-  const desired = Math.ceil((frameDt * timeSpeed / BASE_DT) * Math.max(speedFactor, accelFactor));
-  const substeps = clamp(desired, 1, MAX_SUBSTEPS);
-  const dt = (frameDt * timeSpeed) / substeps;
-
-  for (let s=0; s<substeps; s++){
-    // If it leaves the visible region, just stop (trail remains)
-    if (particle.x < -60 || particle.x > W+60 || particle.y < -60 || particle.y > H+60){
-      stopParticleInPlace();
-      return;
-    }
-
-    // If it hits an asteroid, stop where it is (trail remains)
-    if (insideAnyBody(particle.x, particle.y)){
-      stopParticleInPlace();
-      return;
-    }
-
-    // Velocity Verlet
-    particle.vx += particle.ax * (dt*0.5);
-    particle.vy += particle.ay * (dt*0.5);
-
-    particle.x += particle.vx * dt;
-    particle.y += particle.vy * dt;
-
-    if (insideAnyBody(particle.x, particle.y)){
-      stopParticleInPlace();
-      return;
-    }
-
-    const aNew = fieldAt(particle.x, particle.y);
-    particle.ax = aNew.gx;
-    particle.ay = aNew.gy;
-
-    particle.vx += particle.ax * (dt*0.5);
-    particle.vy += particle.ay * (dt*0.5);
-
-    if (ui.particleShowTrail.checked){
-      particle.trail.push({x: particle.x, y: particle.y});
-      if (particle.trail.length > particle.trailMax){
-        // Keep the educational “history”, but cap for performance
-        particle.trail.splice(0, Math.floor(particle.trailMax * 0.08));
-      }
-    }
-  }
-}
-
-/* Comet-style trail: 3 passes (glow -> mid -> core) */
-function drawCometTrail(){
-  if (!ui.particleShowTrail.checked) return;
-  if (particle.trail.length < 2) return;
-
-  const pts = particle.trail;
-
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // PASS 1: big soft glow
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = 'rgba(244,114,182,0.10)';
-  ctx.lineWidth = 10;
-  ctx.shadowColor = 'rgba(244,114,182,0.55)';
-  ctx.shadowBlur = 18;
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.stroke();
-
-  // PASS 2: tighter glow
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = 'rgba(244,114,182,0.18)';
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.stroke();
-
-  // PASS 3: crisp core
-  ctx.shadowBlur = 0;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.strokeStyle = 'rgba(255,230,246,0.35)';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawParticle(){
-  if (!particle.active || !ui.enableParticle.checked) return;
-
-  ctx.save();
-
-  // Comet trail (glowy)
-  drawCometTrail();
-
-  // Particle head
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--particle').trim();
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 2;
-
-  // Add a small glow around the head too
-  ctx.shadowColor = 'rgba(244,114,182,0.55)';
-  ctx.shadowBlur = 14;
-
-  ctx.beginPath();
-  ctx.arc(particle.x, particle.y, 6, 0, TAU);
-  ctx.fill();
-
-  ctx.shadowBlur = 0;
-  ctx.stroke();
-
-  // Velocity tick (only if moving)
-  const vMag = hypot(particle.vx, particle.vy);
-  if (vMag > 1e-6 && particle.moving){
-    const ux = particle.vx/vMag, uy = particle.vy/vMag;
-    ctx.strokeStyle = 'rgba(255,255,255,0.70)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(particle.x, particle.y);
-    ctx.lineTo(particle.x + ux*16, particle.y + uy*16);
-    ctx.stroke();
-  }
-
-  // If crashed, show “stopped” ring
-  if (particle.crashed){
-    ctx.strokeStyle = 'rgba(244,114,182,0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(particle.x, particle.y, 12, 0, TAU);
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-function particleEnergyReadout(){
-  if (!particle.active || !ui.enableParticle.checked) return null;
-  const m = +ui.particleMass.value;
-  const v2 = particle.vx*particle.vx + particle.vy*particle.vy;
-  const KE = 0.5*m*v2;
-  const V = potentialAt(particle.x, particle.y);
-  const PE = m*V;
-  const E = KE + PE;
-  return {m, KE, PE, E, speed: Math.sqrt(v2), V};
-}
-
-/* ---------------------------
-   15) Background + main loop
-   --------------------------- */
-function render(){
-  const r=canvas.getBoundingClientRect();
-  const W=r.width, H=r.height;
-
-  bodyA.mass = +ui.mA.value;
-  bodyB.mass = +ui.mB.value;
-  bodyA.comOffset.x = +ui.comAx.value;
-  bodyA.comOffset.y = +ui.comAy.value;
-  bodyB.comOffset.x = +ui.comBx.value;
-  bodyB.comOffset.y = +ui.comBy.value;
-
-  bodyC.mass = +ui.mC.value;
-  bodyC.comOffset.x = +ui.comCx.value;
-  bodyC.comOffset.y = +ui.comCy.value;
-
-  drawBackground(W,H);
-
-  if (dirty){
-    buildPotentialGrid();
-    heat = null;
-    dirty=false;
-  }
-
-  if (ui.showHeat.checked){
-    if (!heat) buildHeatmap();
-    drawHeatmap();
-  }
-
-  if (ui.showEquip.checked) drawContours();
-  if (ui.showField.checked) drawFieldLines();
-
-  drawBody(bodyA);
-  drawBody(bodyB);
-  drawBody(bodyC);
-
-  if (ui.showLocalArrow.checked && mouse.inside){
-    drawLocalFieldArrow(mouse.x, mouse.y);
-  }
-}
-
-let lastT = performance.now();
-function tick(){
-  const now = performance.now();
-  const frameDt = Math.min(0.04, (now-lastT)/1000);
-  lastT = now;
-
-  render();
-  stepParticle(frameDt);
-  drawLaunchVector();
-  drawParticle();
-
-  const E = particleEnergyReadout();
-  const heatLine = ui.showHeat.checked
-    ? `\n<b>Heatmap:</b> shows |g| = |∇V| (steepness of potential).`
-    : '';
-  const particleLine = ui.enableParticle.checked
-    ? `\n<b>Test particle:</b> click to place → drag to set v₀ → release to launch.`
-    : '';
-
-  let energyBlock = '';
-  if (E){
-    energyBlock =
-`\n<b>Energy (test particle):</b>
-speed = ${E.speed.toFixed(2)}
-KE = ${E.KE.toFixed(3)}
-PE = ${E.PE.toFixed(3)}
-Total = ${E.E.toFixed(3)}
-state = ${particle.moving ? 'moving' : (particle.crashed ? 'stopped (impact/exit)' : 'aiming/placed')}`;
-  }
-
-  hud.innerHTML =
-`<b>Model:</b> each asteroid acts like a point mass at its COM (outside-only).
-<div class="legendLine"><span class="swatch" style="background: var(--equipA)"></span> Equipotentials (V, scalar)</div>
-<div class="legendLine"><span class="swatch" style="background: var(--field)"></span> Field lines (g, vector)</div>
-<b>Core relationship:</b> g = −dV/dr (field points towards decreasing V).${heatLine}${particleLine}
-<b>Numerics:</b> particle uses <b>velocity Verlet</b> + adaptive substeps (curved trajectories).${energyBlock}`;
-
-  updateProbe();
-  requestAnimationFrame(tick);
-}
-
-/* ---------------------------
-   16) Boot
-   --------------------------- */
-function boot(){
-  resizeCanvas();
-  resetPositions();
-  tick();
-}
-boot();
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>

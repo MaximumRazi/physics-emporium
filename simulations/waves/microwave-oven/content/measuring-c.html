@@ -1,0 +1,45 @@
+<div class="content">
+<h2>Measuring the speed of light with chocolate</h2>
+<p>You can measure the speed of light in a kitchen. All you need is a microwave oven, a bar of chocolate (or a plate of marshmallows), a ruler, and the frequency printed on the back of the oven.</p>
+
+<h3>The method</h3>
+<ol>
+  <li>Take the turntable out, so the food stays still. (Otherwise it moves through the hot spots and melts evenly.)</li>
+  <li>Put a large flat bar of chocolate, or a plate covered in marshmallows, in the oven.</li>
+  <li>Heat it on low power for about 20 seconds, until a few spots just start to melt.</li>
+  <li>Measure the distance between the centres of neighbouring melted spots. These are neighbouring <b>antinodes</b>, so the distance is <b>half a wavelength</b>.</li>
+  <li>Double it to get λ, then use <b>c = fλ</b> with f = 2.45 GHz.</li>
+</ol>
+<figure>
+<svg viewBox="0 0 560 150" role="img" aria-label="A chocolate bar with melted spots about 6 cm apart">
+  <rect x="40" y="30" width="480" height="70" rx="6" fill="#4a2a17"/>
+  <g stroke="rgba(0,0,0,0.25)"><line x1="100" y1="30" x2="100" y2="100"/><line x1="160" y1="30" x2="160" y2="100"/><line x1="220" y1="30" x2="220" y2="100"/><line x1="280" y1="30" x2="280" y2="100"/><line x1="340" y1="30" x2="340" y2="100"/><line x1="400" y1="30" x2="400" y2="100"/><line x1="460" y1="30" x2="460" y2="100"/></g>
+  <g fill="#8a5a33"><ellipse cx="120" cy="65" rx="22" ry="16"/><ellipse cx="270" cy="65" rx="22" ry="16"/><ellipse cx="420" cy="65" rx="22" ry="16"/></g>
+  <line x1="120" y1="118" x2="270" y2="118" stroke="#FFCC66" stroke-width="2"/><line x1="120" y1="110" x2="120" y2="126" stroke="#FFCC66" stroke-width="2"/><line x1="270" y1="110" x2="270" y2="126" stroke="#FFCC66" stroke-width="2"/>
+  <text x="195" y="142" fill="#FFCC66" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">about 6 cm = λ/2</text>
+</svg>
+<figcaption>The melted patches are antinodes. Measure from the centre of one to the centre of the next.</figcaption>
+</figure>
+
+<h3>Worked example</h3>
+<p>The melted spots are 6.1 cm apart, so λ = 2 × 6.1 = 12.2 cm = 0.122 m.</p>
+<p style="text-align:center">\( c = f\lambda = 2.45\times10^{9} \times 0.122 = 2.99\times10^{8}\ \text{m s}^{-1} \)</p>
+<p>That is within 0.5% of the accepted value, using kitchen equipment.</p>
+
+<h3>Getting a good result</h3>
+<ul>
+  <li><b>Stop early.</b> If you heat for too long, heat spreads through the chocolate and the spots merge, so their centres are hard to find.</li>
+  <li><b>Measure several spacings</b> and average them, or measure across several spots and divide.</li>
+  <li><b>Check the frequency</b> on the oven’s label: most are 2.45 GHz, but it is worth checking.</li>
+</ul>
+
+<div class="try"><b>Try it.</b> Click <i>Find the hot spots: marshmallows, turntable off</i>. Once the hot marshmallows are clear, click two neighbouring hot spots in a row going <b>across</b> the oven, and read the measured distance. Then measure two going from <b>front to back</b>. Are they the same?</div>
+
+<div class="further">
+<b>Going further: why the spacing isn’t always λ/2</b>
+<p>In the simulation you will find the hot spots are 7.8 cm apart across the oven and 10.0 cm apart from front to back, not 6.1 cm. Both are <b>bigger</b> than λ/2. Why?</p>
+<p>The waves in the box travel at an angle to the walls, bouncing between the side walls and between the front and back at the same time. Along any one wall, the pattern repeats over a longer distance than λ/2, just as ripples crossing a pond at an angle look further apart when you measure them along the bank. The two spacings, s<sub>across</sub> and s<sub>front-back</sub>, combine like this:</p>
+<p style="text-align:center">\( \left(\dfrac{1}{s_\text{across}}\right)^2 + \left(\dfrac{1}{s_\text{front-back}}\right)^2 = \left(\dfrac{2}{\lambda}\right)^2 \)</p>
+<p>With 7.8 cm and 10.0 cm this gives λ = 12.3 cm, the right answer. <b>Challenge:</b> show this. Then explain why a real chocolate experiment often gives spots close to 6 cm apart anyway. (Hint: a real oven has many modes at once, in three dimensions, and the spots you see are where several of them overlap.)</p>
+</div>
+</div>

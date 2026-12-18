@@ -1,0 +1,54 @@
+<div class="content">
+<h2>How an optical fibre works</h2>
+<p>An optical fibre is a thread of very pure glass, thinner than a hair, that carries light (and the internet) for kilometres. The light stays inside because it keeps reflecting off the walls of the glass: <b>total internal reflection</b>.</p>
+
+<h3>The structure: core and cladding</h3>
+<figure>
+<svg viewBox="0 0 560 190" role="img" aria-label="A ray bouncing along the core of a fibre by total internal reflection">
+  <rect x="20" y="30" width="520" height="130" fill="rgba(103,183,255,0.08)"/>
+  <rect x="20" y="60" width="520" height="70" fill="rgba(103,183,255,0.22)"/>
+  <line x1="20" y1="60" x2="540" y2="60" stroke="rgba(234,240,255,0.4)"/><line x1="20" y1="130" x2="540" y2="130" stroke="rgba(234,240,255,0.4)"/>
+  <polyline points="20,110 120,60 220,130 320,60 420,130 520,60 540,70" fill="none" stroke="#FFCC66" stroke-width="2.5"/>
+  <line x1="120" y1="40" x2="120" y2="80" stroke="rgba(234,240,255,0.5)" stroke-dasharray="4 3"/>
+  <path d="M120 72 A12 12 0 0 0 111 64" fill="none" stroke="#7CFFB2" stroke-width="1.5"/>
+  <g font-family="Inter, sans-serif" font-size="12">
+    <text x="530" y="48" fill="#AAB7DF" text-anchor="end">cladding, lower refractive index n₂</text>
+    <text x="530" y="150" fill="#EAF0FF" text-anchor="end">↑ core, higher refractive index n₁</text>
+    <text x="126" y="38" fill="#7CFFB2">angle of incidence greater than θc</text>
+    <text x="20" y="182" fill="#AAB7DF">every reflection is total, so no light leaks out</text>
+  </g>
+</svg>
+<figcaption>Light travels along the core, reflecting at the core–cladding boundary.</figcaption>
+</figure>
+<ul>
+  <li>The <b>core</b> carries the light. It has the higher refractive index, n₁.</li>
+  <li>The <b>cladding</b> surrounds it, with a slightly lower refractive index, n₂.</li>
+</ul>
+
+<h3>Total internal reflection</h3>
+<p>When light inside the core meets the boundary with the cladding, two things must both be true for <b>all</b> of it to reflect:</p>
+<ol>
+  <li>The light must be going from a higher to a lower refractive index (n₁ &gt; n₂).</li>
+  <li>The angle of incidence must be <b>greater than the critical angle</b>, θc.</li>
+</ol>
+<p>At the critical angle, the refracted ray would just skim along the boundary (angle of refraction 90°). Putting that into Snell’s law, n₁ sin θc = n₂ sin 90°, gives</p>
+<p style="text-align:center">\( \sin\theta_c = \dfrac{n_2}{n_1}. \)</p>
+<p>For a core of 1.48 and cladding of 1.46, sin θc = 1.46/1.48, so θc = 80.6°. Rays travelling nearly parallel to the fibre hit the wall at a large angle (above 80.6°) and are trapped. Rays that are too steep hit the wall below 80.6°, refract into the cladding and are lost.</p>
+
+<h3>Why bother with cladding?</h3>
+<p>Glass in air would also give total internal reflection (θc is only 41.8° for glass of index 1.5). But the cladding</p>
+<ul>
+  <li><b>protects the core’s surface</b>: a scratch or a grease mark on bare glass would let light leak out;</li>
+  <li><b>stops light crossing</b> between fibres that touch each other in a cable (crosstalk), keeping signals secure;</li>
+  <li>keeps the critical angle <b>large</b>, so only rays nearly parallel to the axis are trapped. That reduces pulse spreading (see <i>Pulse broadening</i>).</li>
+</ul>
+
+<div class="try"><b>Try it.</b> Click <i>Total internal reflection</i>, then drag the ray angle up until the ray escapes. Note the angle in the readout. Then click <i>No cladding (glass in air)</i> and see how much steeper a ray can be before it escapes.</div>
+
+<div class="further">
+<b>Going further: the acceptance angle</b>
+<p>Light enters the end of the fibre from air and refracts towards the axis. The steepest ray in air that will still be trapped is at the <b>acceptance angle</b> θa. Using Snell’s law at the end face, and the critical angle at the wall, you can show that</p>
+<p style="text-align:center">\( \sin\theta_a = \sqrt{n_1^2 - n_2^2}. \)</p>
+<p>For n₁ = 1.48 and n₂ = 1.46, θa = 14.0°: the fibre only collects light within a narrow cone. <b>Challenge:</b> derive the formula. (Hint: the angle inside the core is 90° − θc, and sin²x + cos²x = 1.)</p>
+</div>
+</div>

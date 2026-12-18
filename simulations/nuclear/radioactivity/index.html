@@ -1,1428 +1,693 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mr Hassan’s Radioactivity Counting Room — Emporium Lab</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Radioactivity Laboratory</title>
 
-  <link rel="stylesheet" href="assets/emporium-ui.css">
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Radioactivity Laboratory (v2)
 
-  <style>
-    html, body { height: 100%; }
-    body{ margin:0; overflow-y:auto; overflow-x:hidden; }
+  WHAT IT SHOWS
+    Two modes on one page, each a picture with a live graph beside it.
+    1. Random decay: a tray of nuclei, each with the same chance λΔt of decaying
+       in each short time step. The graph of N (or ln N) against t is compared
+       with N = N₀e^(−λt). Options: two isotopes mixed; parent → daughter.
+    2. Detecting radiation (Required practical 12): a source, an absorber and a
+       GM tube on a bench. Counts arrive at random (Poisson) at the rate
+       C = B + k·T/(d + d₀)², where B is the background, T the absorber's
+       transmission and d₀ the unknown distance between the measured d and the
+       true source-to-detector separation. Record counts, measure the
+       background, and plot 1/√(C − B) against d: a straight line whose
+       intercept on the d axis is −d₀.
 
-    header{
-      height: 66px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      border-bottom: 1px solid var(--hairline);
-      background: linear-gradient(180deg, rgba(11,18,32,0.86), rgba(7,10,18,0.92));
-      position: sticky;
-      top:0;
-      z-index: 5;
-    }
-    .head-inner{
-      width: min(1800px, calc(100% - 40px));
-      display:flex;
-      align-items:baseline;
-      justify-content:space-between;
-      gap: var(--sp-5);
-    }
+  PHYSICS MODEL
+    Decay: probability of decay of one nucleus in Δt is 1 − e^(−λΔt).
+    Activity A = λN. Half-life t½ = ln 2 / λ.
+    Chain A → B → C (stable): N_B = N₀ λ_A/(λ_B − λ_A) (e^(−λ_A t) − e^(−λ_B t)).
+    Detection: school sources americium-241 (α, range about 4 cm in air),
+    strontium-90 (β), cobalt-60 (γ). Approximate transmissions: paper stops α;
+    3 mm of aluminium stops almost all β; 1 cm of lead passes about 55% of
+    cobalt-60 γ. Background 0.50 s⁻¹. Offset d₀ = 0.8 cm. Dead time ignored.
 
-    .title{
-      font-family: var(--font-display);
-      letter-spacing: var(--ls-title);
-      font-size: 1.22rem;
-      margin:0;
-      background: linear-gradient(110deg,
-        rgba(255, 236, 170, 0.92),
-        rgba(255, 209, 102, 0.92),
-        rgba(255, 246, 210, 0.98),
-        rgba(255, 185, 64, 0.90),
-        rgba(255, 236, 170, 0.92)
-      );
-      background-size: 220% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      text-shadow:
-        0 0 14px rgba(255, 209, 102, 0.16),
-        0 0 26px rgba(255, 209, 102, 0.10);
-      animation: goldShimmer 6.5s linear infinite;
-    }
-    @keyframes goldShimmer{
-      0%{ background-position: 0% 50%; }
-      100%{ background-position: 220% 50%; }
-    }
-    .subtitle{
-      margin:0;
-      color: var(--muted);
-      font-size: var(--fs-small);
-      font-family: var(--font-ui);
-      letter-spacing: var(--ls-ui);
-    }
+  GENOME LINKS
+    AQA 7408 3.8.1.2 (α, β, γ properties; inverse-square law; background;
+    RP12), 3.8.1.3 (random decay, λ, A = λN, N = N₀e^(−λt), half-life).
+    Atoms K0499, K0581, K0126, K0259, K0260, K0130, K0637, K0714.
 
-    main{
-      width: min(1800px, calc(100% - 40px));
-      margin: 0 auto;
-      padding: var(--sp-5) 0 var(--sp-6);
-      display:grid;
-      grid-template-columns: 1.35fr 0.85fr;
-      gap: var(--sp-5);
-      align-items:start;
-    }
+  CHANGES FROM v1
+    v1 had 15 controls, a picture filling 32% of a laptop screen and no
+    background count. v2 splits the page into two clear modes, adds the
+    background and RP12's 1/√C analysis, and has at most 3 sliders per mode.
 
-    .left-stack{ display:grid; grid-template-rows:auto auto; gap: var(--sp-3); }
-    .stack-panel{ display:grid; grid-template-rows:auto auto; gap: var(--sp-3); }
-
-    .topbar{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap: var(--sp-4);
-      flex-wrap: wrap;
-    }
-
-    .canvas-box{
-      position: relative;
-      border-radius: var(--radius-xl);
-      border: 1px solid var(--border);
-      background:
-        radial-gradient(900px 520px at 30% 20%, rgba(103,183,255,0.10), transparent 60%),
-        radial-gradient(760px 520px at 80% 35%, rgba(124,255,178,0.08), transparent 60%),
-        rgba(7,10,18,0.50);
-      overflow:hidden;
-      box-shadow: var(--shadow-m);
-    }
-    .tray-box{ height: clamp(440px, 54vh, 680px); min-height: 440px; }
-    .graph-box{ height: 300px; min-height: 260px; }
-
-    canvas{ display:block; width:100%; height:100%; }
-
-    .legend{
-      font-family: var(--font-ui);
-      font-size: var(--fs-tiny);
-      color: var(--muted);
-      display:flex;
-      gap: 14px;
-      align-items:center;
-      flex-wrap: wrap;
-    }
-    .dot{
-      width: 10px; height:10px; border-radius: 999px;
-      display:inline-block;
-      border: 1px solid rgba(255,255,255,0.10);
-      box-shadow: 0 0 10px rgba(103,183,255,0.25);
-    }
-    .dot.a{ background: rgba(103,183,255,0.85); }
-    .dot.b{ background: rgba(255,170,120,0.80); box-shadow: 0 0 10px rgba(255,170,120,0.18); }
-    .dot.c{ background: rgba(234,240,255,0.18); box-shadow:none; }
-    .dot.dead{ background: rgba(234,240,255,0.18); box-shadow:none; }
-
-    .pill{
-      font-family: var(--font-ui);
-      font-size: var(--fs-tiny);
-      color: var(--ink);
-      border: 1px solid var(--border2);
-      background: rgba(16,26,46,0.55);
-      padding: 6px 10px;
-      border-radius: 999px;
-      box-shadow: var(--glow-blue);
-      user-select:none;
-      white-space: nowrap;
-    }
-
-    .row{ display:flex; gap: var(--sp-3); flex-wrap: wrap; align-items:center; }
-    .grid-2{ display:grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
-    .grid-3{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--sp-3); }
-
-    label{
-      font-family: var(--font-ui);
-      font-size: var(--fs-small);
-      color: var(--muted);
-      letter-spacing: var(--ls-ui);
-    }
-    input[type="range"]{ width: 100%; }
-
-    .kpi-row{
-      display:grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: var(--sp-3);
-      margin-top: var(--sp-2);
-    }
-    .kpi{
-      background: rgba(7,10,18,0.42);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-l);
-      padding: 12px 14px;
-    }
-    .kpi .label{
-      font-family: var(--font-ui);
-      color: var(--muted);
-      font-size: var(--fs-tiny);
-      letter-spacing: var(--ls-ui);
-      margin-bottom: 6px;
-    }
-    .kpi .value{
-      font-family: var(--font-mono);
-      font-size: 1.1rem;
-      letter-spacing: 0.01em;
-    }
-
-    .micro-panel{
-      padding: 12px 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-l);
-      background: rgba(7,10,18,0.40);
-    }
-    .micro-title{
-      font-family: var(--font-ui);
-      color: rgba(234,240,255,0.85);
-      font-size: var(--fs-small);
-      letter-spacing: var(--ls-ui);
-      margin: 0 0 10px;
-    }
-
-    .foot-eq{
-      margin-top: var(--sp-3);
-      padding-top: var(--sp-3);
-      border-top: 1px solid var(--hairline);
-      color: var(--muted);
-      font-family: var(--font-ui);
-      font-size: var(--fs-small);
-    }
-    .foot-eq code{
-      font-family: var(--font-mono);
-      color: var(--ink);
-      background: rgba(7,10,18,0.35);
-      padding: 2px 6px;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-    }
-
-    @media (max-width: 1100px){
-      main{ grid-template-columns: 1fr; }
-      .tray-box{ height: clamp(400px, 50vh, 600px); }
-      .graph-box{ height: 300px; }
-      .grid-3{ grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-
-<body data-room="sanctum">
-  <header>
-    <div class="head-inner">
-      <div>
-        <p class="title">Mr Hassan’s Radioactivity Counting Room</p>
-        <p class="subtitle">Randomness with a physical story: tracks, recoil, flashes.</p>
-      </div>
-      <div class="legend">
-        <span class="pill">
-          <span style="font-family:var(--font-mono);">p</span> =
-          1 − <span style="font-family:var(--font-mono);">e</span><sup style="font-family:var(--font-mono);">−λΔt</sup>
-        </span>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <section class="left-stack">
-      <div class="emporium-panel glow-edge stack-panel">
-        <div class="topbar">
-          <div class="legend" id="legendLeft">
-            <span><span class="dot a"></span> Undecayed (A)</span>
-            <span><span class="dot dead"></span> Decayed / stable</span>
-          </div>
-          <div class="row">
-            <button id="btnRun" class="emporium-btn">Run</button>
-            <button id="btnReset" class="emporium-btn">Reset</button>
-          </div>
-        </div>
-        <div class="canvas-box tray-box">
-          <canvas id="tray"></canvas>
-        </div>
-      </div>
-
-      <div class="emporium-panel glow-edge--green stack-panel">
-        <div class="topbar">
-          <div class="row">
-            <button id="btnGraphN" class="emporium-btn">Graph: N(t)</button>
-            <button id="btnGraphLn" class="emporium-btn">Graph: ln N</button>
-            <button id="btnGraphNA" class="emporium-btn">Graph: Nₐ, Nᵦ</button>
-          </div>
-          <div class="legend">
-            <span class="pill" id="graphPill">Dashed: theory</span>
-          </div>
-        </div>
-        <div class="canvas-box graph-box">
-          <canvas id="graph"></canvas>
-        </div>
-
-        <div class="foot-eq">
-          <div>
-            <span style="font-family:var(--font-mono);">λ</span> =
-            <code id="readLambda">—</code>
-            &nbsp;&nbsp;|&nbsp;&nbsp;
-            <span style="font-family:var(--font-mono);">t</span><sub style="font-family:var(--font-mono);">½</sub> =
-            <code id="readHalf">—</code>
-          </div>
-          <div style="margin-top:8px;">
-            <code>t<sub>½</sub> = ln(2) / λ</code>
-            &nbsp;&nbsp;and&nbsp;&nbsp;
-            <code>N = N<sub>0</sub> e<sup>−λt</sup></code>
-            &nbsp;&nbsp;and&nbsp;&nbsp;
-            <code>ln N = ln N<sub>0</sub> − λt</code>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <aside class="emporium-panel glow-edge--green">
-      <h2 style="margin:0 0 var(--sp-2);">Controls & readouts</h2>
-
-      <div class="grid-2">
-        <div>
-          <label for="n0">Initial nuclei, <span style="font-family:var(--font-mono);">N</span><sub style="font-family:var(--font-mono);">0</sub></label>
-          <input id="n0" class="emporium-input" type="number" min="100" max="20000" step="100" value="2000" />
-          <small class="muted">Big N makes the randomness feel statistical.</small>
-        </div>
-        <div>
-          <label for="speed">Time scale</label>
-          <input id="speed" class="emporium-input" type="number" min="0.25" max="10" step="0.25" value="1.0" />
-          <small class="muted">1.0 = real time.</small>
-        </div>
-      </div>
-
-      <div class="emporium-rule"></div>
-
-      <div class="grid-2">
-        <div>
-          <label for="mode">Set source by</label>
-          <select id="mode" class="emporium-input">
-            <option value="half">Half-life, t<sub>½</sub> (s)</option>
-            <option value="lambda">Decay constant, λ (s<sup>−1</sup>)</option>
-          </select>
-        </div>
-        <div>
-          <label id="sliderLabel" for="slider">Half-life, t<sub>½</sub> = 10.0 s</label>
-          <input id="slider" type="range" min="1" max="60" step="0.5" value="10" />
-        </div>
-      </div>
-
-      <div class="kpi-row">
-        <div class="kpi">
-          <div class="label"><span style="font-family:var(--font-mono);">N(t)</span> survivors</div>
-          <div class="value" id="kN">—</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Decays so far</div>
-          <div class="value" id="kD">—</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Activity <span style="font-family:var(--font-mono);">A</span> (s<sup>−1</sup>)</div>
-          <div class="value" id="kA">—</div>
-        </div>
-      </div>
-
-      <div class="micro-panel" style="margin-top: var(--sp-3);">
-        <p class="micro-title">Hazard meter (what <span style="font-family:var(--font-mono);">λ</span> means)</p>
-        <div class="grid-3">
-          <div class="kpi">
-            <div class="label">Next 0.1 s</div>
-            <div class="value" id="p01">—</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Next 1 s</div>
-            <div class="value" id="p1">—</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Next 10 s</div>
-            <div class="value" id="p10">—</div>
-          </div>
-        </div>
-        <div style="margin-top:10px; color:var(--muted); font-family:var(--font-ui); font-size:var(--fs-small);">
-          <span style="font-family:var(--font-mono);">p</span> =
-          1 − <span style="font-family:var(--font-mono);">e</span><sup style="font-family:var(--font-mono);">−λΔt</sup>
-          &nbsp; (risk in a time window)
-        </div>
-      </div>
-
-      <div class="micro-panel" style="margin-top: var(--sp-3);">
-        <p class="micro-title">Detector bench (separate from decay)</p>
-
-        <div class="grid-3">
-          <div>
-            <label for="radType">Emission (visual)</label>
-            <select id="radType" class="emporium-input">
-              <option value="alpha">α (short, thick)</option>
-              <option value="beta">β (long, squiggly)</option>
-              <option value="gamma">γ (flash)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="absorber">Absorber sheet</label>
-            <select id="absorber" class="emporium-input">
-              <option value="none">None</option>
-              <option value="paper">Paper</option>
-              <option value="al">Aluminium</option>
-              <option value="pb">Lead</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="clicks">Geiger clicks</label>
-            <select id="clicks" class="emporium-input">
-              <option value="on">On</option>
-              <option value="off">Off</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-top: var(--sp-3);">
-          <div>
-            <label id="effLabel" for="eff">Intrinsic efficiency: 25%</label>
-            <input id="eff" type="range" min="0" max="80" step="1" value="25" />
-          </div>
-          <div>
-            <label id="distLabel" for="dist">Detector distance: 20 cm</label>
-            <input id="dist" type="range" min="5" max="80" step="1" value="20" />
-          </div>
-        </div>
-
-        <div class="kpi-row" style="margin-top: var(--sp-3); grid-template-columns: repeat(4, 1fr);">
-          <div class="kpi">
-            <div class="label">Counts (last 1 s)</div>
-            <div class="value" id="kC1">—</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Rate (1 s gate)</div>
-            <div class="value" id="kCR1">—</div>
-          </div>
-          <div class="kpi">
-            <div class="label">Counts (last 10 s)</div>
-            <div class="value" id="kC10">—</div>
-          </div>
-          <div class="kpi">
-            <div class="label">p(detect | decay)</div>
-            <div class="value" id="kPd">—</div>
-          </div>
-        </div>
-
-        
-      </div>
-
-      <div class="micro-panel" style="margin-top: var(--sp-3);">
-        <p class="micro-title">Advanced modes</p>
-
-        <div>
-          <label for="advMode">Source model</label>
-          <select id="advMode" class="emporium-input">
-            <option value="single">Single isotope</option>
-            <option value="mix">Two-isotope mixture (A + B)</option>
-            <option value="chain">Decay chain (A → B → C stable)</option>
-          </select>
-        </div>
-
-        <div id="mixPanel" style="margin-top: var(--sp-3); display:none;">
-          <div class="grid-2">
-            <div>
-              <label id="mixFracLabel" for="mixFrac">Fraction B: 40%</label>
-              <input id="mixFrac" type="range" min="0" max="100" step="1" value="40" />
-            </div>
-            <div>
-              <label id="tHalfBLabel" for="tHalfB">Half-life B, t<sub>½</sub> = 4.0 s</label>
-              <input id="tHalfB" type="range" min="1" max="60" step="0.5" value="4" />
-            </div>
-          </div>
-        </div>
-
-        <div id="chainPanel" style="margin-top: var(--sp-3); display:none;">
-          <div class="grid-2">
-            <div>
-              <label id="tHalfA2Label" for="tHalfA2">Half-life A, t<sub>½</sub> = 10.0 s</label>
-              <input id="tHalfA2" type="range" min="1" max="60" step="0.5" value="10" />
-            </div>
-            <div>
-              <label id="tHalfB2Label" for="tHalfB2">Half-life B, t<sub>½</sub> = 6.0 s</label>
-              <input id="tHalfB2" type="range" min="1" max="60" step="0.5" value="6" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </aside>
-  </main>
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants  4. State and DOM  5. Physics: decay
+    6. Physics: detection  7. Drawing  8. Readout  9. Controls and presets
+    10. Explainer tabs  11. Start-up
+============================================================================ -->
 
 <script>
-const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
-const fmt = (x,dp=2)=>Number.isFinite(x)?x.toFixed(dp):"—";
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .chip.on{ border-color:var(--brass); color:var(--brass); }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
+
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:100%; gap:8px; }
+  .readout .good{ color:var(--accent2); }
+  #space{ touch-action:none; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
+
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
+
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
+
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden, .hidden{ display:none !important; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
+
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
+
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:360px; grid-template-rows:100%; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Radioactivity Laboratory</h1></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="decay">Random decay and half-life</button>
+    <button class="tab" data-tab="detect">Alpha, beta, gamma and detection</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel"><canvas id="cv"></canvas><div class="readout" id="readout"></div></div>
+    </div>
+
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segMode">
+          <button data-v="decay" class="on">Random decay</button>
+          <button data-v="detect">Detecting radiation</button>
+        </div>
+        <!-- decay mode -->
+        <div class="seg forDecay" id="segGraph">
+          <button data-v="N" class="on">Graph: N</button>
+          <button data-v="ln">Graph: ln N</button>
+        </div>
+        <!-- detection mode -->
+        <div class="seg forDetect" id="segSource">
+          <button data-v="am">Americium-241 (α)</button>
+          <button data-v="sr">Strontium-90 (β)</button>
+          <button data-v="co" class="on">Cobalt-60 (γ)</button>
+        </div>
+        <div class="seg forDetect" id="segAbs">
+          <button data-v="none" class="on">No absorber</button>
+          <button data-v="paper">Paper</button>
+          <button data-v="al">3 mm aluminium</button>
+          <button data-v="pb">1 cm lead</button>
+        </div>
+        <div class="right">
+          <button class="chip forDecay" id="btnRun">Pause</button>
+          <button class="chip forDecay" id="btnReset">Reset</button>
+          <button class="chip forDetect" id="btnRecord">Record a count</button>
+          <button class="chip forDetect" id="btnBg">Measure background</button>
+          <button class="chip forDetect" id="btnClear">Clear results</button>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider forDecay"><label>Half-life <output id="oHalf"></output></label>
+          <input type="range" id="half" min="1" max="120" step="0.5"></div>
+        <div class="slider forDecay"><label>Number of nuclei at the start <output id="oN0"></output></label>
+          <input type="range" id="n0" min="2" max="4" step="0.01"></div>
+        <div class="slider forDecay"><label>Time speed <output id="oSpeed"></output></label>
+          <input type="range" id="speed" min="0.25" max="10" step="0.25"></div>
+        <div class="slider forDetect"><label>Distance <span class="sym">d</span> from source to tube <output id="oD"></output></label>
+          <input type="range" id="dist" min="1" max="60" step="0.5"></div>
+        <div class="slider forDetect"><label>Counting time for each record <output id="oCt"></output></label>
+          <input type="range" id="ctime" min="10" max="300" step="10"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
+
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="switchRow forDecay">
+          <div class="seg" id="segSample">
+            <button data-v="one" class="on">One isotope</button>
+            <button data-v="mix">Two isotopes mixed</button>
+            <button data-v="chain">Parent and daughter</button>
+          </div>
+        </div>
+        <div class="sliders forDecay">
+          <div class="slider"><label>Second half-life (isotope B) <output id="oHalfB"></output></label>
+            <input type="range" id="halfB" min="1" max="120" step="0.5"></div>
+          <div class="slider"><label>Fraction of isotope B in the mixture <output id="oFrac"></output></label>
+            <input type="range" id="frac" min="0" max="100" step="1"></div>
+        </div>
+        <div class="switchRow forDetect">
+          <div class="seg" id="segDGraph">
+            <button data-v="inv" class="on">Graph: 1/√(C − B) against d</button>
+            <button data-v="C">Graph: C − B against d</button>
+          </div>
+          <label class="check"><input type="checkbox" id="clicks"> Geiger clicks (sound)</label>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Decay constant</td><td>λ = probability of decay per unit time; \( A = \lambda N \)</td></tr>
+            <tr><td>Exponential decay</td><td>\( N = N_0 e^{-\lambda t} \), so \( \ln N = \ln N_0 - \lambda t \)</td></tr>
+            <tr><td>Half-life</td><td>\( t_{1/2} = \dfrac{\ln 2}{\lambda} \)</td></tr>
+            <tr><td>Inverse-square law (γ)</td><td>\( C - B = \dfrac{k}{(d + d_0)^2} \), so \( \dfrac{1}{\sqrt{C - B}} = \dfrac{d + d_0}{\sqrt{k}} \)</td></tr>
+            <tr><td>Uncertainty in a count N</td><td>about \( \sqrt{N} \), so \( \dfrac{100}{\sqrt{N}}\ \% \)</td></tr>
+          </table>
+          <p><b>Model limits.</b> Random decay: each nucleus decays independently with probability 1 − e<sup>−λΔt</sup> in each short step; the half-lives are real values for short-lived isotopes or chosen values, shown in seconds. Detection: counts arrive at random at the average rate given by the equation above, with background B = 0.50 s<sup>−1</sup> and a hidden offset d<sub>0</sub> = 0.8 cm between the distance you set and the true separation. Americium-241 is treated as a pure alpha emitter with a range of about 4 cm in air (real sources also give weak gamma rays). Absorber transmissions are approximate. The detector’s dead time is ignored.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-decay"></section>
+  <section class="tabPanel" id="tab-detect"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+
+<script>
+/* ============================================================================
+   3. CONSTANTS
+============================================================================ */
 const LN2 = Math.log(2);
+const GOLD = "#FFCC66", BLUE = "#67B7FF", GREEN = "#7CFFB2", RED = "#FF6B8A", INK = "#EAF0FF", MUTED = "#AAB7DF", GREY = "#3a4258";
+const BG_RATE = 0.5, D0 = 0.8;            // background (s⁻¹) and hidden offset (cm)
+/* k is chosen so the counts are realistic for school sources at a few centimetres */
+const SOURCES = { am:{ name:"americium-241", kind:"α", k:300 },
+                  sr:{ name:"strontium-90",  kind:"β", k:1700 },
+                  co:{ name:"cobalt-60",     kind:"γ", k:1350 } };
+const ABSORBERS = { none:{ name:"no absorber", T:{ α:1, β:1, γ:1 } },
+                    paper:{ name:"paper", T:{ α:0, β:0.9, γ:1 } },
+                    al:{ name:"3 mm aluminium", T:{ α:0, β:0.02, γ:0.95 } },
+                    pb:{ name:"1 cm lead", T:{ α:0, β:0, γ:0.55 } } };
 
-function niceStep(raw){
-  if(!(raw>0)) return 1;
-  const exp = Math.floor(Math.log10(raw));
-  const f = raw / Math.pow(10, exp);
-  const nf = (f<=1)?1:(f<=2)?2:(f<=5)?5:10;
-  return nf * Math.pow(10, exp);
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { mode:"decay",
+  // decay
+  half:70, n0log:3, speed:1, graph:"N", sample:"one", halfB:20, frac:40, running:true,
+  t:0, st:null, hist:[], recent:[], flashes:[],
+  // detection
+  src:"co", abs:"none", d:10, ctime:60, dgraph:"inv", clicks:false,
+  live:[], records:[], bg:null, tubeFlash:0, tracks:[] };
+const cv = $("cv"), ctx = cv.getContext("2d");
+let geo = null;
+
+/* ============================================================================
+   5. PHYSICS: RANDOM DECAY
+   States: 0 = isotope A (undecayed), 1 = isotope B or daughter B, 2 = decayed (stable)
+============================================================================ */
+const N0 = () => Math.round(10 ** S.n0log);
+const lamA = () => LN2 / S.half, lamB = () => LN2 / S.halfB;
+function resetDecay(){
+  const n = N0(); S.st = new Uint8Array(n); S.t = 0; S.hist = []; S.recent = []; S.flashes = [];
+  if (S.sample === "mix") for (let i = 0; i < n; i++) S.st[i] = Math.random() < S.frac / 100 ? 1 : 0;
+  S.hist.push(snapshot());
 }
-function niceTicks(min, max, target=6){
-  if(!Number.isFinite(min)||!Number.isFinite(max)||min===max){
-    return {ticks:[min], min, max, step:1};
+function counts(){ let a = 0, b = 0; for (const s of S.st) { if (s === 0) a++; else if (s === 1) b++; } return { a, b }; }
+function snapshot(){ const c = counts(); return { t: S.t, a: c.a, b: c.b }; }
+function stepDecay(dt){
+  const pA = 1 - Math.exp(-lamA() * dt), pB = 1 - Math.exp(-lamB() * dt);
+  for (let i = 0; i < S.st.length; i++){
+    const s = S.st[i]; if (s === 2) continue;
+    if (Math.random() < (s === 0 ? pA : pB)){
+      // one isotope: A → stable; mixture: A or B → stable; chain: A → B → stable
+      S.st[i] = (S.sample === "chain" && s === 0) ? 1 : 2;
+      S.recent.push(S.t);
+      if (S.flashes.length < 300) S.flashes.push({ i, life: 0.35 });
+    }
   }
-  if(max<min){ const t=min; min=max; max=t; }
-  const span = max-min;
-  const step = niceStep(span/Math.max(2,target));
-  const nmin = Math.floor(min/step)*step;
-  const nmax = Math.ceil(max/step)*step;
-  const ticks=[];
-  for(let v=nmin, i=0; v<=nmax+0.5*step && i<1000; v+=step, i++) ticks.push(v);
-  return {ticks, min:nmin, max:nmax, step};
+  S.t += dt;
+  while (S.recent.length && S.recent[0] < S.t - 1) S.recent.shift();
+  if (S.t - S.hist.at(-1).t >= Math.max(0.25, S.half / 60)) S.hist.push(snapshot());
 }
-function formatTick(v){
-  const av=Math.abs(v);
-  if(av>=1000 || (av>0 && av<0.01)) return v.toExponential(1).replace("e+","e");
-  const dp = av<1 ? 2 : (av<10 ? 1 : 0);
-  return v.toFixed(dp).replace(/\.0+$/,"").replace(/(\.\d*[1-9])0+$/,"$1");
-}
-function probDecay(lambda, dt){
-  return 1 - Math.exp(-lambda*dt);
+/* Predictions for the graph */
+function theory(t){
+  const n = N0(), la = lamA(), lb = lamB();
+  if (S.sample === "one") return { a: n * Math.exp(-la * t), b: 0 };
+  if (S.sample === "mix") return { a: n * (1 - S.frac / 100) * Math.exp(-la * t), b: n * S.frac / 100 * Math.exp(-lb * t) };
+  const nb = Math.abs(lb - la) < 1e-9 ? n * la * t * Math.exp(-la * t) : n * la / (lb - la) * (Math.exp(-la * t) - Math.exp(-lb * t));
+  return { a: n * Math.exp(-la * t), b: nb };
 }
 
-const trayCanvas = document.getElementById("tray");
-const graphCanvas= document.getElementById("graph");
-const ctxTray = trayCanvas.getContext("2d");
-const ctxGraph= graphCanvas.getContext("2d");
-
-const elRun = document.getElementById("btnRun");
-const elReset = document.getElementById("btnReset");
-
-const elN0 = document.getElementById("n0");
-const elSpeed = document.getElementById("speed");
-const elMode = document.getElementById("mode");
-const elSlider = document.getElementById("slider");
-const elSliderLabel = document.getElementById("sliderLabel");
-
-const elKN = document.getElementById("kN");
-const elKD = document.getElementById("kD");
-const elKA = document.getElementById("kA");
-const elReadLambda = document.getElementById("readLambda");
-const elReadHalf = document.getElementById("readHalf");
-
-const elGraphN = document.getElementById("btnGraphN");
-const elGraphLn = document.getElementById("btnGraphLn");
-const elGraphNA = document.getElementById("btnGraphNA");
-const elGraphPill = document.getElementById("graphPill");
-
-const elRadType = document.getElementById("radType");
-const elAbsorber= document.getElementById("absorber");
-const elClicks  = document.getElementById("clicks");
-const elEff     = document.getElementById("eff");
-const elDist    = document.getElementById("dist");
-const elEffLabel= document.getElementById("effLabel");
-const elDistLabel= document.getElementById("distLabel");
-const elKCd1    = document.getElementById("kC1");
-const elKCR1    = document.getElementById("kCR1");
-const elKC10    = document.getElementById("kC10");
-const elKPd     = document.getElementById("kPd");
-
-const elP01 = document.getElementById("p01");
-const elP1  = document.getElementById("p1");
-const elP10 = document.getElementById("p10");
-
-const elLegendLeft = document.getElementById("legendLeft");
-
-const elAdvMode = document.getElementById("advMode");
-const elMixPanel = document.getElementById("mixPanel");
-const elChainPanel = document.getElementById("chainPanel");
-
-const elMixFrac = document.getElementById("mixFrac");
-const elMixFracLabel = document.getElementById("mixFracLabel");
-const elTHalfB = document.getElementById("tHalfB");
-const elTHalfBLabel = document.getElementById("tHalfBLabel");
-
-const elTHalfA2 = document.getElementById("tHalfA2");
-const elTHalfA2Label = document.getElementById("tHalfA2Label");
-const elTHalfB2 = document.getElementById("tHalfB2");
-const elTHalfB2Label = document.getElementById("tHalfB2Label");
-
-let audioCtx=null;
-function ensureAudio(){
-  if(audioCtx) return audioCtx;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if(!Ctx) return null;
-  audioCtx = new Ctx();
-  return audioCtx;
-}
-function clickSound(){
-  if(elClicks.value !== "on") return;
-  const ctx = ensureAudio();
-  if(!ctx) return;
-  if(ctx.state === "suspended") ctx.resume();
-  const t0 = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain= ctx.createGain();
-  osc.type="square";
-  osc.frequency.setValueAtTime(1800, t0);
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(0.06, t0+0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0+0.028);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(t0);
-  osc.stop(t0+0.03);
-}
-
-const SIM = {
-  running:false,
-  lastRAF:0,
-  t:0,
-  timeScale:1,
-  lambda: LN2/10,
-  half: 10,
-  advMode: "single",
-  fracB: 0.40,
-  halfB: 4.0,
-  lambdaB: LN2/4.0,
-  halfA_chain: 10.0,
-  halfB_chain: 6.0,
-  lambdaA_chain: LN2/10.0,
-  lambdaB_chain: LN2/6.0,
-  N0:2000,
-  state:null,
-  x:null, y:null,
-  vx:null, vy:null,
-  flash:null,
-  decayTimes:[],
-  activity:0,
-  activityWindow:1,
-  radType:"alpha",
-  absorber:"none",
-  eff:0.25,
-  distCm:20,
-  pDetect:0.0,
-  detectTimes:[],
-  detectWindow:10,
-  detectRate:0,
-  gateNext:1.0,
-  gateCount:0,
-  gateLatched:0,
-  logEvery:0.2,
-  nextLogT:0,
-  logT:[],
-  logN:[],
-  logNA:[],
-  logNB:[],
-  graphMode:"N",
-  tracks:[],
-  gammaBursts:[],
-  det:{x:0,y:0,w:0,h:0}
-};
-
-function fitCanvas(canvas, ctx){
-  const box = canvas.parentElement.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(1, Math.floor(box.width));
-  const h = Math.max(1, Math.floor(box.height));
-  canvas.width = Math.floor(w*dpr);
-  canvas.height= Math.floor(h*dpr);
-  canvas.style.width = w+"px";
-  canvas.style.height= h+"px";
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-function resizeAll(){
-  fitCanvas(trayCanvas, ctxTray);
-  fitCanvas(graphCanvas, ctxGraph);
-  drawTray();
-  drawGraph();
-}
-window.addEventListener("resize", resizeAll);
-
-function transmission(type, absorber){
-  if(absorber==="none") return 1;
-  if(type==="alpha"){
-    if(absorber==="paper") return 0.02;
-    return 0.0;
-  }
-  if(type==="beta"){
-    if(absorber==="paper") return 0.70;
-    if(absorber==="al") return 0.08;
-    if(absorber==="pb") return 0.03;
-  }
-  if(absorber==="paper") return 0.95;
-  if(absorber==="al") return 0.85;
-  if(absorber==="pb") return 0.30;
+/* ============================================================================
+   6. PHYSICS: DETECTION
+============================================================================ */
+function airT(kind, d){                      // absorption in air: alpha range about 4 cm; beta weakly absorbed
+  const r = d + D0;
+  if (kind === "α") return 1 / (1 + Math.exp((r - 4.0) / 0.25));
+  if (kind === "β") return Math.exp(-r / 80);
   return 1;
 }
-function geometricFactor(distCm){
-  const r = Math.max(5, distCm);
-  const ref = 20;
-  return clamp((ref*ref)/(r*r), 0.05, 1.0);
+function meanRate(d = S.d, withSource = true){
+  if (!withSource) return BG_RATE;
+  const s = SOURCES[S.src], T = ABSORBERS[S.abs].T[s.kind];
+  return BG_RATE + s.k * T * airT(s.kind, d) / ((d + D0) ** 2);
 }
-function updateDetectorProb(){
-  const T = transmission(SIM.radType, SIM.absorber);
-  const G = geometricFactor(SIM.distCm);
-  SIM.pDetect = clamp(SIM.eff * T * G, 0, 0.85);
-  elKPd.textContent = (SIM.pDetect*100).toFixed(1) + "%";
+function poisson(mu){                        // random count with mean mu
+  if (mu > 50) return Math.max(0, Math.round(mu + Math.sqrt(mu) * gauss()));
+  let L = Math.exp(-mu), k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1;
+}
+function gauss(){ let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function stepDetect(dt){
+  const n = poisson(meanRate() * dt);
+  for (let k = 0; k < n; k++){ S.live.push(performance.now() / 1000); S.tubeFlash = 0.12; if (S.clicks) click(); }
+  const now = performance.now() / 1000; while (S.live.length && S.live[0] < now - 10) S.live.shift();
+  S.tubeFlash = Math.max(0, S.tubeFlash - dt);
+  // decorative emissions from the source
+  const kind = SOURCES[S.src].kind;
+  if (Math.random() < dt * 30) S.tracks.push({ kind, ang: (Math.random() - 0.5) * 1.6, life: kind === "γ" ? 0.5 : 0.7, age: 0 });
+  S.tracks.forEach(t => t.age += dt); S.tracks = S.tracks.filter(t => t.age < t.life);
+}
+function record(withSource){
+  const mu = meanRate(S.d, withSource) * S.ctime, N = poisson(mu);
+  if (!withSource){ S.bg = { N, t: S.ctime, rate: N / S.ctime }; return; }
+  S.records.push({ d: S.d, N, t: S.ctime, rate: N / S.ctime, src: S.src, abs: S.abs });
+}
+let actx = null;
+function click(){
+  try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = 1800; g.gain.value = 0.04; o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.004); } catch (e) {}
+}
+/* Straight-line fit y = m x + c (least squares) */
+function fit(pts){
+  const n = pts.length; if (n < 2) return null;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0; for (const [x, y] of pts){ sx += x; sy += y; sxx += x * x; sxy += x * y; }
+  const den = n * sxx - sx * sx; if (Math.abs(den) < 1e-12) return null;
+  const m = (n * sxy - sx * sy) / den; return { m, c: (sy - m * sx) / n };
 }
 
-function setFromHalfLife(th){
-  SIM.half = clamp(th, 0.1, 1e6);
-  SIM.lambda = LN2 / SIM.half;
-}
-function setFromLambda(l){
-  SIM.lambda = clamp(l, 1e-6, 10);
-  SIM.half = LN2 / SIM.lambda;
+/* ============================================================================
+   7. DRAWING
+============================================================================ */
+function fitCanvas(){ const d = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (r.width < 20) return 0; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); return d; }
+function draw(){
+  const d = fitCanvas(); if (!d) return;
+  const W = cv.width, H = cv.height, top = ($("readout").offsetTop + $("readout").offsetHeight + 6) * d, gap = 12 * d;
+  const wide = W > 1.25 * (H - top);
+  const pic = wide ? { x: 0, y: top, w: W * 0.54, h: H - top } : { x: 0, y: top, w: W, h: (H - top) * 0.52 };
+  const gr = wide ? { x: pic.w + gap, y: top, w: W - pic.w - gap, h: H - top } : { x: 0, y: top + pic.h + gap, w: W, h: H - top - pic.h - gap };
+  geo = { d, W, H, pic, gr };
+  ctx.fillStyle = "#02030a"; ctx.fillRect(0, 0, W, H);
+  if (S.mode === "decay"){ drawTray(pic, d); drawDecayGraph(gr, d); } else { drawBench(pic, d); drawDetectGraph(gr, d); }
 }
 
-function refreshLegend(){
-  if(SIM.advMode==="single"){
-    elLegendLeft.innerHTML = `
-      <span><span class="dot a"></span> Undecayed (A)</span>
-      <span><span class="dot dead"></span> Decayed / stable</span>`;
-  }else if(SIM.advMode==="mix"){
-    elLegendLeft.innerHTML = `
-      <span><span class="dot a"></span> Isotope A</span>
-      <span><span class="dot b"></span> Isotope B</span>
-      <span><span class="dot dead"></span> Decayed</span>`;
-  }else{
-    elLegendLeft.innerHTML = `
-      <span><span class="dot a"></span> A (parent)</span>
-      <span><span class="dot b"></span> B (daughter)</span>
-      <span><span class="dot c"></span> C (stable)</span>`;
+function frameBox(b, d){ ctx.strokeStyle = "rgba(170,183,223,0.25)"; ctx.lineWidth = 1 * d; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
+
+/* The tray of nuclei: one small square per nucleus */
+function drawTray(b, d){
+  frameBox(b, d);
+  const n = S.st.length, pad = 12 * d, aw = b.w - 2 * pad, ah = b.h - 2 * pad - 18 * d;
+  const cols = Math.ceil(Math.sqrt(n * aw / ah)), rows = Math.ceil(n / cols), cell = Math.min(aw / cols, ah / rows);
+  const x0 = b.x + pad + (aw - cols * cell) / 2, y0 = b.y + pad + 18 * d + (ah - rows * cell) / 2, sz = Math.max(1, cell * 0.78);
+  const colA = GOLD, colB = S.sample === "chain" ? GREEN : BLUE;
+  for (let i = 0; i < n; i++){
+    const s = S.st[i]; ctx.fillStyle = s === 0 ? colA : s === 1 ? colB : GREY;
+    ctx.fillRect(x0 + (i % cols) * cell, y0 + Math.floor(i / cols) * cell, sz, sz);
   }
-}
-
-function updateHazardMeter(){
-  const lam = (SIM.advMode==="chain") ? SIM.lambdaA_chain : SIM.lambda;
-  const p01 = probDecay(lam, 0.1);
-  const p1  = probDecay(lam, 1.0);
-  const p10 = probDecay(lam, 10.0);
-  elP01.textContent = (p01*100).toFixed(2) + "%";
-  elP1.textContent  = (p1*100).toFixed(2) + "%";
-  elP10.textContent = (p10*100).toFixed(2) + "%";
-}
-
-function refreshControls(){
-  SIM.timeScale = clamp(parseFloat(elSpeed.value||"1"), 0.25, 10);
-  elSpeed.value = SIM.timeScale;
-
-  if(elMode.value==="half"){
-    elSlider.min="1"; elSlider.max="60"; elSlider.step="0.5";
-    const th = clamp(parseFloat(elSlider.value||"10"), 1, 60);
-    elSlider.value = th;
-    setFromHalfLife(th);
-    elSliderLabel.innerHTML = `Half-life, t<sub>½</sub> = ${fmt(SIM.half,1)} s`;
-  }else{
-    elSlider.min="0.01"; elSlider.max="1.00"; elSlider.step="0.01";
-    const lam = clamp(parseFloat(elSlider.value||String(SIM.lambda)), 0.01, 1.00);
-    elSlider.value = lam;
-    setFromLambda(lam);
-    elSliderLabel.innerHTML = `Decay constant, λ = ${fmt(SIM.lambda,2)} s<sup>−1</sup>`;
+  for (const f of S.flashes){
+    const cx = x0 + (f.i % cols) * cell + sz / 2, cy = y0 + Math.floor(f.i / cols) * cell + sz / 2;
+    ctx.strokeStyle = `rgba(255,255,255,${(f.life / 0.35).toFixed(2)})`; ctx.lineWidth = 1.5 * d;
+    ctx.beginPath(); ctx.arc(cx, cy, Math.max(3 * d, cell) * (1.6 - f.life * 2), 0, 2 * Math.PI); ctx.stroke();
   }
-
-  SIM.radType = elRadType.value;
-  SIM.absorber = elAbsorber.value;
-  SIM.eff = clamp(parseFloat(elEff.value)/100, 0, 0.8);
-  SIM.distCm = clamp(parseFloat(elDist.value), 5, 80);
-
-  elEffLabel.textContent = `Intrinsic efficiency: ${Math.round(SIM.eff*100)}%`;
-  elDistLabel.textContent = `Detector distance: ${Math.round(SIM.distCm)} cm`;
-
-  updateDetectorProb();
-
-  SIM.advMode = elAdvMode.value;
-  elMixPanel.style.display = (SIM.advMode==="mix") ? "block" : "none";
-  elChainPanel.style.display = (SIM.advMode==="chain") ? "block" : "none";
-
-  SIM.fracB = clamp(parseFloat(elMixFrac.value)/100, 0, 1);
-  SIM.halfB = clamp(parseFloat(elTHalfB.value), 1, 60);
-  SIM.lambdaB = LN2/SIM.halfB;
-  elMixFracLabel.textContent = `Fraction B: ${Math.round(SIM.fracB*100)}%`;
-  elTHalfBLabel.innerHTML = `Half-life B, t<sub>½</sub> = ${fmt(SIM.halfB,1)} s`;
-
-  SIM.halfA_chain = clamp(parseFloat(elTHalfA2.value), 1, 60);
-  SIM.halfB_chain = clamp(parseFloat(elTHalfB2.value), 1, 60);
-  SIM.lambdaA_chain = LN2/SIM.halfA_chain;
-  SIM.lambdaB_chain = LN2/SIM.halfB_chain;
-  elTHalfA2Label.innerHTML = `Half-life A, t<sub>½</sub> = ${fmt(SIM.halfA_chain,1)} s`;
-  elTHalfB2Label.innerHTML = `Half-life B, t<sub>½</sub> = ${fmt(SIM.halfB_chain,1)} s`;
-
-  elReadLambda.innerHTML = `${fmt(SIM.lambda,4)} s<sup>−1</sup>`;
-  elReadHalf.innerHTML = `${fmt(SIM.half,2)} s`;
-
-  refreshLegend();
-  updateHazardMeter();
+  ctx.font = `${12 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+  const key = S.sample === "one" ? [["undecayed", colA], ["decayed", GREY]]
+            : S.sample === "mix" ? [["isotope A", colA], ["isotope B", colB], ["decayed", GREY]]
+            : [["parent", colA], ["daughter (also radioactive)", colB], ["stable", GREY]];
+  let kx = b.x + pad;
+  for (const [lab, c] of key){ ctx.fillStyle = c; ctx.fillRect(kx, b.y + pad, 10 * d, 10 * d); ctx.fillStyle = MUTED;
+    ctx.fillText(lab, kx + 14 * d, b.y + pad + 9 * d); kx += ctx.measureText(lab).width + 34 * d; }
 }
 
-function initNuclei(){
-  SIM.N0 = clamp(parseInt(elN0.value||"2000",10), 100, 20000);
-  elN0.value = SIM.N0;
+function axes(b, d, xmax, ymin, ymax, xlab, ylab, xfmt, yfmt){
+  const L = b.x + 52 * d, R = b.x + b.w - 14 * d, T = b.y + 26 * d, B = b.y + b.h - 34 * d;
+  const X = v => L + (v / xmax) * (R - L), Y = v => B - ((v - ymin) / (ymax - ymin)) * (B - T);
+  ctx.strokeStyle = "rgba(170,183,223,0.5)"; ctx.lineWidth = 1 * d;
+  ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`;
+  const step = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].map(m => m * p).find(s => v / s <= 6); };
+  const sx = step(xmax), sy = step(ymax - ymin);
+  ctx.textAlign = "center"; for (let v = 0; v <= xmax + 1e-9; v += sx){ ctx.fillText(xfmt(v), X(v), B + 14 * d); }
+  ctx.textAlign = "right"; for (let v = Math.ceil(ymin / sy) * sy; v <= ymax + 1e-9; v += sy){ ctx.fillText(yfmt(v), L - 6 * d, Y(v) + 4 * d);
+    ctx.strokeStyle = "rgba(170,183,223,0.08)"; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); }
+  ctx.textAlign = "center"; ctx.fillStyle = MUTED; ctx.fillText(xlab, (L + R) / 2, B + 28 * d);
+  ctx.textAlign = "left"; ctx.fillText(ylab, b.x + 8 * d, b.y + 16 * d);
+  return { X, Y, L, R, T, B };
+}
 
-  SIM.t = 0;
+function drawDecayGraph(b, d){
+  frameBox(b, d);
+  const n = N0(), tmax = Math.max(5 * Math.max(S.half, S.sample === "one" ? 0 : S.halfB), S.t * 1.05, 10);
+  const ln = S.graph === "ln";
+  const val = v => ln ? Math.log(Math.max(v, 0.5)) : v;
+  const ymax = ln ? Math.log(n) * 1.05 : n * 1.05, ymin = ln ? Math.max(0, Math.log(n) - 6.5) : 0;
+  const A = axes(b, d, tmax, ymin, ymax, "time t / s", ln ? "ln N" : "number of nuclei N", v => v.toFixed(0), v => ln ? v.toFixed(1) : v.toFixed(0));
+  ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 4 * d, A.R - A.L, A.B - A.T + 4 * d); ctx.clip();
+  // half-life guides (one isotope)
+  if (S.sample === "one" && !ln){
+    ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "rgba(255,204,102,0.35)";
+    for (let k = 1; k <= 4; k++){ const tk = k * S.half, nk = n / 2 ** k; if (tk > tmax) break;
+      ctx.beginPath(); ctx.moveTo(A.X(0), A.Y(nk)); ctx.lineTo(A.X(tk), A.Y(nk)); ctx.lineTo(A.X(tk), A.Y(0)); ctx.stroke(); }
+    ctx.setLineDash([]);
+  }
+  // theory curves
+  const curve = (f, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.6 * d; ctx.beginPath();
+    for (let i = 0; i <= 200; i++){ const t = tmax * i / 200, y = A.Y(val(f(t))); i ? ctx.lineTo(A.X(t), y) : ctx.moveTo(A.X(t), y); } ctx.stroke(); };
+  const colB = S.sample === "chain" ? GREEN : BLUE;
+  if (S.sample === "one") curve(t => theory(t).a, "rgba(255,204,102,0.6)");
+  else if (S.sample === "mix"){ curve(t => theory(t).a + theory(t).b, "rgba(234,240,255,0.6)"); }
+  else { curve(t => theory(t).a, "rgba(255,204,102,0.6)"); curve(t => theory(t).b, "rgba(124,255,178,0.6)"); }
+  // simulated points
+  const pts = (key, col) => { ctx.fillStyle = col; for (const h of S.hist){ const v = key === "tot" ? h.a + h.b : h[key]; if (v <= 0 && ln) continue;
+    ctx.beginPath(); ctx.arc(A.X(h.t), A.Y(val(v)), 2.2 * d, 0, 2 * Math.PI); ctx.fill(); } };
+  if (S.sample === "one") pts("a", GOLD);
+  else if (S.sample === "mix") pts("tot", INK);
+  else { pts("a", GOLD); pts("b", colB); }
+  ctx.restore();
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+  ctx.fillText(S.sample === "mix" ? "dots: total undecayed; line: prediction" : "dots: simulation; lines: N₀e^(−λt)", A.R, b.y + 16 * d);
+}
 
-  SIM.state = new Uint8Array(SIM.N0);
-  SIM.x = new Float32Array(SIM.N0);
-  SIM.y = new Float32Array(SIM.N0);
-  SIM.vx = new Float32Array(SIM.N0);
-  SIM.vy = new Float32Array(SIM.N0);
-  SIM.flash = new Float32Array(SIM.N0);
-
-  const box = trayCanvas.parentElement.getBoundingClientRect();
-  const W = Math.max(1, box.width);
-  const H = Math.max(1, box.height);
-
-  const pad = 18;
-  const clusterW = Math.max(220, 0.62*W);
-  const clusterH = Math.max(220, 0.78*H);
-  const cx0 = pad;
-  const cy0 = pad;
-  const cx1 = clamp(cx0 + clusterW, 0, W-pad);
-  const cy1 = clamp(cy0 + clusterH, 0, H-pad);
-
-  for(let i=0;i<SIM.N0;i++){
-    if(SIM.advMode==="mix"){
-      SIM.state[i] = (Math.random() < SIM.fracB) ? 1 : 0;
-    }else{
-      SIM.state[i] = 0;
+/* The bench: source, absorber, GM tube on a rail marked in cm */
+function drawBench(b, d){
+  frameBox(b, d);
+  ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip();
+  const pad = 20 * d, railY = b.y + b.h * 0.58, x0 = b.x + pad + 60 * d, x1 = b.x + b.w - pad - 30 * d;
+  const cmMax = 60, X = cm => x0 + (cm / cmMax) * (x1 - x0);
+  // rail and scale
+  ctx.strokeStyle = "rgba(170,183,223,0.5)"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(x0, railY + 30 * d); ctx.lineTo(x1, railY + 30 * d); ctx.stroke();
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  for (let c = 0; c <= cmMax; c += 10){ ctx.fillRect(X(c) - 0.5 * d, railY + 26 * d, 1 * d, 8 * d); ctx.fillText(`${c} cm`, X(c), railY + 48 * d); }
+  // source holder
+  ctx.fillStyle = "#2a3350"; ctx.fillRect(x0 - 46 * d, railY - 16 * d, 46 * d, 32 * d);
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x0 - 4 * d, railY, 5 * d, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.fillText(`${SOURCES[S.src].name} (${SOURCES[S.src].kind})`, x0 - 23 * d, railY - 24 * d);
+  // decorative emissions (alpha: short; beta: wiggly; gamma: wave)
+  const kindNow = SOURCES[S.src].kind;
+  for (const t of S.tracks){
+    const range = t.kind === "α" ? X(4 - D0) - x0 : x1 - x0, len = Math.min(range, (t.age / t.life) * (x1 - x0) * 0.9);
+    const ca = Math.cos(t.ang), sa = Math.sin(t.ang), fade = 1 - t.age / t.life;
+    ctx.strokeStyle = t.kind === "α" ? `rgba(255,204,102,${fade})` : t.kind === "β" ? `rgba(103,183,255,${fade})` : `rgba(124,255,178,${0.6 * fade})`;
+    ctx.lineWidth = (t.kind === "α" ? 3 : 1.4) * d; ctx.beginPath();
+    for (let s = 0; s <= len; s += 3 * d){
+      const wig = t.kind === "β" ? 4 * d * Math.sin(s / (6 * d)) : t.kind === "γ" ? 3 * d * Math.sin(s / (3 * d)) : 0;
+      const px = x0 + s * ca - wig * sa, py = railY + s * sa + wig * ca; s ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
-    SIM.x[i]= cx0 + Math.random()*(cx1-cx0);
-    SIM.y[i]= cy0 + Math.random()*(cy1-cy0);
-    SIM.vx[i]=0;
-    SIM.vy[i]=0;
-    SIM.flash[i]=0;
+    ctx.stroke();
   }
-
-  SIM.decayTimes = [];
-  SIM.activity = 0;
-
-  SIM.detectTimes=[];
-  SIM.detectRate=0;
-  SIM.gateNext = 1.0;
-  SIM.gateCount = 0;
-  SIM.gateLatched = 0;
-
-  SIM.tracks=[];
-  SIM.gammaBursts=[];
-
-  SIM.logT=[]; SIM.logN=[]; SIM.logNA=[]; SIM.logNB=[];
-  SIM.nextLogT=0;
-
-  logPoint();
-  updateReadouts();
-  drawTray();
-  drawGraph();
-}
-
-function setRunning(r){
-  if(r && !SIM.x) initNuclei();
-  SIM.running=r;
-  elRun.textContent = r ? "Pause" : "Run";
-  if(r){
-    ensureAudio();
-    SIM.lastRAF = performance.now();
-    requestAnimationFrame(tick);
+  // absorber, just in front of the source
+  if (S.abs !== "none"){
+    const col = { paper:"rgba(234,240,255,0.8)", al:"rgba(170,183,223,0.9)", pb:"rgba(110,120,140,0.95)" }[S.abs];
+    const w = { paper: 2, al: 4, pb: 9 }[S.abs] * d;
+    ctx.fillStyle = col; ctx.fillRect(x0 + 6 * d, railY - 40 * d, w, 80 * d);
+    ctx.fillStyle = MUTED; ctx.textAlign = "left"; ctx.fillText(ABSORBERS[S.abs].name, x0 + 6 * d, railY - 46 * d);
   }
+  // GM tube: window faces the source
+  const tx = X(S.d), glow = S.tubeFlash > 0 ? 0.9 : 0.25;
+  ctx.fillStyle = "#1a2440"; ctx.fillRect(tx, railY - 12 * d, 90 * d, 24 * d);
+  ctx.fillStyle = `rgba(124,255,178,${glow})`; ctx.fillRect(tx, railY - 12 * d, 4 * d, 24 * d);
+  ctx.fillStyle = INK; ctx.textAlign = "left"; ctx.fillText("GM tube", tx + 10 * d, railY + 4 * d);
+  // the distance d
+  ctx.strokeStyle = ctx.fillStyle = GOLD; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.moveTo(x0, railY + 18 * d); ctx.lineTo(tx, railY + 18 * d); ctx.stroke();
+  ctx.textAlign = "center"; ctx.font = `italic ${13 * d}px Georgia, serif`; ctx.fillText(`d = ${S.d.toFixed(1)} cm`, (x0 + tx) / 2, railY + 64 * d);
+  // counter
+  const n10 = S.live.length;
+  ctx.fillStyle = "#0b1020"; ctx.fillRect(b.x + b.w - 200 * d, b.y + 14 * d, 186 * d, 54 * d);
+  ctx.strokeStyle = "rgba(124,255,178,0.5)"; ctx.strokeRect(b.x + b.w - 200 * d, b.y + 14 * d, 186 * d, 54 * d);
+  ctx.fillStyle = GREEN; ctx.font = `600 ${20 * d}px ui-monospace, monospace`; ctx.textAlign = "right"; ctx.fillText(String(n10), b.x + b.w - 24 * d, b.y + 42 * d);
+  ctx.fillStyle = MUTED; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`; ctx.fillText("counts in the last 10 s", b.x + b.w - 24 * d, b.y + 60 * d);
+  ctx.restore();
 }
-function tick(now){
-  if(!SIM.running) return;
-  const dtReal = (now - SIM.lastRAF)/1000;
-  SIM.lastRAF = now;
-  const dt = clamp(dtReal*SIM.timeScale, 0, 0.08);
-  stepSim(dt);
-  requestAnimationFrame(tick);
-}
 
-function logPoint(){
-  SIM.logT.push(SIM.t);
-
-  let N = 0, NA=0, NB=0;
-
-  if(SIM.advMode==="single"){
-    for(let i=0;i<SIM.N0;i++) if(SIM.state[i]===0) N++;
-    NA = N;
-  }else if(SIM.advMode==="mix"){
-    for(let i=0;i<SIM.N0;i++){
-      if(SIM.state[i]===0){ N++; NA++; }
-      else if(SIM.state[i]===1){ N++; NB++; }
-    }
-  }else{
-    for(let i=0;i<SIM.N0;i++){
-      if(SIM.state[i]===0){ N++; NA++; }
-      else if(SIM.state[i]===1){ N++; NB++; }
-    }
+function drawDetectGraph(b, d){
+  frameBox(b, d);
+  const bg = S.bg ? S.bg.rate : 0, inv = S.dgraph === "inv";
+  const pts = S.records.filter(r => r.src === S.src && r.abs === S.abs).map(r => {
+    const c = r.rate - bg; return { d: r.d, c, y: inv ? (c > 0 ? 1 / Math.sqrt(c) : null) : c, N: r.N, t: r.t };
+  }).filter(p => p.y !== null);
+  if (!pts.length){
+    ctx.fillStyle = MUTED; ctx.font = `${13 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+    const lines = ["1. Measure the background (source away).", "2. Set a distance and record a count.", "3. Repeat at several distances.", inv ? "The graph of 1/√(C − B) against d should be a straight line." : "C − B falls with distance."];
+    lines.forEach((l, i) => ctx.fillText(l, b.x + b.w / 2, b.y + b.h / 2 - 30 * d + i * 20 * d)); return;
   }
-
-  SIM.logN.push(N);
-  SIM.logNA.push(NA);
-  SIM.logNB.push(NB);
-}
-
-function maybeLog(){
-  if(SIM.t >= SIM.nextLogT){
-    logPoint();
-    SIM.nextLogT += SIM.logEvery;
+  const xmax = Math.max(10, ...pts.map(p => p.d)) * 1.1;
+  const ys = pts.map(p => p.y), ymax = Math.max(...ys) * 1.15, ymin = inv ? Math.min(0, ...ys) : 0;
+  const A = axes(b, d, xmax, ymin, ymax, "distance d / cm", inv ? "1/√(C − B) / s^½" : "corrected count rate C − B / s⁻¹", v => v.toFixed(0), v => inv ? v.toFixed(2) : v.toFixed(0));
+  // error bars from √N, then points
+  for (const p of pts){
+    const sc = Math.sqrt(p.N) / p.t, lo = p.c - sc, hi = p.c + sc;
+    const y1 = inv ? (hi > 0 ? 1 / Math.sqrt(hi) : null) : hi, y2 = inv ? (lo > 0 ? 1 / Math.sqrt(lo) : null) : lo;
+    ctx.strokeStyle = "rgba(255,204,102,0.6)"; ctx.lineWidth = 1 * d;
+    if (y1 !== null && y2 !== null){ ctx.beginPath(); ctx.moveTo(A.X(p.d), A.Y(y1)); ctx.lineTo(A.X(p.d), A.Y(y2)); ctx.stroke(); }
+    ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(A.X(p.d), A.Y(p.y), 3 * d, 0, 2 * Math.PI); ctx.fill();
   }
-}
-
-function updateActivity(){
-  const w = SIM.activityWindow;
-  const tMin = SIM.t - w;
-  while(SIM.decayTimes.length && SIM.decayTimes[0] < tMin) SIM.decayTimes.shift();
-  SIM.activity = SIM.decayTimes.length / w;
-}
-
-function updateDetectorRate(){
-  const w = SIM.detectWindow;
-  const tMin = SIM.t - w;
-  while(SIM.detectTimes.length && SIM.detectTimes[0] < tMin) SIM.detectTimes.shift();
-  const c = SIM.detectTimes.length;
-  SIM.detectRate = c / w;
-  elKC10.textContent = c.toLocaleString("en-GB");
-}
-
-function latchGateIfNeeded(){
-  while(SIM.t >= SIM.gateNext){
-    SIM.gateLatched = SIM.gateCount;
-    SIM.gateCount = 0;
-    SIM.gateNext += 1.0;
-  }
-  elKCd1.textContent = SIM.gateLatched.toLocaleString("en-GB");
-  elKCR1.textContent = fmt(SIM.gateLatched/1.0, 0) + " s⁻¹";
-}
-
-function addAlphaTrack(x,y){
-  const ang = Math.random()*Math.PI*2;
-  const L = 18 + 10*Math.random();
-  const x1 = x + L*Math.cos(ang);
-  const y1 = y + L*Math.sin(ang);
-  SIM.tracks.push({x0:x,y0:y,x1,y1,life:0.42,kind:"alpha",wig:0});
-  return {rx: -0.85*Math.cos(ang), ry: -0.85*Math.sin(ang)};
-}
-function addBetaTrack(x,y){
-  const ang = Math.random()*Math.PI*2;
-  const L = 44 + 22*Math.random();
-  const x1 = x + L*Math.cos(ang);
-  const y1 = y + L*Math.sin(ang);
-  SIM.tracks.push({x0:x,y0:y,x1,y1,life:0.55,kind:"beta",wig:0.55});
-  return {rx: -0.25*Math.cos(ang), ry: -0.25*Math.sin(ang)};
-}
-function addGammaBurst(x,y,detected){
-  SIM.gammaBursts.push({x,y,life: detected ? 0.45 : 0.28, detected});
-  return {rx:0, ry:0};
-}
-
-function stepSim(dt){
-  SIM.t += dt;
-
-  for(let i=SIM.tracks.length-1;i>=0;i--){
-    SIM.tracks[i].life -= dt;
-    if(SIM.tracks[i].life<=0) SIM.tracks.splice(i,1);
-  }
-  for(let i=SIM.gammaBursts.length-1;i>=0;i--){
-    SIM.gammaBursts[i].life -= dt;
-    if(SIM.gammaBursts[i].life<=0) SIM.gammaBursts.splice(i,1);
-  }
-
-  const damp = Math.exp(-6*dt);
-  for(let i=0;i<SIM.N0;i++){
-    SIM.vx[i] *= damp;
-    SIM.vy[i] *= damp;
-    SIM.x[i] += SIM.vx[i]*dt*30;
-    SIM.y[i] += SIM.vy[i]*dt*30;
-  }
-
-  for(let i=0;i<SIM.N0;i++){
-    const s = SIM.state[i];
-    if(s===2) continue;
-
-    let lam = SIM.lambda;
-    if(SIM.advMode==="mix"){
-      lam = (s===1) ? SIM.lambdaB : SIM.lambda;
-    }else if(SIM.advMode==="chain"){
-      lam = (s===1) ? SIM.lambdaB_chain : SIM.lambdaA_chain;
-    }
-
-    const p = 1 - Math.exp(-lam*dt);
-    if(Math.random() < p){
-      SIM.decayTimes.push(SIM.t);
-
-      const x = SIM.x[i], y = SIM.y[i];
-
-      let detected = false;
-      if(Math.random() < SIM.pDetect){
-        detected = true;
-        SIM.detectTimes.push(SIM.t);
-        SIM.gateCount += 1;
-        clickSound();
-      }
-
-      let recoil = {rx:0, ry:0};
-      if(SIM.radType==="alpha") recoil = addAlphaTrack(x,y);
-      else if(SIM.radType==="beta") recoil = addBetaTrack(x,y);
-      else recoil = addGammaBurst(x,y,detected);
-
-      SIM.vx[i] += recoil.rx;
-      SIM.vy[i] += recoil.ry;
-      SIM.flash[i] = 0.38;
-
-      if(SIM.advMode==="chain"){
-        if(s===0) SIM.state[i]=1;
-        else SIM.state[i]=2;
-      }else{
-        SIM.state[i]=2;
-      }
+  if (inv){
+    const f = fit(pts.map(p => [p.d, p.y]));
+    if (f && pts.length >= 3){
+      ctx.strokeStyle = BLUE; ctx.lineWidth = 1.5 * d; ctx.beginPath(); ctx.moveTo(A.X(0), A.Y(f.c)); ctx.lineTo(A.X(xmax), A.Y(f.c + f.m * xmax)); ctx.stroke();
+      ctx.fillStyle = BLUE; ctx.font = `${11.5 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "left";
+      ctx.fillText(`best-fit line meets the d axis at d = ${(-f.c / f.m).toFixed(2)} cm`, A.L + 8 * d, A.T + 4 * d);
     }
   }
-
-  for(let i=0;i<SIM.N0;i++){
-    if(SIM.flash[i]>0) SIM.flash[i]=Math.max(0, SIM.flash[i]-dt);
-  }
-
-  maybeLog();
-  updateActivity();
-  updateDetectorRate();
-  latchGateIfNeeded();
-  updateReadouts();
-  drawTray();
-  drawGraph();
 }
 
-function updateReadouts(){
-  const N = SIM.logN.length ? SIM.logN[SIM.logN.length-1] : 0;
-  elKN.textContent = N.toLocaleString("en-GB");
-  elKD.textContent = (SIM.N0 - N).toLocaleString("en-GB");
-  elKA.textContent = fmt(SIM.activity,2);
-  updateHazardMeter();
+/* ============================================================================
+   8. READOUT (one line)
+============================================================================ */
+const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+function updateReadout(){
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  if (S.mode === "decay"){
+    const c = counts(), th = theory(S.t), n = N0();
+    add(`${sym("t")} = ${val(S.t.toFixed(1) + " s")}`);
+    if (S.sample === "one"){
+      add(`${sym("N")} = ${val(c.a)} of ${n}`);
+      add(`predicted ${sym("N")}<sub>0</sub>e<sup>−λt</sup> = ${val(th.a.toFixed(0))}`);
+      add(`λ = ${val(lamA().toFixed(4) + " s⁻¹")}, ${sym("t")}<sub>½</sub> = ${val(S.half.toFixed(1) + " s")}`);
+      add(`activity ${sym("A")} = λ${sym("N")} = ${val((lamA() * c.a).toFixed(1) + " Bq")} (decays in the last second: ${val(S.recent.length)})`);
+    } else if (S.sample === "mix"){
+      add(`undecayed: A ${val(c.a)}, B ${val(c.b)}`);
+      add(`half-lives ${val(S.half.toFixed(1) + " s")} and ${val(S.halfB.toFixed(1) + " s")}`);
+      add("ln N against t is not a straight line for a mixture");
+    } else {
+      add(`parent ${val(c.a)} (${sym("t")}<sub>½</sub> ${S.half.toFixed(1)} s)`);
+      add(`daughter ${val(c.b)} (${sym("t")}<sub>½</sub> ${S.halfB.toFixed(1)} s)`);
+      add(`stable ${val(n - c.a - c.b)}`);
+    }
+  } else {
+    const s = SOURCES[S.src], rate10 = S.live.length / 10;
+    add(`${s.name} (${s.kind}), ${ABSORBERS[S.abs].name}`);
+    add(`${sym("d")} = ${val(S.d.toFixed(1) + " cm")}`);
+    add(`count rate ${val(rate10.toFixed(1) + " s⁻¹")} (last 10 s)`);
+    add(S.bg ? `background ${sym("B")} = ${val(S.bg.rate.toFixed(2) + " s⁻¹")} (${S.bg.N} in ${S.bg.t} s)` : "background not yet measured", S.bg ? "" : "warn");
+    const r = S.records.at(-1);
+    if (r) add(`last record: ${val(r.N)} counts in ${r.t} s at ${r.d.toFixed(1)} cm (±${(100 / Math.sqrt(Math.max(1, r.N))).toFixed(1)}%)`);
+  }
+  $("readout").innerHTML = items.join("");
 }
 
-function drawTray(){
-  if(!SIM.x || !SIM.y || !SIM.state) return;
+/* ============================================================================
+   9. CONTROLS AND PRESETS
+============================================================================ */
+function sync(){
+  $("half").value = S.half; $("n0").value = S.n0log; $("speed").value = S.speed; $("halfB").value = S.halfB; $("frac").value = S.frac;
+  $("dist").value = S.d; $("ctime").value = S.ctime; $("clicks").checked = S.clicks;
+  $("oHalf").textContent = `${S.half.toFixed(1)} s`; $("oN0").textContent = N0().toLocaleString("en-GB");
+  $("oSpeed").textContent = `${S.speed}×`; $("oHalfB").textContent = `${S.halfB.toFixed(1)} s`; $("oFrac").textContent = `${S.frac}%`;
+  $("oD").textContent = `${S.d.toFixed(1)} cm`; $("oCt").textContent = `${S.ctime} s`;
+  $("btnRun").textContent = S.running ? "Pause" : "Run";
+  document.querySelectorAll(".forDecay").forEach(e => e.classList.toggle("hidden", S.mode !== "decay"));
+  document.querySelectorAll(".forDetect").forEach(e => e.classList.toggle("hidden", S.mode !== "detect"));
+  const segs = { segMode: S.mode, segGraph: S.graph, segSample: S.sample, segSource: S.src, segAbs: S.abs, segDGraph: S.dgraph };
+  for (const [id, v] of Object.entries(segs)) document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  buildPresets();
+}
+const seg = (id, key, after) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { S[key] = b.dataset.v; if (after) after(); sync(); });
+seg("segMode", "mode"); seg("segGraph", "graph"); seg("segSample", "sample", resetDecay);
+seg("segSource", "src"); seg("segAbs", "abs"); seg("segDGraph", "dgraph");
+$("half").oninput = e => { S.half = +e.target.value; resetDecay(); sync(); };
+$("n0").oninput = e => { S.n0log = +e.target.value; resetDecay(); sync(); };
+$("speed").oninput = e => { S.speed = +e.target.value; sync(); };
+$("halfB").oninput = e => { S.halfB = +e.target.value; resetDecay(); sync(); };
+$("frac").oninput = e => { S.frac = +e.target.value; resetDecay(); sync(); };
+$("dist").oninput = e => { S.d = +e.target.value; S.live = []; sync(); };
+$("ctime").oninput = e => { S.ctime = +e.target.value; sync(); };
+$("clicks").onchange = e => { S.clicks = e.target.checked; };
+$("btnRun").onclick = () => { S.running = !S.running; sync(); };
+$("btnReset").onclick = () => { resetDecay(); S.running = true; sync(); };
+$("btnRecord").onclick = () => { record(true); sync(); };
+$("btnBg").onclick = () => { record(false); sync(); };
+$("btnClear").onclick = () => { S.records = []; S.bg = null; sync(); };
 
-  const W = trayCanvas.parentElement.getBoundingClientRect().width;
-  const H = trayCanvas.parentElement.getBoundingClientRect().height;
-  ctxTray.clearRect(0,0,W,H);
-
-  const benchX = 0.70*W;
-  const benchPad = 14;
-  const detW = clamp(0.22*W, 150, 240);
-  const detH = 54;
-  const detX = W - detW - benchPad;
-  const detY = clamp(0.18*H, 22, H-90);
-  SIM.det = {x:detX, y:detY, w:detW, h:detH};
-
-  const sheetX = detX - clamp(0.18*W, 120, 210);
-  const sheetY = detY + detH/2 - 50;
-  const sheetW = 46;
-  const sheetH = 100;
-
-  ctxTray.save();
-  ctxTray.fillStyle = "rgba(10,16,30,0.35)";
-  ctxTray.strokeStyle = "rgba(255,255,255,0.08)";
-  ctxTray.lineWidth = 1;
-  ctxTray.beginPath();
-  ctxTray.roundRect(benchX, 10, W-benchX-10, H-20, 16);
-  ctxTray.fill();
-  ctxTray.stroke();
-  ctxTray.restore();
-
-  ctxTray.save();
-  ctxTray.strokeStyle = "rgba(255,209,102,0.10)";
-  ctxTray.lineWidth = 2;
-  ctxTray.setLineDash([6,8]);
-  const srcX = clamp(0.28*W, 80, benchX-40);
-  const srcY = clamp(0.40*H, 80, H-80);
-  ctxTray.beginPath();
-  ctxTray.moveTo(srcX, srcY);
-  ctxTray.lineTo(detX, detY+detH/2);
-  ctxTray.stroke();
-  ctxTray.setLineDash([]);
-  ctxTray.restore();
-
-  ctxTray.save();
-  let sheetCol = "rgba(234,240,255,0.06)";
-  let sheetEdge= "rgba(234,240,255,0.12)";
-  if(SIM.absorber==="paper"){ sheetCol="rgba(255,246,210,0.10)"; sheetEdge="rgba(255,246,210,0.20)"; }
-  if(SIM.absorber==="al"){ sheetCol="rgba(180,220,255,0.10)"; sheetEdge="rgba(180,220,255,0.20)"; }
-  if(SIM.absorber==="pb"){ sheetCol="rgba(180,180,200,0.14)"; sheetEdge="rgba(180,180,200,0.24)"; }
-  ctxTray.fillStyle = sheetCol;
-  ctxTray.strokeStyle = sheetEdge;
-  ctxTray.lineWidth = 1;
-  ctxTray.beginPath();
-  ctxTray.roundRect(sheetX, sheetY, sheetW, sheetH, 8);
-  ctxTray.fill();
-  ctxTray.stroke();
-  const fontUI = getComputedStyle(document.documentElement).getPropertyValue("--font-ui");
-  ctxTray.fillStyle = "rgba(234,240,255,0.55)";
-  ctxTray.font = "12px " + fontUI;
-  ctxTray.fillText(SIM.absorber==="none" ? "" : SIM.absorber.toUpperCase(), sheetX-6, sheetY-8);
-  ctxTray.restore();
-
-  ctxTray.save();
-  const tubeX = detX;
-  const tubeY = detY;
-  ctxTray.fillStyle = "rgba(16,26,46,0.58)";
-  ctxTray.strokeStyle = "rgba(255,255,255,0.12)";
-  ctxTray.lineWidth = 1;
-  ctxTray.beginPath();
-  ctxTray.roundRect(tubeX, tubeY, detW, detH, 18);
-  ctxTray.fill();
-  ctxTray.stroke();
-
-  const glow = clamp(SIM.detectRate/30, 0, 1);
-  ctxTray.fillStyle = `rgba(255,209,102,${0.10 + 0.18*glow})`;
-  ctxTray.beginPath();
-  ctxTray.roundRect(tubeX+10, tubeY+10, detW-20, detH-20, 14);
-  ctxTray.fill();
-
-  ctxTray.fillStyle = "rgba(234,240,255,0.78)";
-  ctxTray.font = "12px " + fontUI;
-  ctxTray.fillText("GEIGER TUBE", tubeX+16, tubeY+detH+18);
-  ctxTray.restore();
-
-  for(const tr of SIM.tracks){
-    const a = clamp(tr.life/0.55, 0, 1);
-    ctxTray.save();
-    if(tr.kind==="alpha"){
-      ctxTray.lineWidth = 3.2;
-      ctxTray.strokeStyle = `rgba(255,204,102,${0.55*a})`;
-    }else{
-      ctxTray.lineWidth = 1.5;
-      ctxTray.strokeStyle = `rgba(180,220,255,${0.35*a})`;
-    }
-    ctxTray.beginPath();
-    if(tr.wig>0){
-      const mx=(tr.x0+tr.x1)/2, my=(tr.y0+tr.y1)/2;
-      const dx=tr.x1-tr.x0, dy=tr.y1-tr.y0;
-      const nx=-dy, ny=dx;
-      const len=Math.max(1, Math.hypot(nx,ny));
-      const ux=nx/len, uy=ny/len;
-      const amp = tr.wig*(10+10*Math.random());
-      ctxTray.moveTo(tr.x0,tr.y0);
-      ctxTray.quadraticCurveTo(mx+ux*amp, my+uy*amp, tr.x1,tr.y1);
-    }else{
-      ctxTray.moveTo(tr.x0,tr.y0);
-      ctxTray.lineTo(tr.x1,tr.y1);
-    }
-    ctxTray.stroke();
-    ctxTray.restore();
-  }
-
-  for(const gb of SIM.gammaBursts){
-    const a = clamp(gb.life/(gb.detected?0.45:0.28), 0, 1);
-    const r0 = gb.detected ? (12 + 40*(1-a)) : (10 + 24*(1-a));
-    ctxTray.save();
-    if(gb.detected){
-      ctxTray.strokeStyle = `rgba(255,246,210,${0.55*a})`;
-      ctxTray.lineWidth = 2.5;
-      ctxTray.beginPath(); ctxTray.arc(gb.x, gb.y, r0, 0, Math.PI*2); ctxTray.stroke();
-      ctxTray.strokeStyle = `rgba(255,246,210,${0.22*a})`;
-      ctxTray.lineWidth = 2;
-      ctxTray.beginPath(); ctxTray.arc(gb.x, gb.y, r0*1.65, 0, Math.PI*2); ctxTray.stroke();
-      ctxTray.fillStyle = `rgba(255,209,102,${0.10*a})`;
-      ctxTray.beginPath(); ctxTray.arc(gb.x, gb.y, r0*0.9, 0, Math.PI*2); ctxTray.fill();
-    }else{
-      ctxTray.strokeStyle = `rgba(255,246,210,${0.28*a})`;
-      ctxTray.lineWidth = 2;
-      ctxTray.beginPath(); ctxTray.arc(gb.x, gb.y, r0, 0, Math.PI*2); ctxTray.stroke();
-      ctxTray.strokeStyle = `rgba(255,246,210,${0.14*a})`;
-      ctxTray.beginPath(); ctxTray.arc(gb.x, gb.y, r0*1.55, 0, Math.PI*2); ctxTray.stroke();
-    }
-    ctxTray.restore();
-  }
-
-  for(let i=0;i<SIM.N0;i++){
-    const x=SIM.x[i], y=SIM.y[i];
-    const s=SIM.state[i];
-
-    let core="rgba(103,183,255,0.85)";
-    let halo="rgba(103,183,255,0.08)";
-    let sh="rgba(103,183,255,0.22)";
-
-    if(SIM.advMode!=="single" && s===1){
-      core="rgba(255,170,120,0.80)";
-      halo="rgba(255,170,120,0.08)";
-      sh="rgba(255,170,120,0.18)";
-    }
-    if(s===2){
-      core="rgba(234,240,255,0.18)";
-      halo="rgba(234,240,255,0.04)";
-      sh="transparent";
-    }
-
-    ctxTray.beginPath();
-    ctxTray.fillStyle=core;
-    ctxTray.shadowColor = sh;
-    ctxTray.shadowBlur = (s===2) ? 0 : 12;
-    ctxTray.arc(x,y,2.2,0,Math.PI*2);
-    ctxTray.fill();
-    ctxTray.shadowBlur=0;
-
-    ctxTray.beginPath();
-    ctxTray.fillStyle=halo;
-    ctxTray.arc(x,y,6.3,0,Math.PI*2);
-    ctxTray.fill();
-
-    if(SIM.flash[i]>0){
-      const a = SIM.flash[i]/0.38;
-      ctxTray.beginPath();
-      ctxTray.fillStyle=`rgba(255,204,102,${0.16*a})`;
-      ctxTray.arc(x,y,16*(1-a)+6,0,Math.PI*2);
-      ctxTray.fill();
-    }
-  }
-
-  ctxTray.save();
-  ctxTray.fillStyle="rgba(234,240,255,0.78)";
-  ctxTray.font="12px " + fontUI;
-  ctxTray.textBaseline="top";
-  const modeLabel = (SIM.advMode==="single") ? "Single isotope"
-                   : (SIM.advMode==="mix") ? "Two-isotope mixture"
-                   : "Decay chain A→B→C";
-  ctxTray.fillText(`t = ${fmt(SIM.t,2)} s   •   ${modeLabel}`, 14, 12);
-  ctxTray.fillStyle="rgba(234,240,255,0.55)";
-  ctxTray.fillText(`absorber: ${SIM.absorber}   •   distance: ${Math.round(SIM.distCm)} cm`, W-420, 12);
-  ctxTray.restore();
+const PRESETS = {
+  decay: [
+    ["Protactinium-234m (t½ = 70 s)", () => Object.assign(S, { sample:"one", half:70, n0log:3, speed:2 })],
+    ["Radon-220 (t½ = 56 s)", () => Object.assign(S, { sample:"one", half:55.6, n0log:3, speed:2 })],
+    ["A small sample: randomness shows", () => Object.assign(S, { sample:"one", half:20, n0log:2, speed:1 })],
+    ["A large sample: a smooth curve", () => Object.assign(S, { sample:"one", half:20, n0log:4, speed:2 })],
+    ["ln N against t: a straight line", () => Object.assign(S, { sample:"one", half:20, n0log:3.5, speed:2, graph:"ln" })],
+    ["Two isotopes mixed", () => Object.assign(S, { sample:"mix", half:40, halfB:5, frac:50, n0log:3.5, speed:2, graph:"ln" })],
+    ["Parent and daughter", () => Object.assign(S, { sample:"chain", half:40, halfB:10, n0log:3.5, speed:2, graph:"N" })],
+  ],
+  detect: [
+    ["Required practical 12: cobalt-60", () => { Object.assign(S, { src:"co", abs:"none", d:5, ctime:60, dgraph:"inv" }); S.records = []; S.bg = null; }],
+    ["Run RP12 for me (6 distances)", () => { Object.assign(S, { src:"co", abs:"none", ctime:100, dgraph:"inv" }); S.records = []; record(false);
+      for (const dd of [4, 6, 8, 10, 14, 18]){ S.d = dd; record(true); } S.d = 18; }],
+    ["Alpha: stopped by paper", () => Object.assign(S, { src:"am", abs:"paper", d:2 })],
+    ["Alpha: a few centimetres of air", () => Object.assign(S, { src:"am", abs:"none", d:5 })],
+    ["Beta: stopped by aluminium", () => Object.assign(S, { src:"sr", abs:"al", d:5 })],
+    ["Gamma through lead", () => Object.assign(S, { src:"co", abs:"pb", d:5 })],
+  ],
+};
+function buildPresets(){
+  const row = $("presets"); if (row.dataset.mode === S.mode) return; row.dataset.mode = S.mode;
+  row.querySelectorAll(".chip").forEach(c => c.remove());
+  PRESETS[S.mode].forEach(([name, fn]) => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+    b.onclick = () => { S.graph = "N"; fn(); if (S.mode === "decay"){ resetDecay(); S.running = true; } else S.live = []; sync(); };
+    row.appendChild(b);
+  });
 }
 
-function drawGraph(){
-  if(!SIM.logT || SIM.logT.length < 2) return;
-
-  const W = graphCanvas.parentElement.getBoundingClientRect().width;
-  const H = graphCanvas.parentElement.getBoundingClientRect().height;
-  ctxGraph.clearRect(0,0,W,H);
-
-  const padL=56, padR=14, padT=14, padB=38;
-  const x0=padL, y0=padT, x1=W-padR, y1=H-padB;
-
-  const tMaxData = Math.max(1e-6, SIM.logT[SIM.logT.length-1]);
-  const Xticks = niceTicks(0, tMaxData, 6);
-  const X = (t)=>x0 + (t-Xticks.min)/(Xticks.max-Xticks.min)*(x1-x0);
-
-  let yLabel="N";
-  let series = [];
-  let series2 = null;
-  let dashedTheory = true;
-
-  if(SIM.graphMode==="N"){
-    yLabel="N (unstable total)";
-    series = SIM.logN.slice();
-    dashedTheory = (SIM.advMode==="single");
-    elGraphPill.textContent = dashedTheory ? "Dashed: N₀ e^(−λt)" : "Dashed theory disabled (mixture/chain total isn’t single exponential)";
-  }else if(SIM.graphMode==="LN"){
-    yLabel="ln N";
-    series = SIM.logN.map(n=> (n>0?Math.log(n):NaN));
-    dashedTheory = (SIM.advMode==="single");
-    elGraphPill.textContent = dashedTheory ? "Dashed: ln N = ln N₀ − λt" : "Dashed theory disabled (mixture/chain total isn’t linear)";
-  }else{
-    yLabel="Nₐ and Nᵦ";
-    series = SIM.logNA.slice();
-    series2 = SIM.logNB.slice();
-    dashedTheory = false;
-    elGraphPill.textContent = "Two curves: A (blue) and B (orange)";
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { decay:"content/random-decay.html", detect:"content/detection.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
   }
-
-  let ymin=Infinity, ymax=-Infinity;
-  const scan = (arr)=>{
-    for(const v of arr){
-      if(!Number.isFinite(v)) continue;
-      ymin=Math.min(ymin,v);
-      ymax=Math.max(ymax,v);
-    }
-  };
-  scan(series);
-  if(series2) scan(series2);
-  if(!Number.isFinite(ymin)||!Number.isFinite(ymax)||ymin===ymax){ ymin=0; ymax=1; }
-
-  if(dashedTheory){
-    if(SIM.graphMode==="N"){
-      const Nend = SIM.N0*Math.exp(-SIM.lambda*Xticks.max);
-      ymin = Math.min(ymin, Nend, 0);
-      ymax = Math.max(ymax, SIM.N0);
-    }else{
-      const lnN0 = Math.log(SIM.N0);
-      const lnEnd = lnN0 - SIM.lambda*Xticks.max;
-      ymin = Math.min(ymin, lnEnd);
-      ymax = Math.max(ymax, lnN0);
-    }
-  }
-
-  const Yticks = niceTicks(ymin, ymax, 5);
-  const Y = (v)=>y1 - (v-Yticks.min)/(Yticks.max-Yticks.min)*(y1-y0);
-
-  const fontUI = getComputedStyle(document.documentElement).getPropertyValue("--font-ui");
-  ctxGraph.save();
-  ctxGraph.font="12px " + fontUI;
-  ctxGraph.fillStyle="rgba(234,240,255,0.70)";
-
-  ctxGraph.strokeStyle="rgba(255,255,255,0.10)";
-  ctxGraph.lineWidth=1;
-  ctxGraph.beginPath();
-  ctxGraph.moveTo(x0,y1);
-  ctxGraph.lineTo(x1,y1);
-  ctxGraph.lineTo(x1,y0);
-  ctxGraph.stroke();
-
-  ctxGraph.strokeStyle="rgba(103,183,255,0.08)";
-  for(const v of Xticks.ticks){
-    const px=X(v);
-    ctxGraph.beginPath(); ctxGraph.moveTo(px,y0); ctxGraph.lineTo(px,y1); ctxGraph.stroke();
-    ctxGraph.strokeStyle="rgba(255,255,255,0.18)";
-    ctxGraph.beginPath(); ctxGraph.moveTo(px,y1); ctxGraph.lineTo(px,y1+6); ctxGraph.stroke();
-    ctxGraph.strokeStyle="rgba(103,183,255,0.08)";
-    const s=formatTick(v);
-    ctxGraph.fillText(s, px-ctxGraph.measureText(s).width/2, y1+22);
-  }
-  for(const v of Yticks.ticks){
-    const py=Y(v);
-    ctxGraph.beginPath(); ctxGraph.moveTo(x0,py); ctxGraph.lineTo(x1,py); ctxGraph.stroke();
-    ctxGraph.strokeStyle="rgba(255,255,255,0.18)";
-    ctxGraph.beginPath(); ctxGraph.moveTo(x0-6,py); ctxGraph.lineTo(x0,py); ctxGraph.stroke();
-    ctxGraph.strokeStyle="rgba(103,183,255,0.08)";
-    const s=formatTick(v);
-    ctxGraph.fillText(s, x0-10-ctxGraph.measureText(s).width, py+4);
-  }
-  ctxGraph.restore();
-
-  ctxGraph.save();
-  ctxGraph.strokeStyle="rgba(103,183,255,0.92)";
-  ctxGraph.lineWidth=2;
-  ctxGraph.beginPath();
-  let started=false;
-  for(let i=0;i<SIM.logT.length;i++){
-    const t=SIM.logT[i], v=series[i];
-    if(!Number.isFinite(v)) continue;
-    const px=X(t), py=Y(v);
-    if(!started){ ctxGraph.moveTo(px,py); started=true; }
-    else ctxGraph.lineTo(px,py);
-  }
-  ctxGraph.stroke();
-  ctxGraph.restore();
-
-  if(series2){
-    ctxGraph.save();
-    ctxGraph.strokeStyle="rgba(255,170,120,0.85)";
-    ctxGraph.lineWidth=2;
-    ctxGraph.beginPath();
-    let st=false;
-    for(let i=0;i<SIM.logT.length;i++){
-      const t=SIM.logT[i], v=series2[i];
-      if(!Number.isFinite(v)) continue;
-      const px=X(t), py=Y(v);
-      if(!st){ ctxGraph.moveTo(px,py); st=true; }
-      else ctxGraph.lineTo(px,py);
-    }
-    ctxGraph.stroke();
-    ctxGraph.restore();
-  }
-
-  if(dashedTheory){
-    ctxGraph.save();
-    ctxGraph.strokeStyle="rgba(124,255,178,0.70)";
-    ctxGraph.lineWidth=2;
-    ctxGraph.setLineDash([6,6]);
-    ctxGraph.beginPath();
-
-    if(SIM.graphMode==="N"){
-      for(let i=0;i<=160;i++){
-        const t=Xticks.max*(i/160);
-        const Nth=SIM.N0*Math.exp(-SIM.lambda*t);
-        const px=X(t), py=Y(Nth);
-        if(i===0) ctxGraph.moveTo(px,py); else ctxGraph.lineTo(px,py);
-      }
-    }else{
-      const lnN0=Math.log(SIM.N0);
-      for(let i=0;i<=2;i++){
-        const t=Xticks.max*(i/2);
-        const yth=lnN0 - SIM.lambda*t;
-        const px=X(t), py=Y(yth);
-        if(i===0) ctxGraph.moveTo(px,py); else ctxGraph.lineTo(px,py);
-      }
-    }
-    ctxGraph.stroke();
-    ctxGraph.setLineDash([]);
-    ctxGraph.restore();
-  }
-
-  ctxGraph.save();
-  ctxGraph.fillStyle="rgba(234,240,255,0.78)";
-  ctxGraph.font="12px " + fontUI;
-  ctxGraph.fillText("t (s)", x1-34, y1+34);
-  ctxGraph.translate(16,(y0+y1)/2);
-  ctxGraph.rotate(-Math.PI/2);
-  ctxGraph.fillText(yLabel, 0, 0);
-  ctxGraph.restore();
-}
-
-function boot(){
-  refreshControls();
-  initNuclei();
-  resizeAll();
-  requestAnimationFrame(()=>resizeAll());
-}
-window.addEventListener("load", boot);
-
-elRun.addEventListener("click", ()=>setRunning(!SIM.running));
-elReset.addEventListener("click", ()=>{
-  setRunning(false);
-  refreshControls();
-  initNuclei();
-  resizeAll();
-});
-
-elN0.addEventListener("change", ()=>{
-  setRunning(false);
-  refreshControls();
-  initNuclei();
-  resizeAll();
-});
-
-elSpeed.addEventListener("change", ()=>refreshControls());
-
-elMode.addEventListener("change", ()=>{
-  if(elMode.value==="half") elSlider.value = String(clamp(SIM.half,1,60));
-  else elSlider.value = String(clamp(SIM.lambda,0.01,1.00));
-  refreshControls();
-  drawGraph();
-});
-
-elSlider.addEventListener("input", ()=>{
-  refreshControls();
-  drawGraph();
-});
-
-elGraphN.addEventListener("click", ()=>{ SIM.graphMode="N"; drawGraph(); });
-elGraphLn.addEventListener("click", ()=>{ SIM.graphMode="LN"; drawGraph(); });
-elGraphNA.addEventListener("click", ()=>{ SIM.graphMode="AB"; drawGraph(); });
-
-[elRadType, elAbsorber, elClicks].forEach(el=>el.addEventListener("change", ()=>{
-  refreshControls();
-  drawGraph();
 }));
 
-[elEff, elDist].forEach(el=>el.addEventListener("input", ()=>{
-  refreshControls();
-}));
-
-elAdvMode.addEventListener("change", ()=>{
-  setRunning(false);
-  refreshControls();
-  initNuclei();
-  resizeAll();
-});
-
-[elMixFrac, elTHalfB].forEach(el=>el.addEventListener("input", ()=>{
-  setRunning(false);
-  refreshControls();
-  initNuclei();
-  resizeAll();
-}));
-
-[elTHalfA2, elTHalfB2].forEach(el=>el.addEventListener("input", ()=>{
-  setRunning(false);
-  refreshControls();
-  initNuclei();
-  resizeAll();
-}));
+/* ============================================================================
+   11. START-UP AND MAIN LOOP
+       Decay runs in small steps (at most 0.05 s of simulated time each) so λΔt stays small.
+============================================================================ */
+resetDecay(); sync(); updateReadout(); draw();
+let last = performance.now();
+function frame(now){
+  const real = Math.min(0.05, (now - last) / 1000); last = now;
+  if (S.mode === "decay" && S.running){
+    let sim = real * S.speed; const anyLeft = S.st.some(s => s !== 2);
+    while (sim > 0 && anyLeft){ const h = Math.min(sim, 0.05); stepDecay(h); sim -= h; }
+    S.flashes.forEach(f => f.life -= real); S.flashes = S.flashes.filter(f => f.life > 0);
+  }
+  if (S.mode === "detect") stepDetect(real);
+  updateReadout(); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener("resize", draw);
 </script>
 </body>
 </html>

@@ -1,0 +1,86 @@
+<div class="content">
+<h2>Closest approach and nuclear radius</h2>
+<p>An alpha particle fired straight at a nucleus slows down as the electric repulsion grows, stops, and is pushed back the way it came. The point where it stops gives an estimate of how big the nucleus could be.</p>
+
+<h3>Energy at the closest approach</h3>
+<p>Far from the nucleus the alpha has kinetic energy \( E_k \) and (almost) no electric potential energy. At the closest approach, head-on, it is momentarily at rest: all of its kinetic energy has become electric potential energy.</p>
+<figure>
+<svg viewBox="0 0 560 250" role="img" aria-label="Kinetic and potential energy of an alpha particle against its distance from the nucleus, head-on" font-family="Inter, sans-serif" font-size="12">
+  <line x1="70" y1="210" x2="530" y2="210" stroke="#AAB7DF"/>
+  <line x1="70" y1="210" x2="70" y2="24" stroke="#AAB7DF"/>
+  <text x="530" y="230" fill="#AAB7DF" text-anchor="end">distance from the centre of the nucleus, r →</text>
+  <text x="20" y="40" fill="#AAB7DF">energy</text>
+  <line x1="70" y1="60" x2="530" y2="60" stroke="#EAF0FF" stroke-dasharray="4 4" stroke-opacity="0.7"/>
+  <text x="526" y="54" fill="#EAF0FF" text-anchor="end">total = Eₖ at the start</text>
+  <!-- d at x = 130; Ep = E d / r: scale E = 150 px at r = d -->
+  <polyline points="130.0,60.0 136.0,73.6 142.0,85.0 148.0,94.6 154.0,102.9 160.0,110.0 166.0,116.2 172.0,121.8 178.0,126.7 184.0,131.1 190.0,135.0 196.0,138.6 202.0,141.8 208.0,144.8 214.0,147.5 220.0,150.0 226.0,152.3 232.0,154.4 238.0,156.4 244.0,158.3 250.0,160.0 256.0,161.6 262.0,163.1 268.0,164.5 274.0,165.9 280.0,167.1 286.0,168.3 292.0,169.5 298.0,170.5 304.0,171.5 310.0,172.5 316.0,173.4 322.0,174.3 328.0,175.1 334.0,175.9 340.0,176.7 346.0,177.4 352.0,178.1 358.0,178.8 364.0,179.4 370.0,180.0 376.0,180.6 382.0,181.2 388.0,181.7 394.0,182.2 400.0,182.7 406.0,183.2 412.0,183.7 418.0,184.1 424.0,184.6 430.0,185.0 436.0,185.4 442.0,185.8 448.0,186.2 454.0,186.6 460.0,186.9 466.0,187.3 472.0,187.6 478.0,187.9 484.0,188.3 490.0,188.6 496.0,188.9 502.0,189.2 508.0,189.5 514.0,189.7 520.0,190.0 526.0,190.3 532.0,190.5" fill="none" stroke="#7CFFB2" stroke-width="2.5"/>
+  <polyline points="130.0,210.0 136.0,196.4 142.0,185.0 148.0,175.4 154.0,167.1 160.0,160.0 166.0,153.8 172.0,148.2 178.0,143.3 184.0,138.9 190.0,135.0 196.0,131.4 202.0,128.2 208.0,125.2 214.0,122.5 220.0,120.0 226.0,117.7 232.0,115.6 238.0,113.6 244.0,111.7 250.0,110.0 256.0,108.4 262.0,106.9 268.0,105.5 274.0,104.1 280.0,102.9 286.0,101.7 292.0,100.5 298.0,99.5 304.0,98.5 310.0,97.5 316.0,96.6 322.0,95.7 328.0,94.9 334.0,94.1 340.0,93.3 346.0,92.6 352.0,91.9 358.0,91.2 364.0,90.6 370.0,90.0 376.0,89.4 382.0,88.8 388.0,88.3 394.0,87.8 400.0,87.3 406.0,86.8 412.0,86.3 418.0,85.9 424.0,85.4 430.0,85.0 436.0,84.6 442.0,84.2 448.0,83.8 454.0,83.4 460.0,83.1 466.0,82.7 472.0,82.4 478.0,82.1 484.0,81.7 490.0,81.4 496.0,81.1 502.0,80.8 508.0,80.5 514.0,80.3 520.0,80.0 526.0,79.7 532.0,79.5" fill="none" stroke="#FFCC66" stroke-width="2.5"/>
+  <line x1="130" y1="60" x2="130" y2="210" stroke="#67B7FF" stroke-dasharray="3 3"/>
+  <text x="130" y="228" fill="#67B7FF" text-anchor="middle">d</text>
+  <text x="330" y="80" fill="#FFCC66">kinetic energy</text>
+  <text x="330" y="168" fill="#7CFFB2">potential energy ∝ 1/r</text>
+  <text x="140" y="44" fill="#67B7FF">at d: all potential, at rest</text>
+</svg>
+<figcaption>The two energies always add up to the alpha’s starting kinetic energy. The alpha turns back at r = d, where its kinetic energy is zero.</figcaption>
+</figure>
+<p>The alpha has charge 2e and the nucleus Ze, so</p>
+<p style="text-align:center">\( E_k = \dfrac{2Ze \times e}{4\pi\varepsilon_0 d} \quad\Rightarrow\quad d = \dfrac{2Ze^2}{4\pi\varepsilon_0 E_k} \)</p>
+<p>So d is proportional to the charge of the nucleus, Z, and inversely proportional to the alpha’s kinetic energy.</p>
+
+<h3>Worked example: 5.0 MeV alphas on gold</h3>
+<p>\( E_k = 5.0 \times 1.60\times10^{-13} = 8.0\times10^{-13}\ \text{J} \), and Z = 79:</p>
+<p style="text-align:center">\( d = \dfrac{2 \times 79 \times (1.60\times10^{-19})^2}{4\pi \times 8.85\times10^{-12} \times 8.0\times10^{-13}} = 4.5\times10^{-14}\ \text{m} \)</p>
+<p>That is 45 fm, the value the simulation shows for gold at 5.0 MeV.</p>
+
+<h3>Why it is only an upper limit</h3>
+<ul>
+<li>The alpha is turned back <b>before it touches</b> the nucleus, so the nucleus must be smaller than d. A head-on alpha that just touched would have to be fast enough to overcome the repulsion right to the surface.</li>
+<li>The calculation ignores the size of the alpha particle itself, and the small recoil of the nucleus.</li>
+<li>The result depends on the alpha’s energy and on the nuclear <b>charge</b>, not directly on its size. If alphas are fast enough to reach the nucleus, the strong force acts and the simple Coulomb picture fails.</li>
+</ul>
+
+<div class="try"><b>Try it.</b> Set <i>Head-on</i> and watch the energy bars: kinetic energy falls to zero exactly at the dashed circle d. Then try <i>Double the energy</i>: d halves. Finally try <i>Fast alphas on aluminium</i>: with Z = 13 and 20 MeV, d is smaller than the nucleus, so the alpha reaches it.</div>
+
+<h3>A better method: electron diffraction</h3>
+<p>High-energy electrons diffracted by nuclei give a central maximum and a first minimum whose angle gives the radius, using \( \sin\theta \approx 0.61\lambda/R \). Electrons are better for this because they are <b>leptons</b>: they do not feel the strong force, so they measure the size of the nucleus rather than the reach of its charge.</p>
+
+<h3>Nuclear radius and density</h3>
+<p>Measurements on many nuclides show that the radius depends on the nucleon number A:</p>
+<p style="text-align:center">\( R = R_0 A^{1/3} \), with \( R_0 \approx 1.2\ \text{fm} \)</p>
+<figure>
+<svg viewBox="0 0 560 240" role="img" aria-label="Graph of nuclear radius against A to the one third: a straight line through the origin" font-family="Inter, sans-serif" font-size="12">
+  <line x1="70" y1="200" x2="520" y2="200" stroke="#AAB7DF"/><line x1="70" y1="200" x2="70" y2="24" stroke="#AAB7DF"/>
+  <text x="520" y="222" fill="#AAB7DF" text-anchor="end">A^(1/3)</text>
+  <text x="20" y="34" fill="#AAB7DF">R / fm</text>
+  <!-- scale: A^(1/3) 0..6.5 → 450 px (69.2 px per unit); R 0..8 fm → 176 px (22 px per fm). R = 1.2 x -->
+  <line x1="70" y1="200" x2="520" y2="28" stroke="#67B7FF" stroke-width="2"/>
+  <g fill="#FFCC66"><circle cx="228" cy="140" r="4"/><circle cx="278" cy="121" r="4"/><circle cx="345" cy="95" r="4"/><circle cx="399" cy="75" r="4"/><circle cx="473" cy="46" r="4"/></g>
+  <g fill="#EAF0FF" font-size="11.5"><text x="236" y="156">¹²C</text><text x="286" y="137">²⁷Al</text><text x="353" y="111">⁶³Cu</text><text x="407" y="91">¹⁰⁷Ag</text><text x="481" y="62">¹⁹⁷Au</text></g>
+  <text x="330" y="150" fill="#67B7FF">gradient = R₀</text>
+</svg>
+<figcaption>R against A<sup>1/3</sup> is a straight line through the origin (points calculated with R₀ = 1.2 fm).</figcaption>
+</figure>
+<p>The volume of a nucleus, \( \tfrac43\pi R^3 = \tfrac43\pi R_0^3 A \), is proportional to the number of nucleons. Each nucleon takes up the same space, so <b>every nucleus has the same density</b>:</p>
+<p style="text-align:center">\( \rho = \dfrac{A u}{\tfrac43\pi R_0^3 A} = \dfrac{3u}{4\pi R_0^3} = \dfrac{3 \times 1.66\times10^{-27}}{4\pi (1.2\times10^{-15})^3} \approx 2.3\times10^{17}\ \text{kg m}^{-3} \)</p>
+<p>A teaspoon of nuclear matter would have a mass of about a billion tonnes.</p>
+
+<div class="further">
+<b>Going further: making new elements</b>
+<p>If an alpha particle does reach a nucleus, the strong force acts and the alpha can be absorbed. What comes out may be a different element: <b>artificial transmutation</b>. Rutherford achieved the first in 1919, firing alphas at nitrogen:</p>
+<p style="text-align:center">\( {}^{4}_{2}\text{He} + {}^{14}_{7}\text{N} \rightarrow {}^{17}_{8}\text{O} + {}^{1}_{1}\text{p} \)</p>
+<p>In 1934 Irène and Frédéric Joliot-Curie fired alphas from polonium at aluminium foil:</p>
+<p style="text-align:center">\( {}^{4}_{2}\text{He} + {}^{27}_{13}\text{Al} \rightarrow {}^{30}_{15}\text{P} + {}^{1}_{0}\text{n} \)</p>
+<p>Phosphorus-30 does not occur in nature. It is radioactive, decaying by β⁺ emission to silicon-30 with a half-life of about 2.5 minutes, so the foil went on emitting positrons after the alpha source was removed. It was the first radioactive isotope ever made artificially, and earned the Joliot-Curies the 1935 Nobel Prize in Chemistry. In both equations, nucleon number and proton number balance.</p>
+<p>Two things make this more subtle than “aim harder”:</p>
+<ul>
+<li><b>The reaction needs energy.</b> The products of the aluminium reaction have more mass than the reactants, by 0.00284 u, so about 2.6 MeV of the alpha’s kinetic energy must go into making that mass.</li>
+<li><b>Tunnelling.</b> To reach the surface of an aluminium nucleus head-on, the classical calculation in this simulation says an alpha needs about 7 MeV. The Joliot-Curies’ polonium alphas had only about 5.3 MeV, yet the reaction happened. Quantum mechanics lets an alpha “tunnel” through the Coulomb barrier with a small probability. The same effect lets alpha particles escape from nuclei in alpha decay.</li>
+</ul>
+<p><b>Challenge:</b> use the masses ²⁷Al 26.981538 u, ⁴He 4.002603 u, ³⁰P 29.978314 u and neutron 1.008665 u to confirm the 2.6 MeV, using 1 u = 931.5 MeV.</p>
+</div>
+
+<div class="further">
+<b>Going further: the nucleus recoils</b>
+<p>The simulation holds the nucleus still. In reality momentum is conserved, so at the closest approach both particles move with the same velocity, and some kinetic energy is never available to become potential energy. For a nucleus much heavier than the alpha (gold is 49 times heavier) the effect is small: only the fraction M/(M + m) of the alpha’s kinetic energy can become potential energy, here 197/201 = 98%. For a light target such as aluminium it matters more: 27/31 = 87%. <b>Challenge:</b> show this result by working in the frame that moves with the centre of mass.</p>
+</div>
+</div>

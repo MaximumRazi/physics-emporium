@@ -1,1435 +1,530 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mr Hassan's Photoelectric Effect Laboratory</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Photoelectric Effect Laboratory</title>
 
-  <!-- MathJax for neat equations (optional) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Photoelectric Effect Laboratory (v2)
 
-  <style>
-    /* ======================================================================
-       0) VISUAL THEME - dark lab aesthetic
-       ====================================================================== */
-    :root{
-      --bg0:#050816;
-      --bg1:#0b122c;
-      --panel: rgba(255,255,255,0.06);
-      --panel2: rgba(255,255,255,0.085);
-      --border: rgba(255,255,255,0.14);
-      --text:#e6edf7;
-      --muted:#94a3b8;
+  WHAT IT SHOWS
+    Light on a metal plate in a vacuum photocell. Photons above the threshold
+    frequency release electrons; a stopping potential turns them back.
+    Two graphs: maximum kinetic energy against frequency (one line per metal,
+    all with gradient h), and photocurrent against stopping potential.
 
-      --cyan:#22d3ee;
-      --violet:#a78bfa;
-      --green:#34d399;
-      --amber:#fbbf24;
-      --red:#fb7185;
+  PHYSICS MODEL (photon model)
+    Photon energy:          E = hf = hc/λ
+    Einstein's equation:    hf = φ + Ek(max)
+    Stopping potential:     eVs = Ek(max)
+    Photon rate:            N = P/(hf), where P is the light power (intensity × area)
+    Photocurrent:           I = η N e, where η is the fraction of photons that release
+                            an electron (taken as constant, 0.1%)
+    Current against stopping potential V: emitted electrons have kinetic energies
+    spread evenly from 0 to Ek(max) (a simplification), so the current falls
+    linearly to zero at V = Vs.
+    Wave model (for comparison only): energy builds up over time at any frequency,
+    so emission starts after a delay, and the electrons' energy grows with intensity.
 
-      --shadow: 0 20px 50px rgba(0,0,0,0.5);
-      --radius: 18px;
-    }
+  CONSTANTS (AQA data booklet): h = 6.63 × 10⁻³⁴ J s, e = 1.60 × 10⁻¹⁹ C, c = 3.00 × 10⁸ m s⁻¹
 
-    *{box-sizing:border-box;}
-    html,body{height:100%;}
-    body{
-      margin:0;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
-      color:var(--text);
-      background:
-        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.18), transparent 55%),
-        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.18), transparent 55%),
-        radial-gradient(900px 650px at 50% 100%, rgba(52,211,153,0.10), transparent 60%),
-        linear-gradient(180deg, var(--bg0), var(--bg1));
-      overflow-x:hidden;
-    }
+  GENOME LINKS
+    AQA 7408 section 3.2.2.1 (the photoelectric effect): threshold frequency,
+    work function, stopping potential, hf = φ + Ek(max).
 
-    body::before{
-      content:"";
-      position:fixed; inset:0;
-      pointer-events:none;
-      background-image:
-        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
-      background-size: 42px 42px;
-      opacity:0.18;
-      mix-blend-mode: overlay;
-    }
+  CHANGES FROM v1
+    Photocurrent is now proportional to the photon rate (v1 had a fixed offset, so
+    current did not scale with intensity). Real metals added. Energy graph shows the
+    line for every metal, so students see one gradient (h) and different intercepts.
 
-    /* ======================================================================
-       1) PAGE LAYOUT
-       ====================================================================== */
-    .wrap{
-      max-width: 1280px;
-      margin: 18px auto 28px;
-      padding: 0 16px;
-    }
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants and metals  4. State and DOM  5. Physics
+    6. Drawing: photocell  7. Drawing: graphs  8. Readout  9. Controls and presets
+    10. Explainer tabs  11. Start-up
+============================================================================ -->
 
-    header{
-      display:flex;
-      align-items:flex-end;
-      justify-content:space-between;
-      gap:16px;
-      margin: 10px 0 16px;
-    }
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame: a compact header so the simulation gets the height */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }   /* house gold */
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
 
-    .titleblock h1{
-      margin:0;
-      letter-spacing: -0.02em;
-      font-weight: 850;
-      font-size: clamp(22px, 2.2vw, 34px);
-      line-height:1.1;
-    }
+  /* 1b. The stage: screen pattern above, intensity graph below.
+         Height is set so stage ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 230px)); min-height:66vh;
+          display:grid; grid-template-rows:46% 54%; gap:8px; }
+  .graphs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; min-height:0; }
+  .graphs .panel{ min-height:0; }
+  .gtitle{ position:absolute; left:10px; top:6px; font-family:var(--font-ui); font-size:0.8rem; color:var(--muted); pointer-events:none; }
+  .banner{ position:absolute; right:10px; bottom:8px; font-family:var(--font-ui); font-size:0.8rem; color:var(--warn);
+           background:rgba(4,6,12,0.8); border:1px solid rgba(255,204,102,0.35); border-radius:8px; padding:4px 9px; display:none; }
+  .banner.show{ display:block; }
+  .foodRow{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .foodRow span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip.on{ border-color:var(--border2); background:rgba(103,183,255,0.16); }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
 
-    .subtitle{
-      margin-top:8px;
-      color: var(--muted);
-      font-size: 13.5px;
-      line-height:1.45;
-      max-width: 820px;
-    }
+  /* 1c. Readouts sit on top of the screen, not in a side panel */
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); }
+  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .warn{ color:var(--warn); }
+  .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
+             color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
+  .graphKey i{ display:inline-block; width:14px; height:2px; vertical-align:middle; margin:0 4px 0 8px; }
 
-    .badgeRow{
-      display:flex; flex-wrap:wrap; gap:10px;
-      align-items:center;
-      justify-content:flex-end;
-    }
+  /* 1d. Predict-first cover */
+  .cover{ position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(4,6,12,0.94); flex-direction:column; gap:10px; text-align:center; padding:12px; }
+  .cover.show{ display:flex; }
 
-    .chip{
-      border:1px solid var(--border);
-      background: rgba(255,255,255,0.05);
-      padding: 8px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      color: var(--text);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.20);
-      backdrop-filter: blur(10px);
-      display:flex;
-      gap:8px;
-      align-items:center;
-      user-select:none;
-      white-space:nowrap;
-    }
-    .dot{
-      width:9px;height:9px;border-radius:50%;
-      background: var(--cyan);
-      box-shadow: 0 0 0 5px rgba(34,211,238,0.12), 0 0 18px rgba(34,211,238,0.25);
-    }
+  /* 1e. Controls: switches, four sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 14px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .slider.hidden{ display:none; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .right{ margin-left:auto; display:flex; gap:6px; }
 
-    .grid{
-      display:grid;
-      grid-template-columns: 1.45fr 0.85fr;
-      gap: 14px;
-      align-items:start;
-    }
+  /* 1f. Drawer and equations panel (fold away) */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  details.drawer .sliders{ margin:10px 0 6px; }
+  .check{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; }
+  .info td{ padding:2px 10px 2px 0; vertical-align:top; }
 
-    .panel{
-      border:1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--panel);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
-      overflow:hidden;
-    }
+  /* 1g. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
 
-    .panelHeader{
-      padding: 14px 16px 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.10);
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.00));
-    }
-
-    .panelHeader h2{
-      margin:0;
-      font-size: 14px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: rgba(230,237,247,0.92);
-      display:flex;
-      align-items:center;
-      gap:10px;
-    }
-
-    .panelHeader .hint{
-      font-size: 12px;
-      color: var(--muted);
-      line-height:1.35;
-      text-align:right;
-      max-width: 360px;
-    }
-
-    .panelBody{ padding: 14px 16px 16px; }
-
-    /* ======================================================================
-       2) MODE SWITCHER
-       ====================================================================== */
-    .modes{
-      display:flex;
-      gap:8px;
-      padding: 10px;
-      background: rgba(0,0,0,0.18);
-      border:1px solid rgba(255,255,255,0.10);
-      border-radius: 14px;
-    }
-    .modeBtn{
-      flex:1;
-      border:none;
-      background: transparent;
-      color: rgba(230,237,247,0.70);
-      padding: 10px 12px;
-      border-radius: 12px;
-      cursor:pointer;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      transition: transform 0.08s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .modeBtn:hover{ transform: translateY(-1px); }
-    .modeBtn.active{
-      color: #031018;
-      background: linear-gradient(135deg, rgba(34,211,238,1), rgba(167,139,250,0.9));
-      box-shadow: 0 12px 30px rgba(34,211,238,0.15);
-    }
-
-    /* ======================================================================
-       3) SIMULATION CANVAS + OVERLAYS
-       ====================================================================== */
-    .simArea{
-      position:relative;
-      border-radius: 16px;
-      overflow:hidden;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: radial-gradient(900px 300px at 50% 0%, rgba(34,211,238,0.10), transparent 60%),
-                  radial-gradient(900px 350px at 40% 100%, rgba(52,211,153,0.10), transparent 60%),
-                  linear-gradient(180deg, rgba(0,0,0,0.50), rgba(0,0,0,0.25));
-      height: 420px;
-    }
-    canvas{display:block; width:100%; height:100%;}
-
-    .overlayTop{
-      position:absolute; left:12px; right:12px; top:12px;
-      display:flex; align-items:flex-start; justify-content:space-between;
-      gap:12px;
-      pointer-events:none;
-    }
-
-    .overlayCard{
-      pointer-events:none;
-      background: rgba(0,0,0,0.35);
-      border:1px solid rgba(255,255,255,0.14);
-      border-radius: 14px;
-      padding: 10px 12px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-    }
-
-    .overlayCard .k{
-      font-size: 11px;
-      color: rgba(230,237,247,0.70);
-      margin-bottom:6px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .overlayCard .v{
-      font-size: 13px;
-      line-height: 1.35;
-      font-weight: 750;
-    }
-
-    .statusPill{
-      pointer-events:none;
-      align-self:flex-start;
-      padding: 9px 12px;
-      border-radius: 999px;
-      border:1px solid rgba(255,255,255,0.16);
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      background: rgba(0,0,0,0.32);
-      backdrop-filter: blur(10px);
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-      display:flex; align-items:center; gap:10px;
-      white-space:nowrap;
-    }
-    .lamp{
-      width:12px;height:12px;border-radius:50%;
-      background: var(--red);
-      box-shadow: 0 0 0 6px rgba(251,113,133,0.15), 0 0 18px rgba(251,113,133,0.25);
-    }
-    .statusPill.good .lamp{
-      background: var(--green);
-      box-shadow: 0 0 0 6px rgba(52,211,153,0.15), 0 0 18px rgba(52,211,153,0.25);
-    }
-
-    /* ======================================================================
-       4) CONTROLS
-       ====================================================================== */
-    .controlsGrid{
-      display:grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    .ctrl{
-      background: var(--panel2);
-      border:1px solid rgba(255,255,255,0.12);
-      border-radius: 14px;
-      padding: 12px;
-    }
-
-    .ctrlTop{
-      display:flex;
-      justify-content:space-between;
-      align-items:baseline;
-      gap:12px;
-      margin-bottom:8px;
-    }
-
-    .ctrlTop .name{
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      font-size: 13.5px;
-      color: rgba(230,237,247,0.95);
-      display:flex;
-      gap:10px;
-      align-items:center;
-    }
-
-    .ctrlTop .value{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      font-size: 12.5px;
-      color: rgba(230,237,247,0.80);
-      padding: 4px 8px;
-      border-radius: 999px;
-      border:1px solid rgba(255,255,255,0.14);
-      background: rgba(0,0,0,0.20);
-      white-space:nowrap;
-    }
-
-    input[type="range"]{
-      width:100%;
-      accent-color: var(--cyan);
-      cursor:pointer;
-    }
-
-    .micro{
-      margin-top:8px;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .btnRow{
-      display:flex;
-      gap:10px;
-      flex-wrap:wrap;
-      margin-top: 8px;
-    }
-
-    .btn{
-      border:none;
-      cursor:pointer;
-      font-weight: 900;
-      letter-spacing: -0.01em;
-      padding: 10px 12px;
-      border-radius: 14px;
-      color:#041018;
-      background: linear-gradient(135deg, rgba(34,211,238,1), rgba(52,211,153,0.85));
-      box-shadow: 0 14px 28px rgba(34,211,238,0.12);
-      transition: transform 0.08s ease, filter 0.2s ease;
-      user-select:none;
-    }
-    .btn:hover{ transform: translateY(-1px); filter: brightness(1.02); }
-    .btn.secondary{
-      background: rgba(255,255,255,0.08);
-      border:1px solid rgba(255,255,255,0.14);
-      color: rgba(230,237,247,0.92);
-      box-shadow:none;
-    }
-
-    /* ======================================================================
-       5) READOUTS
-       ====================================================================== */
-    .readout{
-      background: rgba(0,0,0,0.28);
-      border:1px solid rgba(255,255,255,0.12);
-      border-radius: 14px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      font-size: 12.6px;
-      line-height: 1.55;
-    }
-    .readout b{ color: rgba(230,237,247,0.95); }
-    .row{
-      display:flex; justify-content:space-between; gap:10px;
-    }
-    .row span{ color: rgba(230,237,247,0.78); }
-    .goodTxt{ color: var(--green); font-weight:900; }
-    .badTxt{ color: var(--red); font-weight:900; }
-    .warnTxt{ color: var(--amber); font-weight:900; }
-
-    .tinyNote{
-      margin-top:10px;
-      color: var(--muted);
-      font-size: 12px;
-      line-height:1.45;
-    }
-
-    /* ======================================================================
-       6) GRAPHS
-       ====================================================================== */
-    .graphBox{
-      height: 260px;
-      border-radius: 16px;
-      overflow:hidden;
-      border: 1px solid rgba(255,255,255,0.12);
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)),
-        radial-gradient(700px 240px at 30% 20%, rgba(34,211,238,0.10), transparent 55%),
-        radial-gradient(700px 240px at 70% 100%, rgba(167,139,250,0.08), transparent 60%),
-        rgba(0,0,0,0.18);
-      position:relative;
-    }
-    .graphBox canvas{ width:100%; height:100%; }
-
-    .graphHint{
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--muted);
-      line-height:1.45;
-    }
-
-    /* ======================================================================
-       7) RESPONSIVE
-       ====================================================================== */
-    @media (max-width: 980px){
-      .grid{ grid-template-columns: 1fr; }
-      header{ align-items:flex-start; flex-direction:column; }
-      .badgeRow{ justify-content:flex-start; }
-    }
-  </style>
+  /* 1h. Phone layout: picture on top, controls below, two sliders per row */
+  @media (max-width:760px){
+    .stage{ height:70vh; min-height:420px; grid-template-rows:44% 56%; }
+    .graphs{ grid-template-columns:1fr; grid-template-rows:1fr 1fr; }
+    .sliders{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout{ font-size:0.7rem; }
+    .graphKey{ display:none; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
 </head>
 
-<body>
-  <div class="wrap">
-    <header>
-      <div class="titleblock">
-        <h1>Mr Hassan's Photoelectric Effect Laboratory</h1>
-        <div class="subtitle">
-          Build the A-level picture: intensity controls <b>photocurrent</b>, frequency controls <b>maximum kinetic energy</b>.
-          Use the stopping potential to measure \(K_{E,\max}\) and estimate \(h\) from the gradient.
-        </div>
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Photoelectric Effect Laboratory</h1></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="effect">The photoelectric effect</button>
+    <button class="tab" data-tab="photons">Why light must be photons</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel">
+        <canvas id="cell"></canvas>
+        <div class="readout" id="readout"></div>
       </div>
-      <div class="badgeRow">
-        <div class="chip"><span class="dot"></span><b>Live</b> simulation + graphs</div>
-        <div class="chip"><span class="dot" style="background:var(--green)"></span>Stopping potential included</div>
-        <div class="chip"><span class="dot" style="background:var(--violet)"></span>Wave vs photon comparison</div>
+      <div class="graphs">
+        <div class="panel"><canvas id="gKE"></canvas><div class="gtitle">Maximum kinetic energy against frequency</div></div>
+        <div class="panel"><canvas id="gIV"></canvas><div class="gtitle">Photocurrent against stopping potential</div></div>
       </div>
-    </header>
-
-    <div class="grid">
-
-      <!-- LEFT: SIM + GRAPHS -->
-      <section class="panel">
-        <div class="panelHeader">
-          <h2>🧪 Experiment Bench</h2>
-          <div class="hint">
-            Try: keep intensity fixed and change wavelength. Then keep wavelength fixed and change intensity.
-            Watch what moves on the graphs.
-          </div>
-        </div>
-
-        <div class="panelBody">
-          <!-- Mode Switch -->
-          <div class="modes" role="tablist" aria-label="Model mode">
-            <button class="modeBtn" id="btnWave" type="button">Classical wave prediction</button>
-            <button class="modeBtn active" id="btnPhoton" type="button">Photon model (Einstein)</button>
-          </div>
-
-          <!-- Simulation Window -->
-          <div class="simArea" style="margin-top:12px;">
-            <canvas id="sim"></canvas>
-
-            <div class="overlayTop">
-              <div class="overlayCard">
-                <div class="k">Source</div>
-                <div class="v">
-                  Wavelength: <span id="ovLambda" style="color:var(--cyan); font-weight:900;">-</span><br/>
-                  Frequency: <span id="ovFreq" style="color:var(--violet); font-weight:900;">-</span><br/>
-                  Intensity: <span id="ovInt" style="color:var(--green); font-weight:900;">-</span>
-                </div>
-              </div>
-
-              <div class="statusPill" id="statusPill">
-                <span class="lamp" id="lamp"></span>
-                <span id="statusText">No emission</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top:12px; color:rgba(230,237,247,0.85); font-size:13px; line-height:1.5;">
-            <b>Observation:</b> <span id="obs">Adjust controls to test the model.</span>
-          </div>
-
-          <!-- Graphs -->
-          <div style="margin-top:14px; display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div>
-              <div style="font-weight:900; margin: 2px 0 8px; color: rgba(230,237,247,0.90);">
-                \(K_{E,\max}\) vs frequency
-              </div>
-              <div class="graphBox"><canvas id="gKE"></canvas></div>
-              <div class="graphHint">
-                Photon model: \(K_{E,\max}=hf-\Phi\). Gradient \(\approx h\). x-intercept gives the threshold frequency \(f_0\).
-              </div>
-            </div>
-
-            <div>
-              <div style="font-weight:900; margin: 2px 0 8px; color: rgba(230,237,247,0.90);">
-                Photocurrent vs stopping potential
-              </div>
-              <div class="graphBox"><canvas id="gIV"></canvas></div>
-              <div class="graphHint">
-                As you increase the stopping potential, the current falls to zero at \(V_s\), where \(eV_s=K_{E,\max}\).
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT: CONTROLS + READOUTS -->
-      <aside class="panel">
-        <div class="panelHeader">
-          <h2>🎛 Controls & Metering</h2>
-          <div class="hint">
-            The metal needs energy \(\Phi\) to release an electron. Extra becomes kinetic energy.
-          </div>
-        </div>
-
-        <div class="panelBody">
-          <div class="controlsGrid">
-
-            <!-- Wavelength -->
-            <div class="ctrl">
-              <div class="ctrlTop">
-                <div class="name">Wavelength \(\lambda\) (nm)</div>
-                <div class="value" id="lblLambda">-</div>
-              </div>
-              <input id="sLambda" type="range" min="200" max="900" value="450" step="1">
-              <div class="micro">
-                Shorter wavelength means higher frequency and higher photon energy. (UV is the usual region for emission.)
-              </div>
-              <div style="margin-top:10px;">
-                <div style="height:10px;border-radius:999px;border:1px solid rgba(255,255,255,0.12);overflow:hidden;background:rgba(0,0,0,0.25);">
-                  <div id="spectrumBar" style="height:100%;width:50%;background:linear-gradient(90deg,#ef4444,#f59e0b,#fde047,#22c55e,#22d3ee,#3b82f6,#a78bfa);"></div>
-                </div>
-                <div class="micro" style="display:flex; justify-content:space-between;">
-                  <span>UV</span><span>Visible</span><span>IR</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Intensity -->
-            <div class="ctrl">
-              <div class="ctrlTop">
-                <div class="name">Intensity \(I\) (%)</div>
-                <div class="value" id="lblI">-</div>
-              </div>
-              <input id="sI" type="range" min="1" max="100" value="40" step="1">
-              <div class="micro">
-                Photon model: intensity changes <b>number of photons per second</b>, so it changes <b>photocurrent</b>, not \(K_{E,\max}\).
-              </div>
-            </div>
-
-            <!-- Work function -->
-            <div class="ctrl">
-              <div class="ctrlTop">
-                <div class="name">Work function \(\Phi\) (eV)</div>
-                <div class="value" id="lblPhi">-</div>
-              </div>
-              <input id="sPhi" type="range" min="1.5" max="5.0" value="2.3" step="0.05">
-              <div class="micro">
-                Think of \(\Phi\) as the "escape fee" the electron must pay to leave the metal surface.
-              </div>
-            </div>
-
-            <!-- Stopping potential -->
-            <div class="ctrl">
-              <div class="ctrlTop">
-                <div class="name">Stopping potential \(V_s\) (V)</div>
-                <div class="value" id="lblVs">-</div>
-              </div>
-              <input id="sVs" type="range" min="0" max="4.0" value="0.0" step="0.01">
-              <div class="micro">
-                Increase \(V_s\) to push back emitted electrons. Current reaches zero when \(eV_s=K_{E,\max}\).
-              </div>
-
-              <div class="btnRow">
-                <button class="btn" id="btnPulse" type="button">Pulse source</button>
-                <button class="btn secondary" id="btnReset" type="button">Reset graphs</button>
-              </div>
-            </div>
-
-            <!-- Readout -->
-            <div class="readout" aria-live="polite">
-              <div class="row"><b>Photon energy \(E=hf=\frac{hc}{\lambda}\)</b><span id="rE">-</span></div>
-              <div class="row"><b>Work function \(\Phi\)</b><span id="rPhi">-</span></div>
-              <div class="row"><b>\(K_{E,\max} = hf-\Phi\)</b><span id="rKE">-</span></div>
-              <div class="row"><b>Threshold \(\lambda_0\)</b><span id="rLam0">-</span></div>
-              <div class="row"><b>Stopping condition</b><span id="rStop">-</span></div>
-              <hr style="border:none;border-top:1px solid rgba(255,255,255,0.12); margin:10px 0;">
-              <div class="row"><b>Photocurrent</b><span id="rIph">-</span></div>
-              <div class="row"><b>Model verdict</b><span id="rVerdict">-</span></div>
-            </div>
-
-            <div class="tinyNote" id="teacherNote">
-              <b>Student prompt:</b> If the light is below threshold, does increasing intensity ever cause emission in the photon model?
-              Why does this break the classical picture?
-            </div>
-
-          </div>
-        </div>
-      </aside>
     </div>
-  </div>
 
-  <script>
-    /* ======================================================================
-       Mr Hassan's Photoelectric Effect Laboratory
-       ======================================================================
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segModel">
+          <button data-v="photon" class="on">Photon model</button>
+          <button data-v="wave">Wave model prediction</button>
+        </div>
+      </div>
+      <div class="foodRow" id="metalRow"><span>Metal:</span></div>
+      <div class="sliders">
+        <div class="slider"><label>Wavelength λ <output id="oLam"></output></label>
+          <input type="range" id="lam" min="180" max="700" step="1"></div>
+        <div class="slider"><label>Intensity <output id="oInt"></output></label>
+          <input type="range" id="int" min="0" max="100" step="1"></div>
+        <div class="slider"><label>Stopping potential V <output id="oV"></output></label>
+          <input type="range" id="V" min="0" max="5" step="0.01"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
 
-       Code structure:
-       1) Constants & helpers
-       2) State + UI wiring
-       3) Physics model (photon model + classical prediction)
-       4) Simulation drawing
-       5) Graph drawing
-       6) Main loop
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="sliders">
+          <div class="slider"><label>Custom work function φ <output id="oPhi"></output></label>
+            <input type="range" id="phi" min="1.5" max="6" step="0.05"></div>
+        </div>
+        <div class="switchRow"><label class="check"><input type="checkbox" id="allMetals" checked> Show every metal’s line on the energy graph</label></div>
+      </details>
 
-       ====================================================================== */
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Photon energy</td><td>\( E = hf = \dfrac{hc}{\lambda} \)</td></tr>
+            <tr><td>Einstein’s equation</td><td>\( hf = \phi + E_{k(\max)} \)</td></tr>
+            <tr><td>Threshold frequency</td><td>\( f_0 = \phi / h \)</td></tr>
+            <tr><td>Stopping potential</td><td>\( eV_s = E_{k(\max)} \)</td></tr>
+            <tr><td>Photons per second</td><td>\( N = \dfrac{P}{hf} \), and the photocurrent is proportional to N</td></tr>
+          </table>
+          <p><b>Model limits.</b> Intensity is the light’s power: at a fixed intensity, shorter wavelengths mean fewer, more energetic photons. One photon in a thousand releases an electron (real metals vary). The electrons’ energies are taken to be spread evenly from zero up to the maximum, which makes the current fall in a straight line to zero at the stopping potential; real curves are slightly rounded. Work functions are typical textbook values for clean surfaces.</p>
+        </div>
+      </details>
+    </div>
+  </section>
 
-    /* ----------------------------------------------------------------------
-       1) CONSTANTS & HELPERS
-       ---------------------------------------------------------------------- */
+  <section class="tabPanel" id="tab-effect"></section>
+  <section class="tabPanel" id="tab-photons"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
 
-    const c = 2.99792458e8;                // m/s (unused directly, but kept for completeness)
-    const h = 6.62607015e-34;              // J s
-    const e = 1.602176634e-19;             // C
-    const h_eVs = 4.135667696e-15;         // eV s
-    const hc_eVnm = 1239.841984;           // eV nm
+<script>
+/* ============================================================================
+   3. CONSTANTS AND METALS
+============================================================================ */
+const H = 6.63e-34, E_CH = 1.60e-19, C = 3.00e8;
+const P_MAX = 1.0e-3;                 // light power at 100% intensity, W (1 mW on the plate)
+const YIELD = 1.0e-3;                 // electrons released per photon (above threshold)
+const METALS = [                      // typical textbook work functions, eV
+  { name:"Caesium", phi:2.1 }, { name:"Potassium", phi:2.3 }, { name:"Sodium", phi:2.3 },
+  { name:"Calcium", phi:2.9 }, { name:"Magnesium", phi:3.7 }, { name:"Zinc", phi:4.3 },
+  { name:"Copper", phi:4.7 }, { name:"Platinum", phi:5.6 }
+];
 
-    function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { model:"photon", metal:"Zinc", phi:4.3, lam:250, int:60, V:0, allMetals:true,
+            t:0, waveStore:0, photons:[], electrons:[] };
 
-    /* ----------------------------------------------------------------------
-       2) STATE + UI WIRING
-       ---------------------------------------------------------------------- */
+/* ============================================================================
+   5. PHYSICS
+============================================================================ */
+function freq(){ return C / (S.lam * 1e-9); }                         // Hz
+function photonEV(){ return H * freq() / E_CH; }                       // eV
+function thresholdF(){ return S.phi * E_CH / H; }                      // Hz
+function photonRate(){ return (S.int / 100) * P_MAX / (H * freq()); } // photons per second
 
-    const sim = document.getElementById("sim");
-    const sctx = sim.getContext("2d");
+/* Photon model: Ek(max), stopping potential, saturation current and current at V */
+function photon(){
+  const ek = Math.max(0, photonEV() - S.phi), emits = photonEV() > S.phi;
+  const Isat = emits ? YIELD * photonRate() * E_CH : 0;               // A
+  const IatV = v => emits && ek > 0 ? Isat * Math.max(0, 1 - v / ek) : 0;
+  return { ek, emits, Vs: ek, Isat, I: IatV(S.V), IatV };
+}
+/* Wave model prediction (wrong): energy builds up at any frequency, then
+   electrons come out with energy that grows with intensity. */
+function wave(){
+  const emits = S.waveStore >= 1, ek = emits ? 0.3 + 3.5 * S.int / 100 : 0;
+  const Isat = emits ? YIELD * (S.int / 100) * P_MAX / (H * 1e15) * E_CH : 0;
+  const IatV = v => emits ? Isat * Math.max(0, 1 - v / ek) : 0;
+  return { ek, emits, Vs: ek, Isat, I: IatV(S.V), IatV };
+}
+function model(){ return S.model === "photon" ? photon() : wave(); }
 
-    const gKE = document.getElementById("gKE");
-    const kctx = gKE.getContext("2d");
+/* ============================================================================
+   6. DRAWING: THE PHOTOCELL
+============================================================================ */
+const cell = $("cell"), cctx = cell.getContext("2d");
+function fit(c){ const d = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (r.width < 20) return 0; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); return d; }
 
-    const gIV = document.getElementById("gIV");
-    const ivctx = gIV.getContext("2d");
+/* Approximate colour of light; ultraviolet shown violet, labelled UV */
+function lightColour(nm){
+  if (nm < 380) return [170, 90, 255];
+  let r = 0, g = 0, b = 0;
+  if (nm < 440){ r = (440 - nm) / 60; b = 1; } else if (nm < 490){ g = (nm - 440) / 50; b = 1; }
+  else if (nm < 510){ g = 1; b = (510 - nm) / 20; } else if (nm < 580){ r = (nm - 510) / 70; g = 1; }
+  else if (nm < 645){ r = 1; g = (645 - nm) / 65; } else r = 1;
+  return [r * 255, g * 255, b * 255].map(Math.round);
+}
 
-    const sLambda = document.getElementById("sLambda");
-    const sI = document.getElementById("sI");
-    const sPhi = document.getElementById("sPhi");
-    const sVs = document.getElementById("sVs");
+function stepParticles(dt, geo){
+  const m = model();
+  // Photons: drawn at a rate proportional to the real photon rate (scaled to be visible)
+  const drawRate = S.model === "photon" ? 60 * Math.sqrt(photonRate() / 3e15) : 40 * S.int / 100;
+  if (Math.random() < drawRate * dt) S.photons.push({ x: geo.lampX, y: geo.lampY, tx: geo.cathX, ty: geo.top + Math.random() * (geo.bot - geo.top) });
+  for (const p of S.photons){
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 600 * geo.d * dt;
+    if (d <= v){
+      p.dead = true;
+      // In the photon model, a photon above threshold may release an electron (shown more often than 1 in 1000)
+      if (S.model === "photon" && m.emits && Math.random() < 0.5) S.electrons.push(newElectron(p.ty, m.ek, geo));
+    } else { p.x += dx / d * v; p.y += dy / d * v; }
+  }
+  S.photons = S.photons.filter(p => !p.dead);
+  if (S.model === "wave"){
+    S.waveStore = Math.min(1, S.waveStore + dt * S.int / 100 / 4);    // full in 4 s at 100%
+    if (m.emits && Math.random() < 30 * dt * S.int / 100) S.electrons.push(newElectron(geo.top + Math.random() * (geo.bot - geo.top), m.ek, geo));
+  }
+  // Electrons: start with a random energy up to Ek(max); the field slows them by eV
+  for (const el of S.electrons){
+    el.x += el.vx * dt;
+    el.vx -= el.decel * dt;
+    if (el.x >= geo.anodeX){ el.dead = true; }
+    if (el.x <= geo.cathX && el.vx < 0) el.dead = true;
+  }
+  S.electrons = S.electrons.filter(e => !e.dead);
+}
+function newElectron(y, ekMax, geo){
+  const ek = ekMax * Math.random(), gap = geo.anodeX - geo.cathX;
+  const vx = gap * Math.sqrt(ek / 2.5) * 1.2;                         // screen speed ∝ √Ek
+  const decel = S.V > 0 ? (vx * vx) / (2 * gap) * (S.V / Math.max(ek, 1e-6)) : 0;  // stops exactly where eV = Ek
+  return { x: geo.cathX + 2, y, vx: Math.max(vx, 1), decel };
+}
 
-    const btnWave = document.getElementById("btnWave");
-    const btnPhoton = document.getElementById("btnPhoton");
+function drawCell(dt){
+  const d = fit(cell); if (!d) return;
+  const W = cell.width, Hh = cell.height;
+  cctx.fillStyle = "#04060c"; cctx.fillRect(0, 0, W, Hh);
+  const textBottom = ($("readout").offsetTop + $("readout").offsetHeight + 10) * d;
+  const top = Math.max(textBottom, 40 * d) + 10 * d, bot = Hh - 26 * d;
+  const geo = { d, top, bot, cathX: W * 0.42, anodeX: W * 0.80, lampX: W * 0.10, lampY: (top + bot) / 2 - 30 * d };
+  stepParticles(dt, geo);
 
-    function resizeCanvasToDisplaySize(canvas){
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(1, Math.floor(rect.width * dpr));
-      const h = Math.max(1, Math.floor(rect.height * dpr));
-      if(canvas.width !== w || canvas.height !== h){
-        canvas.width = w; canvas.height = h;
-      }
-      return { w, h, dpr };
+  // Glass tube
+  cctx.strokeStyle = "rgba(234,240,255,0.25)"; cctx.lineWidth = 2 * d;
+  cctx.beginPath(); cctx.roundRect(W * 0.36, top - 12 * d, W * 0.50, bot - top + 24 * d, 30 * d); cctx.stroke();
+  // Cathode (metal plate) and anode
+  cctx.fillStyle = "#9aa3b5"; cctx.fillRect(geo.cathX - 8 * d, top, 8 * d, bot - top);
+  cctx.fillStyle = "#6b7488"; cctx.fillRect(geo.anodeX, top, 6 * d, bot - top);
+  cctx.font = `${11 * d}px Inter, system-ui, sans-serif`; cctx.fillStyle = "rgba(170,183,223,0.9)"; cctx.textAlign = "center";
+  cctx.fillText(`${S.metal === "Custom" ? "metal" : S.metal.toLowerCase()} plate`, geo.cathX - 4 * d, bot + 16 * d);
+  cctx.fillText("collector", geo.anodeX + 3 * d, bot + 16 * d);
+  if (S.V > 0){ cctx.fillStyle = "rgba(255,204,102,0.85)"; cctx.fillText(`− ${S.V.toFixed(2)} V →`, (geo.cathX + geo.anodeX) / 2, bot + 16 * d); }
+
+  // Lamp and light beam
+  const col = lightColour(S.lam), a = S.int / 100;
+  cctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.10 + 0.18 * a})`;
+  cctx.beginPath(); cctx.moveTo(geo.lampX, geo.lampY - 8 * d); cctx.lineTo(geo.cathX, top); cctx.lineTo(geo.cathX, bot); cctx.lineTo(geo.lampX, geo.lampY + 8 * d); cctx.fill();
+  cctx.fillStyle = `rgb(${col})`; cctx.beginPath(); cctx.arc(geo.lampX, geo.lampY, 10 * d, 0, 2 * Math.PI); cctx.fill();
+  cctx.fillStyle = "rgba(170,183,223,0.9)"; cctx.fillText(S.lam < 380 ? "ultraviolet lamp" : "lamp", geo.lampX, geo.lampY + 26 * d);
+
+  // Photons and electrons
+  for (const p of S.photons){ cctx.fillStyle = `rgb(${col})`; cctx.beginPath(); cctx.arc(p.x, p.y, 2.6 * d, 0, 2 * Math.PI); cctx.fill(); }
+  for (const e of S.electrons){ cctx.fillStyle = "#67B7FF"; cctx.beginPath(); cctx.arc(e.x, e.y, 3 * d, 0, 2 * Math.PI); cctx.fill(); }
+
+  // Ammeter reading
+  const I = model().I;
+  cctx.textAlign = "right"; cctx.fillStyle = "#EAF0FF"; cctx.font = `${13 * d}px Inter, system-ui, sans-serif`;
+  cctx.fillText(`current ${fmtCurrent(I)}`, W - 12 * d, bot + 16 * d);
+}
+function fmtCurrent(I){
+  if (I <= 0) return "0";
+  if (I >= 1e-6) return (I * 1e6).toFixed(2) + " µA";
+  return (I * 1e9).toFixed(1) + " nA";
+}
+
+/* ============================================================================
+   7. DRAWING: GRAPHS
+============================================================================ */
+function axes(ctx, d, L, R, T, B, xl, yl){
+  ctx.strokeStyle = "rgba(234,240,255,0.35)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+  ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.font = `${11 * d}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = "center"; ctx.fillText(xl, (L + R) / 2, B + 30 * d);
+  ctx.save(); ctx.translate(L - 34 * d, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(yl, 0, 0); ctx.restore();
+}
+
+/* 7a. Ek(max) against f, from 0 to 1.7 × 10¹⁵ Hz; y from −6 eV to +5 eV so the intercept −φ shows */
+function drawKE(){
+  const c = $("gKE"), ctx = c.getContext("2d"), d = fit(c); if (!d) return;
+  const W = c.width, Hh = c.height, L = 46 * d, R = W - 12 * d, T = 28 * d, B = Hh - 36 * d;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, Hh);
+  const fMax = 1.7e15, yMin = -6, yMax = 5;
+  const X = f => L + (R - L) * f / fMax, Y = e => B - (B - T) * (e - yMin) / (yMax - yMin);
+  ctx.strokeStyle = "rgba(103,183,255,0.10)";
+  for (let e = yMin; e <= yMax; e++){ ctx.beginPath(); ctx.moveTo(L, Y(e)); ctx.lineTo(R, Y(e)); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(234,240,255,0.5)"; ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(R, Y(0)); ctx.stroke();
+  ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "right";
+  for (let e = yMin; e <= yMax; e += 2) ctx.fillText(e, L - 6 * d, Y(e) + 3 * d);
+  ctx.textAlign = "center";
+  for (let f = 0; f <= 1.6e15; f += 0.4e15) ctx.fillText((f / 1e15).toFixed(1), X(f), B + 14 * d);
+  axes(ctx, d, L, R, T, B, "frequency f / 10¹⁵ Hz", "Ek(max) / eV");
+
+  const line = (phi, strong) => {
+    const f0 = phi * E_CH / H, f1 = fMax, e1 = H * f1 / E_CH - phi;
+    ctx.strokeStyle = strong ? "#7CFFB2" : "rgba(170,183,223,0.25)"; ctx.lineWidth = (strong ? 2 : 1) * d;
+    ctx.beginPath(); ctx.moveTo(X(f0), Y(0)); ctx.lineTo(X(f1), Y(Math.min(e1, yMax))); ctx.stroke();
+    if (strong){                                                    // dashed extension to the y-axis: intercept −φ
+      ctx.setLineDash([5 * d, 4 * d]); ctx.beginPath(); ctx.moveTo(X(0), Y(-phi)); ctx.lineTo(X(f0), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#7CFFB2"; ctx.textAlign = "left"; ctx.fillText(`−φ = −${phi.toFixed(1)} eV`, X(0) + 6 * d, Y(-phi) + 4 * d);
+      ctx.fillText(`f₀`, X(f0) - 4 * d, Y(0) + 14 * d);
     }
-
-    const state = {
-      mode: "photon",                 // "photon" or "wave"
-
-      // Inputs
-      lambda_nm: +sLambda.value,
-      intensity: +sI.value,
-      phi_eV: +sPhi.value,
-      Vs: +sVs.value,
-
-      // Derived (shared)
-      f_Hz: 0,
-      E_eV: 0,
-      KEmax_eV: 0,
-      lam0_nm: 0,
-
-      // Important distinction
-      emitted: false,                 // electrons leave cathode
-      current: false,                 // net current (electrons reach collector)
-      Vstop: 0,                        // predicted stopping potential (V)
-
-      // Photocurrent model (simple A-level behaviour)
-      Iph: 0,                          // current (arb units)
-      I_sat: 0,                        // saturation current (arb units)
-
-      // Particles for animation
-      photons: [],
-      electrons: [],
-
-      // Pulse
-      pulse: 0,
-      pulseVel: 0,
-
-      // Graph data
-      pointsKE: [],
-      pointsIV: [],
-
-      // Classical accumulator (pedagogical prop)
-      classicalCharge: 0,
-    };
-
-    const lblLambda = document.getElementById("lblLambda");
-    const lblI = document.getElementById("lblI");
-    const lblPhi = document.getElementById("lblPhi");
-    const lblVs = document.getElementById("lblVs");
-
-    const ovLambda = document.getElementById("ovLambda");
-    const ovFreq = document.getElementById("ovFreq");
-    const ovInt = document.getElementById("ovInt");
-
-    const obs = document.getElementById("obs");
-
-    const rE = document.getElementById("rE");
-    const rPhi = document.getElementById("rPhi");
-    const rKE = document.getElementById("rKE");
-    const rLam0 = document.getElementById("rLam0");
-    const rStop = document.getElementById("rStop");
-    const rIph = document.getElementById("rIph");
-    const rVerdict = document.getElementById("rVerdict");
-
-    const statusPill = document.getElementById("statusPill");
-    const statusText = document.getElementById("statusText");
-
-    const spectrumBar = document.getElementById("spectrumBar");
-
-    document.getElementById("btnPulse").addEventListener("click", () => {
-      state.pulse = 1;
-      state.pulseVel = 0.0;
-      if(state.mode === "photon"){
-        for(let i=0;i<16;i++) spawnPhoton(true);
-      }
-    });
-
-    document.getElementById("btnReset").addEventListener("click", () => {
-      state.pointsKE.length = 0;
-      state.pointsIV.length = 0;
-    });
-
-    function setMode(mode){
-      state.mode = mode;
-      btnWave.classList.toggle("active", mode === "wave");
-      btnPhoton.classList.toggle("active", mode === "photon");
-      state.photons.length = 0;
-      state.electrons.length = 0;
-      state.classicalCharge = 0;
-      updateAll();
-    }
-
-    btnWave.addEventListener("click", () => setMode("wave"));
-    btnPhoton.addEventListener("click", () => setMode("photon"));
-
-    for(const el of [sLambda, sI, sPhi, sVs]){
-      el.addEventListener("input", updateAll);
-    }
-
-    /* ----------------------------------------------------------------------
-       3) PHYSICS MODEL (A-level faithful)
-       ---------------------------------------------------------------------- */
-
-    function updateDerived(){
-      // Inputs
-      state.lambda_nm = +sLambda.value;
-      state.intensity = +sI.value;
-      state.phi_eV = +sPhi.value;
-      state.Vs = +sVs.value;
-
-      // Shared light quantities (fine to show in both modes)
-      state.E_eV = hc_eVnm / state.lambda_nm;
-      state.f_Hz = state.E_eV / h_eVs;
-      state.lam0_nm = hc_eVnm / state.phi_eV;
-
-      const base = state.intensity / 100; // 0..1
-
-      if(state.mode === "photon"){
-        // Photon model
-        state.KEmax_eV = Math.max(0, state.E_eV - state.phi_eV);
-        state.Vstop = state.KEmax_eV; // eV equals volts for stopping potential
-
-        state.emitted = state.KEmax_eV > 0;
-        state.current = state.emitted && (state.Vs < state.Vstop - 1e-6);
-
-        state.I_sat = state.emitted ? (0.15 + 1.6*base) : 0;
-
-        if(!state.emitted){
-          state.Iph = 0;
-        }else{
-          const frac = 1 - (state.Vs / Math.max(1e-9, state.Vstop));
-          state.Iph = state.I_sat * clamp(frac, 0, 1);
-        }
-
-      }else{
-        // Classical wave prediction
-        // Key idea: no sharp threshold frequency. Intensity matters and can cause a delay.
-        // We keep wavelength dependence out of the "emission switch" on purpose.
-
-        const build = (state.intensity/100) * 0.010;
-        const bleed = 0.006; // removed frequency bleed (stops wavelength-driven threshold)
-        state.classicalCharge = clamp(state.classicalCharge + build - bleed, 0, 1);
-
-        // Harder-to-emit if Phi is larger (scaled gently)
-        const required = clamp(state.phi_eV / 5.0, 0.25, 0.95);
-
-        state.emitted = state.classicalCharge > required;
-
-        // Classical (wrongly) suggests KE depends mostly on intensity
-        state.KEmax_eV = state.emitted ? (0.2 + 3.8*base) : 0;
-        state.Vstop = state.KEmax_eV;
-
-        // Current rises with intensity once emission occurs
-        state.I_sat = state.emitted ? (0.15 + 1.6*base) : 0;
-
-        if(!state.emitted){
-          state.Iph = 0;
-          state.current = false;
-        }else{
-          const frac = 1 - (state.Vs / Math.max(1e-9, state.Vstop));
-          state.Iph = state.I_sat * clamp(frac, 0, 1);
-          state.current = state.Iph > 1e-4;
-        }
-      }
-    }
-
-    function updateUI(){
-      const f_THz = state.f_Hz / 1e12;
-
-      lblLambda.textContent = `${state.lambda_nm.toFixed(0)} nm`;
-      lblI.textContent = `${state.intensity.toFixed(0)}%`;
-      lblPhi.textContent = `${state.phi_eV.toFixed(2)} eV`;
-      lblVs.textContent = `${state.Vs.toFixed(2)} V`;
-
-      ovLambda.textContent = `${state.lambda_nm.toFixed(0)} nm`;
-      ovFreq.textContent = `${f_THz.toFixed(0)} THz`;
-      ovInt.textContent = `${state.intensity.toFixed(0)}%`;
-
-      // Spectrum bar (200..900 nm mapped to 0..100%)
-      const t = (state.lambda_nm - 200) / (900 - 200);
-      const pct = clamp(t,0,1) * 100;
-      spectrumBar.style.width = `${pct.toFixed(0)}%`;
-
-      // Readout
-      rE.textContent = `${state.E_eV.toFixed(2)} eV`;
-      rPhi.textContent = `${state.phi_eV.toFixed(2)} eV`;
-      rKE.textContent = `${state.KEmax_eV.toFixed(2)} eV`;
-      rLam0.textContent = `${state.lam0_nm.toFixed(0)} nm`;
-
-      if(state.mode === "photon"){
-        rStop.textContent = state.emitted
-          ? `Zero current at ~${state.Vstop.toFixed(2)} V`
-          : `No emission -> no stopping potential`;
-      }else{
-        rStop.textContent = state.emitted
-          ? `Classical prediction: can be stopped near ~${state.Vstop.toFixed(2)} V`
-          : `Classical prediction: energy builds up (delay)`;
-      }
-
-      rIph.textContent = state.Iph > 0 ? `${(100*state.Iph).toFixed(0)} a.u.` : `0 a.u.`;
-
-      // Status pill reports what students observe
-      if(!state.emitted){
-        statusPill.classList.remove("good");
-        statusText.textContent = "No emission";
-      }else if(!state.current){
-        statusPill.classList.remove("good");
-        statusText.textContent = "Emission, but stopped";
-      }else{
-        statusPill.classList.add("good");
-        statusText.textContent = "Current flowing";
-      }
-
-      // Observation + verdict
-      if(state.mode === "photon"){
-        if(!state.emitted){
-          rVerdict.innerHTML = `<span class="goodTxt">Photon model: below threshold, intensity cannot help</span>`;
-          obs.innerHTML = `Below threshold: photons are too "cheap" (\\(hf < \\Phi\\)). Increase intensity all you like - you still get no electrons.`;
-        }else if(!state.current){
-          rVerdict.innerHTML = `<span class="goodTxt">Photon model: emission occurs, but stopping potential blocks current</span>`;
-          obs.innerHTML = `Electrons are emitted, but \\(V_s\\) is large enough to stop them reaching the collector. Reduce \\(V_s\\) to see current flow.`;
-        }else{
-          rVerdict.innerHTML = `<span class="goodTxt">Photon model matches the key observations</span>`;
-          obs.innerHTML = `Photons have enough energy to pay the "escape fee" \\(\\Phi\\). Extra becomes kinetic energy. Now change intensity: current changes, but \\(K_{E,\\max}\\) does not.`;
-        }
-      }else{
-        rVerdict.innerHTML = `<span class="warnTxt">Classical wave prediction struggles</span>`;
-        obs.innerHTML =
-          `Classical picture: energy arrives continuously. Higher intensity means faster energy delivery, so emission could occur after a delay even for long wavelengths (no sharp threshold). Experiments disagree: there is a clear threshold frequency and no measurable time delay.`;
-      }
-    }
-
-    function sampleGraphs(){
-      const f_THz = state.f_Hz / 1e12;
-
-      const lastKE = state.pointsKE[state.pointsKE.length - 1];
-      if(!lastKE || Math.abs(lastKE.fTHz - f_THz) > 8){
-        state.pointsKE.push({ fTHz: f_THz, ke: state.KEmax_eV, phi: state.phi_eV });
-        if(state.pointsKE.length > 80) state.pointsKE.shift();
-      }
-
-      const lastIV = state.pointsIV[state.pointsIV.length - 1];
-      if(!lastIV || Math.abs(lastIV.V - state.Vs) > 0.06){
-        state.pointsIV.push({ V: state.Vs, I: state.Iph, Vstop: state.Vstop, Isat: state.I_sat, emitted: state.emitted });
-        if(state.pointsIV.length > 120) state.pointsIV.shift();
-      }
-    }
-
-    function updateAll(){
-      updateDerived();
-      updateUI();
-      sampleGraphs();
-      drawGraphs();
-    }
-
-    /* ----------------------------------------------------------------------
-       4) SIMULATION DRAWING
-       ---------------------------------------------------------------------- */
-
-    function lambdaToColor(lam){
-      const cl = clamp(lam, 240, 900);
-      const hue = 285 - (cl - 380) * (275 / (750 - 380));
-      const sat = 100;
-      const light = (cl < 380) ? 65 : (cl > 750 ? 55 : 60);
-      return `hsl(${clamp(hue, 0, 300)}, ${sat}%, ${light}%)`;
-    }
-
-    function spawnPhoton(force=false){
-      const { w, h } = resizeCanvasToDisplaySize(sim);
-      const col = lambdaToColor(state.lambda_nm);
-
-      const x0 = w * 0.12;
-      const y0 = h * 0.30 + Math.random() * h * 0.40;
-
-      state.photons.push({
-        x: x0,
-        y: y0,
-        vx: (w * 0.0085) * (0.9 + 0.2*Math.random()),
-        phase: Math.random()*Math.PI*2,
-        color: col,
-        life: 220,
-        forced: force
-      });
-      if(state.photons.length > 140) state.photons.shift();
-    }
-
-    function spawnElectron(hitY){
-      const { w, h } = resizeCanvasToDisplaySize(sim);
-
-      const speed = 1.2 + 3.0*Math.sqrt(Math.max(0, state.KEmax_eV));
-
-      // Stopping potential reduces forward velocity visually
-      const stopFactor = state.emitted ? clamp(1 - (state.Vs / Math.max(1e-9, state.Vstop)), 0, 1) : 0;
-
-      const theta = (Math.random() - 0.5) * 0.7;
-
-      state.electrons.push({
-        x: w * 0.40,
-        y: hitY + (Math.random()-0.5)*10,
-        vx: speed * stopFactor * (w * 0.0035) * Math.cos(theta),
-        vy: speed * (h * 0.0018) * Math.sin(theta),
-        life: 160 + Math.random()*40,
-      });
-      if(state.electrons.length > 160) state.electrons.shift();
-    }
-
-    function drawBench(ctx, w, h){
-      const cathX = w*0.40;
-      const anodeX = w*0.82;
-      const midY = h*0.50;
-
-      // Source glow
-      const glowCol = lambdaToColor(state.lambda_nm);
-      ctx.save();
-      ctx.globalAlpha = 0.45 * (0.35 + 0.65*(state.intensity/100)) * (0.85 + 0.35*state.pulse);
-      const g = ctx.createRadialGradient(w*0.15, midY, 20, w*0.15, midY, w*0.55);
-      g.addColorStop(0, glowCol);
-      g.addColorStop(1, "transparent");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-
-      // Tube outline
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = Math.max(1.2, w*0.002);
-      ctx.beginPath();
-      const r = Math.min(w,h)*0.07;
-      ctx.roundRect(w*0.10, h*0.16, w*0.82, h*0.68, r);
-      ctx.stroke();
-      ctx.restore();
-
-      // Cathode
-      ctx.save();
-      ctx.fillStyle = "rgba(148,163,184,0.35)";
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(cathX - w*0.02, h*0.24, w*0.04, h*0.52, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      // Anode
-      ctx.save();
-      ctx.fillStyle = "rgba(148,163,184,0.20)";
-      ctx.strokeStyle = "rgba(255,255,255,0.20)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(anodeX - w*0.015, h*0.30, w*0.03, h*0.40, 10);
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-
-      // Circuit and battery icon
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = "rgba(255,255,255,0.18)";
-      ctx.lineWidth = 2;
-
-      ctx.beginPath();
-      ctx.moveTo(cathX, h*0.78);
-      ctx.lineTo(cathX, h*0.86);
-      ctx.lineTo(anodeX, h*0.86);
-      ctx.lineTo(anodeX, h*0.78);
-      ctx.stroke();
-
-      const bx = w*0.61, by = h*0.86;
-      ctx.strokeStyle = "rgba(255,255,255,0.20)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(bx - 14, by - 10);
-      ctx.lineTo(bx - 14, by + 10);
-      ctx.moveTo(bx + 14, by - 6);
-      ctx.lineTo(bx + 14, by + 6);
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(230,237,247,0.82)";
-      ctx.font = `${Math.max(12, w*0.018)}px ui-monospace, Menlo, Consolas`;
-      ctx.fillText(`V_s = ${state.Vs.toFixed(2)} V`, bx - 52, by + 34);
-
-      ctx.restore();
-
-      // Labels
-      ctx.save();
-      ctx.fillStyle = "rgba(230,237,247,0.80)";
-      ctx.font = `${Math.max(12, w*0.020)}px ui-sans-serif, system-ui`;
-      ctx.fillText("Cathode (metal)", cathX - 50, h*0.20);
-      ctx.fillText("Collector", anodeX - 30, h*0.26);
-      ctx.restore();
-
-      return { cathX, anodeX };
-    }
-
-    function drawWaveModel(ctx, w, h, cathX){
-      const col = lambdaToColor(state.lambda_nm);
-      const amp = (state.intensity/100) * (12 + 10*state.pulse);
-
-      // Wavefronts
-      ctx.save();
-      ctx.globalAlpha = 0.75;
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2;
-
-      for(let band=0; band<6; band++){
-        const yBase = h*(0.28 + band*0.085);
-        ctx.beginPath();
-        for(let x=w*0.12; x<cathX; x+=6){
-          const k = (2*Math.PI) / (36 + 0.06*state.lambda_nm);
-          const y = yBase + Math.sin(k*x - performance.now()*0.006) * amp;
-          if(x === w*0.12) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Energy accumulation bar (classical delay narrative)
-      ctx.save();
-      ctx.globalAlpha = 0.95;
-      const x = w*0.12, y = h*0.06, bw = w*0.50, bh = 14;
-
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.strokeStyle = "rgba(255,255,255,0.18)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(x, y, bw, bh, 999);
-      ctx.fill(); ctx.stroke();
-
-      const fill = bw * state.classicalCharge;
-      ctx.fillStyle = "rgba(251,191,36,0.75)";
-      ctx.beginPath();
-      ctx.roundRect(x, y, fill, bh, 999);
-      ctx.fill();
-
-      ctx.fillStyle = "rgba(230,237,247,0.80)";
-      ctx.font = `${Math.max(11, w*0.016)}px ui-monospace, Menlo, Consolas`;
-      ctx.fillText("Classical idea: energy 'builds up' over time...", x, y - 8);
-
-      ctx.restore();
-
-      // Optional: tiny trickle when classical predicts emission (purely for visualisation)
-      // Keep it gentle so it does not look like a correct model.
-      if(state.emitted && Math.random() < 0.08){
-        spawnElectron(h*(0.35 + Math.random()*0.30));
-      }
-    }
-
-    function stepPhotonsAndElectrons(ctx, w, h, cathX, anodeX){
-      const spawnProb = 0.01 + (state.intensity/100) * 0.06;
-      if(Math.random() < spawnProb * (0.85 + 0.4*state.pulse)) spawnPhoton(false);
-
-      for(let i=state.photons.length-1; i>=0; i--){
-        const p = state.photons[i];
-        p.life--;
-
-        p.x += p.vx;
-        p.phase += 0.25;
-
-        ctx.save();
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.75;
-
-        ctx.beginPath();
-        const L = 26;
-        for(let j=0;j<L;j++){
-          const xx = p.x + j;
-          const yy = p.y + Math.sin(p.phase + j*0.35) * 5;
-          if(j===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
-        }
-        ctx.stroke();
-        ctx.restore();
-
-        // Collision at cathode
-        if(p.x >= cathX - 6){
-          // Photon absorbed. Emission depends on photon model threshold.
-          if(state.emitted){
-            spawnElectron(p.y);
-          }
-          state.photons.splice(i,1);
-          continue;
-        }
-
-        if(p.life < 0 || p.x > w){
-          state.photons.splice(i,1);
-        }
-      }
-
-      // Electrons
-      let reached = 0;
-      for(let i=state.electrons.length-1; i>=0; i--){
-        const el = state.electrons[i];
-        el.life--;
-
-        el.x += el.vx;
-        el.y += el.vy;
-        el.y += (Math.random()-0.5)*0.30;
-
-        ctx.save();
-        const alpha = clamp(el.life/200, 0, 1);
-        ctx.globalAlpha = 0.85 * alpha;
-        ctx.fillStyle = "rgba(251,191,36,0.95)";
-        ctx.shadowColor = "rgba(251,191,36,0.45)";
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.arc(el.x, el.y, 3.5, 0, Math.PI*2);
-        ctx.fill();
-        ctx.restore();
-
-        if(el.x >= anodeX - 6){
-          reached++;
-          state.electrons.splice(i,1);
-          continue;
-        }
-
-        if(el.life < 0 || el.y < 0 || el.y > h || el.x > w){
-          state.electrons.splice(i,1);
-        }
-      }
-
-      return reached;
-    }
-
-    /* ----------------------------------------------------------------------
-       5) GRAPH DRAWING
-       ---------------------------------------------------------------------- */
-
-    function drawAxes(ctx, w, h, pad, xLabel, yLabel){
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.strokeStyle = "rgba(255,255,255,0.10)";
-      ctx.lineWidth = 1;
-
-      const step = Math.max(28, Math.floor((w - 2*pad)/9));
-      for(let x=pad; x<=w-pad; x+=step){
-        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h-pad); ctx.stroke();
-      }
-      const stepy = Math.max(28, Math.floor((h - 2*pad)/6));
-      for(let y=pad; y<=h-pad; y+=stepy){
-        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w-pad, y); ctx.stroke();
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.strokeStyle = "rgba(230,237,247,0.45)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pad, h-pad);
-      ctx.lineTo(w-pad, h-pad);
-      ctx.moveTo(pad, h-pad);
-      ctx.lineTo(pad, pad);
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(230,237,247,0.82)";
-      ctx.font = `${Math.max(11, w*0.03)}px ui-sans-serif, system-ui`;
-      ctx.fillText(xLabel, w*0.52, h - 10);
-
-      ctx.save();
-      ctx.translate(14, h*0.52);
-      ctx.rotate(-Math.PI/2);
-      ctx.fillText(yLabel, 0, 0);
-      ctx.restore();
-
-      ctx.restore();
-    }
-
-    function drawGraphs(){
-      const a = resizeCanvasToDisplaySize(gKE);
-      const b = resizeCanvasToDisplaySize(gIV);
-
-      // KE vs f
-      {
-        const w = a.w, h = a.h;
-        const pad = Math.max(34, Math.floor(Math.min(w,h)*0.13));
-        kctx.clearRect(0,0,w,h);
-
-        drawAxes(kctx, w, h, pad, "frequency f (THz)", "KE_max (eV)");
-
-        const m = h_eVs * 1e12; // eV per THz
-
-        const fMin = 200;
-        const fMax = 1600;
-        const yMin = -state.phi_eV * 1.05;
-        const yMax = 5.2;
-
-        const mapX = (fTHz) => pad + ((fTHz - fMin) / (fMax - fMin)) * (w - 2*pad);
-        const mapY = (ke)   => (h - pad) - ((ke - yMin) / (yMax - yMin)) * (h - 2*pad);
-
-        // Einstein test line (shown in both modes, but conceptually "photon law")
-        kctx.save();
-        kctx.strokeStyle = "rgba(34,211,238,0.90)";
-        kctx.lineWidth = 2.5;
-        kctx.beginPath();
-        for(let fTHz=fMin; fTHz<=fMax; fTHz+=10){
-          const ke = m*fTHz - state.phi_eV;
-          const x = mapX(fTHz);
-          const y = mapY(ke);
-          if(fTHz===fMin) kctx.moveTo(x,y); else kctx.lineTo(x,y);
-        }
-        kctx.stroke();
-        kctx.restore();
-
-        const f0 = state.phi_eV / m; // THz
-        kctx.save();
-        kctx.strokeStyle = "rgba(230,237,247,0.35)";
-        kctx.setLineDash([6,6]);
-        kctx.beginPath();
-        kctx.moveTo(mapX(f0), h-pad);
-        kctx.lineTo(mapX(f0), pad);
-        kctx.stroke();
-        kctx.setLineDash([]);
-        kctx.fillStyle = "rgba(230,237,247,0.78)";
-        kctx.font = `${Math.max(11, w*0.03)}px ui-monospace, Menlo, Consolas`;
-        kctx.fillText("f0", mapX(f0)+6, h-pad-8);
-        kctx.restore();
-
-        kctx.save();
-        for(const p of state.pointsKE){
-          const x = mapX(p.fTHz);
-          const y = mapY(p.ke);
-          kctx.fillStyle = p.ke > 0 ? "rgba(52,211,153,0.95)" : "rgba(251,113,133,0.95)";
-          kctx.beginPath();
-          kctx.arc(x, y, 4.2, 0, Math.PI*2);
-          kctx.fill();
-        }
-        kctx.restore();
-
-        const fNow = state.f_Hz/1e12;
-        const keNow = state.KEmax_eV > 0 ? state.KEmax_eV : 0;
-        kctx.save();
-        kctx.fillStyle = "rgba(251,191,36,0.95)";
-        kctx.strokeStyle = "rgba(0,0,0,0.35)";
-        kctx.lineWidth = 2;
-        kctx.beginPath();
-        kctx.arc(mapX(fNow), mapY(keNow), 7.2, 0, Math.PI*2);
-        kctx.fill(); kctx.stroke();
-        kctx.restore();
-
-        kctx.save();
-        kctx.fillStyle = "rgba(230,237,247,0.75)";
-        kctx.font = `${Math.max(11, w*0.028)}px ui-sans-serif, system-ui`;
-        kctx.fillText(`Gradient ≈ ${m.toFixed(3)} eV/THz (i.e. h)`, pad, pad - 10);
-        kctx.restore();
-      }
-
-      // I vs V
-      {
-        const w = b.w, h = b.h;
-        const pad = Math.max(34, Math.floor(Math.min(w,h)*0.13));
-        ivctx.clearRect(0,0,w,h);
-
-        drawAxes(ivctx, w, h, pad, "stopping potential V (V)", "photocurrent (a.u.)");
-
-        const VMin = 0;
-        const VMax = 4.0;
-        const IMin = 0;
-        const IMax = 2.0;
-
-        const mapX = (V) => pad + ((V - VMin)/(VMax-VMin))*(w-2*pad);
-        const mapY = (I) => (h-pad) - ((I - IMin)/(IMax-IMin))*(h-2*pad);
-
-        ivctx.save();
-        ivctx.strokeStyle = "rgba(167,139,250,0.90)";
-        ivctx.lineWidth = 2.5;
-        ivctx.beginPath();
-        for(let V=VMin; V<=VMax; V+=0.04){
-          let I;
-          if(!state.emitted){
-            I = 0;
-          }else{
-            const frac = 1 - (V / Math.max(1e-9, state.Vstop));
-            I = state.I_sat * clamp(frac, 0, 1);
-          }
-          const x = mapX(V);
-          const y = mapY(I);
-          if(V===VMin) ivctx.moveTo(x,y); else ivctx.lineTo(x,y);
-        }
-        ivctx.stroke();
-        ivctx.restore();
-
-        if(state.emitted){
-          ivctx.save();
-          ivctx.strokeStyle = "rgba(230,237,247,0.35)";
-          ivctx.setLineDash([6,6]);
-          const x = mapX(clamp(state.Vstop, VMin, VMax));
-          ivctx.beginPath();
-          ivctx.moveTo(x, h-pad);
-          ivctx.lineTo(x, pad);
-          ivctx.stroke();
-          ivctx.setLineDash([]);
-          ivctx.fillStyle = "rgba(230,237,247,0.78)";
-          ivctx.font = `${Math.max(11, w*0.03)}px ui-monospace, Menlo, Consolas`;
-          ivctx.fillText("V_s", x+6, h-pad-8);
-          ivctx.restore();
-        }
-
-        ivctx.save();
-        for(const p of state.pointsIV){
-          const x = mapX(p.V);
-          const y = mapY(p.I);
-          ivctx.fillStyle = p.I > 0 ? "rgba(52,211,153,0.95)" : "rgba(251,113,133,0.95)";
-          ivctx.beginPath();
-          ivctx.arc(x, y, 3.8, 0, Math.PI*2);
-          ivctx.fill();
-        }
-        ivctx.restore();
-
-        ivctx.save();
-        ivctx.fillStyle = "rgba(251,191,36,0.95)";
-        ivctx.strokeStyle = "rgba(0,0,0,0.35)";
-        ivctx.lineWidth = 2;
-        ivctx.beginPath();
-        ivctx.arc(mapX(state.Vs), mapY(state.Iph), 7.2, 0, Math.PI*2);
-        ivctx.fill(); ivctx.stroke();
-        ivctx.restore();
-      }
-    }
-
-    /* ----------------------------------------------------------------------
-       6) MAIN LOOP
-       ---------------------------------------------------------------------- */
-
-    function loop(){
-      const { w, h } = resizeCanvasToDisplaySize(sim);
-      sctx.clearRect(0,0,w,h);
-
-      if(state.pulse > 0){
-        state.pulse = Math.max(0, state.pulse - 0.018);
-      }
-
-      const { cathX, anodeX } = drawBench(sctx, w, h);
-
-      if(state.mode === "wave"){
-        drawWaveModel(sctx, w, h, cathX);
-      }else{
-        stepPhotonsAndElectrons(sctx, w, h, cathX, anodeX);
-      }
-
-      // Meter connected to modelled current (not particle counts)
-      const I = state.Iph; // 0..~1.8
-      sctx.save();
-      const meterX = w*0.86, meterY = h*0.10, meterW = w*0.10, meterH = h*0.30;
-
-      sctx.fillStyle = "rgba(0,0,0,0.25)";
-      sctx.strokeStyle = "rgba(255,255,255,0.14)";
-      sctx.lineWidth = 1.5;
-      sctx.beginPath();
-      sctx.roundRect(meterX, meterY, meterW, meterH, 16);
-      sctx.fill(); sctx.stroke();
-
-      sctx.fillStyle = "rgba(230,237,247,0.82)";
-      sctx.font = `${Math.max(11, w*0.018)}px ui-monospace, Menlo, Consolas`;
-      sctx.fillText("I", meterX + 10, meterY + 22);
-
-      const fillH = clamp(I / 2.0, 0, 1) * (meterH - 44);
-      sctx.fillStyle = I>0 ? "rgba(52,211,153,0.85)" : "rgba(251,113,133,0.45)";
-      sctx.beginPath();
-      sctx.roundRect(meterX + 12, meterY + meterH - 18 - fillH, meterW - 24, fillH, 999);
-      sctx.fill();
-
-      if(I>0){
-        sctx.globalAlpha = 0.45;
-        sctx.shadowColor = "rgba(52,211,153,0.6)";
-        sctx.shadowBlur = 18;
-        sctx.fillRect(meterX + 12, meterY + meterH - 18 - fillH, meterW - 24, fillH);
-      }
-      sctx.restore();
-
-      if(state.mode === "photon" && Math.random() < 0.02){
-        sampleGraphs();
-        drawGraphs();
-      }
-
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener("resize", () => {
-      drawGraphs();
-    });
-
-    updateAll();
-    drawGraphs();
-    loop();
-  </script>
+  };
+  if (S.allMetals) METALS.forEach(m => line(m.phi, false));
+  if (S.model === "photon"){
+    line(S.phi, true);
+    const f = freq(), m = photon(), x = X(Math.min(f, fMax));
+    ctx.fillStyle = "#FFCC66"; ctx.beginPath(); ctx.arc(x, Y(m.ek), 5 * d, 0, 2 * Math.PI); ctx.fill();
+  } else {
+    ctx.fillStyle = "#FFCC66"; ctx.textAlign = "center";
+    ctx.fillText("wave model: Ek depends on intensity, not frequency", (L + R) / 2, Y(4));
+    const m = wave(); if (m.emits){ ctx.beginPath(); ctx.arc(X(Math.min(freq(), fMax)), Y(m.ek), 5 * d, 0, 2 * Math.PI); ctx.fill(); }
+  }
+}
+
+/* 7b. Photocurrent against stopping potential, 0 to 5 V */
+function drawIV(){
+  const c = $("gIV"), ctx = c.getContext("2d"), d = fit(c); if (!d) return;
+  const W = c.width, Hh = c.height, L = 46 * d, R = W - 12 * d, T = 28 * d, B = Hh - 36 * d;
+  ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, W, Hh);
+  const m = model(), Iref = YIELD * P_MAX / (H * C / 700e-9) * E_CH;       // largest possible saturation current
+  const X = v => L + (R - L) * v / 5, Y = i => B - (B - T) * i / Iref;
+  ctx.fillStyle = "rgba(170,183,223,0.85)"; ctx.font = `${10 * d}px Inter, system-ui, sans-serif`; ctx.textAlign = "center";
+  for (let v = 0; v <= 5; v++) ctx.fillText(v, X(v), B + 14 * d);
+  axes(ctx, d, L, R, T, B, "stopping potential V / V", "current");
+  ctx.strokeStyle = "#7CFFB2"; ctx.lineWidth = 2 * d; ctx.beginPath();
+  for (let k = 0; k <= 200; k++){ const v = 5 * k / 200, y = Y(m.IatV(v)); k ? ctx.lineTo(X(v), y) : ctx.moveTo(X(v), y); }
+  ctx.stroke();
+  if (m.emits && m.Vs <= 5){
+    ctx.fillStyle = "#7CFFB2"; ctx.textAlign = "left";
+    ctx.fillText(`Vs = ${m.Vs.toFixed(2)} V`, X(m.Vs) + 6 * d, B - 8 * d);
+  }
+  ctx.fillStyle = "#FFCC66"; ctx.beginPath(); ctx.arc(X(S.V), Y(m.I), 5 * d, 0, 2 * Math.PI); ctx.fill();
+}
+
+/* ============================================================================
+   8. READOUT
+============================================================================ */
+function updateReadout(){
+  const sym = t => `<span class="sym">${t}</span>`, val = t => `<span class="val">${t}</span>`;
+  const items = [], add = (h, c = "") => items.push(`<span class="item ${c}">${h}</span>`);
+  const f = freq(), m = model();
+  add(`${sym("λ")} = ${val(S.lam + " nm")}${S.lam < 380 ? " (ultraviolet)" : ""}`);
+  add(`${sym("f")} = ${val((f / 1e15).toFixed(2) + " × 10¹⁵ Hz")}`);
+  add(`photon energy ${sym("hf")} = ${val(photonEV().toFixed(2) + " eV")}`);
+  add(`${sym("φ")} = ${val(S.phi.toFixed(2) + " eV")}`);
+  if (S.model === "photon"){
+    if (m.emits){
+      add(`${sym("E")}<sub>k(max)</sub> = ${val(m.ek.toFixed(2) + " eV")}`);
+      add(`${sym("V")}<sub>s</sub> = ${val(m.Vs.toFixed(2) + " V")}`);
+    } else add(`below the threshold frequency ${val((thresholdF() / 1e15).toFixed(2) + " × 10¹⁵ Hz")}: no electrons, however bright the light`, "warn");
+  } else {
+    add(m.emits ? `wave model prediction (wrong): electrons out after a delay, with energy set by intensity (${val(m.ek.toFixed(2) + " eV")})` : `wave model prediction (wrong): energy building up, electrons soon at any frequency (${Math.round(100 * S.waveStore)}%)`, "warn");
+  }
+  $("readout").innerHTML = items.join("");
+}
+
+/* ============================================================================
+   9. CONTROLS AND PRESETS
+============================================================================ */
+function sync(){
+  $("lam").value = S.lam; $("int").value = S.int; $("V").value = S.V; $("phi").value = S.phi; $("allMetals").checked = S.allMetals;
+  $("oLam").textContent = `${S.lam} nm`; $("oInt").textContent = `${S.int}%`; $("oV").textContent = `${S.V.toFixed(2)} V`;
+  $("oPhi").textContent = `${S.phi.toFixed(2)} eV`;
+  document.querySelectorAll("#segModel button").forEach(b => b.classList.toggle("on", b.dataset.v === S.model));
+  document.querySelectorAll("#metalRow .chip").forEach(b => b.classList.toggle("on", b.dataset.k === S.metal));
+}
+$("lam").oninput = e => { S.lam = +e.target.value; sync(); };
+$("int").oninput = e => { S.int = +e.target.value; sync(); };
+$("V").oninput = e => { S.V = +e.target.value; sync(); };
+$("phi").oninput = e => { S.phi = +e.target.value; S.metal = "Custom"; sync(); };
+$("allMetals").onchange = e => { S.allMetals = e.target.checked; };
+document.querySelectorAll("#segModel button").forEach(b => b.onclick = () => { S.model = b.dataset.v; S.waveStore = 0; S.photons = []; S.electrons = []; sync(); });
+METALS.forEach(m => {
+  const b = document.createElement("button"); b.className = "chip"; b.dataset.k = m.name; b.textContent = `${m.name} (${m.phi} eV)`;
+  b.onclick = () => { S.metal = m.name; S.phi = m.phi; S.electrons = []; sync(); };
+  $("metalRow").appendChild(b);
+});
+const PRESETS = [
+  ["Zinc in ultraviolet", { model:"photon", metal:"Zinc", phi:4.3, lam:250, int:60, V:0 }],
+  ["Zinc in bright red light: nothing", { model:"photon", metal:"Zinc", phi:4.3, lam:650, int:100, V:0 }],
+  ["Caesium in blue light", { model:"photon", metal:"Caesium", phi:2.1, lam:450, int:60, V:0 }],
+  ["Find the stopping potential", { model:"photon", metal:"Sodium", phi:2.3, lam:300, int:80, V:1.5 }],
+  ["What the wave model predicted", { model:"wave", metal:"Zinc", phi:4.3, lam:650, int:80, V:0 }],
+];
+PRESETS.forEach(([name, s]) => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.onclick = () => { Object.assign(S, s); S.waveStore = 0; S.photons = []; S.electrons = []; sync(); };
+  $("presets").appendChild(b);
+});
+
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { effect:"content/the-effect.html", photons:"content/why-photons.html",
+                    misconceptions:"content/misconceptions.html", exam:"content/exam-questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+}));
+
+/* ============================================================================
+   11. START-UP AND MAIN LOOP
+============================================================================ */
+sync();
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
+  updateReadout(); drawCell(dt); drawKE(); drawIV();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
