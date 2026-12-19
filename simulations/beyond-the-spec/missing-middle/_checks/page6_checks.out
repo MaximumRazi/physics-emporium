@@ -1,0 +1,21 @@
+GM_sun/c^3 = 4.9264e-06 s
+eq 6.6: f_ISCO = 4396 Hz x (Msun/M); c^3/(GM) = 2.030e+05 Hz
+  M=65: f_ISCO = 67.6 Hz
+  M=151: f_ISCO = 29.1 Hz
+  M=240: f_ISCO = 18.3 Hz
+  M=440: f_ISCO = 9.99 Hz
+  M=1000: f_ISCO = 4.4 Hz
+  M=4400: f_ISCO = 0.999 Hz
+  M=10000: f_ISCO = 0.44 Hz
+  M=100000: f_ISCO = 0.044 Hz
+  M=1e+06: f_ISCO = 0.0044 Hz
+GW150914: Mc = 28.1, f_ISCO = 67.6 Hz, time from 35 Hz to merger = 0.19 s = 6.02e-09 yr, cycles = 10.6
+GW150914 from 10 Hz: Mc = 28.1, f_ISCO = 67.6 Hz, time from 10 Hz to merger = 5.37 s = 1.7e-07 yr, cycles = 85.9
+GW190521: Mc = 65.1, f_ISCO = 29.1 Hz, time from 10 Hz to merger = 1.32 s = 4.19e-08 yr, cycles = 21.2
+1000+1000: Mc = 870.6, f_ISCO = 2.2 Hz, time from 10 Hz to merger = 0.0176 s = 5.56e-10 yr, cycles = 0.281
+1000+1000 LISA 1mHz: Mc = 870.6, f_ISCO = 2.2 Hz, time from 0.001 Hz to merger = 8.15e+08 s = 25.8 yr, cycles = 1.3e+06
+1e3 into 1e6: Mc = 15845.8, f_ISCO = 0.00439 Hz, time from 0.0001 Hz to merger = 3e+09 s = 95.2 yr, cycles = 4.81e+05
+1e5+1e5 from 1e-4: Mc = 87055.1, f_ISCO = 0.022 Hz, time from 0.0001 Hz to merger = 1.76e+08 s = 5.56 yr, cycles = 2.81e+04
+GW150914 radiated 3.0/65 = 4.6% ; energy = 5.36e+47 J
+LIGO arm 4 km, h = 1e-21: dL = hL/2 = 2.0e-18 m; proton diameter ~1.7e-15 m -> ratio 850
+f_ISCO reaches 10 Hz at M = 440 Msun; reaches 1 Hz at 4396 Msun

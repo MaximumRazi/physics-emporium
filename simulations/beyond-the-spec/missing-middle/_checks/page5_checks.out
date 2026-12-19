@@ -1,0 +1,27 @@
+theta_E (M=1, D=1 Gpc) = 2.85 microarcsec
+theta_E (M=100, D=1 Gpc) = 28.54 microarcsec
+theta_E (M=200, D=1 Gpc) = 40.36 microarcsec
+theta_E (M=55000, D=1 Gpc) = 669.30 microarcsec
+theta_E (M=1e+06, D=1 Gpc) = 2853.88 microarcsec
+eq 6.9 coefficient check: 0.03 mas for 100 Msun -> 0.029 mas
+4G(1+z)M/c^3 for 5.5e4 Msun = 1.084 s
+  y=0.2: delay 0.434 s, flux ratio 1.49
+  y=0.5: delay 1.095 s, flux ratio 2.69
+  y=1.0: delay 2.255 s, flux ratio 6.85
+light deflection at Sun's limb: 4GM/(c^2 R) = 1.75 arcsec (Newtonian half = 0.88)
+r/rc=0.1: dlnrho/dlnr = -1.27
+r/rc=1: dlnrho/dlnr = -2.00
+r/rc=10: dlnrho/dlnr = -2.73
+r/rc=100: dlnrho/dlnr = -3.29
+Omega_c = 0.120/h^2 = 0.264; Omega_b = 0.0224/h^2 = 0.049; Omega_m = 0.315
+instantaneous reionisation at z=6: tau = 0.038
+instantaneous reionisation at z=7.7: tau = 0.054
+instantaneous reionisation at z=10: tau = 0.078
+instantaneous reionisation at z=15: tau = 0.139
+instantaneous reionisation at z=17: tau = 0.167
+3.8e4 / SMBH density ~4e5 Msun/Mpc^3 = 0.10
+M(<8 kpc) from v=220 km/s: 9.00e+10 Msun; at 50 kpc if flat: 5.63e+11
+M=1e+04: f from 6.2 (linear in f) < 1.00e+00;  eq 6.3 gives < 3.00e-01
+M=1e+05: f from 6.2 (linear in f) < 3.33e-01;  eq 6.3 gives < 3.00e-02
+M=1e+06: f from 6.2 (linear in f) < 3.33e-03;  eq 6.3 gives < 3.00e-03
+6.2 linear-f limit crosses f=1 at M = 5.77e+04 Msun; Carr et al 2021 middle regime (M/4e4)^-2

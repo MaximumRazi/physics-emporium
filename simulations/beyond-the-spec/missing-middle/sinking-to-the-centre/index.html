@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sinking to the centre · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 7
+  “Sinking to the centre”, from Appendix A (Dynamical Friction) of
+  S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+  University of London, 2006 (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATION       Sinking to the centre: orbit of a point mass in a singular
+                   isothermal galaxy (v_c = 220 km/s) with Chandrasekhar's drag
+                   (equation A.18 with 4π, σ = v_c/√2), RK4; compared with the
+                   dissertation's A.24, r(t) = r_i √(1 − t/t_fric).
+  CHECKS           _checks/page7_checks.py: erf(1) − (2/√π)e⁻¹ = 0.4276;
+                   A.24 coefficient 2.66 × 10¹¹ yr; numerical orbit (10⁷ M☉,
+                   2 kpc, ln Λ = 8) sinks in 2924 Myr, A.24 gives 2924 Myr.
+
+  FILE LAYOUT      1. Styles  2. Page  3. Sinking simulation  4. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage.two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; height:min(58vh, 420px); min-height:320px; }
+  .sim .stage .panel{ height:100%; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
+  @media (max-width:760px){ .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:330px 250px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
+</style>
+<script defer src="../series.js"></script>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 7</span></div>
+
+  <div class="series">The Missing Middle · page 7 of 8</div>
+  <h1>Sinking to the centre</h1>
+  <p class="standfirst">A heavy object moving through a crowd of stars is slowed down, even though nothing touches it. The stars it pulls on gather behind it, and their gravity drags it back. This “dynamical friction” is why heavy things end up in the middle: black holes in clusters, clusters in galaxies, and intermediate-mass black holes beside supermassive ones.</p>
+  <div class="byline">From Appendix A of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. A wake that pulls back</option>
+      <option value="s2">2. One encounter</option>
+      <option value="s3">3. Adding up the crowd</option>
+      <option value="s4">4. Spiralling in</option>
+      <option value="s5">5. Why it matters for IMBHs</option>
+      <option value="s6">6. Twenty years on</option>
+      <option value="s7">7. Check yourself</option>
+    </select></div>
+  </div>
+
+  <p style="margin-top:18px">Every page of this series has leaned on one result: heavy objects sink. Page 2 had black holes settling into the cores of clusters; page 5 ruled out intermediate-mass black holes as dark matter because too many would have sunk into the Galaxy’s centre; page 6 had them spiralling into supermassive black holes. This page derives the result, following the dissertation’s appendix, and then watches it happen.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. A wake that pulls back</h2>
+  <p>Picture a heavy body of mass \(M\) moving at speed \(v\) through a sea of much lighter stars. As it passes, each star is pulled towards it and swings round behind it. By the time the stars have gathered, the body has moved on, so the extra density of stars sits <i>behind</i> it, like the wake behind a boat. The wake’s gravity pulls the body backwards: a drag force, with no contact at all.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 230" role="img" aria-label="A heavy body moving to the right through a field of stars. Stars ahead are evenly spread; behind it they are bunched into a denser wake, and an arrow shows the wake's gravity pulling the body backwards.">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#cdd3df"/></marker>
+      <marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#ff8a7a"/></marker></defs>
+    <g id="stars"></g>
+    <circle cx="430" cy="115" r="13" fill="#000" stroke="#ffb066" stroke-width="2"/>
+    <line x1="448" y1="115" x2="520" y2="115" stroke="#cdd3df" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="525" y="111" fill="#cdd3df" font-size="12">motion</text>
+    <line x1="412" y1="115" x2="350" y2="115" stroke="#ff8a7a" stroke-width="2.5" marker-end="url(#ar2)"/>
+    <text x="300" y="200" fill="#ff8a7a" font-size="12" text-anchor="middle">denser wake behind: its gravity pulls back</text>
+    <text x="580" y="200" fill="#9fd0ff" font-size="12" text-anchor="middle">undisturbed stars ahead</text>
+  </svg>
+  <figcaption>Dynamical friction. The body’s own gravity gathers stars behind it; the gathered stars pull it back. (Schematic: the wake is exaggerated.)</figcaption>
+  </figure>
+
+  <p>How big is the force? A rough estimate catches the essentials. The body gathers stars from within the distance at which its gravity can bend their paths noticeably, roughly where its escape speed matches \(v\): \(r_{\text{acc}} \approx GM/v^2\). The wake’s extra mass is about the background density \(\rho\) times that volume, \(\rho\,r_{\text{acc}}^3\), and it sits about \(r_{\text{acc}}\) behind. So the drag is about</p>
+  <div class="eq">\( F \approx \dfrac{G M\,(\rho\,r_{\text{acc}}^3)}{r_{\text{acc}}^2} = G M \rho\, r_{\text{acc}} = \dfrac{G^2M^2\rho}{v^2} \)</div>
+  <p>The full calculation, below, adds a factor of about \(4\pi\ln\Lambda\), where \(\ln\Lambda\) is typically 5 to 15, but the shape is right. Three features matter:</p>
+  <ul>
+    <li><b>\(F \propto M^2\)</b>: a heavier body gathers a bigger wake, and the wake pulls on a bigger mass. Its deceleration \(F/M \propto M\), so heavier objects slow down faster. Single stars hardly notice; a black hole of 10 000 solar masses does.</li>
+    <li><b>\(F \propto \rho\)</b>: the denser the crowd, the stronger the drag.</li>
+    <li><b>\(F \propto 1/v^2\)</b>: slow bodies have time to build a big wake. This is the opposite of air resistance, which grows with speed.</li>
+  </ul>
+
+  <div class="watch"><b>Watch out.</b> Nothing collides and nothing is lost to heat. The body hands momentum and energy to the stars through gravity alone: the stars end up moving a little faster on average, and the body a little slower. Total momentum and energy are conserved.</div>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. One encounter</h2>
+  <p>The dissertation builds the full result from a single encounter between the heavy body and one star of mass \(m\). Two bodies attracting each other is a problem you can reduce to one: follow the star’s position relative to the body, and treat it as a single particle moving under a central force from a fixed mass \(M + m\). It travels on a hyperbola, entering with speed \(V_0\) and leaving with the same speed in a new direction, turned through some angle.</p>
+  <p>The closer the pass, the bigger the turn. A natural scale for “close” is the distance at which the turn is a right angle:</p>
+  <div class="eq">\( b_{90} = \dfrac{G(M+m)}{V_0^2} \)</div>
+  <p>The relative velocity’s component along the original direction falls by</p>
+  <div class="eq">\( \Delta V_\parallel = \dfrac{2V_0}{1 + b^2/b_{90}^2} \)</div>
+  <p>where \(b\) is the impact parameter (how far off a direct hit the star was aimed). Momentum is conserved, so the heavy body’s own velocity changes by the fraction \(m/(M+m)\) of this, along its direction of travel: a tiny slowing down. Sideways kicks from different stars point in random directions and cancel; the slowing always points backwards, and adds up.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Where \(\Delta V_\parallel\) comes from</summary>
+    <p>The relative orbit is a conic: \(1/r = C\cos(\psi - \psi_0) + G(M+m)/L^2\), with angular momentum per unit mass \(L = bV_0\). Far away before the encounter, \(\psi = 0\) and \(dr/dt = -V_0\), which fixes \(\tan\psi_0 = -bV_0^2/G(M+m)\). Closest approach is at \(\psi = \psi_0\), and the orbit is symmetric about it, so the deflection is \(\theta = 2\psi_0 - \pi\). The loss of forward velocity is</p>
+    <div class="eq">\( \Delta V_\parallel = V_0(1-\cos\theta) = V_0(1+\cos2\psi_0) = \dfrac{2V_0}{1+\tan^2\psi_0} = \dfrac{2V_0}{1 + b^2V_0^4/G^2(M+m)^2} \)</div>
+    <p>using \(1 + \cos2\psi_0 = 2\cos^2\psi_0 = 2/(1+\tan^2\psi_0)\). Writing \(b_{90} = G(M+m)/V_0^2\) gives the form above: a direct hit (\(b = 0\)) reverses the relative motion, a pass at \(b = b_{90}\) turns it through 90°, and distant passes barely deflect it.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Adding up the crowd</h2>
+  <p>To get the total drag, add up the slowing from every star the body meets each second. Stars at impact parameters between \(b\) and \(b + db\) sweep through a ring of area \(2\pi b\,db\), and at speed \(V_0\) the number arriving per second is that area × \(V_0\) × their number density. Adding up over all impact parameters, from 0 to a largest distance \(b_{\max}\) (about the size of the system), gives a logarithm,</p>
+  <div class="eq">\( \ln\Lambda, \qquad \Lambda = \dfrac{b_{\max}V_0^2}{G(M+m)} = \dfrac{b_{\max}}{b_{90}} \)</div>
+  <p>the same “Coulomb logarithm” that appeared in the relaxation time on page 2: each factor of ten in distance contributes equally, so distant encounters matter as much as close ones. Then, because the stars themselves move at different speeds, add up over all their velocities. Only stars moving slower than the body contribute to the drag (a result like Newton’s shell theorem, but in velocity space). For a heavy body moving through stars with a Maxwell–Boltzmann distribution of speeds, this gives <b>Chandrasekhar’s dynamical friction formula</b>:</p>
+  <div class="eq">\( \dfrac{d\mathbf v_M}{dt} = -\dfrac{4\pi G^2M\rho\ln\Lambda}{v_M^3}\left[\text{erf}(X) - \dfrac{2X}{\sqrt\pi}e^{-X^2}\right]\mathbf v_M, \qquad X = \dfrac{v_M}{\sqrt2\,\sigma} \)</div>
+  <p>The bracket is the fraction of stars slow enough to help, between 0 and 1. Compare it with the estimate in section 1: \(F = Ma \sim 4\pi\ln\Lambda\,G^2M^2\rho/v^2\) times that fraction.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> The two integrals</summary>
+    <p><b>Over impact parameter.</b> \(\displaystyle\int_0^{b_{\max}}\dfrac{2\pi b\,db}{1+b^2/b_{90}^2} = \pi b_{90}^2\ln(1+\Lambda^2) \approx 2\pi b_{90}^2\ln\Lambda\) for large \(\Lambda\). Multiplying by \(\Delta v_M = \tfrac{m}{M+m}\cdot2V_0\) per encounter and \(V_0\,f\,d^3v_m\) encounters per unit area per second gives an acceleration proportional to \((\mathbf v_m - \mathbf v_M)/|\mathbf v_m - \mathbf v_M|^3\): an inverse-square law in velocity space.</p>
+    <p><b>Over velocities.</b> That inverse-square form means the total is like the gravitational field at the point \(\mathbf v_M\) of a “mass density” \(4\pi\ln\Lambda\,Gm(M+m)f(\mathbf v_m)\). For an isotropic distribution, Newton’s shell theorem says only the “mass” at speeds below \(v_M\) counts. For a Maxwellian of dispersion \(\sigma\), the fraction of stars slower than \(v_M\) is \(\text{erf}(X) - (2X/\sqrt\pi)e^{-X^2}\).</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section A.1: the Chandrasekhar formula</summary>
+    <p>The reduced particle moves on \(1/r = C\cos(\psi-\psi_0) + G(M+m)/L^2\) (A.1) with \(L = r^2\dot\psi = bV_0\) (A.2); the asymptotic conditions give \(\tan\psi_0 = -bV_0^2/G(M+m)\) (A.4), the deflection is \(\theta_{\text{def}} = 2\psi_0 - \pi\), and</p>
+    <div class="eq">\( |\Delta\mathbf V_\parallel| = V_0(1-\cos\theta_{\text{def}}) = 2V_0\left(1 + \dfrac{b^2V_0^4}{G^2(M+m)^2}\right)^{-1} \quad\text{(A.5–A.7)} \)</div>
+    <p>With \(\Delta\mathbf v_M = \tfrac{m}{M+m}\Delta\mathbf V\) (A.8), and the perpendicular kicks summing to zero in the Jeans approximation, \(M\) suffers a steady deceleration. Encounters occur at a rate \(2\pi b\,db\,V_0f(\mathbf v)\,d^3v_m\) (A.10); integrating over \(b\) up to \(b_{\max}\) gives</p>
+    <div class="eq">\( \left.\dfrac{d\mathbf v_M}{dt}\right|_{\mathbf v_m} = 2\pi\ln(1+\Lambda^2)\,G^2m(M+m)\,f\,d^3v_m\,\dfrac{\mathbf v_m - \mathbf v_M}{|\mathbf v_m - \mathbf v_M|^3}, \qquad \Lambda \equiv \dfrac{b_{\max}V_0^2}{G(M+m)} \quad\text{(A.12, A.13)} \)</div>
+    <p>With \(\tfrac12\ln(1+\Lambda^2) \approx \ln\Lambda\), this is the field of the velocity-space “mass density” \(4\pi\ln\Lambda\,Gm(M+m)f\) (A.14); for an isotropic distribution Newton’s theorem gives the Chandrasekhar formula (A.15):</p>
+    <div class="eq">\( \dfrac{d\mathbf v_M}{dt} = -16\pi^2\ln\Lambda\,G^2m(M+m)\left(\int_0^{v_M}f(v_m)\,v_m^2\,dv_m\right)\dfrac{\mathbf v_M}{v_M^3} \)</div>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. Spiralling in</h2>
+  <p>Now put the heavy body, say a globular cluster or an intermediate-mass black hole, on a circular orbit inside a galaxy. Model the galaxy as an <b>isothermal sphere</b>, whose density falls as \(1/r^2\) and whose circular speed \(v_c\) is the same at every radius (the flat rotation curve of page 5):</p>
+  <div class="eq">\( \rho(r) = \dfrac{v_c^2}{4\pi Gr^2} \)</div>
+  <p>Its stars have dispersion \(\sigma = v_c/\sqrt2\), so a body moving at \(v_c\) has \(X = 1\) and the bracket is \(\text{erf}(1) - (2/\sqrt\pi)e^{-1} = 0.428\). Putting \(\rho\) into Chandrasekhar’s formula, the drag is</p>
+  <div class="eq">\( F \approx -0.428\,\ln\Lambda\,\dfrac{GM^2}{r^2} \)</div>
+  <p>The force acts backwards along the orbit, so it removes angular momentum. The angular momentum per unit mass is \(j = rv_c\), and torque = rate of change of angular momentum:</p>
+  <div class="eq">\( \dfrac{d(rv_c)}{dt} = \dfrac{Fr}{M} \quad\Rightarrow\quad v_c\dfrac{dr}{dt} = -0.428\,\ln\Lambda\,\dfrac{GM}{r} \quad\Rightarrow\quad r\,\dfrac{dr}{dt} = -0.428\,\ln\Lambda\,\dfrac{GM}{v_c} \)</div>
+  <p>Because \(v_c\) is the same everywhere, the body keeps moving at \(v_c\) and simply drifts inwards. The right-hand side is constant, so separating the variables and integrating from \(r_i\) at \(t = 0\) to the centre:</p>
+  <div class="eq">\( \int_{r_i}^{0} r\,dr = -0.428\,\ln\Lambda\,\dfrac{GM}{v_c}\int_0^{t}dt \quad\Rightarrow\quad t_{\text{fric}} = \dfrac{1.17\,v_cr_i^2}{GM\ln\Lambda} \)</div>
+  <p>and along the way \(r(t) = r_i\sqrt{1 - t/t_{\text{fric}}}\). In numbers:</p>
+  <div class="eq">\( t_{\text{fric}} \approx \dfrac{2.6\times10^{11}\ \text{yr}}{\ln\Lambda}\left(\dfrac{r_i}{2\ \text{kpc}}\right)^2\left(\dfrac{v_c}{250\ \text{km s}^{-1}}\right)\left(\dfrac{10^6\,M_\odot}{M}\right) \)</div>
+  <p>A typical globular cluster of \(10^6\) solar masses starting 2 kpc out, with \(\ln\Lambda \approx 10\), takes over 20 billion years, longer than the age of the Universe. But the time goes as \(1/M\) and as \(r_i^2\): a \(10^7\)-solar-mass cluster at the same radius takes 3 billion years, and an intermediate-mass black hole of \(10^5\) solar masses starting 100 pc from the centre arrives in under a billion.</p>
+
+  <div class="sim" id="sim">
+    <div class="stage two">
+      <div class="panel"><canvas id="orb" aria-label="Top-down view of the body spiralling into the galaxy's centre"></canvas></div>
+      <div class="panel"><canvas id="rt" aria-label="Distance from the centre against time, simulated and from equation A.24"></canvas></div>
+    </div>
+    <div class="readout" id="ro"></div>
+    <div class="sliders">
+      <div class="slider"><label>Mass of the sinking body <output id="oM"></output></label><input type="range" id="M" min="4" max="9" step="0.05" value="7"></div>
+      <div class="slider"><label>Starting distance from the centre <output id="oR"></output></label><input type="range" id="R" min="-1.3" max="1" step="0.01" value="0.301"></div>
+      <div class="slider"><label>Starting speed (× circular speed) <output id="oF"></output></label><input type="range" id="F" min="0.3" max="1" step="0.01" value="1"></div>
+    </div>
+    <div class="presets" id="pr"><span>Try:</span></div>
+  </div>
+  <div class="try"><b>Try</b> the 10⁷-solar-mass cluster at 2 kpc: the simulated orbit (gold) follows the dissertation’s formula (dashed) almost exactly. Now lower its starting speed to half the circular speed: an elongated orbit dips into denser regions at every pass and sinks two to three times faster. Then try a 10⁶-solar-mass globular cluster: it barely moves in the age of the Universe. <i>The galaxy is a singular isothermal sphere with \(v_c\) = 220 km/s, \(\ln\Lambda = \ln(r_iv_c^2/GM)\) is held fixed, and the body is a point: real clusters are also stripped by tides, and the galaxy’s centre is not infinitely dense.</i></div>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section A.2: decay of globular cluster orbits</summary>
+    <p>For a Maxwellian, \(f = n_0(2\pi\sigma^2)^{-3/2}\exp(-v^2/2\sigma^2)\) (A.16); with \(n_0m = \rho\) and \(M \gg m\), the deceleration (A.17, A.18) is</p>
+    <div class="eq">\( \dfrac{d\mathbf v_M}{dt} = -\dfrac{4\pi\ln\Lambda\,G^2\rho M}{v_M^3}\left[\text{erf}(X) - \dfrac{2X}{\sqrt\pi}e^{-X^2}\right]\mathbf v_M \)</div>
+    <p>For the isothermal sphere \(\rho = v_c^2/4\pi Gr^2\) (A.19) with \(\sigma = v_c/\sqrt2\), the frictional force is \(F = -\ln\Lambda\,(GM^2/r^2)\,[\text{erf}(1) - (2/\sqrt\pi)e^{-1}] \approx -0.428\ln\Lambda\,GM^2/r^2\) (A.20, A.21). It is tangential, so \(dj/dt = Fr/M\) (A.22); with \(j = rv_c\), \(r\,dr/dt = -0.428\ln\Lambda\,GM/v_c\) (A.23), and the cluster reaches the centre after (A.24)</p>
+    <div class="eq">\( t_{\text{fric}} = \dfrac{1.17\,v_cr_i^2}{GM\ln\Lambda} = \dfrac{2.64\times10^{11}}{\ln\Lambda}\left(\dfrac{r_i}{2\ \text{kpc}}\right)^2\left(\dfrac{v_c}{250\ \text{km s}^{-1}}\right)\left(\dfrac{10^6\,M_\odot}{M}\right)\ \text{yr} \)</div>
+    <p>(Recomputed: \(0.4276\) and \(1/(2\times0.4276) = 1.17\); the coefficient comes to \(2.66\times10^{11}\) yr. The simulation above integrates the full orbit with this drag and agrees with A.24 to better than 1% for a circular start.)</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Why it matters for IMBHs</h2>
+  <ul>
+    <li><b>Inside clusters.</b> A black hole among stars of a solar mass or less sinks to the cluster’s core, where it meets other black holes and binaries (page 2). That is where intermediate-mass black holes grow, and where they are found, as in Omega Centauri (page 4).</li>
+    <li><b>Clusters into galaxies.</b> A massive cluster that formed near a galaxy’s centre sinks the rest of the way, carrying any black hole it holds. Clusters that arrive together can build a dense nuclear star cluster.</li>
+    <li><b>Into the supermassive black hole.</b> An intermediate-mass black hole that reaches the nucleus spirals into the central giant, which is the long gravitational-wave signal of page 6.</li>
+    <li><b>Limits on the dark matter.</b> If a galaxy’s halo were made of black holes of \(10^5\)–\(10^6\) solar masses, too much mass would have sunk into its nucleus by now (page 5).</li>
+  </ul>
+  <figure class="photo" style="--mw:560px">
+    <img src="../images/potw1138a.jpg" width="1400" height="1453" loading="lazy" alt="NGC 4874, a giant elliptical galaxy at the centre of the Coma Cluster, seen by Hubble.">
+    <figcaption>NGC 4874, a giant elliptical galaxy at the centre of the Coma Cluster, seen by Hubble. The faint points of light round it are globular clusters, tens of thousands of them. Dynamical friction slowly drags the heaviest towards the centre, with any black holes they carry.
+      <span class="credit">Credit: <a href="https://esahubble.org/images/potw1138a/">ESA/Hubble &amp; NASA</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
+  </figure>
+
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>Clusters that should have sunk, and haven’t</h3>
+    <p>The same formula raised a puzzle. The Fornax dwarf galaxy, a satellite of the Milky Way dominated by dark matter, has five globular clusters orbiting about a kiloparsec from its centre. With a dark-matter halo whose density rises steeply towards the centre, as simple models of cold dark matter predict, dynamical friction should have dragged some of them to the middle long ago. This is the “Fornax timing problem”. In 2006 Goerdt and colleagues showed that if the halo instead has a core of constant density, the clusters stall and their sinking time becomes many times the age of the Universe. Later simulations have argued over whether that is the only answer, but the clusters of Fornax have become a test of how dark matter is distributed in small galaxies.</p>
+
+    <h3>Nuclear star clusters built by sinking clusters</h3>
+    <p>Most galaxies have a dense nuclear star cluster at their very centre. A 2020 review by Nadine Neumayer, Anil Seth and Torsten Böker concluded that in lower-mass galaxies these nuclei are built mainly from globular clusters that spiralled in by dynamical friction, while in more massive galaxies star formation in the nucleus does most of the work. Omega Centauri, with its central black hole, looks like such a nucleus, stripped from a small galaxy that the Milky Way swallowed.</p>
+
+    <h3>Inspirals for LISA</h3>
+    <p>The end point of sinking, an intermediate-mass black hole spiralling into a supermassive one, is now a named target for LISA, adopted in 2024 for launch in 2035 (page 6).</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 7
+  ====================================================================== -->
+  <h2 id="s7">7. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> Using \(F \approx G^2M^2\rho/v^2\), by what factor does the drag force change if the sinking body’s mass doubles? By what factor does its deceleration change?</div>
+  <details class="ans"><summary>Answer</summary><p>\(F \propto M^2\): four times. Deceleration \(= F/M \propto M\): twice. Heavier bodies slow down faster.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Show that the density of an isothermal sphere, \(\rho = v_c^2/4\pi Gr^2\), gives a circular speed \(v_c\) at every radius. (Hint: find the mass inside \(r\).)</div>
+  <details class="ans"><summary>Answer</summary><p>\(M(r) = \int_0^r4\pi r'^2\rho\,dr' = \int_0^r\dfrac{v_c^2}{G}\,dr' = \dfrac{v_c^2r}{G}\). Then \(v^2 = GM(r)/r = v_c^2\): the same at every radius.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> Solve \(r\,dr/dt = -k\) (with \(k\) constant) for the time to fall from \(r_i\) to the centre, and find \(r\) when half that time has passed.</div>
+  <details class="ans"><summary>Answer</summary><p>\(\int_{r_i}^0 r\,dr = -kt\) gives \(t = r_i^2/2k\). In general \(r^2 = r_i^2 - 2kt\), so at half the time \(r = r_i/\sqrt2 = 0.71\,r_i\): most of the journey happens near the end.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Using \(t_{\text{fric}} \approx (2.6\times10^{11}\ \text{yr}/\ln\Lambda)(r_i/2\ \text{kpc})^2(v_c/250\ \text{km s}^{-1})(10^6\,M_\odot/M)\) with \(\ln\Lambda = 9\) and \(v_c = 220\) km/s, find the time for a \(10^5\,M_\odot\) black hole to sink from 100 pc.</div>
+  <details class="ans"><summary>Answer</summary><p>\(t = (2.6\times10^{11}/9)(0.05)^2(0.88)(10) = 2.9\times10^{10}\times0.0025\times8.8 = 6.4\times10^8\) yr: well within the age of the Universe.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Find \(b_{90}\) for a \(10^4\,M_\odot\) black hole passing stars at 20 km/s, in AU. (\(G = 6.67\times10^{-11}\), \(M_\odot = 1.99\times10^{30}\) kg, 1 AU = \(1.50\times10^{11}\) m.)</div>
+  <details class="ans"><summary>Answer</summary><p>\(b_{90} = GM/V_0^2 = (6.67\times10^{-11})(1.99\times10^{34})/(2.0\times10^4)^2 = 3.3\times10^{15}\) m \(= 2.2\times10^4\) AU, about 0.1 pc. Most of the drag comes from the much larger number of stars passing further away.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Show that \(\text{erf}(1) - (2/\sqrt\pi)e^{-1} = 0.428\) (with \(\text{erf}(1) = 0.8427\)) and that \(1/(2\times0.428) = 1.17\), linking equations A.21 and A.24.</div>
+  <details class="ans"><summary>Answer</summary><p>\((2/\sqrt\pi)e^{-1} = 1.1284\times0.3679 = 0.4151\); \(0.8427 - 0.4151 = 0.4276\). Integrating \(r\,dr = -0.428\ln\Lambda(GM/v_c)\,dt\) gives \(r_i^2/2 = 0.428\ln\Lambda(GM/v_c)t\), so \(t = r_i^2v_c/(2\times0.428\,GM\ln\Lambda) = 1.17\,v_cr_i^2/GM\ln\Lambda\).</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, Appendix A.</li>
+    <li>S. Chandrasekhar (1943), Dynamical friction. I. General considerations: the coefficient of dynamical friction, <i>Astrophysical Journal</i> 97, 255.</li>
+    <li>T. Goerdt, B. Moore, J. I. Read, J. Stadel and M. Zemp (2006), <a href="https://arxiv.org/abs/astro-ph/0601404">Does the Fornax dwarf spheroidal have a central cusp or core?</a>, <i>Monthly Notices of the Royal Astronomical Society</i> 368, 1073; N. Meadows and colleagues (2020), <a href="https://arxiv.org/abs/1910.11887">Cusp or core? Revisiting the globular cluster timing problem in Fornax</a>, <i>MNRAS</i> 491, 3336.</li>
+    <li>N. Neumayer, A. Seth and T. Böker (2020), <a href="https://arxiv.org/abs/2001.03626">Nuclear star clusters</a>, <i>Astronomy and Astrophysics Review</i> 28, 4.</li>
+  </ul>
+
+  <div class="nav"><a href="../listening-for-them/">← Page 6: Listening for them</a><a href="../then-and-now/">Page 8: Then and now →</a></div>
+</div>
+
+<script>
+/* ============================================================================
+   3. SINKING TO THE CENTRE
+   Units: kpc, km/s; time unit kpc/(km/s) = 977.8 Myr. G = 4.3009e-6 kpc (km/s)²/M☉.
+   Galaxy: singular isothermal sphere, v_c = 220 km/s: gravity a = −v_c²/r r̂;
+   ρ = v_c²/(4πG r²), σ = v_c/√2.
+   Drag (Chandrasekhar, M ≫ m): a_df = −ln Λ G M v_c² / (r² v³) [erf X − (2X/√π) e^(−X²)] v,
+   X = v/(√2 σ) = v/v_c.  ln Λ = ln(r_i v_c²/GM), held fixed (minimum 2).
+   Integrator: RK4, dt = 0.005 × local orbital period; stops at r < 0.01 r_i or 13.8 Gyr.
+============================================================================ */
+(function(){
+const $ = id => document.getElementById(id);
+const G = 4.3009e-6, VC = 220, U = 977.8, TMAX = 13800 / U;
+function erf(x){ const t = 1 / (1 + 0.3275911 * x), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+let traj = null, play = 0, last = 0, info = {};
+function simulate(){
+  const M = Math.pow(10, +$("M").value), ri = Math.pow(10, +$("R").value), f0 = +$("F").value;
+  const lnL = Math.max(2, Math.log(ri * VC * VC / (G * M)));
+  let x = ri, y = 0, vx = 0, vy = f0 * VC, t = 0; const pts = [[0, x, y]];
+  const acc = (x, y, vx, vy) => { const r2 = x * x + y * y, r = Math.sqrt(r2), v = Math.hypot(vx, vy), X = v / VC;
+    const g = -VC * VC / r2, br = erf(X) - 2 * X / Math.sqrt(Math.PI) * Math.exp(-X * X), d = -lnL * G * M * VC * VC / (r2 * v * v * v) * br;
+    return [g * x + d * vx, g * y + d * vy]; };   // g·r = −v_c²/r along r̂
+  let steps = 0, done = false;
+  while (t < TMAX && steps < 3e6){
+    const r = Math.hypot(x, y); if (r < 0.01 * ri){ done = true; break; }
+    const dt = 0.005 * 2 * Math.PI * r / VC;
+    const a1 = acc(x, y, vx, vy), x2 = x + dt / 2 * vx, y2 = y + dt / 2 * vy, u2 = vx + dt / 2 * a1[0], w2 = vy + dt / 2 * a1[1];
+    const a2 = acc(x2, y2, u2, w2), x3 = x + dt / 2 * u2, y3 = y + dt / 2 * w2, u3 = vx + dt / 2 * a2[0], w3 = vy + dt / 2 * a2[1];
+    const a3 = acc(x3, y3, u3, w3), x4 = x + dt * u3, y4 = y + dt * w3, u4 = vx + dt * a3[0], w4 = vy + dt * a3[1];
+    const a4 = acc(x4, y4, u4, w4);
+    x += dt / 6 * (vx + 2 * u2 + 2 * u3 + u4); y += dt / 6 * (vy + 2 * w2 + 2 * w3 + w4);
+    vx += dt / 6 * (a1[0] + 2 * a2[0] + 2 * a3[0] + a4[0]); vy += dt / 6 * (a1[1] + 2 * a2[1] + 2 * a3[1] + a4[1]);
+    t += dt; steps++; if (steps % 4 === 0) pts.push([t, x, y]);
+  }
+  pts.push([t, x, y]);
+  const tf = 1.17 * VC * ri * ri / (G * M * lnL);
+  traj = pts; info = { M, ri, f0, lnL, tf, tEnd: t, done };
+  play = 0; last = performance.now();
+}
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+const fmtT = myr => myr < 1000 ? Math.round(myr) + " Myr" : (myr / 1000).toFixed(myr < 1e4 ? 2 : 1) + " Gyr";
+const fmtR = kpc => kpc < 0.995 ? Math.round(kpc * 1000) + " pc" : kpc.toFixed(2) + " kpc";
+const fmtM = m => { const e = Math.floor(Math.log10(m)), a = m / Math.pow(10, e); return (a >= 9.95 ? "10" : a.toFixed(1) + "×10") + String(a >= 9.95 ? e + 1 : e).replace(/\d/g, ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch]) + " M☉"; };
+function idxAt(t){ let lo = 0, hi = traj.length - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (traj[m][0] <= t) lo = m; else hi = m; } return lo; }
+function draw(){
+  const tNow = play * info.tEnd, k = idxAt(tNow);
+  // orbit view
+  const cv = $("orb"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+  c.fillStyle = "#04060c"; c.fillRect(0, 0, w, h);
+  const S = Math.min(w, h) / 2.4 / info.ri, cx = w / 2, cy = h / 2;
+  const g = c.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) / 2); g.addColorStop(0, "rgba(255,230,190,0.35)"); g.addColorStop(0.25, "rgba(255,220,170,0.10)"); g.addColorStop(1, "rgba(255,220,170,0)");
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.strokeStyle = "rgba(255,255,255,0.10)"; c.setLineDash([3, 4]); c.beginPath(); c.arc(cx, cy, info.ri * S, 0, 7); c.stroke(); c.setLineDash([]);
+  const k0 = Math.max(0, k - 1500), step = Math.max(1, Math.floor((k - k0) / 1500));
+  c.lineWidth = 1.2;
+  for (let i = k0 + step; i <= k; i += step){ const a = 0.15 + 0.85 * (i - k0) / Math.max(1, k - k0); c.strokeStyle = `rgba(255,210,122,${a.toFixed(2)})`; c.beginPath(); c.moveTo(cx + traj[i - step][1] * S, cy - traj[i - step][2] * S); c.lineTo(cx + traj[i][1] * S, cy - traj[i][2] * S); c.stroke(); }
+  const p = traj[k]; c.fillStyle = "#000"; c.strokeStyle = "#ffb066"; c.lineWidth = 2; c.beginPath(); c.arc(cx + p[1] * S, cy - p[2] * S, 5, 0, 7); c.fill(); c.stroke();
+  c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = "#8a93a6"; c.textAlign = "left";
+  c.fillText(`top-down view · dashed circle: starting distance ${fmtR(info.ri)}`, 8, 16);
+  c.fillStyle = "#cdd3df"; c.fillText(`t = ${fmtT(tNow * U)}`, 8, h - 10);
+  // r(t) graph
+  const cg = $("rt"), [w2, h2, d2] = fit(cg), g2 = cg.getContext("2d"); g2.setTransform(d2, 0, 0, d2, 0, 0); g2.clearRect(0, 0, w2, h2);
+  const L0 = 40, R0 = 12, T0 = 24, B0 = 36, pw = w2 - L0 - R0, ph = h2 - T0 - B0, tmax = Math.max(info.tEnd, Math.min(info.tf, TMAX)) * 1.02;
+  const X = t => L0 + t / tmax * pw, Y = r => T0 + (1 - Math.min(r / info.ri, 1.6) / 1.6) * ph;
+  g2.font = "11px Inter, system-ui, sans-serif"; g2.strokeStyle = "rgba(255,255,255,0.07)"; g2.fillStyle = "#8a93a6";
+  const tstep = Math.pow(10, Math.floor(Math.log10(tmax * U))) * (tmax * U / Math.pow(10, Math.floor(Math.log10(tmax * U))) > 5 ? 2 : 1) / 2;
+  for (let tt = 0; tt <= tmax * U; tt += tstep){ const x = X(tt / U); g2.beginPath(); g2.moveTo(x, T0); g2.lineTo(x, T0 + ph); g2.stroke(); g2.textAlign = "center"; g2.fillText(tt >= 1000 ? (tt / 1000) + " Gyr" : tt + " Myr", x, T0 + ph + 14); }
+  for (let f = 0; f <= 1.5; f += 0.5){ const y = Y(f * info.ri); g2.beginPath(); g2.moveTo(L0, y); g2.lineTo(L0 + pw, y); g2.stroke(); g2.textAlign = "right"; g2.fillText(["0", "½ rᵢ", "rᵢ", "1½ rᵢ"][Math.round(f * 2)], L0 - 4, y + 4); }
+  if (TMAX < tmax){ const xa = X(TMAX); g2.fillStyle = "rgba(255,138,122,0.10)"; g2.fillRect(xa, T0, L0 + pw - xa, ph); g2.fillStyle = "#ff8a7a"; g2.textAlign = "left"; g2.fillText("older than the Universe", xa + 4, T0 + 12); }
+  // analytic A.24
+  g2.strokeStyle = "rgba(159,208,255,0.9)"; g2.setLineDash([6, 4]); g2.lineWidth = 1.8; g2.beginPath();
+  for (let i = 0; i <= 200; i++){ const tt = Math.min(info.tf, tmax) * i / 200, r = info.ri * Math.sqrt(Math.max(0, 1 - tt / info.tf)), x = X(tt), y = Y(r); i ? g2.lineTo(x, y) : g2.moveTo(x, y); }
+  g2.stroke(); g2.setLineDash([]);
+  // simulated
+  g2.strokeStyle = "#ffd27a"; g2.lineWidth = 1.5; g2.beginPath(); const st = Math.max(1, Math.floor(k / 2000));
+  for (let i = 0; i <= k; i += st){ const r = Math.hypot(traj[i][1], traj[i][2]), x = X(traj[i][0]), y = Y(r); i ? g2.lineTo(x, y) : g2.moveTo(x, y); }
+  g2.stroke();
+  g2.textAlign = "left"; g2.fillStyle = "#ffd27a"; g2.fillText(`distance from the centre (rᵢ = ${fmtR(info.ri)}) · simulated`, L0 + 6, 14); g2.fillStyle = "#9fd0ff"; g2.textAlign = "right"; g2.fillText("- - equation A.24", L0 + pw, 14);
+}
+function readout(){
+  const items = [`ln Λ = <span class="val">${info.lnL.toFixed(1)}</span>`, `equation A.24: <span class="val">${info.tf * U > 1e5 ? "over 100 Gyr" : fmtT(info.tf * U)}</span>`,
+    info.done ? `simulation reaches the centre in <span class="good">${fmtT(info.tEnd * U)}</span>` : `after 13.8 Gyr it is still <span class="warn">${fmtR(Math.hypot(traj[traj.length - 1][1], traj[traj.length - 1][2]))}</span> from the centre`];
+  $("ro").innerHTML = items.map(s => `<span class="item">${s}</span>`).join("");
+}
+function update(){
+  $("oM").textContent = fmtM(Math.pow(10, +$("M").value)); $("oR").textContent = fmtR(Math.pow(10, +$("R").value)); $("oF").textContent = (+$("F").value).toFixed(2);
+  simulate(); readout(); draw();
+}
+const pr = $("pr");
+[["10⁷ M☉ cluster at 2 kpc", 7, 2, 1], ["…on an elongated orbit", 7, 2, 0.5], ["10⁶ M☉ globular cluster at 2 kpc", 6, 2, 1],
+ ["10⁵ M☉ IMBH at 100 pc", 5, 0.1, 1], ["10⁴ M☉ IMBH at 100 pc", 4, 0.1, 1]]
+  .forEach(([n, m, r, f]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n; b.onclick = () => { $("M").value = m; $("R").value = Math.log10(r); $("F").value = f; update(); }; pr.appendChild(b); });
+const rb = document.createElement("button"); rb.className = "chip"; rb.textContent = "↻ Replay"; rb.onclick = () => { play = 0; last = performance.now(); }; pr.appendChild(rb);
+let tmr = null; ["M", "R", "F"].forEach(id => $(id).oninput = () => { $("oM").textContent = fmtM(Math.pow(10, +$("M").value)); $("oR").textContent = fmtR(Math.pow(10, +$("R").value)); $("oF").textContent = (+$("F").value).toFixed(2); clearTimeout(tmr); tmr = setTimeout(update, 120); });
+let vis = false; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe($("sim"));
+function loop(now){ if (vis && traj && play < 1){ play = Math.min(1, play + (now - last) / 9000); draw(); } last = now; requestAnimationFrame(loop); }
+window.addEventListener("resize", () => traj && draw());
+update(); requestAnimationFrame(loop);
+window.__sink = { get info(){ return info; }, finish(){ play = 1; draw(); } };
+})();
+
+/* ============================================================================
+   Wake figure: stars evenly spread ahead, bunched behind (seeded, deterministic)
+============================================================================ */
+(function(){
+  let s = 11; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  let o = "";
+  for (let i = 0; i < 260; i++){ let x = 20 + r() * 640, y = 25 + r() * 160;
+    if (x < 430){ const dx = 430 - x, pull = 0.55 * Math.exp(-dx / 140); y = y + (115 - y) * pull; }
+    o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="${x < 430 ? "#ff8a7a" : "#9fd0ff"}" opacity="0.8"/>`; }
+  document.getElementById("stars").innerHTML = o;
+})();
+
+/* ============================================================================
+   4. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>

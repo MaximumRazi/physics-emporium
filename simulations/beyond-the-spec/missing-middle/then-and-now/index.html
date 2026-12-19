@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Then and now · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 8
+  “Then and now”, from chapter 7 (Summary) of S. R. Hassan, Intermediate Mass
+  Black Holes, MSc dissertation, Queen Mary, University of London, 2006
+  (supervisor Prof. B. J. Carr).
+
+  CONTENTS   1. The scorecard (2006 questions, what happened, verdict; filterable)
+             2. Numbers that dated
+             3. The original dissertation (PDF) and its errata
+             4. The whole series
+             5. Check yourself (synoptic)
+  No simulation on this page.
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .score{ width:100%; border-collapse:collapse; font-size:0.95rem; }
+  .score th{ font-family:var(--font-ui); font-size:0.78rem; letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); text-align:left; border-bottom:1px solid var(--border); padding:6px 8px; }
+  .score td{ vertical-align:top; padding:10px 8px; border-bottom:1px solid rgba(255,255,255,0.06); }
+  .score td:first-child{ width:24%; } .score td:nth-child(2){ width:28%; color:var(--muted); }
+  .verdict{ display:inline-block; font-family:var(--font-ui); font-size:0.72rem; letter-spacing:0.03em; text-transform:uppercase; border-radius:999px; padding:2px 8px; margin-bottom:4px; white-space:nowrap; }
+  .v-yes{ color:#0b0f1c; background:#7cffb2; } .v-no{ color:#0b0f1c; background:#ff8a7a; } .v-part{ color:#0b0f1c; background:#ffd27a; } .v-open{ color:#0b0f1c; background:#9fd0ff; }
+  .filters{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-family:var(--font-ui); font-size:0.84rem; color:var(--muted); margin:10px 0; }
+  .filters button.on{ outline:1px solid #ffd27a; }
+  .tally{ font-family:var(--font-ui); font-size:0.86rem; color:var(--muted); margin:6px 0 14px; }
+  .errata{ width:100%; border-collapse:collapse; font-size:0.9rem; }
+  .errata th{ font-family:var(--font-ui); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); text-align:left; border-bottom:1px solid var(--border); padding:6px 8px; }
+  .errata td{ padding:7px 8px; border-bottom:1px solid rgba(255,255,255,0.06); vertical-align:top; }
+  .download{ display:inline-block; font-family:var(--font-ui); font-size:0.92rem; border:1px solid #7cffb2; color:#7cffb2; border-radius:10px; padding:8px 14px; text-decoration:none; margin:6px 0 12px; }
+  .download:hover{ background:rgba(124,255,178,0.1); }
+  .map{ list-style:none; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 18px; }
+  .map li{ border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .map .num{ font-family:var(--font-ui); font-size:0.74rem; color:var(--faint); letter-spacing:0.04em; text-transform:uppercase; }
+  @media (max-width:760px){
+    .score thead{ display:none; } .score tr{ display:block; border-bottom:1px solid var(--border); padding:8px 0; } .score td{ display:block; width:auto !important; border:none; padding:4px 0; }
+    .score td:nth-child(2)::before{ content:"2006: "; color:var(--faint); } .score td:nth-child(3)::before{ content:"Now: "; color:var(--faint); }
+    .map{ grid-template-columns:1fr; }
+  }
+</style>
+<script defer src="../series.js"></script>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 8</span></div>
+
+  <div class="series">The Missing Middle · page 8 of 8</div>
+  <h1>Then and now</h1>
+  <p class="standfirst">In 2006 the dissertation ended with a list of open questions, and with the remark that intermediate-mass black holes had still not been shown to exist. Twenty years later, here is what became of each question.</p>
+  <div class="byline">From chapter 7 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr).</div>
+
+  <p style="margin-top:18px">I wrote the dissertation as a literature review: a map of a field in which every route to these black holes was plausible and none was proven. Reading it again for this series, what strikes me most is how much the answers came from directions the review only gestured at. Its last sentence suggested that gravitational radiation might be “our best means of conclusively establishing their existence”. It was.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. The scorecard</h2>
+  <p>Each row is a question the dissertation raised, mostly from its final chapter, with what was known in 2006, what is known now, and where in the series the story is told.</p>
+  <div class="filters" id="filters"><span>Show:</span></div>
+  <div class="tally" id="tally"></div>
+  <table class="score" id="score">
+    <thead><tr><th>The question</th><th>In 2006</th><th>Now</th></tr></thead>
+    <tbody>
+      <tr data-v="yes"><td><b>Do intermediate-mass black holes exist at all?</b></td><td>Not conclusively established.</td><td><span class="verdict v-yes">Answered: yes</span><br>Gravitational waves have watched them form: GW190521 left a black hole of about 142 solar masses (2020), GW231123 one of about 225 (2025). Omega Centauri holds one of at least 8200 solar masses (2024). <a href="../listening-for-them/">Page 6</a>, <a href="../weighing-the-invisible/">page 4</a>.</td></tr>
+      <tr data-v="yes"><td><b>Can they be proved by gravitational waves?</b></td><td>The best hope, if X-ray mass measurements failed; detectors not yet sensitive enough.</td><td><span class="verdict v-yes">Answered: yes</span><br>LIGO’s first detection came in 2015; GW190521 was the first clear intermediate-mass black hole. <a href="../listening-for-them/">Page 6</a>.</td></tr>
+      <tr data-v="part"><td><b>Do they form in dense star clusters?</b></td><td>Strong theoretical reasons from simulations; rotation or fast stars in cluster cores would be evidence.</td><td><span class="verdict v-part">Strongly supported</span><br>Fast-moving stars in Omega Centauri; star-by-star simulations of forming clusters build black holes above 1000 solar masses (2024); gravitational waves show second-generation black holes made by earlier mergers (2025). <a href="../grown-in-a-crowd/">Page 2</a>.</td></tr>
+      <tr data-v="part"><td><b>Can the first stars collapse directly into them?</b></td><td>Possible above about 260 solar masses, if primordial stars were born that heavy; magnetic outflows and winds might prevent it.</td><td><span class="verdict v-part">Less likely than thought</span><br>Simulations now find the first stars formed in small groups with a wide spread of masses; most massive ones probably ended as ordinary supernovae. The most massive known star today, R136a1, is about 200 solar masses. JWST may have seen a first-star system (LAP1-B, 2025). <a href="../born-big/">Page 1</a>.</td></tr>
+      <tr data-v="part"><td><b>Are ultraluminous X-ray sources intermediate-mass black holes?</b></td><td>Possibly; beaming and super-Eddington emission were the alternatives, and the high disc temperatures were a puzzle.</td><td><span class="verdict v-part">Mostly no, with exceptions</span><br>Several are neutron stars (M82 X-2 pulses, 2014), and most are now thought to be small objects feeding above the Eddington limit, which explains the temperatures. M82 X-1 (about 400 solar masses from its oscillations, 2014) and HLX-1 remain strong candidates. <a href="../too-bright-to-be-small/">Page 3</a>.</td></tr>
+      <tr data-v="part"><td><b>Does the M–σ relation continue to low masses?</b></td><td>Tentatively yes, from G1 and a few small active galaxies; calibration at low mass untested.</td><td><span class="verdict v-part">Largely yes</span><br>Reviews find it continues into small galaxies, many of which host black holes of about \(10^5\) solar masses; direct measurements below that remain few, and dedicated reverberation-mapping projects are now testing the low-mass calibration. <a href="../weighing-the-invisible/">Page 4</a>.</td></tr>
+      <tr data-v="open"><td><b>Were they the seeds of supermassive black holes?</b></td><td>Plausible; growth at the Eddington limit from small seeds was just fast enough for the quasars then known.</td><td><span class="verdict v-open">Still open, now harder</span><br>Quasars found since (J0313−1806, 2021) need seeds of over \(10^4\) solar masses; JWST and Chandra’s UHZ1 (2023) point to heavy seeds formed by direct collapse. <a href="../weighing-the-invisible/">Page 4</a>.</td></tr>
+      <tr data-v="no"><td><b>Could they be the dark matter?</b></td><td>Once considered; strongly limited by dynamical friction in the Galaxy.</td><td><span class="verdict v-no">Answered: no</span><br>Black holes could be most of the dark matter only below about 100 solar masses, if at all (Carr and Kühnel, 2021). <a href="../dark-matter-and-first-light/">Page 5</a>.</td></tr>
+      <tr data-v="no"><td><b>Would dark-matter minispikes shine in gamma rays?</b></td><td>Predicted to be seen by GLAST within its first year.</td><td><span class="verdict v-no">Not seen</span><br>GLAST launched as Fermi in 2008; the most optimistic scenarios were already excluded (2009), and no such sources have been confirmed. <a href="../dark-matter-and-first-light/">Page 5</a>.</td></tr>
+      <tr data-v="no"><td><b>Did mini-quasars reionise the early Universe?</b></td><td>Proposed for an early epoch near redshift 15, but limited by the X-ray background.</td><td><span class="verdict v-no">Not needed</span><br>Planck (2018) puts reionisation’s midpoint near redshift 7.7, within reach of ordinary galaxies. <a href="../dark-matter-and-first-light/">Page 5</a>.</td></tr>
+      <tr data-v="open"><td><b>Will LISA hear them fall into supermassive black holes?</b></td><td>Scheduled for launch in 2015.</td><td><span class="verdict v-open">Still waiting</span><br>Adopted by ESA in January 2024, with launch planned for 2035. <a href="../listening-for-them/">Page 6</a>.</td></tr>
+      <tr data-v="part"><td><b>Can dynamical friction be trusted to drag them inwards?</b></td><td>The standard tool, used throughout.</td><td><span class="verdict v-part">Yes, with a twist</span><br>It works, and builds nuclear star clusters, but in some dwarf galaxies clusters have not sunk as fast as it predicts, which tells us about the shape of their dark matter. <a href="../sinking-to-the-centre/">Page 7</a>.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. Numbers that dated</h2>
+  <p>Some statements were right in 2006 and have simply been overtaken by better measurements.</p>
+  <table class="errata">
+    <thead><tr><th>In 2006</th><th>Now</th></tr></thead>
+    <tbody>
+      <tr><td>Stellar black holes weigh about 3–20 \(M_\odot\)</td><td>Gravitational waves find them up to about 140 \(M_\odot\) (the parents in GW231123), though the heaviest are probably products of earlier mergers (<a href="../born-big/">page 1</a>)</td></tr>
+      <tr><td>The heaviest neutron star is 3–5 \(M_\odot\) (the Tolman–Oppenheimer–Volkoff limit)</td><td>The heaviest precisely measured neutron star, PSR J0740+6620, has \(2.08 \pm 0.07\,M_\odot\), and combined data put the limit near \(2.25\,M_\odot\)</td></tr>
+      <tr><td>Stars are born with at most about 150 \(M_\odot\)</td><td>R136a1 was estimated at about 300 \(M_\odot\) in 2010 and about 200 \(M_\odot\) in 2022 (<a href="../born-big/">page 1</a>)</td></tr>
+      <tr><td>Roughly 30% of the Universe’s density is cold dark matter</td><td>Planck (2018): dark matter is about 26% and all matter about 31%</td></tr>
+      <tr><td>\(\Omega_bh^2 = 0.019\) in equation 2.2</td><td>Planck (2018): 0.0224; the conclusion is unchanged (<a href="../born-big/">page 1</a>)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. The original dissertation</h2>
+  <p>The full 2006 text, 82 pages, as submitted to Queen Mary, University of London, is here. It is a literature review: the research it describes is the work of the authors in its 159 references.</p>
+  <a class="download" href="Hassan-2006-Intermediate-Mass-Black-Holes.pdf" download>Download the dissertation (PDF, 5.5 MB)</a>
+  <p>The pages of this series use corrected versions of every equation. The corrections are listed here so that the original can be read alongside them.</p>
+
+  <h3>Corrections to equations</h3>
+  <table class="errata">
+    <thead><tr><th>Where</th><th>As printed</th><th>Should read</th></tr></thead>
+    <tbody>
+      <tr><td>Eq. 2.1</td><td>\(M_{\text{BE}} = 1.18\,M_\odot\,(\dots)\)</td><td>\(M_{\text{BE}} = 1.18\,(\dots)\): 1.18 is a pure number; the units come from the rest of the expression</td></tr>
+      <tr><td>Eq. 3.1</td><td>\(M_\odot\ \text{s}^{-1}\)</td><td>\(M_\odot\ \text{yr}^{-1}\): a Bondi estimate for 100 \(M_\odot\) in gas at \(10^6\) K and \(10^{-24}\ \text{g cm}^{-3}\) gives about \(10^{-14}\,M_\odot\) per year</td></tr>
+      <tr><td>Eq. 6.6</td><td>\(f_{\text{inspiral}} = 2\omega\), with \(\omega\) the orbital frequency</td><td>Twice the orbital frequency, \(f = \omega/\pi\) for angular frequency \(\omega\); the formula \(c^3/6^{3/2}\pi GM\) is correct</td></tr>
+      <tr><td>Eq. A.4</td><td>\(\tan\psi\)</td><td>\(\tan\psi_0\), the angle at closest approach</td></tr>
+      <tr><td>Eq. A.6</td><td>numerator \(2\psi_0\)</td><td>\(2V_0\), since \(V_0(1+\cos2\psi_0) = 2V_0/(1+\tan^2\psi_0)\); A.7 is right</td></tr>
+      <tr><td>Eqs. A.17, A.18</td><td>\(4\pi^2\ln\Lambda\dots\)</td><td>\(4\pi\ln\Lambda\dots\), from the Maxwellian integral of A.15; A.20 onwards uses the correct factor, so A.24 is unaffected</td></tr>
+      <tr><td>Eq. A.22</td><td>\(dL/dt\)</td><td>\(dj/dt\), the specific angular momentum named in the text</td></tr>
+      <tr><td>Eq. A.24</td><td>\(2.64\times10^{11}\)</td><td>\(2.66\times10^{11}\) yr on recomputation (a rounding difference)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Physics notes</h3>
+  <table class="errata">
+    <tbody>
+      <tr><td>Chapter 4, equation 4.1</td><td>The Eddington luminosity is said to be slightly larger for realistic compositions “since atomic line transitions can increase the effects of radiation pressure”. The conclusion holds for helium-rich gas, which has fewer electrons per unit mass, but the reason points the other way: extra opacity from lines increases the push and lowers the limit. (<a href="../too-bright-to-be-small/">Page 3</a>.)</td></tr>
+      <tr><td>Eqs. 6.2, 6.3</td><td>Equation 6.2 with the dragged mass proportional to the fraction of the halo in black holes gives \(f < 3.3\times10^{-3}(M/10^6\,M_\odot)^{-2}(t_g/10\ \text{Gyr})^{-2}(a/2\ \text{kpc})^2\). This agrees with equation 6.3 at \(10^6\,M_\odot\), but 6.3 has every exponent halved. (<a href="../dark-matter-and-first-light/">Page 5</a>.)</td></tr>
+      <tr><td>Eq. 3.5</td><td>Not resolved: the quoted capture rate (\(10^{-6}\ \text{yr}^{-1}\)) is about 30 times the direct \(n\sigma v\) from equation 3.4 with the stated values (\(3\times10^{-8}\ \text{yr}^{-1}\)). The source may count something the summary does not state. (<a href="../grown-in-a-crowd/">Page 2</a>.)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Wording and spelling</h3>
+  <table class="errata">
+    <tbody>
+      <tr><td>Chapter 4 (multicolour disc)</td><td>“with temperature independent of radius” (multicolour disc): each ring has its own temperature, falling as \(r^{-3/4}\)</td></tr>
+      <tr><td>Section 4.4.1</td><td>“quasi-periodic object (QPO)” → quasi-periodic oscillation</td></tr>
+      <tr><td>Section 6.1.2</td><td>“the dark matter comprising the majority of the ordinary matter” → the majority of all matter</td></tr>
+      <tr><td>Section 6.3.2</td><td>“the merger of detection of gravitational waves” → the detection of gravitational waves from mergers</td></tr>
+      <tr><td>Spelling</td><td>an physical → a physical; tempature → temperature; surrounding by gas → surrounded by gas; anistropic → anisotropic; supersymmmetric → supersymmetric; slinsghot → slingshot; coalesences → coalescences; resove → resolve</td></tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top:14px">The dissertation’s acknowledgement still stands: I am indebted to Bernard Carr for his feedback while I wrote it, and to the teaching staff at Queen Mary for their patience with my questions.</p>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. The whole series</h2>
+  <ul class="map">
+    <li><div class="num">Page 0 · Chapter 1</div><a href="../">The Missing Middle</a>: two families of black hole and the gap between them.</li>
+    <li><div class="num">Page 1 · Chapter 2</div><a href="../born-big/">Born big: the first stars</a></li>
+    <li><div class="num">Page 2 · Chapter 3</div><a href="../grown-in-a-crowd/">Grown in a crowd</a></li>
+    <li><div class="num">Page 3 · Chapter 4</div><a href="../too-bright-to-be-small/">Too bright to be small</a></li>
+    <li><div class="num">Page 4 · Chapter 5</div><a href="../weighing-the-invisible/">Weighing the invisible</a></li>
+    <li><div class="num">Page 5 · Chapter 6</div><a href="../dark-matter-and-first-light/">Dark matter and the first light</a></li>
+    <li><div class="num">Page 6 · Chapter 6</div><a href="../listening-for-them/">Listening for them</a></li>
+    <li><div class="num">Page 7 · Appendix A</div><a href="../sinking-to-the-centre/">Sinking to the centre</a></li>
+    <li><div class="num">Reference</div><a href="../derivations/">Derivations</a>: every equation the series uses, step by step.</li>
+  </ul>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Check yourself</h2>
+  <p>Questions that draw on the whole series.</p>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> Rank these by the time they take, at the stated conditions: (a) a 100 \(M_\odot\) black hole doubling its mass by Bondi accretion from hot gas; (b) a 10 \(M_\odot\) black hole growing to \(10^9\,M_\odot\) at the Eddington limit; (c) a \(10^5\,M_\odot\) black hole sinking 100 pc to a galaxy’s centre.</div>
+  <details class="ans"><summary>Answer</summary><p>(c) about 0.6 Gyr (page 7); (b) about 0.9 Gyr (18.4 e-foldings of 50 Myr, page 4); (a) \(10^{18}\) years or more (page 2). Feeding from thin gas is hopeless; feeding at the limit is just fast enough; sinking is quick for heavy objects close in.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Several results in the series scale simply with mass. State how each depends on \(M\): the Schwarzschild radius; the Eddington luminosity; the final inspiral frequency; the dynamical friction sinking time.</div>
+  <details class="ans"><summary>Answer</summary><p>\(R_s \propto M\); \(L_{\text{Edd}} \propto M\); \(f_{\text{ISCO}} \propto 1/M\); \(t_{\text{fric}} \propto 1/M\). Heavier black holes are bigger, can shine brighter, sing lower and sink faster.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>3.</b> Explain why the same physical constant, the Thomson cross-section \(\sigma_T\), appears in the Eddington limit, in the growth time of black holes and in the optical depth that dates reionisation.</div>
+  <details class="ans"><summary>Answer</summary><p>Each depends on free electrons scattering light. The Eddington limit balances the push of scattered light on electrons against gravity on protons; the growth time follows from that limit; the optical depth counts how often microwave photons scatter off the free electrons released by reionisation.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>4.</b> The dissertation listed radial velocities of ULX companions as the rigorous route to their masses. Explain why this measures only a lower limit, and why it proved hard in practice.</div>
+  <details class="ans"><summary>Answer</summary><p>The Doppler shifts of the companion give its orbital speed along our line of sight and the period, which give the mass function \(M^3\sin^3i/(M+m)^2\); without the inclination \(i\), only a lower limit on the black hole’s mass follows. ULX companions are faint, distant stars whose light is mixed with emission from the disc and wind, so clean, periodic velocity curves are very hard to obtain.</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 7.</li>
+    <li>Each row of the scorecard links to the page where its sources are given in full.</li>
+    <li>E. Fonseca and colleagues (2021), <a href="https://arxiv.org/abs/2104.00880">Refined mass and geometric measurements of the high-mass PSR J0740+6620</a>, <i>Astrophysical Journal Letters</i> 915, L12; Y.-Z. Fan and colleagues (2024), <a href="https://arxiv.org/abs/2309.12644">Maximum gravitational mass M<sub>TOV</sub> = 2.25 M☉ inferred at about 3% precision</a>, arXiv preprint.</li>
+    <li>D. R. Pasham, T. E. Strohmayer and R. F. Mushotzky (2014), <a href="https://arxiv.org/abs/1501.03180">A 400-solar-mass black hole in the galaxy M82</a>, <i>Nature</i> 513, 74.</li>
+    <li>Planck Collaboration (2020), <a href="https://arxiv.org/abs/1807.06209">Planck 2018 results. VI. Cosmological parameters</a>, <i>Astronomy &amp; Astrophysics</i> 641, A6.</li>
+  </ul>
+
+  <div class="nav"><a href="../sinking-to-the-centre/">← Page 7: Sinking to the centre</a><a href="../">Back to the start →</a></div>
+</div>
+
+<script>
+/* ============================================================================
+   Scorecard filter and tally
+============================================================================ */
+(function(){
+  const rows = [...document.querySelectorAll("#score tbody tr")], F = document.getElementById("filters");
+  const kinds = [["all", "All"], ["yes", "Answered yes"], ["part", "Partly / supported"], ["no", "Answered no"], ["open", "Still open"]];
+  const btns = kinds.map(([k, n]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n;
+    b.onclick = () => { rows.forEach(r => r.style.display = k === "all" || r.dataset.v === k ? "" : "none"); btns.forEach(x => x.classList.toggle("on", x === b)); }; F.appendChild(b); return b; });
+  btns[0].classList.add("on");
+  const c = k => rows.filter(r => r.dataset.v === k).length;
+  document.getElementById("tally").textContent = `${rows.length} questions: ${c("yes")} answered yes, ${c("part")} partly answered or supported, ${c("no")} answered no, ${c("open")} still open.`;
+})();
+</script>
+</body>
+</html>

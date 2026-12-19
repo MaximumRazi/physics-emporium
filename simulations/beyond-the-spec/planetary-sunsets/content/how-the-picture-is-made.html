@@ -1,0 +1,75 @@
+<div class="content">
+<h2>How the picture is made</h2>
+
+<p>No colour on the screen was chosen by hand. For every direction you can look, the simulation works out the <b>spectrum</b> of the light arriving from that direction, then turns the spectrum into a colour the way your eye would. This tab follows one ray of light through that process.</p>
+
+<figure>
+<svg viewBox="0 0 640 150" role="img" aria-label="The steps: sunlight spectrum, atmosphere, spectrum reaching the eye, colour matching, eye adaptation, screen colour.">
+  <g font-size="12" fill="#ddd" text-anchor="middle">
+    <rect x="5" y="45" width="95" height="56" rx="8" fill="rgba(255,204,102,0.10)" stroke="rgba(255,204,102,0.5)"/>
+    <text x="52" y="68">sunlight</text><text x="52" y="85">5772 K spectrum</text>
+    <rect x="130" y="45" width="110" height="56" rx="8" fill="rgba(103,183,255,0.10)" stroke="rgba(103,183,255,0.5)"/>
+    <text x="185" y="68">atmosphere</text><text x="185" y="85">scatter, absorb</text>
+    <rect x="270" y="45" width="100" height="56" rx="8" fill="rgba(103,183,255,0.10)" stroke="rgba(103,183,255,0.5)"/>
+    <text x="320" y="68">spectrum</text><text x="320" y="85">at your eye</text>
+    <rect x="400" y="45" width="105" height="56" rx="8" fill="rgba(124,255,178,0.08)" stroke="rgba(124,255,178,0.5)"/>
+    <text x="452" y="68">colour</text><text x="452" y="85">matching</text>
+    <rect x="535" y="45" width="100" height="56" rx="8" fill="rgba(212,175,106,0.10)" stroke="rgba(212,175,106,0.5)"/>
+    <text x="585" y="68">your eye</text><text x="585" y="85">adapts</text>
+  </g>
+  <g stroke="#889" stroke-width="2" fill="none">
+    <path d="M100,73 H128"/><path d="M240,73 H268"/><path d="M370,73 H398"/><path d="M505,73 H533"/>
+  </g>
+  <text x="320" y="130" fill="#99a" font-size="12" text-anchor="middle">34 wavelengths, 385–715 nm, for every direction in the view</text>
+</svg>
+<figcaption>From sunlight to a pixel.</figcaption>
+</figure>
+
+<h3>1. Sunlight</h3>
+<p>The Sun is treated as a black body at 5772 K. Its spectrum peaks near 500 nm (Wien’s law: \( \lambda_{\max} T \approx 2.9\times10^{-3}\ \text{m K} \)). The light arriving at a world falls off as \( 1/d^2 \) with distance, and the Sun’s angular size as \( 1/d \). The brightness of each square degree of the Sun’s disc does not change with distance at all.</p>
+
+<h3>2. Through the atmosphere</h3>
+<p>The atmosphere is a spherical shell. The gas thins out exponentially with height, with scale height \( H = kT/mg \). Particles (dust, haze, cloud) sit in layers. At each height the model knows, for every wavelength:</p>
+<ul>
+<li>how strongly the gas scatters (Rayleigh, \( \propto \lambda^{-4} \)) and absorbs (methane on the giant planets and Titan, ozone on Earth);</li>
+<li>how strongly the particles scatter and absorb, and in which directions they send the light (the <b>phase function</b>, strongly forwards for big particles).</li>
+</ul>
+<p>Light that reaches your eye from a direction in the sky was scattered towards you somewhere along that line of sight. The model walks out along the line and adds up two kinds of light at each step:</p>
+<ol>
+<li><b>Sunlight scattered once.</b> Sunlight reaches the point (dimmed by its own path through the curved atmosphere), and the phase function gives the fraction sent towards you. This makes the glow round the Sun, the colours of the sunset and the planet’s shadow after sunset.</li>
+<li><b>Light scattered many times.</b> Light already scattered at least once fills the atmosphere with a diffuse glow. This is worked out by a <b>two-stream</b> method: the atmosphere is cut into thin layers, and the light going up and the light going down are followed through them. On Venus and Titan this is almost all the light there is.</li>
+</ol>
+<p>Everything collected is dimmed by the path back to your eye: \( I = I_0 e^{-\tau} \) again. A line of sight that meets the ground picks up the light the ground reflects.</p>
+
+<h3>3. From spectrum to colour</h3>
+<p>Your eye has three kinds of cone, so it reduces a whole spectrum to three numbers. The standard way to model this is the CIE 1931 colour-matching functions: multiply the spectrum by each of three curves and add up. The three totals (X, Y, Z) fix the colour, and Y is the brightness, here in candela per square metre. A fixed matrix turns X, Y, Z into the red, green and blue of a screen.</p>
+<p>The simulation assumes your eyes are adapted to sunlight as it is in space, so pure sunlight looks white. That is why the noon Sun on Earth looks slightly yellow, and why Venus looks orange: the light there really is that colour compared with sunlight.</p>
+
+<h3>4. Your eye adapts</h3>
+<p>Daylight on Neptune is about 900 times dimmer than on Earth, but your eye would adapt to it, just as it adapts to a room lit 1000 times less brightly than a sunny street. With <b>Eyes adapt</b> the simulation scales brightness to suit each scene. Switch to <b>Eyes set for Earth at noon</b> to see how dark the outer worlds really are. A little glare is drawn round the Sun, following the formula for the glare in a human eye (Stiles and Holladay: veiling brightness \( \approx 10E/\theta^2 \), for illuminance \( E \) at the eye and angle \( \theta \) in degrees from the Sun).</p>
+
+<h3>5. Checks</h3>
+<ul>
+<li><b>Energy is conserved.</b> With no absorption and a black ground, light reflected to space plus light reaching the ground equals the sunlight arriving: within 0.1% for Earth and 1% for Venus, with the Sun high.</li>
+<li><b>Earth’s sky colour.</b> With only gas (no haze) the zenith comes out at chromaticity \( x = 0.240,\ y = 0.242 \), as expected for a pure Rayleigh sky.</li>
+<li><b>Path at the horizon.</b> Sunlight crosses about 35 times as much air at the horizon as overhead, as the geometry of a curved atmosphere predicts.</li>
+<li><b>Colours from space.</b> The same model, viewed from above, gives each world its familiar colour: Jupiter cream, Saturn pale yellow, Mars butterscotch, Uranus and Neptune cyan, with Uranus paler.</li>
+<li><b>Light levels.</b> Earth at noon: about 100 000 lux. Venus surface: a few per cent of the sunlight at the top of the atmosphere, as the Venera landers found. Titan: about 150 lux.</li>
+</ul>
+
+<h3>What the model leaves out</h3>
+<ul>
+<li>Refraction. Air bends light, which flattens the setting Sun on Earth. On Venus the bending is so strong that light rays curve round the planet and the horizon would appear to rise up like the rim of a bowl.</li>
+<li>Polarisation, clouds that come and go, rainbows and haloes, the Moon, stars and airglow.</li>
+<li>In the multiple-scattering part, the last scattering towards you is taken as equal in all directions.</li>
+<li>For the giant planets and Titan, the size, amount and colour of haze particles are fitted to observations, and are the most uncertain inputs.</li>
+</ul>
+
+<div class="further"><b>Going further: the radiative transfer equation</b>
+<p>Everything here is an approximate solution of one equation. Along a ray, the radiance \( L \) changes as</p>
+<p style="text-align:center">\( \dfrac{dL}{ds} = -\beta_e L + \beta_s \displaystyle\int P(\theta)\, L_{\text{in}}\, d\Omega \)</p>
+<p>The first term is extinction (Beer–Lambert); the second adds light scattered into the ray from every other direction, weighted by the phase function \( P \). The difficulty is that \( L_{\text{in}} \) is itself the unknown. Single scattering replaces it with the Sun’s beam; the two-stream method replaces the whole sphere of directions with just “up” and “down”.</p>
+</div>
+
+<p class="src">Methods: CIE 1931 colour matching (Wyman, Sloan and Shirley’s fit, 2013); Henyey and Greenstein (1941) phase function; delta-M scaling (Joseph, Wiscombe and Weinman, 1976); two-stream equations (Meador and Weaver, 1980); Rayleigh cross-sections (Bucholtz, 1995). Data sources for each world are listed in the previous tab.</p>
+</div>

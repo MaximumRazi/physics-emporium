@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Grown in a crowd · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 2
+  “Grown in a crowd”, from chapter 3 (Evolution in Dense Star Clusters) of
+  S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+  University of London, 2006 (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATION       Heavy stars sink: a toy N-body cluster of 300 stars (direct
+                   summation, softened gravity, leapfrog), heavy and light stars
+                   starting well mixed; drop in a black hole; kick it.
+  CHECKS           _checks/page2_checks.py: Bondi e-folding 10^16–10^19 yr;
+                   globular t_relax ~ 0.1–2 Gyr, v_esc ~ 30–55 km/s; Kozai e_max;
+                   equation 3.4 cross-section 3.2 × 10^28 cm².
+
+  FILE LAYOUT      1. Styles  2. Page  3. Heavy stars sink  4. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  #sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage{ display:grid; grid-template-columns:1fr 1fr; gap:10px; height:min(60vh, 440px); min-height:340px; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 16px; }
+  @media (max-width:760px){
+    .sim .stage{ grid-template-columns:1fr; grid-template-rows:340px 230px; height:auto; }
+    .sim .sliders{ grid-template-columns:1fr; }
+  }
+</style>
+<script defer src="../series.js"></script>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 2</span></div>
+
+  <div class="series">The Missing Middle · page 2 of 8</div>
+  <h1>Grown in a crowd</h1>
+  <p class="standfirst">A lone black hole in space hardly grows at all. Put it in a dense star cluster, though, and gravity starts sorting, squeezing and colliding things, until something very heavy can build up at the centre.</p>
+  <div class="byline">From chapter 3 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. Too slow to feed</option>
+      <option value="s2">2. Heavy stars sink</option>
+      <option value="s3">3. A core that collapses</option>
+      <option value="s4">4. Binaries, and the kick</option>
+      <option value="s5">5. Caught by gravitational waves</option>
+      <option value="s6">6. A runaway pile-up</option>
+      <option value="s7">7. Twenty years on</option>
+      <option value="s8">8. Check yourself</option>
+    </select></div>
+  </div>
+
+  <p style="margin-top:18px">Page 1 described a black hole born big. This page is about the other route: start with ordinary stars or stellar-mass black holes and let them grow. Growth needs food, and the only place with enough food packed closely enough is the centre of a dense star cluster.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. Too slow to feed</h2>
+  <p>Why not just let a black hole swallow the thin gas between the stars? A black hole captures gas that passes close enough for its gravity to beat the gas’s thermal motion. Setting the escape speed equal to the speed of sound \(c_s\) in the gas gives a capture radius</p>
+  <div class="eq">\( \tfrac12 c_s^2 = \dfrac{GM}{r} \quad\Rightarrow\quad r_{\text{cap}} \approx \dfrac{2GM}{c_s^2} \)</div>
+  <p>Gas flowing in at about \(c_s\) through a circle of that radius delivers mass at a rate</p>
+  <div class="eq">\( \dot M \approx \pi r_{\text{cap}}^2\,\rho\,c_s = \dfrac{4\pi G^2M^2\rho}{c_s^3} \) <a class="drv" href="../derivations/#bondi" title="How this is derived">derivation</a></div>
+  <p>This is <b>Bondi accretion</b>, to within a factor of order one. For a black hole of 100 solar masses in hot gas between the stars (\(T \approx 10^6\) K, \(\rho \approx 10^{-24}\)–\(10^{-23}\ \text{kg m}^{-3}\)) it gives about \(10^{-17}\)–\(10^{-16}\) solar masses a year. Doubling the mass at that rate takes \(10^{18}\) years or more, a hundred million times the age of the Universe. Even in a cold, dense molecular cloud the time is \(10^{10}\)–\(10^{11}\) years, because the black hole’s own radiation heats the nearby gas to about \(10^4\) K.</p>
+  <p>So an isolated stellar black hole stays stellar. A black hole that grew from small beginnings must have spent time in a dense crowd of stars.</p>
+
+  <div class="watch"><b>Watch out.</b> \(\dot M \propto M^2\) means the bigger a black hole is, the faster it grows, so a heavy one runs away from the rest. The trouble is entirely at the start: a light black hole in thin, hot gas begins so slowly that it never gets going. Notice too the \(c_s^{-3}\): hot gas is very hard to catch.</div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Where the Bondi formula comes from</summary>
+    <p>Bondi (1952) solved the steady, spherical flow of gas onto a point mass. Far away the gas is at rest with sound speed \(c_\infty\); as it falls in it speeds up, and crosses the speed of sound at the <i>sonic point</i>, near \(GM/2c_s^2\). The exact rate is \( \dot M = 4\pi\lambda G^2M^2\rho_\infty/c_\infty^3 \), where \(\lambda\) is between 0.25 (for \(\gamma = 5/3\)) and 1.12 (isothermal gas). If the black hole moves through the gas at speed \(v\), \(c_s^2\) is replaced by \(c_s^2 + v^2\) (Bondi–Hoyle–Lyttleton accretion), which makes fast-moving black holes feed even more slowly.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 3.1: Bondi accretion from the ISM</summary>
+    <p>Equation 3.1 writes the Bondi–Hoyle rate as \( \dot M_{\text{BH}} \approx 10^{-14}\,M_{100}^2\,\rho_{-24}\,T_6^{-3/2}\ M_\odot\,\text{yr}^{-1} \), with \(M = 100M_{100}\,M_\odot\), \(\rho = 10^{-24}\rho_{-24}\ \text{g cm}^{-3}\) and \(T = 10^6T_6\) K. For the hot ISM (\(T_6 \approx 1\), \(\rho_{-24} \approx 10^{-2}\)–\(10^{-3}\)) the e-folding time is about \(10^{17}M_{100}^{-1}\) yr or longer: far too long. In a molecular cloud at 100 K, accretion luminosity would preheat the gas to \(10^4\) K, giving e-folding times of order \(10^{10}\) yr for \(\rho_{-24} \sim 100\). Recomputed for 100 \(M_\odot\): \(10^{18}\)–\(10^{19}\) yr in hot gas and \(10^{11}\) yr in the cloud (\(10^{10}\) yr for 1000 \(M_\odot\)).</p>
+    <p>The chapter’s conclusion: an IMBH found outside a dense cluster must either have started out heavy, or have grown inside a cluster and later been ejected.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. Heavy stars sink</h2>
+  <p>A globular cluster holds 10⁵ to 10⁶ stars in a ball a few light-years across. The stars do not collide often, but they constantly tug on each other as they pass. Over time these small nudges share energy out, and they tend to share it equally: a heavy star and a light star end up with similar kinetic energies, \(\tfrac12 mv^2\).</p>
+  <p>Equal kinetic energy means a heavy star moves more slowly. A slower star cannot climb as far out of the cluster’s gravitational well, so it settles towards the centre, while light stars are flung outwards. This is <b>mass segregation</b>. The heaviest things in a cluster, massive stars when it is young and black holes when it is old, gather in the core.</p>
+  <p>How long does this take? The time for passing encounters to change a star’s motion completely is the <b>relaxation time</b>,</p>
+  <div class="eq">\( t_{\text{relax}} \approx \dfrac{N}{8\ln N}\,t_{\text{cross}} \) <a class="drv" href="../derivations/#relax" title="How this is derived">derivation</a></div>
+  <p>where \(t_{\text{cross}}\) is the time a star takes to cross the cluster once and \(N\) is the number of stars. A heavy object of mass \(M\), among stars of average mass \(\bar m\), sinks about \(M/\bar m\) times faster than that. For a globular cluster the relaxation time is around a billion years, so a black hole of 100 solar masses reaches the centre within about ten million years.</p>
+
+  <div class="sim" id="sim">
+    <div class="stage">
+      <div class="panel"><canvas id="clu" aria-label="Toy star cluster: light stars, heavy stars and an optional black hole"></canvas></div>
+      <div class="panel"><canvas id="rad" aria-label="Average distance from the centre of heavy and light stars against time"></canvas></div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <div class="sliders">
+      <div class="slider"><label>Heavy-star mass (× a light star) <output id="oH"></output></label><input type="range" id="H" min="1" max="10" step="1" value="5"></div>
+      <div class="slider"><label>Kick speed (× escape speed from the centre) <output id="oK"></output></label><input type="range" id="K" min="0" max="1.6" step="0.05" value="0.6"></div>
+    </div>
+    <div class="presets" id="presets"><span>Do:</span></div>
+  </div>
+  <div class="try"><b>Try</b> watching the two lines on the right: the heavy stars (gold) drift inwards while the light ones (blue) spread out, over a few relaxation times. Set the heavy-star mass to 1 and restart: nothing separates. Then drop in a black hole and watch it sink, and give it a kick below and above the escape speed. <i>This is a toy: 300 stars instead of a million, with gravity softened at short range so that close encounters do not need tiny time steps. With so few stars, relaxation takes only about 7 crossing times.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why \(N/8\ln N\)?</summary>
+    <p>A star passing another of mass \(m\) at distance \(b\) with speed \(v\) gets a sideways velocity kick \(\delta v \approx 2Gm/bv\). The kicks point in random directions, so their squares add. Encounters with impact parameters between \(b\) and \(b + db\) during one crossing number about \(N\cdot 2\pi b\,db/\pi R^2\). Adding \(\delta v^2\) over all \(b\) from the closest \(b_{\min}\) to the cluster radius \(R\) gives, per crossing,</p>
+    <div class="eq">\( \Delta v^2 \approx 8N\left(\dfrac{Gm}{Rv}\right)^2 \ln\dfrac{R}{b_{\min}} \)</div>
+    <p>Using the virial theorem \(v^2 \approx GNm/R\) and \(R/b_{\min} \approx N\), the number of crossings for \(\Delta v^2\) to reach \(v^2\) is \(N/(8\ln N)\). Each logarithmic range of distances contributes equally, so distant encounters matter as much as close ones. That is the origin of the “Coulomb logarithm”, borrowed from plasma physics.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 3.2: relaxation and segregation</summary>
+    <p>Equation 3.2 gives \( t_{\text{relax}} = \dfrac{N}{8\ln N}t_{\text{cross}} \) for a cluster of \(N\) stars in virial equilibrium, and mass segregation draws heavier objects of mass \(M\) towards the centre on a timescale \( (\bar m/M)\,t_{\text{relax}} \). The age of the cluster sets what sinks: main-sequence O and B stars in a young cluster, stellar remnants (neutron stars and black holes) in an old one.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. A core that collapses</h2>
+  <p>Something strange happens to a ball of stars held together by gravity. The virial theorem says that, on average, its total energy is minus its kinetic energy: \(E = -E_K\). <a class="drv" href="../derivations/#virial" title="How this is derived">derivation</a> If the cluster loses energy, for example because a fast star escapes and carries energy away, \(E\) becomes more negative, so \(E_K\) <i>increases</i>. The stars move faster.</p>
+  <p>A system that gets hotter when it loses energy has a <b>negative heat capacity</b>. Now picture the core and the outer halo as two systems in contact. Energy flows outwards from the hotter core, so the core heats up, flows faster, loses more energy, and contracts further. There is no balance to reach. The result is <b>core collapse</b>, the “gravothermal catastrophe”, on a timescale set by the relaxation time. During it the core becomes extraordinarily dense: just the conditions for stars to meet.</p>
+
+  <figure class="photo" style="--mw:520px">
+    <img src="../images/heic1321a.jpg" width="1100" height="1182" loading="lazy" alt="Messier 15, one of the densest globular clusters in the Milky Way, seen by Hubble.">
+    <figcaption>Messier 15, one of the densest globular clusters in the Milky Way, seen by Hubble. Its core has collapsed, with stars crowded ever more tightly towards the centre. Fast stars there were first taken as evidence for a black hole of a few thousand solar masses, then shown to be explainable without one.
+      <span class="credit">Credit: <a href="https://esahubble.org/images/heic1321a/">NASA, ESA</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
+  </figure>
+
+  <div class="watch"><b>Watch out.</b> “Hotter” here means the stars move faster: the temperature of a star cluster is a way of describing the spread of star speeds, not the temperature inside the stars.</div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> The virial theorem in one line</summary>
+    <p>For a steady system bound by inverse-square forces, the time average of \(\sum \mathbf r_i\cdot\mathbf F_i\) equals \(-2E_K\), and for gravity that sum is the potential energy \(U\). So \(2E_K + U = 0\), and the total energy \(E = E_K + U = -E_K\). For one planet in a circular orbit you can check this directly: \(E_K = GMm/2r\), \(U = -GMm/r\), \(E = -GMm/2r = -E_K\). Push the planet inwards to a lower energy, and it moves faster.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 3.2: the gravothermal catastrophe</summary>
+    <p>When the cluster’s self-gravity exceeds a critical limit, the second-order variation in total entropy can be positive, so the system evolves to increase its entropy through core collapse on a timescale proportional to the two-body relaxation time. In very dense clusters (\(\rho > 10^6\,M_\odot\,\text{pc}^{-3}\)) with more than \(10^7\) stars this can lead to runaway mergers. In an old cluster dominated by compact objects the core may collapse until the stars become relativistic; above a critical redshift of the cluster’s own gravitational field, \(z_{\text{crit}} > 0.5\), a relativistic instability makes it collapse to a black hole.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. Binaries, and the kick</h2>
+  <p>Core collapse is usually stopped by binary stars. When a third star passes a tight binary, the three usually leave the encounter with the binary tighter than before. Tighter means more strongly bound, so the binary has lost energy, and that energy goes into the motion of the third star and of the binary itself: both fly off faster. The core is heated from inside, and stops collapsing. Astronomers summarise this as “hard binaries get harder”.</p>
+  <p>This could grow a black hole: a black hole in a binary, repeatedly hardened by passing stars, eventually gets so close to its partner that it spirals in by emitting gravitational waves and merges. But every hardening encounter also kicks the binary, and the kick grows as the binary tightens, since it is comparable to the binary’s orbital speed. A cluster’s escape speed is only a few tens of kilometres per second. A black hole of 10 solar masses is usually thrown out of a globular cluster long before it grows. Heavier black holes, from about 50 solar masses, have enough inertia to stay put.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 230" role="img" aria-label="Before: a wide binary and an incoming single star. After: the binary is tighter and moves off one way, the single star leaves faster the other way.">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#cdd3df"/></marker></defs>
+    <text x="160" y="22" fill="#8a93a6" font-size="12" text-anchor="middle">before</text>
+    <ellipse cx="130" cy="115" rx="62" ry="40" fill="none" stroke="#3a4560" stroke-dasharray="4 3"/>
+    <circle cx="68" cy="115" r="9" fill="#ffd27a"/><circle cx="192" cy="115" r="9" fill="#ffd27a"/>
+    <circle cx="290" cy="45" r="6" fill="#9fd0ff"/><line x1="282" y1="52" x2="232" y2="85" stroke="#cdd3df" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="130" y="185" fill="#cdd3df" font-size="12" text-anchor="middle">wide binary</text>
+    <text x="300" y="72" fill="#9fd0ff" font-size="12">single star</text>
+    <line x1="340" y1="20" x2="340" y2="210" stroke="#2a3245"/>
+    <text x="510" y="22" fill="#8a93a6" font-size="12" text-anchor="middle">after</text>
+    <ellipse cx="470" cy="125" rx="24" ry="15" fill="none" stroke="#3a4560" stroke-dasharray="4 3"/>
+    <circle cx="446" cy="125" r="9" fill="#ffd27a"/><circle cx="494" cy="125" r="9" fill="#ffd27a"/>
+    <line x1="455" y1="145" x2="405" y2="190" stroke="#ffd27a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <circle cx="560" cy="80" r="6" fill="#9fd0ff"/><line x1="568" y1="74" x2="650" y2="30" stroke="#9fd0ff" stroke-width="2.5" marker-end="url(#ar)"/>
+    <text x="470" y="210" fill="#cdd3df" font-size="12" text-anchor="middle">tighter binary, recoils</text>
+    <text x="600" y="70" fill="#9fd0ff" font-size="12">leaves faster</text>
+  </svg>
+  <figcaption>A binary–single encounter. The binary ends more tightly bound; the energy it gave up shows up as faster motion of both. Momentum is conserved, so the binary recoils too.</figcaption>
+  </figure>
+
+  <p>There is one route without the kick. A binary with a third body on a wide orbit tilted at more than about 39° to it feels a slow, steady tidal tug. Over many orbits this swaps tilt for stretch: the binary’s orbit grows more and more elongated, while its size stays the same. This is the <b>Kozai mechanism</b>. At its most elongated, the two black holes swing very close at each pass, radiate gravitational waves strongly, and can merge far sooner than they otherwise would, without anything being flung out.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> How much the Kozai mechanism helps</summary>
+    <p>To lowest order, the component of the inner binary’s angular momentum along the outer orbit’s axis is conserved, which gives a maximum eccentricity</p>
+    <div class="eq">\( e_{\max} = \sqrt{1 - \tfrac53\cos^2 i_0} \)</div>
+    <p>where \(i_0\) is the starting tilt. This is zero at \(\cos^2 i_0 = 3/5\), that is \(i_0 = 39.2^\circ\), the critical angle. Gravitational-wave inspiral time depends steeply on eccentricity: Peters’ formula reduces it by roughly \((1-e^2)^{7/2}\). Starting at 70° gives \(e_{\max} = 0.90\) and a factor of about 300 speed-up; at 85°, \(e_{\max} = 0.994\) and a factor of about four million.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Sections 3.3 and 3.4: binaries and Kozai resonance</summary>
+    <p>For clusters with fewer than \(10^6\)–\(10^7\) stars, gravothermal collapse is halted by binary heating. The recoil from a binary–single encounter is proportional to the binary’s orbital velocity, so it strengthens as the binary hardens; a merger may then happen outside the cluster if the kick exceeds the escape velocity. Three-body interactions involving 10 \(M_\odot\) black holes almost always lead to ejection from globular clusters, and from young clusters (with lower escape velocities) ejection is almost assured. Black holes of at least 50 \(M_\odot\) have enough inertia to merge with objects below 10 \(M_\odot\) while staying in the cluster, but this takes billions of years. In unequal-mass three-body encounters the two heaviest bodies tend to pair up, leaving massive binaries in the core.</p>
+    <p>A binary–binary encounter can leave a stable hierarchical triple. For mutual inclination above 39° the Kozai resonance drives eccentricity oscillations at fixed semi-major axis, which can accelerate gravitational-wave merging without recoil from encounters. The chapter noted that the gravitational waves themselves carry linear momentum and give the merged black hole a kick; simulations suggested 1–3% of the mass-energy is radiated in the final merger, but whether this kick ejects black holes had not been determined. Section 7 answers that question.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Caught by gravitational waves</h2>
+  <p>Two black holes passing each other on an unbound path would normally swing round and separate. But if they pass close enough, they radiate a burst of gravitational waves at closest approach. If that burst carries away more energy than the pair’s kinetic energy “at infinity”, they are left bound, and they merge soon after. This is <b>gravitational-wave capture</b>.</p>
+  <p>It needs very close passes, but for a black hole of 1000 solar masses meeting one of 10 solar masses at 10 km/s, the target area works out at about 140 square astronomical units: a disc roughly 13 AU across. In the dense core of a cluster that gives captures often enough to matter. And capture has an advantage: it needs only one encounter, not the many needed to harden a binary, and nothing is flung out.</p>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 3.5: two-body encounters</summary>
+    <p>Equation 3.3 gives the capture cross-section of a compact object of mass \(m\) by a much heavier one of mass \(M\):</p>
+    <div class="eq">\( \sigma = 2\pi G^2\left(\dfrac{85\pi}{6\sqrt2}\right)^{2/7}\dfrac{m^{2/7}M^{12/7}}{c^{10/7}v_\infty^{18/7}} \)</div>
+    <p>which, with \(v_\infty = 10^6v_6\ \text{cm s}^{-1}\), \(m = 10m_{10}\,M_\odot\) and \(M = 10^3M_{1000}\,M_\odot\), is \( \sigma \approx 3\times10^{28}\,m_{10}^{2/7}M_{1000}^{12/7}v_6^{-18/7}\ \text{cm}^2 \) (equation 3.4; recomputed: \(3.2\times10^{28}\ \text{cm}^2\)). In cores with \(n = 10^6n_6\ \text{pc}^{-3}\) the quoted capture rate (equation 3.5) is comparable to the rate of three-body encounters, so capture can dominate growth, and the growth efficiency (mass gained per mass ejected) may rise with the black hole’s mass.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. A runaway pile-up</h2>
+  <p>In a young, very dense cluster there is a faster route. The most massive stars sink to the centre within a few million years, before they have time to explode. If the core collapses before those stars die, they start colliding and merging. A merged star is bigger and heavier, so it sinks further and is hit more often, and one star runs away from all the others: a <b>collisional runaway</b>. The result is a single very massive star of hundreds or thousands of solar masses, which may then collapse into an intermediate-mass black hole, just as on page 1.</p>
+  <p>The condition is a race: the core must collapse in less time than the most massive stars live, about 3 million years.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 330" role="img" aria-label="Flow diagram. A young dense cluster leads to mass segregation and core collapse. If the core collapses before the heaviest stars die, runaway collisions build a very massive star, which collapses to an intermediate-mass black hole. If not, the heaviest stars become black holes; these form binaries, which either merge through gravitational waves and grow slowly, or are kicked out of the cluster.">
+    <defs><marker id="fa" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#8a93a6"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="250" y="10" width="180" height="34" rx="8" fill="#141a2b" stroke="#3a4560"/><text x="340" y="32" fill="#e6e9f0">young, dense cluster</text>
+      <rect x="230" y="70" width="220" height="34" rx="8" fill="#141a2b" stroke="#3a4560"/><text x="340" y="92" fill="#e6e9f0">heavy stars sink; core collapses</text>
+      <rect x="205" y="130" width="270" height="40" rx="8" fill="#1d1a10" stroke="#ffd27a"/><text x="340" y="148" fill="#ffd27a">does the core collapse before the</text><text x="340" y="163" fill="#ffd27a">heaviest stars die (about 3 Myr)?</text>
+      <rect x="440" y="200" width="200" height="34" rx="8" fill="#141a2b" stroke="#7cffb2"/><text x="540" y="222" fill="#e6e9f0">runaway collisions</text>
+      <rect x="440" y="250" width="200" height="34" rx="8" fill="#141a2b" stroke="#7cffb2"/><text x="540" y="272" fill="#e6e9f0">one very massive star</text>
+      <rect x="440" y="295" width="200" height="30" rx="8" fill="#0f2418" stroke="#7cffb2"/><text x="540" y="315" fill="#7cffb2">intermediate-mass black hole</text>
+      <rect x="40" y="200" width="220" height="34" rx="8" fill="#141a2b" stroke="#9fd0ff"/><text x="150" y="222" fill="#e6e9f0">stars die; black holes in the core</text>
+      <rect x="40" y="250" width="220" height="34" rx="8" fill="#141a2b" stroke="#9fd0ff"/><text x="150" y="272" fill="#e6e9f0">binaries harden; some merge</text>
+      <rect x="10" y="295" width="130" height="30" rx="8" fill="#0f1a24" stroke="#9fd0ff"/><text x="75" y="315" fill="#9fd0ff">slow growth</text>
+      <rect x="150" y="295" width="140" height="30" rx="8" fill="#24120f" stroke="#ff8a7a"/><text x="220" y="315" fill="#ff8a7a">kicked out</text>
+    </g>
+    <g stroke="#8a93a6" stroke-width="1.5" fill="none" marker-end="url(#fa)">
+      <line x1="340" y1="44" x2="340" y2="68"/><line x1="340" y1="104" x2="340" y2="128"/>
+      <path d="M440,160 C500,165 540,175 540,198"/><path d="M240,160 C180,165 150,175 150,198"/>
+      <line x1="540" y1="234" x2="540" y2="248"/><line x1="540" y1="284" x2="540" y2="293"/>
+      <line x1="150" y1="234" x2="150" y2="248"/><line x1="120" y1="284" x2="90" y2="293"/><line x1="180" y1="284" x2="210" y2="293"/>
+    </g>
+    <text x="482" y="153" fill="#7cffb2" font-size="12">yes</text><text x="182" y="153" fill="#9fd0ff" font-size="12">no</text>
+  </svg>
+  <figcaption>Two routes to an intermediate-mass black hole in a dense cluster. An original diagram, simplified from the pathways described in the dissertation.</figcaption>
+  </figure>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why the race is so close</summary>
+    <p>The most massive stars live about 3 million years whatever their mass, because their luminosity rises almost in proportion to mass near the Eddington limit (page 1). So the core-collapse time must be below about 3 Myr. That needs a very short relaxation time, which means a small, very dense, massive cluster. The heaviest stars arrive first, because they sink fastest, so in a young cluster the core that collapses is made mostly of massive stars, and they cannot share energy fully with the light ones. Spitzer showed that a heavy population can then collapse on its own, the “mass segregation instability”, which speeds the whole process up.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 3.6: collisional runaways</summary>
+    <p>Binary heating does not always prevent core collapse: stars of different masses cannot always reach energy equipartition, so the heaviest can collapse independently (the mass segregation instability). N-body simulations showed runaway mergers of the heavier main-sequence stars forming a VMO that may collapse to an IMBH faster than their main-sequence lifetimes, implying half-mass relaxation times below 25 Myr. Following Gürkan and colleagues, the chapter sets out the pathways (the dissertation’s figure 3.1, redrawn above in simplified form): a runaway needs the core-collapse time \(t_{\text{cc}}\) to be shorter than the stellar lifetime \(t_*\) of the most massive stars; otherwise stellar-mass black hole binaries may merge through dynamics and gravitational radiation. Disruptive high-speed collisions, diffuse merger products, or gas from winds and supernovae could leave the outcome uncertain. Runaway growth was found to happen generically for core-collapse times below about 3 Myr, and with binary fractions of 10% or more the runaway can produce two VMOs, and so an IMBH–IMBH binary at the core.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 7
+  ====================================================================== -->
+  <h2 id="s7">7. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>The kick was answered within a year, and it is big</h3>
+    <p>In 2006 I wrote that it had not been determined whether the gravitational-wave recoil at merger could eject black holes. Numerical relativity had only just learned to simulate black-hole mergers (Pretorius, 2005). Within months, simulations showed that non-spinning black holes receive kicks of up to about 175 km/s, and Campanelli and colleagues found in 2007 that spinning black holes can be kicked at up to about 4000 km/s. Globular clusters have escape speeds of a few tens of km/s, so a merged stellar black hole is usually lost. Growing a black hole by repeated mergers needs either a very massive, dense cluster or a seed that is already heavy enough to stay.</p>
+
+    <h3>Runaways, simulated star by star</h3>
+    <p>In 2024 Michiko Fujii and colleagues published in <i>Science</i> the first simulations of a globular cluster forming from a gas cloud that followed every star individually. Runaway collisions built very massive stars, and the clusters ended up with black holes of more than 1000 solar masses, heavy enough to stay in the cluster despite the recoil. Earlier simulations had suggested such stars would lose most of their mass in winds; forming them quickly while the cluster is still being born changes the answer.</p>
+
+    <h3>Second-generation black holes have been heard</h3>
+    <p>Gravitational-wave detectors now see mergers whose black holes look like the products of earlier mergers: heavier than expected, spinning fast, with spin axes tilted at random. GW190521 and GW231123 have parents in the pair-instability gap (page 1). In 2025 LIGO, Virgo and KAGRA reported GW241011 and GW241110, whose heavier black holes are spinning rapidly, one of them against the direction of its orbit; both are best explained as second-generation black holes in dense star clusters. Hierarchical growth in a crowd, the subject of this chapter, is now an observed process.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 8
+  ====================================================================== -->
+  <h2 id="s8">8. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> A heavy star and a light star in a cluster have the same mean kinetic energy. The heavy star has 25 times the mass. Find the ratio of their typical speeds, and explain why the heavy star is found nearer the centre.</div>
+  <details class="ans"><summary>Answer</summary><p>\(\tfrac12 Mv_H^2 = \tfrac12 mv_L^2\) gives \(v_H/v_L = \sqrt{m/M} = 1/5\). Moving more slowly, the heavy star has too little kinetic energy to climb far out of the cluster’s gravitational potential well, so its orbit stays near the centre.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> A cluster has \(N = 10^6\) stars and a crossing time of 0.1 Myr. Calculate its relaxation time, and how long a 100 \(M_\odot\) black hole takes to sink to the centre if the average star has 0.5 \(M_\odot\).</div>
+  <details class="ans"><summary>Answer</summary><p>\(t_{\text{relax}} = \dfrac{10^6}{8\ln 10^6}\times0.1\ \text{Myr} = \dfrac{10^6}{110.5}\times0.1 = 905\ \text{Myr} \approx 0.9\) Gyr. Sinking time \(\approx (0.5/100)\times905 \approx 4.5\) Myr.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> Using \(\dot M \approx 4\pi G^2M^2\rho/c_s^3\), by what factor does the accretion rate change if the gas temperature rises from \(10^4\) K to \(10^6\) K at the same density?</div>
+  <details class="ans"><summary>Answer</summary><p>\(c_s \propto T^{1/2}\), so \(\dot M \propto T^{-3/2}\). The factor is \((100)^{-3/2} = 10^{-3}\): a thousand times slower.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> For a satellite in a circular orbit, show that \(E = -E_K\). Use this to explain why a star cluster that loses energy ends up with faster-moving stars.</div>
+  <details class="ans"><summary>Answer</summary><p>\(mv^2/r = GMm/r^2\) gives \(E_K = GMm/2r\). \(U = -GMm/r\), so \(E = -GMm/2r = -E_K\). Losing energy makes \(E\) more negative, so \(E_K\) rises: the system contracts and its members speed up. The same relation, from the virial theorem, holds for a whole cluster.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> A black hole binary has its third body on an orbit tilted at 60°. Find the maximum eccentricity reached, and the factor by which its gravitational-wave merger time is shortened, using \((1-e^2)^{7/2}\).</div>
+  <details class="ans"><summary>Answer</summary><p>\(e_{\max} = \sqrt{1 - \tfrac53\cos^2 60^\circ} = \sqrt{1 - \tfrac{5}{12}} = 0.764\). \((1-0.583)^{3.5} = 0.417^{3.5} \approx 0.047\): the merger happens about 20 times sooner.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Using equation 3.4, how does the capture cross-section change if the large black hole is ten times heavier, and if the relative speed doubles?</div>
+  <details class="ans"><summary>Answer</summary><p>\(\sigma \propto M^{12/7}\): \(10^{12/7} = 52\) times larger. \(\sigma \propto v^{-18/7}\): \(2^{-18/7} = 0.17\), about six times smaller.</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 3.</li>
+    <li>M. Campanelli, C. O. Lousto, Y. Zlochower and D. Merritt (2007), <a href="https://arxiv.org/abs/gr-qc/0702133">Maximum gravitational recoil</a>, <i>Physical Review Letters</i> 98, 231102; and <a href="https://arxiv.org/abs/gr-qc/0701164">Large merger recoils and spin flips from generic black-hole binaries</a>, <i>Astrophysical Journal Letters</i> 659, L5.</li>
+    <li>M. S. Fujii, L. Wang, A. Tanikawa, Y. Hirai and T. R. Saitoh (2024), <a href="https://arxiv.org/abs/2406.06772">Simulations predict intermediate-mass black hole formation in globular clusters</a>, <i>Science</i> 384, 1488.</li>
+    <li>LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration (2025), <a href="https://arxiv.org/abs/2510.26931">GW241011 and GW241110: exploring binary formation and fundamental physics with asymmetric, high-spin black hole coalescences</a>; LIGO news release, <a href="https://www.ligo.caltech.edu/news/ligo20251028">28 October 2025</a>.</li>
+    <li>LIGO, <a href="https://www.ligo.caltech.edu/news/ligo20250715">LIGO-Virgo-KAGRA detect most massive black hole merger to date</a> (GW231123), July 2025.</li>
+  </ul>
+
+  <div class="nav"><a href="../born-big/">← Page 1: Born big</a><a href="../too-bright-to-be-small/">Page 3: Too bright to be small →</a></div>
+</div>
+
+<script>
+/* ============================================================================
+   3. HEAVY STARS SINK (toy N-body)
+   Units: G = 1, total mass = 1, virial radius = 1 (Hénon units). Plummer sphere
+   sampled by the Aarseth–Hénon–Wielen method, masses assigned at random so that
+   heavy and light stars start well mixed. Direct summation with Plummer
+   softening eps; kick–drift–kick leapfrog with a fixed step.
+   Relaxation time from the dissertation's equation 3.2 with N = 300.
+============================================================================ */
+(function(){
+const $ = id => document.getElementById(id);
+const NL = 280, NH = 20, EPS = 0.03, DT = 0.0025;
+let N, x, y, z, vx, vy, vz, ax, ay, az, m, kind, t, hist, bh, rng, seed = 7;
+function rand(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function heavyRatio(){ return +$("H").value; }
+function tCross(){ return 2 * Math.SQRT2; }               // 2R/sigma with R = 1, sigma^2 = 1/2
+function tRelax(){ const n = N - (bh >= 0 ? 1 : 0); return n / (8 * Math.log(n)) * tCross(); }
+
+function init(){
+  const R = heavyRatio(), Mtot = NL + NH * R, sR = 3 * Math.PI / 16, sV = Math.sqrt(16 / (3 * Math.PI));
+  N = NL + NH; x = new Float64Array(N + 1); y = new Float64Array(N + 1); z = new Float64Array(N + 1);
+  vx = new Float64Array(N + 1); vy = new Float64Array(N + 1); vz = new Float64Array(N + 1);
+  ax = new Float64Array(N + 1); ay = new Float64Array(N + 1); az = new Float64Array(N + 1);
+  m = new Float64Array(N + 1); kind = new Uint8Array(N + 1);
+  for (let i = 0; i < N; i++){
+    let r; do { r = 1 / Math.sqrt(Math.pow(rand() * 0.999 + 0.0005, -2 / 3) - 1); } while (r > 8);
+    const cz = 2 * rand() - 1, ph = 2 * Math.PI * rand(), s = Math.sqrt(1 - cz * cz);
+    x[i] = r * s * Math.cos(ph) * sR; y[i] = r * s * Math.sin(ph) * sR; z[i] = r * cz * sR;
+    let q; do { q = rand(); } while (0.1 * rand() > q * q * Math.pow(1 - q * q, 3.5));
+    const ve = q * Math.SQRT2 * Math.pow(1 + r * r, -0.25), cz2 = 2 * rand() - 1, ph2 = 2 * Math.PI * rand(), s2 = Math.sqrt(1 - cz2 * cz2);
+    vx[i] = ve * s2 * Math.cos(ph2) * sV; vy[i] = ve * s2 * Math.sin(ph2) * sV; vz[i] = ve * cz2 * sV;
+  }
+  // masses: pick NH heavy stars at random
+  const idx = [...Array(N).keys()]; for (let i = N - 1; i > 0; i--){ const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  for (let i = 0; i < N; i++){ m[i] = 1 / Mtot; kind[i] = 0; }
+  for (let k = 0; k < NH; k++){ m[idx[k]] = R / Mtot; kind[idx[k]] = 1; }
+  recentre(); bh = -1; t = 0; hist = []; accel(); record();
+}
+function recentre(){
+  let M = 0, cx = 0, cy = 0, cz = 0, ux = 0, uy = 0, uz = 0;
+  for (let i = 0; i < N; i++){ M += m[i]; cx += m[i] * x[i]; cy += m[i] * y[i]; cz += m[i] * z[i]; ux += m[i] * vx[i]; uy += m[i] * vy[i]; uz += m[i] * vz[i]; }
+  for (let i = 0; i < N; i++){ x[i] -= cx / M; y[i] -= cy / M; z[i] -= cz / M; vx[i] -= ux / M; vy[i] -= uy / M; vz[i] -= uz / M; }
+}
+function accel(){
+  ax.fill(0, 0, N); ay.fill(0, 0, N); az.fill(0, 0, N); const e2 = EPS * EPS;
+  for (let i = 0; i < N; i++){
+    const xi = x[i], yi = y[i], zi = z[i]; let axi = 0, ayi = 0, azi = 0;
+    for (let j = i + 1; j < N; j++){
+      const dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi, r2 = dx * dx + dy * dy + dz * dz + e2, inv = 1 / (r2 * Math.sqrt(r2));
+      const fi = m[j] * inv, fj = m[i] * inv;
+      axi += fi * dx; ayi += fi * dy; azi += fi * dz; ax[j] -= fj * dx; ay[j] -= fj * dy; az[j] -= fj * dz;
+    }
+    ax[i] += axi; ay[i] += ayi; az[i] += azi;
+  }
+}
+function step(){
+  for (let i = 0; i < N; i++){ vx[i] += 0.5 * DT * ax[i]; vy[i] += 0.5 * DT * ay[i]; vz[i] += 0.5 * DT * az[i]; x[i] += DT * vx[i]; y[i] += DT * vy[i]; z[i] += DT * vz[i]; }
+  accel();
+  for (let i = 0; i < N; i++){ vx[i] += 0.5 * DT * ax[i]; vy[i] += 0.5 * DT * ay[i]; vz[i] += 0.5 * DT * az[i]; }
+  t += DT;
+}
+// centre = mass-weighted mean of the densest half by distance from the overall centre of mass (robust to escapers)
+function centre(){
+  let M = 0, cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < N; i++){ const r2 = x[i] * x[i] + y[i] * y[i] + z[i] * z[i]; if (r2 < 9){ M += m[i]; cx += m[i] * x[i]; cy += m[i] * y[i]; cz += m[i] * z[i]; } }
+  return M > 0 ? [cx / M, cy / M, cz / M] : [0, 0, 0];
+}
+function record(){
+  const [cx, cy, cz] = centre(); let sL = 0, nL = 0, sH = 0, nH = 0, rB = null;
+  for (let i = 0; i < N; i++){
+    const r = Math.hypot(x[i] - cx, y[i] - cy, z[i] - cz); if (r > 4) continue;
+    if (kind[i] === 0){ sL += r; nL++; } else if (kind[i] === 1){ sH += r; nH++; } else rB = r;
+  }
+  if (bh >= 0 && rB === null) rB = Math.hypot(x[bh] - cx, y[bh] - cy, z[bh] - cz);
+  hist.push({ t, L: sL / nL, H: nH ? sH / nH : null, B: rB });
+  if (hist.length > 1600) hist = hist.filter((_, k) => k % 2 === 0);
+}
+function potentialAt(px, py, pz, skip){ let p = 0; for (let i = 0; i < N; i++){ if (i === skip) continue; p -= m[i] / Math.sqrt((x[i] - px) ** 2 + (y[i] - py) ** 2 + (z[i] - pz) ** 2 + EPS * EPS); } return p; }
+function dropBH(){
+  if (bh >= 0) return;
+  bh = N; N++; const ang = rand() * 2 * Math.PI, r = 1.6;
+  x[bh] = r * Math.cos(ang); y[bh] = r * Math.sin(ang); z[bh] = 0; m[bh] = 0.05; kind[bh] = 2;
+  const vc = Math.sqrt(1 / r) * 0.6; vx[bh] = -vc * Math.sin(ang); vy[bh] = vc * Math.cos(ang); vz[bh] = 0;
+  accel(); record(); flash = "A black hole of 5% of the cluster’s mass has been dropped in at 1.6 radii.";
+}
+function kickBH(){
+  if (bh < 0){ flash = "Drop in a black hole first."; return; }
+  const f = +$("K").value, [cx, cy, cz] = centre(), vesc = Math.sqrt(-2 * potentialAt(cx, cy, cz, bh));
+  const cz2 = 2 * rand() - 1, ph = 2 * Math.PI * rand(), s = Math.sqrt(1 - cz2 * cz2), v = f * vesc;
+  vx[bh] += v * s * Math.cos(ph); vy[bh] += v * s * Math.sin(ph); vz[bh] += v * cz2;
+  flash = `Kicked at ${f.toFixed(2)} × the escape speed from the centre.`;
+}
+let flash = "";
+
+// ---- drawing ----
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function drawCluster(){
+  const cv = $("clu"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+  c.fillStyle = "#04060c"; c.fillRect(0, 0, w, h);
+  const [cx, cy] = centre(), S = Math.min(w, h) / 5.2, X = v => w / 2 + (v - cx) * S, Y = v => h / 2 + (v - cy) * S;
+  c.strokeStyle = "rgba(255,255,255,0.08)"; c.setLineDash([3, 4]); c.beginPath(); c.arc(w / 2, h / 2, S, 0, 7); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#5d6a85"; c.font = "11px Inter, system-ui, sans-serif"; c.fillText("1 radius", w / 2 + S * 0.72, h / 2 - S * 0.72);
+  for (let i = 0; i < N; i++){ if (kind[i] !== 0) continue; c.fillStyle = "rgba(159,208,255,0.75)"; c.fillRect(X(x[i]) - 1, Y(y[i]) - 1, 2.2, 2.2); }
+  for (let i = 0; i < N; i++){ if (kind[i] !== 1) continue; c.fillStyle = "#ffd27a"; c.beginPath(); c.arc(X(x[i]), Y(y[i]), 3.2, 0, 7); c.fill(); }
+  if (bh >= 0){ const bx = X(x[bh]), by = Y(y[bh]); c.fillStyle = "#000"; c.strokeStyle = "#ff8a7a"; c.lineWidth = 2; c.beginPath(); c.arc(bx, by, 6, 0, 7); c.fill(); c.stroke();
+    if (bx < 0 || bx > w || by < 0 || by > h){ c.fillStyle = "#ff8a7a"; c.fillText("black hole off screen →", 10, h - 10); } }
+  c.fillStyle = "#8a93a6"; c.fillText("blue: light stars · gold: heavy stars" + (bh >= 0 ? " · ringed: black hole" : ""), 10, 16);
+}
+function drawRadii(){
+  const cv = $("rad"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 44, R0 = 12, T0 = 26, B0 = 34, pw = w - L0 - R0, ph = h - T0 - B0, tr = tRelax();
+  const tmax = Math.max(4, Math.ceil(t / tr)), ymax = 1.6, X = tt => L0 + tt / tr / tmax * pw, Y = r => T0 + (1 - Math.min(r, ymax) / ymax) * ph;
+  c.font = "11px Inter, system-ui, sans-serif"; c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6";
+  for (let k = 0; k <= tmax; k++){ const xx = L0 + k / tmax * pw; c.beginPath(); c.moveTo(xx, T0); c.lineTo(xx, T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(String(k), xx, T0 + ph + 14); }
+  for (let r = 0; r <= ymax + 1e-9; r += 0.4){ const yy = Y(r); c.beginPath(); c.moveTo(L0, yy); c.lineTo(L0 + pw, yy); c.stroke(); c.textAlign = "right"; c.fillText(r.toFixed(1), L0 - 6, yy + 4); }
+  c.textAlign = "center"; c.fillText("time / relaxation times", L0 + pw / 2, h - 6);
+  c.save(); c.translate(12, T0 + ph / 2); c.rotate(-Math.PI / 2); c.fillText("mean distance from centre", 0, 0); c.restore();
+  const line = (key, col, wd) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); let on = false;
+    for (const p of hist){ if (p[key] === null || p[key] === undefined){ on = false; continue; } const xx = X(p.t), yy = Y(p[key]); on ? c.lineTo(xx, yy) : c.moveTo(xx, yy); on = true; } c.stroke(); };
+  line("L", "#9fd0ff", 2); line("H", "#ffd27a", 2); line("B", "#ff8a7a", 1.5);
+  c.textAlign = "left"; c.fillStyle = "#9fd0ff"; c.fillText("light", L0 + 6, 16); c.fillStyle = "#ffd27a"; c.fillText("heavy", L0 + 48, 16);
+  if (bh >= 0){ c.fillStyle = "#ff8a7a"; c.fillText("black hole", L0 + 96, 16); }
+}
+function readout(){
+  const tr = tRelax(), p = hist[hist.length - 1];
+  const items = [`time <span class="val">${(t / tCross()).toFixed(1)}</span> crossing times = <span class="val">${(t / tr).toFixed(2)}</span> relaxation times`,
+    `heavy ÷ light mean distance <span class="val">${p.H !== null ? (p.H / p.L).toFixed(2) : "–"}</span>`];
+  if (bh >= 0 && p.B != null) items.push(`black hole at <span class="${p.B > 3 ? "warn" : "val"}">${p.B.toFixed(2)}</span> radii${p.B > 3 ? " (escaping)" : ""}`);
+  if (flash) items.push(`<span class="good">${flash}</span>`);
+  $("readout").innerHTML = items.map(s => `<span class="item">${s}</span>`).join("");
+}
+
+$("oH").textContent = $("H").value + "×"; $("oK").textContent = (+$("K").value).toFixed(2) + "×";
+$("H").oninput = e => { $("oH").textContent = e.target.value + "× (restart to apply)"; };
+$("K").oninput = e => { $("oK").textContent = (+e.target.value).toFixed(2) + "×"; };
+let running = true;
+const P = $("presets");
+[["Restart", () => { seed = (Math.random() * 1e9) >>> 0; $("oH").textContent = $("H").value + "×"; flash = ""; init(); }],
+ ["Pause / run", () => { running = !running; }],
+ ["Drop in a black hole", dropBH],
+ ["Kick the black hole", kickBH]].forEach(([name, fn]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name; b.onclick = () => { fn(); readout(); }; P.appendChild(b); });
+
+init();
+let vis = true; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe($("sim"));
+let frame = 0;
+function loop(){
+  if (running && vis){ for (let k = 0; k < 16; k++) step(); frame++; if (frame % 2 === 0) record(); drawCluster(); drawRadii(); if (frame % 6 === 0) readout(); }
+  requestAnimationFrame(loop);
+}
+readout(); drawCluster(); drawRadii(); requestAnimationFrame(loop);
+window.__toy = { get t(){ return t; }, get hist(){ return hist; }, tRelax, step, record, energy(){ let K = 0, U = 0; for (let i = 0; i < N; i++){ K += 0.5 * m[i] * (vx[i] ** 2 + vy[i] ** 2 + vz[i] ** 2); for (let j = i + 1; j < N; j++) U -= m[i] * m[j] / Math.sqrt((x[i] - x[j]) ** 2 + (y[i] - y[j]) ** 2 + (z[i] - z[j]) ** 2 + EPS * EPS); } return [K, U]; }, stop(){ running = false; } };
+})();
+
+/* ============================================================================
+   4. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>

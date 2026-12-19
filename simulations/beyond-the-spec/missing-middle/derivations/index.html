@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Derivations · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, derivations
+  Step-by-step derivations of the results used across the series. Each one is
+  a <section class="drv-item" id="…"> so the series pages can open it in a
+  panel (series.js) without leaving the page.
+
+  ANCHORS   escape · kepler · virial · eddington · efold · disc · jeans ·
+            influence · relax · bondi · lensing · chirp · isco · dynfric
+  CHECKS    _checks/derivations_checks.py recomputes every numerical result.
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .drv-item{ border-top:1px solid var(--border); padding-top:6px; margin-top:28px; scroll-margin-top:20px; }
+  .drv-item h2{ margin-top:14px; }
+  .drv-item .gives{ font-family:var(--font-ui); font-size:0.86rem; color:var(--muted); margin:-4px 0 10px; }
+  .drv-item ol.steps{ padding-left:1.3em; }
+  .drv-item ol.steps li{ margin:8px 0; }
+  .drv-item .used{ font-family:var(--font-ui); font-size:0.82rem; color:var(--faint); margin-top:10px; }
+  .drv-item .beyond{ font-family:var(--font-ui); font-size:0.72rem; letter-spacing:0.04em; text-transform:uppercase; color:#ffb066; border:1px solid rgba(255,176,102,0.5); border-radius:6px; padding:1px 6px; margin-left:4px; }
+  .drv-list{ columns:2; column-gap:30px; font-family:var(--font-ui); font-size:0.9rem; }
+  .drv-list li{ break-inside:avoid; margin:4px 0; }
+  @media (max-width:760px){ .drv-list{ columns:1; } }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Derivations</span></div>
+
+  <div class="series">The Missing Middle · derivations</div>
+  <h1>Where the equations come from</h1>
+  <p class="standfirst">The results this series leans on, each derived step by step from A-level physics. Every page links here beside the equation it uses, so you can check the working without losing your place.</p>
+  <p style="font-family:var(--font-ui); font-size:0.88rem; color:var(--muted)">Steps that need calculus or physics beyond the A-level course are marked <span class="beyond">beyond A-level</span>; the rest use only ideas from the specification.</p>
+
+  <ol class="drv-list">
+    <li><a href="#escape">Escape speed and the Schwarzschild radius</a></li>
+    <li><a href="#kepler">Weighing a mass with an orbit</a></li>
+    <li><a href="#virial">The virial theorem: E = −E<sub>K</sub></a></li>
+    <li><a href="#eddington">The Eddington limit</a></li>
+    <li><a href="#efold">Growth at the Eddington limit</a></li>
+    <li><a href="#disc">Disc temperature: T ∝ M<sup>−1/4</sup></a></li>
+    <li><a href="#jeans">The Jeans mass</a></li>
+    <li><a href="#influence">The sphere of influence</a></li>
+    <li><a href="#relax">The relaxation time</a></li>
+    <li><a href="#bondi">Bondi accretion</a></li>
+    <li><a href="#lensing">Light bending and the Einstein ring</a></li>
+    <li><a href="#chirp">The gravitational-wave chirp</a></li>
+    <li><a href="#isco">The last stable orbit: 4.4 kHz × M☉/M</a></li>
+    <li><a href="#dynfric">Dynamical friction</a></li>
+  </ol>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="escape">
+    <h2>Escape speed and the Schwarzschild radius</h2>
+    <p class="gives">Gives \( R_s = 2GM/c^2 \approx 2.95\ \text{km}\times M/M_\odot \). Used on page 0.</p>
+    <ol class="steps">
+      <li>A body of mass \(m\) at distance \(r\) from a mass \(M\) has gravitational potential energy \(-GMm/r\). To escape to infinity, where the potential energy is zero, its kinetic energy must at least make up the difference:
+        <div class="eq">\( \tfrac12 mv^2 - \dfrac{GMm}{r} \ge 0 \)</div></li>
+      <li>The smallest such speed is the escape speed. The mass \(m\) cancels:
+        <div class="eq">\( v_{\text{esc}} = \sqrt{\dfrac{2GM}{r}} \)</div></li>
+      <li>Set \(v_{\text{esc}} = c\), the fastest anything can travel, and solve for \(r\):
+        <div class="eq">\( c^2 = \dfrac{2GM}{R_s} \quad\Rightarrow\quad R_s = \dfrac{2GM}{c^2} \)</div></li>
+      <li>For the Sun: \( R_s = 2(6.67\times10^{-11})(1.99\times10^{30})/(3.00\times10^8)^2 = 2.95\times10^3 \) m. It scales in proportion to \(M\).</li>
+    </ol>
+    <p><b>Honesty note.</b> This Newtonian argument treats light like a thrown ball, which it is not. General relativity, solved exactly by Karl Schwarzschild in 1916, gives the same formula for the radius of the event horizon. The agreement is a happy coincidence of the algebra, not a proof, but it gives the right answer.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="kepler">
+    <h2>Weighing a mass with an orbit</h2>
+    <p class="gives">Gives \( M = 4\pi^2a^3/GT^2 \), or \( M/M_\odot = (a/\text{AU})^3/(T/\text{yr})^2 \). Used on pages 0 and 4.</p>
+    <ol class="steps">
+      <li>For a small body in a circular orbit of radius \(a\) round a much larger mass \(M\), gravity provides the centripetal force:
+        <div class="eq">\( \dfrac{GMm}{a^2} = \dfrac{mv^2}{a} \)</div></li>
+      <li>One orbit of circumference \(2\pi a\) takes a period \(T\), so \(v = 2\pi a/T\). Substituting:
+        <div class="eq">\( \dfrac{GM}{a^2} = \dfrac{4\pi^2a}{T^2} \quad\Rightarrow\quad M = \dfrac{4\pi^2a^3}{GT^2} \)</div></li>
+      <li>For the Earth round the Sun, \(a = 1\) AU and \(T = 1\) year give \(M = M_\odot\). Since \(M \propto a^3/T^2\), in these units any orbit gives \(M/M_\odot = a^3/T^2\) directly.</li>
+      <li>Example: the star S2 orbits the Milky Way’s centre with \(a \approx 1030\) AU and \(T = 16.0\) yr, so \(M \approx 1030^3/16.0^2 = 4.3\times10^6\,M_\odot\).</li>
+    </ol>
+    <p>The same result holds for elliptical orbits if \(a\) is the semi-major axis, and for two comparable masses if \(M\) is their total. The mass of the orbiting body never appears: you weigh only what it orbits.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="virial">
+    <h2>The virial theorem: \(E = -E_K\)</h2>
+    <p class="gives">Gives \(2E_K + E_P = 0\) for a steady system bound by gravity, so \(E = -E_K\). Used on pages 2 and 4.</p>
+    <ol class="steps">
+      <li>Start with one orbit. From the circular-orbit equation above, \(mv^2 = GMm/r\), so the kinetic energy is
+        <div class="eq">\( E_K = \tfrac12 mv^2 = \dfrac{GMm}{2r} \)</div></li>
+      <li>The potential energy is \(E_P = -GMm/r = -2E_K\), so the total energy is
+        <div class="eq">\( E = E_K + E_P = -\dfrac{GMm}{2r} = -E_K \)</div></li>
+      <li>The same relation, \(2E_K + E_P = 0\), holds on average for any steady group of bodies held together by inverse-square gravity: a star cluster, a galaxy, a gas cloud in equilibrium. <span class="beyond">beyond A-level</span> The proof takes the time average of \(\tfrac{d}{dt}\sum \mathbf p_i\cdot\mathbf r_i\), which is zero for a steady system, and uses the fact that for inverse-square forces \(\sum\mathbf F_i\cdot\mathbf r_i = E_P\).</li>
+      <li>The surprising consequence: if a bound system <i>loses</i> energy, \(E\) becomes more negative, so \(E_K = -E\) <i>rises</i>. A satellite dragged by the upper atmosphere speeds up as it spirals in; a star cluster that loses energy has faster-moving stars. It behaves as if it had a negative heat capacity.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="eddington">
+    <h2>The Eddington limit</h2>
+    <p class="gives">Gives \( L_{\text{Edd}} = 4\pi GMm_pc/\sigma_T \approx 1.26\times10^{31}\ \text{W}\times M/M_\odot \). Used on pages 0, 1, 3 and 4.</p>
+    <ol class="steps">
+      <li>A source of luminosity \(L\) spreads its power over a sphere, so at distance \(r\) the intensity is \(I = L/4\pi r^2\).</li>
+      <li>Light carries momentum: energy \(E\) arrives with momentum \(E/c\), so a beam of intensity \(I\) delivers momentum \(I/c\) per second per square metre. That is a pressure.</li>
+      <li>A free electron scatters light as if it were a target of area \(\sigma_T = 6.65\times10^{-29}\ \text{m}^2\), the Thomson cross-section. The force on it is the momentum per second falling on that area:
+        <div class="eq">\( F_{\text{rad}} = \dfrac{I}{c}\,\sigma_T = \dfrac{\sigma_TL}{4\pi r^2c} \)</div></li>
+      <li>In ionised hydrogen every electron is tied by its electric charge to a proton, and the pair weighs almost exactly \(m_p\). Gravity pulls the pair inwards with \(GMm_p/r^2\). The gas can keep falling in only if
+        <div class="eq">\( \dfrac{\sigma_TL}{4\pi r^2c} \le \dfrac{GMm_p}{r^2} \)</div></li>
+      <li>Both sides fall as \(1/r^2\), so \(r\) cancels: the balance holds at every distance at once. The largest luminosity is
+        <div class="eq">\( L_{\text{Edd}} = \dfrac{4\pi GMm_pc}{\sigma_T} \)</div></li>
+      <li>Numbers: \( 4\pi(6.67\times10^{-11})(1.99\times10^{30})(1.67\times10^{-27})(3.00\times10^8)/(6.65\times10^{-29}) = 1.26\times10^{31}\) W per solar mass, about 33 000 times the Sun’s luminosity.</li>
+    </ol>
+    <p><b>Why the electron, not the proton?</b> The Thomson cross-section is \( \sigma = \tfrac{8\pi}{3}\left(\tfrac{e^2}{4\pi\varepsilon_0mc^2}\right)^2 \propto 1/m^2 \), so a proton scatters \((m_p/m_e)^2 \approx 3.4\times10^6\) times less light than an electron. The light pushes the electrons; electric attraction drags the protons along.</p>
+    <p><b>Assumptions.</b> Pure ionised hydrogen, light emitted equally in all directions, and only electron scattering (no absorption lines). Helium-rich gas has fewer electrons per unit mass, which raises the limit slightly; extra absorption pushes harder and lowers it.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="efold">
+    <h2>Growth at the Eddington limit</h2>
+    <p class="gives">Gives \( M = M_0e^{t/t_e} \) with \( t_e = \dfrac{\varepsilon}{1-\varepsilon}\,\dfrac{\sigma_Tc}{4\pi Gm_p} \approx 5.0\times10^7 \) yr for \(\varepsilon = 0.1\). Used on pages 0 and 4.</p>
+    <ol class="steps">
+      <li>Gas falling into a black hole releases a fraction \(\varepsilon\) of its rest energy as light (about 0.06 for a non-spinning black hole, up to 0.42 for one spinning as fast as possible). If gas flows in at a rate \(\dot M_{\text{in}}\), the luminosity is \(L = \varepsilon\dot M_{\text{in}}c^2\).</li>
+      <li>The energy radiated leaves, so only the rest of the mass is added to the hole: \(dM/dt = (1-\varepsilon)\dot M_{\text{in}}\).</li>
+      <li>Shining at the Eddington limit, \(L = L_{\text{Edd}} = 4\pi GMm_pc/\sigma_T\). Combining:
+        <div class="eq">\( \dfrac{dM}{dt} = \dfrac{1-\varepsilon}{\varepsilon}\,\dfrac{L_{\text{Edd}}}{c^2} = \dfrac{1-\varepsilon}{\varepsilon}\,\dfrac{4\pi Gm_p}{\sigma_Tc}\,M = \dfrac{M}{t_e} \)</div></li>
+      <li>The growth rate is proportional to the mass itself, just as the decay rate in radioactivity is proportional to the number of nuclei, but with a plus sign. The solution is exponential growth:
+        <div class="eq">\( M(t) = M_0\,e^{t/t_e} \)</div></li>
+      <li>Numbers: \(\sigma_Tc/4\pi Gm_p = (6.65\times10^{-29})(3.00\times10^8)/(4\pi\times6.67\times10^{-11}\times1.67\times10^{-27}) = 1.42\times10^{16}\) s \(= 4.5\times10^8\) yr. With \(\varepsilon = 0.1\), \(t_e = 0.111\times4.5\times10^8 = 5.0\times10^7\) yr.</li>
+      <li>Time to grow from \(M_0\) to \(M\): \(t = t_e\ln(M/M_0)\). From 10 to \(10^9\) solar masses, \(\ln(10^8) = 18.4\) e-foldings, about 920 million years.</li>
+    </ol>
+    <p>The dissertation’s equation 5.1 writes \(t_e = 4\times10^7(\varepsilon/0.1)\,\eta^{-1}\) yr, which is \(\varepsilon\times4.5\times10^8\) yr without the factor \(1/(1-\varepsilon)\); \(\eta\) there is the luminosity as a fraction of the Eddington limit, which slows the growth and so lengthens the time by \(1/\eta\).</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="disc">
+    <h2>Disc temperature: \(T \propto M^{-1/4}\)</h2>
+    <p class="gives">Gives the result that heavier black holes, shining at their limit, have cooler discs. Used on page 3.</p>
+    <ol class="steps">
+      <li>Treat the hot inner part of the accretion disc as a black body of area \(A\) radiating luminosity \(L = \sigma AT^4\) (Stefan’s law).</li>
+      <li>The inner edge of the disc sits a few Schwarzschild radii out, and \(R_s \propto M\), so the disc’s size scales with \(M\) and its area with \(M^2\): \(A \propto M^2\).</li>
+      <li>At the Eddington limit, \(L \propto M\). So
+        <div class="eq">\( T^4 = \dfrac{L}{\sigma A} \propto \dfrac{M}{M^2} = \dfrac{1}{M} \quad\Rightarrow\quad T \propto M^{-1/4} \)</div></li>
+      <li>A black hole 100 times heavier has a disc \(100^{1/4} = 3.2\) times cooler. By Wien’s law its spectrum peaks at a wavelength 3.2 times longer: X-rays from a stellar black hole, ultraviolet from a supermassive one.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="jeans">
+    <h2>The Jeans mass</h2>
+    <p class="gives">Gives \( M_J = \left(\dfrac{5kT}{G\mu m_H}\right)^{3/2}\left(\dfrac{3}{4\pi\rho}\right)^{1/2} \), so \(M_J \propto T^{3/2}\rho^{-1/2}\). Used on page 1.</p>
+    <ol class="steps">
+      <li>Take a uniform ball of gas of mass \(M\), radius \(R\) and temperature \(T\), made of particles of mass \(\mu m_H\) (\(\mu\) is the mean mass in units of the hydrogen atom’s mass). It contains \(N = M/\mu m_H\) particles.</li>
+      <li>Its thermal kinetic energy is \(E_K = \tfrac32NkT\). Its gravitational potential energy is \(E_P = -\tfrac35GM^2/R\) <span class="beyond">beyond A-level</span> (found by building the ball up shell by shell).</li>
+      <li>By the virial theorem a ball in balance has \(2E_K = |E_P|\). If gravity wins, \(2E_K < |E_P|\), and it collapses:
+        <div class="eq">\( 3\,\dfrac{M}{\mu m_H}\,kT < \dfrac{3}{5}\,\dfrac{GM^2}{R} \quad\Rightarrow\quad M > \dfrac{5kT}{G\mu m_H}\,R \)</div></li>
+      <li>Replace \(R\) using the density, \(M = \tfrac43\pi R^3\rho\), so \(R = (3M/4\pi\rho)^{1/3}\):
+        <div class="eq">\( M > \dfrac{5kT}{G\mu m_H}\left(\dfrac{3M}{4\pi\rho}\right)^{1/3} \quad\Rightarrow\quad M^{2/3} > \dfrac{5kT}{G\mu m_H}\left(\dfrac{3}{4\pi\rho}\right)^{1/3} \)</div></li>
+      <li>Raise both sides to the power \(3/2\):
+        <div class="eq">\( M_J = \left(\dfrac{5kT}{G\mu m_H}\right)^{3/2}\left(\dfrac{3}{4\pi\rho}\right)^{1/2} \)</div></li>
+      <li>Hotter gas needs more mass to collapse; denser gas needs less. Going from 10 K to 200 K at the same density raises \(M_J\) by \(20^{3/2} \approx 90\).</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="influence">
+    <h2>The sphere of influence</h2>
+    <p class="gives">Gives \( r_G \approx GM/\sigma^2 \). Used on page 4.</p>
+    <ol class="steps">
+      <li>Stars near a black hole of mass \(M\) move at typical speeds \(\sigma\) set by the whole star cluster or galaxy around them.</li>
+      <li>The black hole’s own gravity would give a star in a circular orbit at radius \(r\) a speed \(v\) with \(v^2 = GM/r\) (from the orbit derivation above).</li>
+      <li>The black hole controls the stars’ motion where its pull alone would make them move at least as fast as they already do, \(GM/r \gtrsim \sigma^2\):
+        <div class="eq">\( r \lesssim r_G = \dfrac{GM}{\sigma^2} \)</div></li>
+      <li>The angle it covers from distance \(D\) is \(\theta \approx r_G/D\) radians (small-angle approximation). For \(10^6\) solar masses and \(\sigma = 40\) km/s, \(r_G = 2.7\) pc; at 18 Mpc that is 0.03 arcseconds.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="relax">
+    <h2>The relaxation time</h2>
+    <p class="gives">Gives \( t_{\text{relax}} \approx \dfrac{N}{8\ln N}\,t_{\text{cross}} \). Used on page 2.</p>
+    <ol class="steps">
+      <li><b>One encounter.</b> A star moving at speed \(v\) passes another of mass \(m\), missing it by \(b\). The sideways pull is largest at closest approach and lasts roughly the time to travel a distance \(2b\), so the sideways velocity gained is about force per unit mass × time:
+        <div class="eq">\( \delta v \approx \dfrac{Gm}{b^2}\times\dfrac{2b}{v} = \dfrac{2Gm}{bv} \)</div>
+        <span class="beyond">beyond A-level</span> Integrating the sideways force along the straight path gives exactly \(2Gm/bv\).</li>
+      <li><b>Many encounters.</b> The kicks point in random directions, so they do not add up; their squares do, as in a random walk. In one crossing of a cluster of \(N\) stars and radius \(R\), the number of stars passing with miss distances between \(b\) and \(b + db\) is \(N\times2\pi b\,db/\pi R^2\).</li>
+      <li>Adding \(\delta v^2\) over all miss distances from the closest, \(b_{\min}\), to \(R\) <span class="beyond">beyond A-level</span>:
+        <div class="eq">\( \Delta v^2 = \int_{b_{\min}}^{R}\left(\dfrac{2Gm}{bv}\right)^2\dfrac{2Nb\,db}{R^2} = 8N\left(\dfrac{Gm}{Rv}\right)^2\ln\dfrac{R}{b_{\min}} \)</div>
+        Each factor of distance contributes equally (hence the logarithm): distant encounters matter as much as close ones.</li>
+      <li><b>Compare with the speed itself.</b> The virial theorem gives \(v^2 \approx GNm/R\), so
+        <div class="eq">\( \dfrac{\Delta v^2}{v^2} \approx \dfrac{8\ln(R/b_{\min})}{N} \)</div></li>
+      <li>The closest encounters, which deflect a star through a large angle, have \(b_{\min} \approx Gm/v^2 \approx R/N\), so \(\ln(R/b_{\min}) \approx \ln N\). The star’s motion is completely changed (\(\Delta v^2 \approx v^2\)) after \(N/(8\ln N)\) crossings:
+        <div class="eq">\( t_{\text{relax}} \approx \dfrac{N}{8\ln N}\,t_{\text{cross}} \)</div></li>
+      <li>For \(N = 10^6\) stars and a crossing time of 0.1 Myr, \(t_{\text{relax}} \approx 0.9\) Gyr.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="bondi">
+    <h2>Bondi accretion</h2>
+    <p class="gives">Gives \( \dot M \approx 4\pi G^2M^2\rho/c_s^3 \), to within a factor of order one. Used on page 2.</p>
+    <ol class="steps">
+      <li>Gas particles move about at roughly the speed of sound, \(c_s\). A black hole captures gas that comes close enough for its escape speed to exceed that: \(\sqrt{2GM/r} \gtrsim c_s\), so the capture radius is
+        <div class="eq">\( r_{\text{cap}} \approx \dfrac{2GM}{c_s^2} \)</div></li>
+      <li>Gas of density \(\rho\) flows through a disc of area \(\pi r_{\text{cap}}^2\) at a speed of about \(c_s\). Mass per second = density × area × speed:
+        <div class="eq">\( \dot M \approx \pi r_{\text{cap}}^2\,\rho\,c_s = \pi\left(\dfrac{2GM}{c_s^2}\right)^2\rho\,c_s = \dfrac{4\pi G^2M^2\rho}{c_s^3} \)</div></li>
+      <li>Two consequences: \(\dot M \propto M^2\), so a bigger black hole feeds much faster; and \(\dot M \propto c_s^{-3} \propto T^{-3/2}\), so hot gas is very hard to catch.</li>
+    </ol>
+    <p><span class="beyond">beyond A-level</span> Bondi’s exact solution (1952) for steady spherical flow gives the same form with a factor \(\lambda\) between 0.25 and 1.12, depending on how the gas’s pressure responds to compression.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="lensing">
+    <h2>Light bending and the Einstein ring</h2>
+    <p class="gives">Gives \( \theta_E = \sqrt{\dfrac{4GM}{c^2}\dfrac{D_{LS}}{D_LD_S}} \) and the lens equation \(\beta = \theta - \theta_E^2/\theta\). Used on page 5.</p>
+    <ol class="steps">
+      <li><b>A Newtonian estimate of the bending.</b> Treat light as a particle moving at \(c\) past a mass \(M\), missing it by \(b\). As in the encounter of the relaxation-time derivation, it gains a sideways velocity of about \(2GM/bc\), so it turns through an angle \(\delta v/c\):
+        <div class="eq">\( \alpha_{\text{Newton}} = \dfrac{2GM}{c^2b} \)</div></li>
+      <li><b>General relativity doubles it.</b> <span class="beyond">beyond A-level</span> Space as well as time is curved near the mass, and the two effects contribute equally:
+        <div class="eq">\( \alpha = \dfrac{4GM}{c^2b} \)</div>
+        At the edge of the Sun this is 1.75 arcseconds, confirmed during the 1919 eclipse.</li>
+      <li><b>Geometry.</b> A source at distance \(D_S\) appears at angle \(\beta\) from the lens (distance \(D_L\)) when nothing is bent. Light that passes the lens at angle \(\theta\), so at \(b = \theta D_L\), is bent by \(\alpha\). Measuring sideways distances at the source, the bent ray must still arrive at the source (small angles throughout):
+        <div class="eq">\( \theta D_S = \beta D_S + \alpha D_{LS} \quad\Rightarrow\quad \beta = \theta - \dfrac{D_{LS}}{D_S}\,\dfrac{4GM}{c^2\,\theta D_L} \)</div></li>
+      <li>Collect the constants into one angle, the <b>Einstein radius</b>:
+        <div class="eq">\( \theta_E^2 = \dfrac{4GM}{c^2}\,\dfrac{D_{LS}}{D_LD_S} \quad\Rightarrow\quad \beta = \theta - \dfrac{\theta_E^2}{\theta} \)</div></li>
+      <li>If the source is exactly behind the lens, \(\beta = 0\) and \(\theta = \theta_E\) in every direction: a ring. Otherwise, multiplying by \(\theta\) gives the quadratic \(\theta^2 - \beta\theta - \theta_E^2 = 0\), with two images on opposite sides of the lens:
+        <div class="eq">\( \theta_\pm = \tfrac12\left(\beta \pm \sqrt{\beta^2 + 4\theta_E^2}\right) \)</div></li>
+      <li>Numbers: for 100 solar masses and \(D_LD_S/D_{LS} = 1\) Gpc, \(\theta_E = \sqrt{5.9\times10^5\ \text{m}/3.09\times10^{25}\ \text{m}} = 1.38\times10^{-10}\) rad \(= 28\) microarcseconds.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="chirp">
+    <h2>The gravitational-wave chirp</h2>
+    <p class="gives">Gives \( \dfrac{df}{dt} = \dfrac{96}{5}\pi^{8/3}\left(\dfrac{G\mathcal M}{c^3}\right)^{5/3}f^{11/3} \) with chirp mass \( \mathcal M = (m_1m_2)^{3/5}/(m_1+m_2)^{1/5} \). Used on page 6.</p>
+    <ol class="steps">
+      <li><b>The orbit.</b> Two masses \(m_1\), \(m_2\) (total \(M\)) in a circular orbit of separation \(a\) obey Kepler’s third law in the form \(\omega^2 = GM/a^3\), where \(\omega\) is the orbital angular frequency. The mass pattern repeats every half orbit, so the gravitational waves have frequency \(f = 2\times\omega/2\pi = \omega/\pi\).</li>
+      <li><b>The energy.</b> As for a single orbit (see the virial theorem above), the total energy is \(E = -Gm_1m_2/2a\).</li>
+      <li><b>The power radiated.</b> <span class="beyond">beyond A-level</span> Einstein’s quadrupole formula gives the gravitational-wave power of a circular binary:
+        <div class="eq">\( P = \dfrac{32}{5}\,\dfrac{G^4}{c^5}\,\dfrac{(m_1m_2)^2M}{a^5} \)</div>
+        The steep \(a^{-5}\) is why the end comes so suddenly.</li>
+      <li><b>The orbit shrinks.</b> Energy lost as waves comes out of the orbit: \(dE/dt = -P\). Since \(dE/dt = (Gm_1m_2/2a^2)\,da/dt\):
+        <div class="eq">\( \dfrac{da}{dt} = -\dfrac{64}{5}\,\dfrac{G^3m_1m_2M}{c^5a^3} \)</div></li>
+      <li><b>The frequency rises.</b> From \(\omega^2 = GM/a^3\), \(d\omega/dt = -\tfrac32(\omega/a)\,da/dt\). Substituting, and writing \(a\) in terms of \(\omega\) (\(a^4 = (GM)^{4/3}\omega^{-8/3}\)):
+        <div class="eq">\( \dfrac{d\omega}{dt} = \dfrac{96}{5}\,\dfrac{G^{5/3}}{c^5}\,\dfrac{m_1m_2}{M^{1/3}}\,\omega^{11/3} \)</div></li>
+      <li><b>One mass combination.</b> The masses appear only as \(m_1m_2M^{-1/3} = \mathcal M^{5/3}\), which defines the chirp mass \(\mathcal M = (m_1m_2)^{3/5}/M^{1/5}\). Using \(\omega = \pi f\):
+        <div class="eq">\( \dfrac{df}{dt} = \dfrac{96}{5}\,\pi^{8/3}\left(\dfrac{G\mathcal M}{c^3}\right)^{5/3}f^{11/3} \)</div></li>
+      <li><b>Time left.</b> <span class="beyond">beyond A-level</span> Separating variables and integrating from \(f\) to infinity gives the time before the merger:
+        <div class="eq">\( \tau = \dfrac{5}{256}\left(\dfrac{G\mathcal M}{c^3}\right)^{-5/3}(\pi f)^{-8/3} \)</div></li>
+      <li>Numbers: for 36 and 29 solar masses, \(\mathcal M = 28.1\,M_\odot\) and \(G\mathcal M/c^3 = 1.38\times10^{-4}\) s, so from 35 Hz the time left is 0.19 s.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="isco">
+    <h2>The last stable orbit: \(f \approx 4.4\ \text{kHz}\times M_\odot/M\)</h2>
+    <p class="gives">Gives \( f_{\text{ISCO}} = c^3/(6^{3/2}\pi GM) \), the dissertation’s equation 6.6. Used on page 6.</p>
+    <ol class="steps">
+      <li><span class="beyond">beyond A-level</span> General relativity predicts that circular orbits round a non-spinning black hole are stable only outside \(r = 6GM/c^2\), three times the Schwarzschild radius. Inside it, a small inward nudge leads to a plunge.</li>
+      <li>Kepler’s third law (which happens to hold exactly for circular orbits in Schwarzschild’s solution, with the right choice of radius and time) gives the orbital angular frequency there:
+        <div class="eq">\( \omega = \sqrt{\dfrac{GM}{r^3}} = \sqrt{\dfrac{GM\,c^6}{216\,G^3M^3}} = \dfrac{c^3}{6^{3/2}\,GM} \)</div></li>
+      <li>The waves have twice the orbital frequency, \(f = \omega/\pi\):
+        <div class="eq">\( f_{\text{ISCO}} = \dfrac{c^3}{6^{3/2}\,\pi\,GM} \)</div></li>
+      <li>Numbers: \(c^3/GM_\odot = 2.03\times10^5\ \text{s}^{-1}\), and \(6^{3/2}\pi = 46.2\), so \(f_{\text{ISCO}} = 4.40\ \text{kHz}\times M_\odot/M\). The inspiral leaves the ground-based band (below 10 Hz) for \(M \gtrsim 440\,M_\odot\).</li>
+    </ol>
+    <p>Strictly this holds for a small body orbiting a much heavier one; for comparable masses the signal climbs further, to roughly twice this, before the merger.</p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="dynfric">
+    <h2>Dynamical friction</h2>
+    <p class="gives">The drag on a heavy body moving through a sea of lighter ones, and how fast it sinks. Derived in full from the dissertation’s Appendix A on page 7.</p>
+    <p>The idea in one paragraph: a heavy body moving through stars pulls them towards it as it passes. By the time they have gathered, it has moved on, so the extra density lies <i>behind</i> it, in a wake, and the wake’s gravity pulls it backwards. The drag is proportional to the square of the body’s mass (a heavier body gathers a bigger wake, and the wake pulls on a bigger mass), so heavier objects sink faster: their sinking time scales as \(1/M\).</p>
+    <p>In numbers: Chandrasekhar’s formula gives \(F \approx 4\pi\ln\Lambda\,G^2M^2\rho/v^2\) times the fraction of stars moving slower than the body; in a galaxy with a flat rotation curve, a body on a circular orbit sinks from radius \(r_i\) in \(t_{\text{fric}} = 1.17\,v_cr_i^2/GM\ln\Lambda\).</p>
+    <p class="used">Full derivation, from one encounter to the sinking time, with a simulation: <a href="../sinking-to-the-centre/">page 7, “Sinking to the centre”</a>.</p>
+  </section>
+
+  <div class="nav"><a href="../">← The Missing Middle: introduction and contents</a><span class="off"></span></div>
+</div>
+
+</body>
+</html>

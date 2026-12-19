@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Weighing the invisible · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 4
+  “Weighing the invisible”, from chapter 5 (IMBHs and Galactic Evolution) of
+  S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+  University of London, 2006 (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATIONS      C. Binary fingerprint: star–binary three-body scattering
+                      (after Mapelli et al. 2005), IMBH binary against a
+                      stellar binary with the same orbital speed.
+                   A. Hidden mass: speed spread against radius in a Plummer
+                      cluster (Omega Centauri-like) with and without a central
+                      black hole, from the isotropic Jeans equation, with the
+                      telescope's resolution limit at a chosen distance.
+                   B. The seed race: Eddington-limited growth against the age
+                      of a flat ΛCDM universe (H0 = 67.7, Ωm = 0.31).
+  CHECKS           _checks/page4_checks.py: r_G = GM/σ² angles; Salpeter time
+                   5.0 × 10⁷ yr (ε = 0.1); ages 468 Myr (z = 10.1), 681 Myr
+                   (z = 7.64); M–σ predictions at 20–40 km/s.
+
+  FILE LAYOUT      1. Styles  2. Page  3. Hidden mass  4. Seed race  5. M–σ chart
+                   6. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage{ height:min(56vh, 400px); min-height:320px; }
+  .sim .stage .panel{ height:100%; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 16px; }
+  .sim .stage.two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:760px){ .sim .stage{ height:340px; } .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:320px 340px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
+</style>
+<script defer src="../series.js"></script>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 4</span></div>
+
+  <div class="series">The Missing Middle · page 4 of 8</div>
+  <h1>Weighing the invisible</h1>
+  <p class="standfirst">You cannot see a black hole, but you can see what it does to the stars around it. The trouble with a small one is that its influence reaches only a tiny distance, which from far away is a tiny angle.</p>
+  <div class="byline">From chapter 5 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. The sphere of influence</option>
+      <option value="s2">2. Black holes and their galaxies</option>
+      <option value="s3">3. Smaller galaxies, smaller black holes?</option>
+      <option value="s3b">3b. A fingerprint of a binary black hole</option>
+      <option value="s4">4. Racing the clock</option>
+      <option value="s5">5. Twenty years on</option>
+      <option value="s6">6. Check yourself</option>
+    </select></div>
+  </div>
+
+  <p style="margin-top:18px">Page 0 showed the simplest way to weigh a black hole: watch a single star orbit it and use Kepler’s third law. That works for the Milky Way’s central black hole because we can follow individual stars right next to it. For most black holes we cannot. This page is about what astronomers do instead, why intermediate-mass black holes are so hard to weigh, and why their masses matter for how galaxies grew.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. The sphere of influence</h2>
+  <p>Stars in a cluster or the centre of a galaxy move at typical speeds \(\sigma\), the <b>velocity dispersion</b>: the spread of their speeds about the average. A black hole of mass \(M\) controls the motion of stars only where its own gravity would make a star move faster than \(\sigma\). For a circular orbit, \(v^2 = GM/r\), so the black hole dominates inside a radius where \(GM/r \approx \sigma^2\):</p>
+  <div class="eq">\( r_G \approx \dfrac{GM}{\sigma^2} \) <a class="drv" href="../derivations/#influence" title="How this is derived">derivation</a></div>
+  <p>This is the black hole’s <b>sphere of influence</b>. Outside it, the stars move just as they would with no black hole at all. To weigh the black hole you must measure star speeds inside \(r_G\), and to do that your telescope must resolve the angle it covers, \(\theta \approx r_G/D\) for a distance \(D\).</p>
+  <p>The numbers are unkind. A black hole of \(10^6\) solar masses among stars moving at 40 km/s has \(r_G \approx 2.7\) pc. At the distance of the Virgo cluster of galaxies, about 18 Mpc, that is 0.03 arcseconds. Hubble resolves about 0.05 arcseconds. A black hole of \(2\times10^4\) solar masses in the globular cluster G1, in the Andromeda galaxy, covers 0.036 arcseconds: also too small.</p>
+
+  <div class="sim" id="simA">
+    <div class="stage"><div class="panel"><canvas id="cvA" aria-label="Speed spread of stars against distance from the centre, with and without a black hole"></canvas></div></div>
+    <div class="readout" id="roA"></div>
+    <div class="sliders">
+      <div class="slider"><label>Black hole mass <output id="oMA"></output></label><input type="range" id="MA" min="2.5" max="5.5" step="0.01" value="4.65"></div>
+      <div class="slider"><label>Distance to the cluster <output id="oDA"></output></label><input type="range" id="DA" min="3.5" max="7.4" step="0.01" value="3.735"></div>
+    </div>
+    <div class="presets" id="prA"><span>Set:</span></div>
+  </div>
+  <div class="try"><b>Try</b> the Omega Centauri setting: a cluster of 3.5 million solar masses with a black hole of 45 000. Hubble can measure stars well inside the sphere of influence, where the two curves part. Now slide the cluster out to the distance of Andromeda, then of the Virgo cluster, and watch the shaded “too close to resolve” region swallow the evidence. <i>The cluster is a simplified model (a Plummer sphere fitted roughly to Omega Centauri), and the curve is the spread of star speeds in one direction at each radius, without the extra averaging along the line of sight that real measurements involve.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Where the curves come from</summary>
+    <p>For a steady, spherical cluster in which star speeds are the same in every direction, the stars’ “pressure” \(\rho\sigma^2\) must hold up the weight of the cluster above them, just like a gas in hydrostatic equilibrium:</p>
+    <div class="eq">\( \dfrac{d(\rho\sigma^2)}{dr} = -\rho\,\dfrac{G\,[M_*(r) + M_{\text{BH}}]}{r^2} \)</div>
+    <p>This is the isotropic <b>Jeans equation</b>. With no black hole, a Plummer cluster of mass \(M\) and scale \(a\) has \(\sigma^2 = GM/6\sqrt{r^2+a^2}\), which levels off at the centre. A black hole adds a term that grows as \(1/r\) at small radii: near the centre \(\sigma^2 \approx GM_{\text{BH}}/r\), a Keplerian rise. That cusp in the speeds is the signature astronomers look for.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 5.1: IMBHs within galactic nuclei</summary>
+    <p>Open questions in 2006: whether all galaxies host a central black hole; whether there is a halo mass or nuclear velocity dispersion below which black holes do not form; and whether a central black hole needs a bulge. Because the sphere of influence is \(r_G \sim GM_{\text{BH}}/\sigma^2\), even a large IMBH of \(10^6\,M_\odot\) with \(\sigma \approx 40\ \text{km s}^{-1}\) subtends only about 0.03 arcsec, below Hubble’s resolution of 0.05 arcsec. (Recomputed: 2.7 pc, which is 0.03 arcsec at 18 Mpc.) N-body simulations of the inner 100 pc of the Milky Way suggested about 50 IMBHs of \(\sim10^3\,M_\odot\) within 10 pc of the central SMBH, formed by runaway merging in the 10% of clusters that undergo core collapse as they migrate inwards.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. Black holes and their galaxies</h2>
+  <p>By 2000 a surprising pattern had appeared. The mass of a galaxy’s central black hole is closely tied to the velocity dispersion \(\sigma\) of the stars in the galaxy’s central bulge, even though those stars are far outside the black hole’s sphere of influence. The relation is a power law:</p>
+  <div class="eq">\( M_{\text{BH}} \propto \sigma^{\alpha}, \qquad \alpha \approx 4 \text{ to } 5 \)</div>
+  <p>On a graph of \(\log M_{\text{BH}}\) against \(\log\sigma\) this is a straight line of gradient \(\alpha\). A galaxy with stars moving twice as fast has a black hole about 20 times heavier. The tightness of the relation suggests that a black hole and its galaxy grow together: the energy a feeding black hole pours out may control how much gas the galaxy keeps to make stars, and so the galaxy’s depth and speed.</p>
+
+  <figure>
+    <svg id="msig" viewBox="0 0 680 360" role="img" aria-label="Log-log graph of black hole mass against velocity dispersion. A straight line runs from 10 to the 9 solar masses at 300 kilometres per second down to about 10 thousand at 20 kilometres per second. G1 and Omega Centauri lie close to the extended line."></svg>
+    <figcaption>The M–σ relation (Kormendy and Ho, 2013: \(M = 3.1\times10^8\,M_\odot\,(\sigma/200\ \text{km s}^{-1})^{4.38}\)) drawn through the range of measured supermassive black holes and extended down into the intermediate range. G1 is marked with its 2005 mass and error bar; Omega Centauri runs from the 2024 lower limit (8200) to the 2026 orbit-model estimate (about 45 000), at an approximate central dispersion; both are stripped cores of small galaxies or very massive clusters, so whether they belong on the line is itself a research question.</figcaption>
+  </figure>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> A back-of-envelope reason for \(\sigma^4\)</summary>
+    <p>Suppose a black hole grows until its Eddington luminosity can push the galaxy’s gas out against gravity. The gas in an isothermal galaxy has total mass \(M_g \propto \sigma^2 R/G\) out to radius \(R\), and its weight is about \(GM_{\text{tot}}M_g/R^2\), with \(M_{\text{tot}} \propto \sigma^2 R/G\). Equating the push of the black hole’s light, \(L_{\text{Edd}}/c \propto M_{\text{BH}}\), to that weight gives \(M_{\text{BH}} \propto \sigma^4\) with \(R\) cancelling. This is Andrew King’s 2003 argument; it gets the slope right, and close to the right normalisation, which suggests feedback really does tie the two together.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Smaller galaxies, smaller black holes?</h2>
+  <p>If the relation is a law of galaxy building, it should continue downwards: a small system with stars moving at 20–40 km/s should host a black hole of \(10^4\)–\(10^5\) solar masses, right in the intermediate range. In 2006 there were two ways to test this.</p>
+  <p><b>Big globular clusters.</b> Some of the largest globular clusters are probably the stripped cores of small galaxies swallowed by a bigger one. G1 in Andromeda is the brightest cluster in our Local Group. Hubble and Keck measurements of its stars fitted a central black hole of about \(2\times10^4\) solar masses, and its central dispersion of 25 km/s puts it close to the extended line.</p>
+  <p><b>Small active galaxies.</b> In some small galaxies the black hole is feeding, and gas clouds near it move fast enough to broaden their spectral lines. If the clouds orbit at speed \(v\) at distance \(R\), then \(M \approx v^2R/G\). The speed comes from the width of the line (the Doppler effect); the distance comes from the time delay between changes in the central brightness and the clouds’ response, since light takes \(R/c\) to cross. Gas at 1000 km/s, 10 light-days out, gives about \(10^6\) solar masses. Searches of the Sloan Digital Sky Survey found small active galaxies with black holes of \(10^5\)–\(10^6\) solar masses, and they too fell close to the line.</p>
+
+  <div class="watch"><b>Watch out.</b> A black hole that falls “on the M–σ line” has not been weighed by the line: the line is a correlation measured from black holes weighed in other ways. Using it to predict a mass is an extrapolation, and below about \(10^5\) solar masses there are very few direct measurements to check it against.</div>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 5.3: the low-mass M–σ relation</summary>
+    <p>The relation \(M_{\text{BH}} \propto \sigma^\alpha\) with \(\alpha\) between 3.5 and 5, with \(\sigma_e\) measured at \(r_e/8\), was established only for SMBHs. G1, 40 kpc from the nucleus of M31, has a central surface brightness at least a magnitude above any Galactic globular cluster. HST kinematics and photometry gave a best-fit black hole of \(2^{+1.4}_{-0.8}\times10^4\,M_\odot\), and its central dispersion of 25 km s⁻¹ fits a simple extrapolation of M–σ if the stellar mass-to-light ratio is constant. A challenge that a central concentration of compact remnants could fit the data was answered by Keck spectroscopy and further HST photometry: a no-black-hole model is disfavoured at \(\Delta\chi^2 = 5\) (below 3% significance) even with a varying mass-to-light ratio. M15 gave similar but less precise results. As counterexamples, M33 has no central black hole above about 1500 \(M_\odot\), and G1’s size may make it unrepresentative.</p>
+    <p>Simulations of a binary IMBH in a globular cluster showed a few hundred bound “suprathermal” stars moving well above the cluster’s dispersion within 6 core radii, with 55–70% aligning their orbital angular momentum with the binary’s: a signature stellar binaries cannot produce, though it would fade if the binary formed early.</p>
+    <p>For active galaxies, if the broad-line region is virialised (equation 5.2),</p>
+    <div class="eq">\( M_{\text{BH}} \approx \dfrac{3}{4}\,\dfrac{v_{\text{FWHM}}^2\,R_{\text{BLR}}}{G} \)</div>
+    <p>and an empirical relation between \(R_{\text{BLR}}\) and the 5100 Å continuum luminosity turns a single spectrum into a “virial” mass (equation 5.3). Greene and Ho found 19 candidate IMBHs of \(\sim10^5\)–\(10^6\,M_\odot\) in broad-line AGN at \(z \le 0.35\) in the first SDSS release; Barth and colleagues measured \(\sigma\) for most of them and found them on the same M–σ relation, though whether the calibration from heavier AGN applies at low mass remained open. A continuing relation at low mass would challenge hierarchical models predicting a steepening below about 150 km s⁻¹.</p>
+  </details>
+  <h3 id="s3b">A fingerprint of a binary black hole</h3>
+  <p>If a cluster holds not one intermediate-mass black hole but a pair orbiting each other, there is another way to spot them: look at what the pair does to the stars that wander past. In 2005 Michela Mapelli and colleagues fired stars, one at a time, at a binary of two intermediate-mass black holes and recorded how they left. The binary acts like a spinning slingshot. A star that swings close picks up energy from the binary’s orbit and leaves faster than it came, sometimes fast enough to escape the cluster, sometimes just fast enough to stand out from the crowd. And stars passing in the same sense as the binary’s orbit stay in step with it for longer, so they are pulled along with it: afterwards, more stars orbit the cluster the same way round as the binary does.</p>
+  <p>The simulation below repeats that experiment. Each encounter is a full three-body calculation: two black holes and one star, with Newton’s law of gravitation and nothing else.</p>
+
+  <div class="sim" id="simC">
+    <div class="stage two">
+      <div class="panel"><canvas id="cvC1" aria-label="The latest strong encounter between a star and the binary"></canvas></div>
+      <div class="panel"><canvas id="cvC2" aria-label="Histograms of star speeds before and after, and of the direction of the stars' orbits"></canvas></div>
+    </div>
+    <div class="readout" id="roC"></div>
+    <div class="presets" id="prC"><span>Binary:</span></div>
+  </div>
+  <div class="try"><b>Try</b> letting a few thousand encounters run with the black-hole binary, then switch to an ordinary binary of two Sun-like stars and compare. Both binaries have the same orbital speed (133 km/s) and the stars arrive at the speeds of a typical globular cluster (spread 10 km/s). With the black holes, the stars it disturbs mostly end up orbiting the same way as the binary, and the speeds grow a tail of fast stars. With the stellar binary, the incoming star is as heavy as the binary’s own stars, so all three bodies are thrown about together; sometimes the star swaps in for one of the pair (an <i>exchange</i>), and the alignment almost vanishes. <i>“Disturbed” means the star’s speed changed by more than 10%. The cluster’s escape speed is taken as 4 × the dispersion. A star passing very close is stopped and not counted: a black hole would tear it apart, and two stars would collide.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> How the experiment is set up</summary>
+    <p>Each star arrives from far away with a velocity drawn from a Maxwell–Boltzmann distribution (spread \(\sigma\) in each direction), a random direction, and an impact parameter chosen so that its closest approach (allowing for gravitational focusing) is anywhere within four binary separations. Far from the binary it moves in the field of a point mass; within 12 separations the full three-body equations take over, integrated with a leapfrog method whose time step shrinks automatically during close passes. Energy is conserved to about a part in a million for the black-hole binary. The encounter ends when one body is moving away, unbound, beyond 12 separations; its speed “at infinity” and the direction of its orbital angular momentum are then recorded. Stars still entangled after 600 binary orbital times are counted as captured.</p>
+    <p>Why does the mass ratio matter? A star of 0.5 \(M_\odot\) meeting two black holes of 500 \(M_\odot\) each barely moves them, so the binary acts as a rotating gravitational field and hands the star energy and angular momentum in the sense of its own spin. A star of 0.5 \(M_\odot\) meeting a binary of two 1 \(M_\odot\) stars is a comparable partner: all three bodies move, exchanges are common, and memory of the binary’s orbit is largely lost.</p>
+  </details>
+
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. Racing the clock</h2>
+  <p>The most distant quasars are powered by black holes of a billion solar masses or more, seen when the Universe was less than a billion years old. Could they have grown from small seeds in time?</p>
+  <p>The fastest a black hole can steadily grow is at its Eddington limit. The luminosity it can radiate is proportional to its mass, and the luminosity comes from the mass falling in, so the growth rate is proportional to the mass itself:</p>
+  <div class="eq">\( \dfrac{dM}{dt} = \dfrac{M}{t_e} \quad\Rightarrow\quad M = M_0\,e^{t/t_e} \) <a class="drv" href="../derivations/#efold" title="How this is derived">derivation</a></div>
+  <p>This is exponential growth, the mirror image of radioactive decay or a capacitor discharging. The e-folding time \(t_e\) comes out at about 50 million years for a black hole that turns 10% of the infalling mass-energy into light. Growing from 10 solar masses to a billion takes \(\ln(10^8) \approx 18.4\) e-foldings, about 920 million years, if the black hole feeds at its limit the whole time and never stops.</p>
+
+  <div class="sim" id="simB">
+    <div class="stage"><div class="panel"><canvas id="cvB" aria-label="Black hole mass against the age of the Universe for a seed growing at the Eddington limit"></canvas></div></div>
+    <div class="readout" id="roB"></div>
+    <div class="sliders">
+      <div class="slider"><label>Seed mass <output id="oS"></output></label><input type="range" id="S" min="1" max="6" step="0.05" value="2"></div>
+      <div class="slider"><label>Seed forms at redshift <output id="oZ0"></output></label><input type="range" id="Z0" min="10" max="30" step="0.5" value="30"></div>
+      <div class="slider"><label>Fraction of time feeding at the limit <output id="oF"></output></label><input type="range" id="F" min="0.2" max="1" step="0.01" value="1"></div>
+      <div class="slider"><label>Fraction of infalling mass-energy radiated, ε <output id="oE"></output></label><input type="range" id="E" min="0.05" max="0.3" step="0.005" value="0.1"></div>
+    </div>
+    <div class="presets" id="prB"><span>Try:</span></div>
+  </div>
+  <div class="try"><b>Try</b> “A star’s remnant from the first stars”: a 100 solar-mass seed at redshift 30, feeding non-stop. It reaches a billion solar masses, but too late for the quasar J0313−1806, seen 680 million years after the Big Bang with 1.6 billion solar masses. Raise the seed mass until the curve passes through it. Then try a more realistic feeding fraction of 50%. <i>Ages use a standard flat ΛCDM cosmology; growth is pure Eddington-limited exponential growth.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Where 50 million years comes from</summary>
+    <p>If a black hole radiates a fraction \(\varepsilon\) of the rest energy of the gas falling in, \(L = \varepsilon\dot M_{\text{in}}c^2\), and only the rest, \((1-\varepsilon)\dot M_{\text{in}}\), is added to the hole. Setting \(L = L_{\text{Edd}} = 4\pi GMm_pc/\sigma_T\):</p>
+    <div class="eq">\( \dfrac{dM}{dt} = \dfrac{1-\varepsilon}{\varepsilon}\,\dfrac{4\pi Gm_p}{\sigma_Tc}\,M \quad\Rightarrow\quad t_e = \dfrac{\varepsilon}{1-\varepsilon}\,\dfrac{\sigma_Tc}{4\pi Gm_p} = \dfrac{\varepsilon}{1-\varepsilon}\times4.5\times10^8\ \text{yr} \)</div>
+    <p>For \(\varepsilon = 0.1\), \(t_e = 5.0\times10^7\) yr. A rapidly spinning black hole can have \(\varepsilon\) up to 0.42, which slows growth enormously: the more efficiently a black hole shines, the more slowly it grows.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 5.2: SMBH progenitors</summary>
+    <p>An IMBH can become an SMBH by mergers or by accretion. Following Volonteri and colleagues: if each subhalo holds a black hole of about 0.02% of its mass, growth by coalescence takes far longer than allowed for the oldest quasars. Eddington-limited accretion is more realistic, with e-folding time (equation 5.1)</p>
+    <div class="eq">\( t_{\text{acc}} \equiv \dfrac{M_{\text{BH}}}{\dot M_{\text{BH}}} = 4\times10^7\left(\dfrac{\varepsilon}{0.1}\right)\eta^{-1}\ \text{yr} \)</div>
+    <p>with \(\varepsilon = L_{\text{bol}}/\dot M c^2\) and \(\eta = L_{\text{bol}}/L_{\text{Edd}}\). Growing a \(10^9\,M_\odot\) SMBH from 10 \(M_\odot\) takes \(\ln(10^8) \approx 18.4\) e-foldings, about \(7\times10^8(\varepsilon/0.1)\eta^{-1}\) yr: shorter than the age of the Universe at redshift 5.8, when the earliest quasars then known were active. The more recent the SMBH, the greater the chance that mergers were involved. (Counting only the mass that stays in the hole, \(t_e = \varepsilon/(1-\varepsilon)\times4.5\times10^8\) yr, so the time is about \(9\times10^8\) yr; the age at \(z = 5.8\) is about 970 Myr, so the conclusion held, just.)</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>Omega Centauri: weighed by stars moving too fast to stay</h3>
+    <p>In 2024 Maximilian Häberle and colleagues used twenty years of Hubble images of Omega Centauri, the Milky Way’s most massive globular cluster and probably the core of a swallowed dwarf galaxy, to find seven stars near the centre moving faster than the cluster’s escape speed. They can only be held in by a black hole, which must have at least about 8200 solar masses. A preprint from December 2026, modelling the orbits of those fast stars, puts the mass at about 45 000 solar masses (not yet peer-reviewed). This is the clearest intermediate-mass black hole yet found by weighing.</p>
+
+  <figure class="photo" style="--mw:520px">
+    <img src="../images/heic2409c.jpg" width="1100" height="1100" loading="lazy" alt="The crowded central region of Omega Centauri, from the Hubble images used in 2024 to track the speeds of its stars over about twenty years..">
+    <figcaption>The crowded central region of Omega Centauri, from the Hubble images used in 2024 to track the speeds of its stars over about twenty years.
+      <span class="credit">Credit: <a href="https://esahubble.org/images/heic2409c/">ESA/Hubble &amp; NASA, M. Häberle (MPIA)</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
+  </figure>
+
+    <h3>The line continues, mostly</h3>
+    <p>A 2020 review by Jenny Greene, Jay Strader and Luis Ho concluded that the M–σ relation continues unbroken down into the range of small galaxies, that many galaxies of \(10^9\)–\(10^{10}\) solar masses host black holes of around \(10^5\) solar masses, and that there was then no solid detection in a globular cluster. Omega Centauri changed the last point. G1 remains debated.</p>
+
+    <h3>Black holes ahead of their galaxies</h3>
+    <p>The race has become harder. The quasar J0313−1806, found in 2021, has 1.6 billion solar masses only 680 million years after the Big Bang. At the Eddington limit, starting at redshift 30, a seed would need more than about 15 000 solar masses to make it, too heavy for a remnant of the first stars. In 2023 Chandra and JWST found UHZ1, a quasar seen 470 million years after the Big Bang with a black hole of about 40 million solar masses, roughly as massive as all the stars in its galaxy (in nearby galaxies the black hole is about a thousandth). This is evidence for <b>heavy seeds</b>: black holes born with \(10^4\)–\(10^5\) solar masses by the direct collapse of a gas cloud, the route mentioned on page 1.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> A black hole of \(2.0\times10^4\,M_\odot\) sits in a cluster with \(\sigma = 25\) km/s. Calculate its sphere of influence in metres and in parsecs, and the angle it subtends at 780 kpc. (\(M_\odot = 1.99\times10^{30}\) kg, 1 pc = \(3.09\times10^{16}\) m)</div>
+  <details class="ans"><summary>Answer</summary><p>\(r_G = GM/\sigma^2 = (6.67\times10^{-11})(3.98\times10^{34})/(2.5\times10^4)^2 = 4.25\times10^{15}\) m \(= 0.138\) pc. \(\theta = 0.138/7.8\times10^5 = 1.77\times10^{-7}\) rad \(= 0.036\) arcsec (×206 265).</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Black hole mass follows \(M \propto \sigma^{4.4}\). A galaxy has \(\sigma = 200\) km/s and a black hole of \(3\times10^8\,M_\odot\). Predict the black hole mass for a system with \(\sigma = 25\) km/s.</div>
+  <details class="ans"><summary>Answer</summary><p>\(M = 3\times10^8\times(25/200)^{4.4} = 3\times10^8\times(0.125)^{4.4} = 3\times10^8\times1.07\times10^{-4} \approx 3\times10^4\,M_\odot\).</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> A black hole grows exponentially with e-folding time 50 Myr. How long does it take to grow from 100 to \(10^9\) solar masses? How long would it take if it fed at the limit only half the time?</div>
+  <details class="ans"><summary>Answer</summary><p>\(t = t_e\ln(M/M_0) = 50\ \text{Myr}\times\ln(10^7) = 50\times16.1 = 806\) Myr. Feeding half the time doubles it: about 1.6 Gyr, longer than the age of the Universe when the first quasars shone.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Gas clouds near a black hole show a line width corresponding to 1000 km/s. Their light varies 10 days after the central source. Estimate the black hole’s mass using \(M \approx v^2R/G\).</div>
+  <details class="ans"><summary>Answer</summary><p>\(R = c\times10\ \text{days} = (3.0\times10^8)(8.64\times10^5) = 2.6\times10^{14}\) m. \(M = (10^6)^2(2.6\times10^{14})/6.67\times10^{-11} = 3.9\times10^{36}\) kg \(\approx 2\times10^6\,M_\odot\). (With the dissertation’s factor 3/4: \(1.5\times10^6\).)</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Show that \(t_e = \dfrac{\varepsilon}{1-\varepsilon}\dfrac{\sigma_Tc}{4\pi Gm_p}\) and evaluate it for \(\varepsilon = 0.1\) and \(\varepsilon = 0.3\). (\(\sigma_T = 6.65\times10^{-29}\ \text{m}^2\))</div>
+  <details class="ans"><summary>Answer</summary><p>\(\sigma_Tc/4\pi Gm_p = (6.65\times10^{-29})(3.00\times10^8)/(4\pi\times6.67\times10^{-11}\times1.67\times10^{-27}) = 1.42\times10^{16}\) s \(= 4.5\times10^8\) yr. \(\varepsilon = 0.1\): \(0.111\times4.5\times10^8 = 5.0\times10^7\) yr. \(\varepsilon = 0.3\): \(0.429\times4.5\times10^8 = 1.9\times10^8\) yr, almost four times slower.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Explain why a seed black hole formed at redshift 30 with 100 solar masses cannot grow into J0313−1806 (\(1.6\times10^9\,M_\odot\) at \(z = 7.64\)) by Eddington-limited accretion with \(\varepsilon = 0.1\), given that the Universe aged from 100 Myr to 681 Myr between those redshifts.</div>
+  <details class="ans"><summary>Answer</summary><p>Needed: \(\ln(1.6\times10^9/100) = 16.6\) e-foldings \(\times\ 50\) Myr = 830 Myr. Available: 581 Myr. Even feeding non-stop it falls short; a seed of about \(1.5\times10^4\,M_\odot\) or more, a lower \(\varepsilon\), or periods above the Eddington limit are needed.</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 5.</li>
+    <li>M. Häberle and colleagues (2024), <a href="https://arxiv.org/abs/2405.06015">Fast-moving stars around an intermediate-mass black hole in ω Centauri</a>, <i>Nature</i> 631, 285.</li>
+    <li>V. Hénault-Brunet, M. Hayduk and W. Thompson (2026), <a href="https://arxiv.org/abs/2612.05975">The mass and position of the intermediate-mass black hole in ω Centauri from orbit modeling of fast-moving stars</a>, arXiv preprint.</li>
+    <li>J. E. Greene, J. Strader and L. C. Ho (2020), <a href="https://arxiv.org/abs/1911.09678">Intermediate-mass black holes</a>, <i>Annual Review of Astronomy and Astrophysics</i> 58, 257.</li>
+    <li>J. Kormendy and L. C. Ho (2013), <a href="https://arxiv.org/abs/1304.7762">Coevolution (or not) of supermassive black holes and host galaxies</a>, <i>Annual Review of Astronomy and Astrophysics</i> 51, 511.</li>
+    <li>Á. Bogdán and colleagues (2023), <a href="https://arxiv.org/abs/2305.15458">Evidence for heavy-seed origin of early supermassive black holes from a z ≈ 10 X-ray quasar</a>, <i>Nature Astronomy</i>; P. Natarajan and colleagues (2024), <a href="https://arxiv.org/abs/2308.02654">First detection of an overmassive black hole galaxy UHZ1</a>, <i>Astrophysical Journal Letters</i>.</li>
+    <li>M. Mapelli, M. Colpi, A. Possenti and S. Sigurdsson (2005), <a href="https://arxiv.org/abs/astro-ph/0506405">The fingerprint of binary intermediate mass black holes in globular clusters: supra-thermal stars and angular momentum alignment</a>, <i>Monthly Notices of the Royal Astronomical Society</i>.</li>
+    <li>F. Wang and colleagues (2021), <a href="https://arxiv.org/abs/2101.03179">A luminous quasar at redshift 7.642</a>, <i>Astrophysical Journal Letters</i> 907, L1.</li>
+  </ul>
+
+  <div class="nav"><a href="../too-bright-to-be-small/">← Page 3: Too bright to be small</a><a href="../dark-matter-and-first-light/">Page 5: Dark matter and the first light →</a></div>
+</div>
+
+<script>
+/* ============================================================================
+   Shared helpers
+============================================================================ */
+const $ = id => document.getElementById(id);
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function sci(v, dp = 1){ if (v === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+  if (e >= -2 && e <= 4) return v >= 100 ? Math.round(v).toLocaleString("en-GB") : v.toPrecision(2);
+  let ms = m.toFixed(dp); if (+ms >= 10){ return sci(v * 1.0000001, dp); } return `${ms}×10${String(e).replace(/-/g, "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c])}`; }
+function chip(parent, name, fn){ const b = document.createElement("button"); b.className = "chip"; b.textContent = name; b.onclick = fn; $(parent).appendChild(b); return b; }
+
+/* ============================================================================
+   3. HIDDEN MASS: Plummer cluster (M = 3.5e6 M☉, a = 5.3 pc; σ0 ≈ 22 km/s)
+   σ²(r) from the isotropic Jeans equation: ρσ² = ∫_r^∞ ρ G (M*(r') + M_BH)/r'² dr'.
+   The stellar part is analytic, σ*² = GM/(6√(r²+a²)); the black-hole part is
+   integrated numerically on a log grid.
+============================================================================ */
+(function(){
+const Gp = 4.301e-3, MC = 3.5e6, A = 5.3, RAD = 206265;
+const TEL = { hubble: { name: "Hubble (0.05″)", th: 0.05 }, ground: { name: "ground, no adaptive optics (0.8″)", th: 0.8 }, elt: { name: "30–40 m telescope (0.006″)", th: 0.006 } };
+let tel = "hubble";
+const rho = r => Math.pow(1 + r * r / (A * A), -2.5);
+function sigmas(MBH){
+  // returns arrays on a log grid from 1e-3 to 50 pc
+  const n = 240, rmin = 1e-3, rmax = 60, out = [];
+  const lr = i => Math.log(rmin) + (Math.log(rmax) - Math.log(rmin)) * i / (n - 1);
+  // integral of rho * G MBH / r^2 from r to infinity: integrate in ln r from rmax down, plus tail ~ analytic (rho ~ r^-5)
+  let I = 0; const vals = new Array(n);
+  const tailR = rmax, tail = Gp * MBH * Math.pow(A, 5) / (6 * Math.pow(tailR, 6)); // ∫ (a/r)^5 G M /r^2 dr = G M a^5 /(6 r^6)
+  I = tail;
+  for (let i = n - 1; i >= 0; i--){
+    const r = Math.exp(lr(i));
+    if (i < n - 1){ const r2 = Math.exp(lr(i + 1)), f = q => rho(q) * Gp * MBH / (q * q) * q, dl = lr(i + 1) - lr(i); I += 0.5 * (f(r) + f(r2)) * dl; }
+    const s0 = Gp * MC / (6 * Math.sqrt(r * r + A * A));
+    vals[i] = { r, s0: Math.sqrt(s0), s: Math.sqrt(s0 + I / rho(r)) };
+  }
+  return vals;
+}
+function draw(){
+  const MBH = Math.pow(10, +$("MA").value), D = Math.pow(10, +$("DA").value), th = TEL[tel].th;
+  $("oMA").textContent = Math.round(MBH).toLocaleString("en-GB") + " M☉";
+  $("oDA").textContent = D < 1e6 ? (D / 1e3).toFixed(D < 1e4 ? 2 : 0) + " kpc" : (D / 1e6).toFixed(1) + " Mpc";
+  const cv = $("cvA"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 54, R0 = 14, T0 = 30, B0 = 40, pw = w - L0 - R0, ph = h - T0 - B0;
+  const xmin = -3, xmax = Math.log10(50), ymax = 100;
+  const X = r => L0 + (Math.log10(r) - xmin) / (xmax - xmin) * pw, Y = s => T0 + (1 - Math.min(s, ymax) / ymax) * ph;
+  const rres = th / RAD * D, rG = Gp * MBH / Math.pow(Gp * MC / (6 * A), 1);   // GM/σ0²
+  // unresolved region
+  if (rres > 1e-3){ c.fillStyle = "rgba(255,120,90,0.12)"; c.fillRect(L0, T0, Math.min(X(rres), L0 + pw) - L0, ph);
+    c.fillStyle = "rgba(255,150,120,0.9)"; c.font = "11px Inter, system-ui, sans-serif"; c.textAlign = "left";
+    if (X(rres) - L0 > 80) c.fillText("too close to resolve", L0 + 6, T0 + 14); }
+  // grid
+  c.font = "11px Inter, system-ui, sans-serif"; c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6";
+  [0.001, 0.01, 0.1, 1, 10].forEach(v => { const x = X(v); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(String(v), x, T0 + ph + 14); });
+  for (let s = 0; s <= ymax; s += 20){ const y = Y(s); c.beginPath(); c.moveTo(L0, y); c.lineTo(L0 + pw, y); c.stroke(); c.textAlign = "right"; c.fillText(String(s), L0 - 6, y + 4); }
+  c.textAlign = "center"; c.fillText("distance from the centre / pc", L0 + pw / 2, h - 8);
+  c.save(); c.translate(14, T0 + ph / 2); c.rotate(-Math.PI / 2); c.fillText("spread of star speeds / km s⁻¹", 0, 0); c.restore();
+  // sphere of influence
+  if (rG > 1e-3 && rG < 50){ const x = X(rG); c.strokeStyle = "rgba(124,255,178,0.6)"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#7cffb2"; c.textAlign = "left"; c.fillText("sphere of influence", Math.min(x + 4, L0 + pw - 110), T0 + 30); }
+  const v = sigmas(MBH);
+  c.lineWidth = 2; c.strokeStyle = "#9fd0ff"; c.beginPath(); v.forEach((p, i) => { const x = X(p.r), y = Y(p.s0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+  c.strokeStyle = "#ffd27a"; c.beginPath(); let on = false; v.forEach(p => { if (p.s > ymax){ on = false; return; } const x = X(p.r), y = Y(p.s); on ? c.lineTo(x, y) : c.moveTo(x, y); on = true; }); c.stroke();
+  // key
+  c.textAlign = "left"; c.fillStyle = "#9fd0ff"; c.fillText("no black hole", L0 + 6, T0 - 12); c.fillStyle = "#ffd27a"; c.fillText("with the black hole", L0 + 100, T0 - 12);
+  // readout
+  const sAt = rr => { let best = v[0]; for (const p of v) if (Math.abs(Math.log(p.r / rr)) < Math.abs(Math.log(best.r / rr))) best = p; return best; };
+  const pr = sAt(Math.max(rres, 1e-3)), diff = pr.s / pr.s0 - 1, angG = rG / D * RAD;
+  $("roA").innerHTML = [`sphere of influence <span class="val">${rG < 0.1 ? rG.toFixed(3) : rG.toFixed(2)} pc</span> = <span class="val">${angG < 0.1 ? angG.toFixed(3) : angG.toFixed(2)}″</span>`,
+    `smallest radius resolved <span class="val">${rres < 0.01 ? rres.toFixed(4) : rres < 1 ? rres.toFixed(3) : rres.toFixed(1)} pc</span>`,
+    `speeds raised there by <span class="${diff > 0.2 ? "good" : diff > 0.05 ? "val" : "warn"}">${diff > 1 ? "×" + (1 + diff).toFixed(1) : Math.round(diff * 100) + "%"}</span>${diff > 0.2 ? " — detectable" : diff > 0.05 ? " — marginal" : " — hidden"}`]
+    .map(s => `<span class="item">${s}</span>`).join("");
+}
+Object.entries(TEL).forEach(([k, t]) => chip("prA", t.name, () => { tel = k; draw(); }));
+chip("prA", "Omega Centauri", () => { $("MA").value = Math.log10(45000); $("DA").value = Math.log10(5430); tel = "hubble"; draw(); });
+chip("prA", "Same cluster at Andromeda", () => { $("DA").value = Math.log10(780e3); draw(); });
+chip("prA", "Same cluster in Virgo", () => { $("DA").value = Math.log10(18e6); draw(); });
+$("MA").oninput = draw; $("DA").oninput = draw; window.addEventListener("resize", draw); draw();
+})();
+
+/* ============================================================================
+   4. THE SEED RACE
+   Flat ΛCDM: t(z) = (2 / 3H0√ΩΛ) asinh(√(ΩΛ/Ωm) (1+z)^-1.5), H0 = 67.7, Ωm = 0.31.
+   Growth: M = M0 exp(f (t − t0) / te), te = ε/(1−ε) × 450.5 Myr.
+============================================================================ */
+(function(){
+const H0 = 67.7, Om = 0.31, OL = 1 - Om, tH = 977.8 / H0 * 1000;   // Myr
+const age = z => 2 / (3 * Math.sqrt(OL)) * tH * Math.asinh(Math.sqrt(OL / Om) * Math.pow(1 + z, -1.5));
+const QS = [ { n: "UHZ1", z: 10.1, m: 4e7 }, { n: "J0313−1806", z: 7.64, m: 1.6e9 }, { n: "a typical z ≈ 6 quasar", z: 6.0, m: 1e9 } ];
+function draw(){
+  const lgS = +$("S").value, z0 = +$("Z0").value, f = +$("F").value, eps = +$("E").value, te = eps / (1 - eps) * 450.5;
+  $("oS").textContent = Math.round(Math.pow(10, lgS)).toLocaleString("en-GB") + " M☉"; $("oZ0").textContent = z0.toFixed(1) + ` (${Math.round(age(z0))} Myr)`;
+  $("oF").textContent = Math.round(f * 100) + "%"; $("oE").textContent = eps.toFixed(3);
+  const cv = $("cvB"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 54, R0 = 14, T0 = 30, B0 = 40, pw = w - L0 - R0, ph = h - T0 - B0, tmax = 1300;
+  const X = t => L0 + t / tmax * pw, Y = lm => T0 + (10.5 - lm) / 10.5 * ph;
+  c.font = "11px Inter, system-ui, sans-serif"; c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6";
+  for (let t = 0; t <= tmax; t += 200){ const x = X(t); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(String(t), x, T0 + ph + 14); }
+  for (let lm = 0; lm <= 10; lm += 2){ const y = Y(lm); c.beginPath(); c.moveTo(L0, y); c.lineTo(L0 + pw, y); c.stroke(); c.textAlign = "right"; c.fillText("10" + String(lm).replace(/\d/g, ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch]), L0 - 6, y + 4); }
+  [30, 15, 10, 8, 6, 5].forEach(z => { const x = X(age(z)); c.fillStyle = "#5d6a85"; c.textAlign = "center"; c.fillText("z=" + z, x, T0 - 6); });
+  c.fillStyle = "#8a93a6"; c.textAlign = "center"; c.fillText("age of the Universe / million years", L0 + pw / 2, h - 8);
+  c.save(); c.translate(14, T0 + ph / 2); c.rotate(-Math.PI / 2); c.fillText("black hole mass / M☉", 0, 0); c.restore();
+  // growth curve
+  const t0 = age(z0); c.strokeStyle = "#ffd27a"; c.lineWidth = 2.5; c.beginPath();
+  for (let t = t0; t <= tmax; t += 2){ const lm = Math.min(lgS + f * (t - t0) / te / Math.LN10, 10.5); const x = X(t), y = Y(lm); t === t0 ? c.moveTo(x, y) : c.lineTo(x, y); if (lm >= 10.5) break; }
+  c.stroke(); c.fillStyle = "#ffd27a"; c.beginPath(); c.arc(X(t0), Y(lgS), 4, 0, 7); c.fill();
+  // quasars
+  const res = [];
+  QS.forEach(q => { const tq = age(q.z), x = X(tq), y = Y(Math.log10(q.m)), lmAt = lgS + f * (tq - t0) / te / Math.LN10, ok = tq > t0 && lmAt >= Math.log10(q.m);
+    c.fillStyle = ok ? "#7cffb2" : "#ff8a7a"; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.textAlign = x > L0 + pw - 120 ? "right" : "left";
+    c.fillText(q.n, x + (c.textAlign === "left" ? 9 : -9), y - 8); res.push(`${q.n}: <span class="${ok ? "good" : "warn"}">${ok ? "reached in time" : "missed"}</span>`); });
+  const tReach = t0 + te / f * Math.log(1.6e9 / Math.pow(10, lgS));
+  $("roB").innerHTML = [`e-folding time <span class="val">${Math.round(te / f)} Myr</span>`, `reaches 1.6×10⁹ M☉ at <span class="val">${Math.round(tReach)} Myr</span>`, ...res].map(s => `<span class="item">${s}</span>`).join("");
+}
+["S", "Z0", "F", "E"].forEach(id => $(id).oninput = draw);
+[["A remnant of the first stars (100 M☉)", 2, 30, 1, 0.1], ["A runaway-collision seed (2000 M☉)", 3.3, 25, 1, 0.1], ["A heavy seed (10⁵ M☉) at z = 20", 5, 20, 1, 0.1], ["Heavy seed, feeding half the time", 5, 20, 0.5, 0.1]]
+  .forEach(([n, s, z, f, e]) => chip("prB", n, () => { $("S").value = s; $("Z0").value = z; $("F").value = f; $("E").value = e; draw(); }));
+window.addEventListener("resize", draw); draw();
+})();
+
+/* ============================================================================
+   5. M–σ CHART (static SVG built from the Kormendy & Ho 2013 fit)
+============================================================================ */
+(function(){
+const svg = $("msig"), W = 680, H = 360, L0 = 70, R0 = 20, T0 = 20, B0 = 46, pw = W - L0 - R0, ph = H - T0 - B0;
+const xmin = Math.log10(10), xmax = Math.log10(400), ymin = 2, ymax = 10.5;
+const X = s => L0 + (Math.log10(s) - xmin) / (xmax - xmin) * pw, Y = lm => T0 + (ymax - lm) / (ymax - ymin) * ph;
+const fitM = s => 8.49 + 4.38 * Math.log10(s / 200);
+let o = "";
+[10, 20, 50, 100, 200, 400].forEach(s => { o += `<line x1="${X(s)}" y1="${T0}" x2="${X(s)}" y2="${T0 + ph}" stroke="rgba(255,255,255,0.07)"/><text x="${X(s)}" y="${T0 + ph + 16}" fill="#8a93a6" font-size="11" text-anchor="middle">${s}</text>`; });
+for (let lm = 2; lm <= 10; lm += 2){ o += `<line x1="${L0}" y1="${Y(lm)}" x2="${L0 + pw}" y2="${Y(lm)}" stroke="rgba(255,255,255,0.07)"/><text x="${L0 - 8}" y="${Y(lm) + 4}" fill="#8a93a6" font-size="11" text-anchor="end">10${String(lm).replace(/\d/g, ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch])}</text>`; }
+o += `<rect x="${L0}" y="${Y(5)}" width="${pw}" height="${Y(2) - Y(5)}" fill="rgba(103,183,255,0.07)"/><text x="${L0 + pw - 6}" y="${Y(2) - 8}" fill="#7fb2ff" font-size="11" text-anchor="end">intermediate-mass range</text>`;
+o += `<rect x="${X(60)}" y="${T0}" width="${X(400) - X(60)}" height="${ph}" fill="rgba(255,255,255,0.03)"/><text x="${X(70)}" y="${Y(10.1)}" fill="#8a93a6" font-size="11">supermassive black holes measured here</text>`;
+o += `<line x1="${X(60)}" y1="${Y(fitM(60))}" x2="${X(400)}" y2="${Y(fitM(400))}" stroke="#ffd27a" stroke-width="2.5"/>`;
+o += `<line x1="${X(12)}" y1="${Y(fitM(12))}" x2="${X(60)}" y2="${Y(fitM(60))}" stroke="#ffd27a" stroke-width="2" stroke-dasharray="6 5"/>`;
+o += `<text x="${X(14)}" y="${Y(fitM(14)) - 10}" fill="#ffd27a" font-size="11">extended</text>`;
+const pt = (s, lm, lo, hi, name, col, dx) => `<line x1="${X(s)}" y1="${Y(hi)}" x2="${X(s)}" y2="${Y(lo)}" stroke="${col}" stroke-width="1.5"/><circle cx="${X(s)}" cy="${Y(lm)}" r="5" fill="${col}"/><text x="${X(s) + dx}" y="${Y(lm) + 4}" fill="${col}" font-size="12" text-anchor="${dx < 0 ? "end" : "start"}">${name}</text>`;
+o += pt(25, Math.log10(2e4), Math.log10(1.2e4), Math.log10(3.4e4), "G1", "#9fd0ff", 9);
+o += pt(20, Math.log10(4.5e4), Math.log10(8200), Math.log10(5.7e4), "Omega Centauri", "#7cffb2", -9);
+o += `<text x="${L0 + pw / 2}" y="${H - 6}" fill="#8a93a6" font-size="12" text-anchor="middle">velocity dispersion σ / km s⁻¹ (log scale)</text>`;
+o += `<text transform="translate(16 ${T0 + ph / 2}) rotate(-90)" fill="#8a93a6" font-size="12" text-anchor="middle">black hole mass / M☉</text>`;
+svg.innerHTML = o;
+})();
+
+/* ============================================================================
+   5b. A FINGERPRINT OF A BINARY BLACK HOLE (star–binary scattering)
+   Units: G = 1, binary mass 1, separation 1, circular orbit in the xy plane
+   (angular momentum along +z), so the binary's relative orbital speed is 1.
+   Physical scale: both binaries have relative orbital speed 133 km/s; the
+   cluster dispersion is 10 km/s, so σ = 10/133 in these units.
+   IMBH binary: 2 × 500 M☉, star 0.5 M☉ (m3 = 5e-4); stop if a star comes within
+   0.001 separations of a black hole (tidal disruption).
+   Stellar binary: 2 × 1 M☉, star 0.5 M☉ (m3 = 0.25); stop if within 0.05
+   separations of a star (collision).
+   Approach: star moved from 200 to 12 separations in the point-mass field.
+   Encounter: KDK leapfrog with dt = 0.01 × min sqrt(r³/(mi+mj)).
+   Result recorded when one body is unbound and receding beyond 12 separations.
+============================================================================ */
+(function(){
+const SIG = 10 / 133, VESC = 4 * SIG, TMAX = 600 * 2 * Math.PI;
+const MODES = { imbh: { name: "two 500 M☉ black holes", m3: 5e-4, rc: 0.001 }, star: { name: "two 1 M☉ stars", m3: 0.25, rc: 0.05 } };
+let mode = "imbh", T, running = true, show = null, showT = 0, seed = 2468;
+const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const gauss = () => { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); };
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const hyp = a => Math.hypot(a[0], a[1], a[2]);
+function reset(){ T = { n: 0, fly: 0, exch: 0, capt: 0, stop: 0, bad: 0, vin: new Array(32).fill(0), vout: new Array(32).fill(0), cosD: new Array(10).fill(0), nD: 0, alD: 0, band0: 0, band1: 0, ej: 0 }; show = null; }
+
+function encounter(){
+  const md = MODES[mode], m1 = 0.5, m2 = 0.5, m3 = md.m3, M = 1 + m3, mm = [m1, m2, m3];
+  const ph = 2 * Math.PI * rand();
+  const p = [[-0.5 * Math.cos(ph), -0.5 * Math.sin(ph), 0], [0.5 * Math.cos(ph), 0.5 * Math.sin(ph), 0], [0, 0, 0]];
+  const v = [[0.5 * Math.sin(ph), -0.5 * Math.cos(ph), 0], [-0.5 * Math.sin(ph), 0.5 * Math.cos(ph), 0], [0, 0, 0]];
+  const vinf = [SIG * gauss(), SIG * gauss(), SIG * gauss()], s = hyp(vinf), u = vinf.map(c => c / s);
+  const rpmax = 4, bmax = rpmax * Math.sqrt(1 + 2 * M / (rpmax * s * s)), b = bmax * Math.sqrt(rand());
+  let e1 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const dd = e1[0]*u[0] + e1[1]*u[1] + e1[2]*u[2];
+  e1 = e1.map((c, i) => c - dd * u[i]); const n1 = hyp(e1); e1 = e1.map(c => c / n1); const e2 = cross(u, e1);
+  const ang = 2 * Math.PI * rand();
+  let q = [0, 1, 2].map(i => b * (Math.cos(ang) * e1[i] + Math.sin(ang) * e2[i]) - 200 * u[i]);
+  let w = u.map(c => c * Math.sqrt(s * s + 2 * M / hyp(q)));
+  { const ac = q => { const r = hyp(q); return q.map(c => -M * c / (r * r * r)); }; let A = ac(q);
+    while (hyp(q) > 12){ const r = hyp(q), dt = 0.005 * Math.sqrt(r * r * r / M);
+      for (let k = 0; k < 3; k++){ w[k] += 0.5 * dt * A[k]; q[k] += dt * w[k]; } A = ac(q); for (let k = 0; k < 3; k++) w[k] += 0.5 * dt * A[k]; } }
+  p[2] = q; v[2] = w;
+  for (let k = 0; k < 3; k++){ let cp = 0, cv = 0; for (let i = 0; i < 3; i++){ cp += mm[i] * p[i][k]; cv += mm[i] * v[i][k]; } for (let i = 0; i < 3; i++){ p[i][k] -= cp / M; v[i][k] -= cv / M; } }
+  const acc = () => { const a = [[0,0,0],[0,0,0],[0,0,0]]; let dtm = 1e9;
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++){ const dx = p[j][0]-p[i][0], dy = p[j][1]-p[i][1], dz = p[j][2]-p[i][2], r2 = dx*dx + dy*dy + dz*dz, r = Math.sqrt(r2), r3 = r2 * r;
+      a[i][0] += mm[j]*dx/r3; a[i][1] += mm[j]*dy/r3; a[i][2] += mm[j]*dz/r3; a[j][0] -= mm[i]*dx/r3; a[j][1] -= mm[i]*dy/r3; a[j][2] -= mm[i]*dz/r3;
+      dtm = Math.min(dtm, Math.sqrt(r3 / (mm[i] + mm[j]))); }
+    return [a, dtm]; };
+  const energy = () => { let K = 0, U = 0; for (let i = 0; i < 3; i++){ K += 0.5 * mm[i] * (v[i][0]**2 + v[i][1]**2 + v[i][2]**2); for (let j = i + 1; j < 3; j++) U -= mm[i] * mm[j] / Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1], p[i][2]-p[j][2]); } return K + U; };
+  const E0 = energy(); let [a, dtm] = acc(), t = 0, steps = 0; const path = [];
+  while (t < TMAX){
+    const dt = 0.01 * dtm;
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++){ v[i][k] += 0.5 * dt * a[i][k]; p[i][k] += dt * v[i][k]; }
+    [a, dtm] = acc();
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) v[i][k] += 0.5 * dt * a[i][k];
+    t += dt; steps++;
+    if (steps % 6 === 0 && path.length < 3000) path.push([p[0][0], p[0][1], p[1][0], p[1][1], p[2][0], p[2][1]]);
+    for (let i = 0; i < 2; i++) if (Math.hypot(p[i][0]-p[2][0], p[i][1]-p[2][1], p[i][2]-p[2][2]) < md.rc) return { kind: "stopped" };
+    if (steps % 20 === 0){
+      for (let i = 0; i < 3; i++){ const j = (i + 1) % 3, k = (i + 2) % 3, mjk = mm[j] + mm[k];
+        const r = [0, 1, 2].map(c => p[i][c] - (mm[j] * p[j][c] + mm[k] * p[k][c]) / mjk), wv = [0, 1, 2].map(c => v[i][c] - (mm[j] * v[j][c] + mm[k] * v[k][c]) / mjk), R = hyp(r);
+        if (R > 12 && r[0]*wv[0] + r[1]*wv[1] + r[2]*wv[2] > 0){ const eps = 0.5 * (wv[0]**2 + wv[1]**2 + wv[2]**2) - M / R;
+          if (eps > 0){ const dE = Math.abs(energy() / E0 - 1); if (dE > 1e-3) return { kind: "bad" };
+            const L = cross(r, wv); return { kind: i === 2 ? "flyby" : "exchange", vin: s, vout: Math.sqrt(2 * eps) * mjk / M, cos: L[2] / hyp(L), path }; } } }
+    }
+  }
+  return { kind: "captured", path };
+}
+function tally(r){
+  T.n++;
+  if (r.kind === "stopped"){ T.stop++; return; } if (r.kind === "bad"){ T.bad++; return; }
+  if (r.kind === "captured"){ T.capt++; return; } if (r.kind === "exchange"){ T.exch++; }
+  const vout = r.kind === "flyby" ? r.vout : null;
+  T.vin[Math.min(31, Math.floor(r.vin / SIG * 4))]++;
+  if (r.kind === "flyby"){
+    T.fly++; T.vout[Math.min(31, Math.floor(vout / SIG * 4))]++;
+    if (r.vin > 3 * SIG && r.vin < VESC) T.band0++; if (vout > 3 * SIG && vout < VESC) T.band1++; if (vout > VESC) T.ej++;
+    if (Math.abs(vout / r.vin - 1) > 0.1){ T.nD++; if (r.cos > 0) T.alD++; T.cosD[Math.min(9, Math.floor((r.cos + 1) * 5))]++; if (!show || showT > 1) { show = r; showT = 0; } }
+  }
+}
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function drawOrbit(){
+  const cv = document.getElementById("cvC1"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+  c.fillStyle = "#04060c"; c.fillRect(0, 0, w, h); c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = "#8a93a6"; c.textAlign = "left";
+  c.fillText("latest strongly disturbed star (seen from above the binary’s orbit)", 10, 16);
+  if (!show){ c.fillText("waiting for a close encounter…", 10, 36); return; }
+  const P = show.path, n = P.length, k = Math.min(n - 1, Math.floor(showT * n)), S = Math.min(w, h) / 25, X = x => w / 2 + x * S, Y = y => h / 2 - y * S;
+  c.strokeStyle = "rgba(255,255,255,0.12)"; c.setLineDash([3, 4]); c.beginPath(); c.arc(w / 2, h / 2, 0.5 * S, 0, 7); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = "#9fd0ff"; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= k; i++){ const x = X(P[i][4]), y = Y(P[i][5]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  const bh = mode === "imbh";
+  for (const j of [0, 2]){ const x = X(P[k][j]), y = Y(P[k][j + 1]); c.fillStyle = bh ? "#000" : "#ffd27a"; c.strokeStyle = "#ffb066"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, bh ? 5 : 4, 0, 7); c.fill(); if (bh) c.stroke(); }
+  c.fillStyle = "#9fd0ff"; c.beginPath(); c.arc(X(P[k][4]), Y(P[k][5]), 3.5, 0, 7); c.fill();
+  c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText(`binary turns anticlockwise · this star leaves at ${(show.vout / SIG).toFixed(1)}σ, orbit ${show.cos > 0 ? "aligned" : "opposed"}`, 10, h - 10);
+}
+function bars(c, x0, y0, w, h, data, col, maxv, outline){
+  const n = data.length, bw = w / n;
+  for (let i = 0; i < n; i++){ const bh = data[i] / maxv * h; if (outline){ c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(x0 + i * bw + 1, y0 + h - bh, bw - 2, bh); } else { c.fillStyle = col; c.fillRect(x0 + i * bw + 1, y0 + h - bh, bw - 2, bh); } }
+}
+function drawHist(){
+  const cv = document.getElementById("cvC2"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  c.font = "11px Inter, system-ui, sans-serif"; const L0 = 14, pw = w - 2 * L0, h1 = (h - 104) * 0.5;
+  // speeds
+  const y1 = 28; c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("speeds of the stars (× dispersion σ): before outlined, after filled", L0, 16);
+  const fl = T.fly || 1, vin = T.vin.map(x => x / Math.max(1, T.fly + T.exch)), vout = T.vout.map(x => x / fl), mx = Math.max(...vin, ...vout, 0.01);
+  const xb = v => L0 + v / 8 * pw;
+  c.fillStyle = "rgba(124,255,178,0.12)"; c.fillRect(xb(3), y1, xb(4) - xb(3), h1); c.fillStyle = "rgba(255,120,90,0.08)"; c.fillRect(xb(4), y1, xb(8) - xb(4), h1);
+  bars(c, L0, y1, pw, h1, vout, "rgba(255,210,122,0.8)", mx, false); bars(c, L0, y1, pw, h1, vin, "#9fd0ff", mx, true);
+  c.fillStyle = "#8a93a6"; c.textAlign = "center"; for (let v = 0; v <= 8; v += 1) c.fillText(v === 8 ? "8+" : String(v), xb(v), y1 + h1 + 13);
+  c.fillStyle = "#7cffb2"; c.fillText("3–4σ", xb(3.5), y1 + 12); c.fillStyle = "#ff8a7a"; c.fillText("escapes the cluster", xb(6), y1 + 12);
+  // alignment
+  const y2 = y1 + h1 + 44; c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("disturbed stars: direction of their orbit compared with the binary’s", L0, y2 - 8);
+  const tot = Math.max(1, T.nD), cd = T.cosD.map(x => x / tot);
+  for (let i = 0; i < 10; i++){ const bw = pw / 10, bh = cd[i] / 0.3 * h1; c.fillStyle = i >= 5 ? "rgba(124,255,178,0.75)" : "rgba(255,138,122,0.75)"; c.fillRect(L0 + i * bw + 1, y2 + h1 - bh, bw - 2, bh); }
+  const yr = y2 + h1 - 0.1 / 0.3 * h1; c.strokeStyle = "rgba(255,255,255,0.5)"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(L0, yr); c.lineTo(L0 + pw, yr); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("opposite way", L0, y2 + h1 + 13); c.textAlign = "right"; c.fillText("same way round", L0 + pw, y2 + h1 + 13);
+  c.textAlign = "center"; c.fillText("dashed: no preference", L0 + pw / 2, y2 + h1 + 13);
+}
+function readout(){
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+  document.getElementById("roC").innerHTML = [
+    `encounters <span class="val">${T.n}</span>`,
+    `disturbed stars orbiting the same way as the binary <span class="${T.nD > 50 && T.alD / T.nD > 0.6 ? "good" : "val"}">${pct(T.alD, T.nD)}</span> of ${T.nD}`,
+    `stars at 3–4σ: <span class="val">${T.band0}</span> before → <span class="val">${T.band1}</span> after`,
+    `thrown out of the cluster <span class="val">${T.ej}</span>`,
+    `exchanges <span class="val">${T.exch}</span> · captured <span class="val">${T.capt}</span>`
+  ].map(s => `<span class="item">${s}</span>`).join("");
+}
+const P = document.getElementById("prC"); const btns = {};
+Object.entries(MODES).forEach(([k, md]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = md.name; b.onclick = () => { mode = k; reset(); readout(); mark(); }; P.appendChild(b); btns[k] = b; });
+function mark(){ Object.entries(btns).forEach(([k, b]) => { b.style.outline = k === mode ? "1px solid #ffd27a" : "none"; }); }
+[["Pause / run", () => { running = !running; }], ["Clear the tallies", () => { reset(); readout(); }]].forEach(([n, fn]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n; b.onclick = fn; P.appendChild(b); });
+reset(); mark(); readout();
+let vis = false; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(document.getElementById("simC"));
+let fr = 0;
+function loop(){
+  if (vis){
+    if (running){ const t0 = performance.now(); while (performance.now() - t0 < 10) tally(encounter()); }
+    showT += 1 / 180; drawOrbit(); if (fr % 10 === 0){ drawHist(); readout(); } fr++;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__scatter = { get T(){ return T; }, run(n){ for (let i = 0; i < n; i++) tally(encounter()); return T; }, setMode(m){ mode = m; reset(); } };
+})();
+
+/* ============================================================================
+   6. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Bondi (lambda=0.25): 100 Msun, rho=1e-24 g/cc, T=1e6 K: 2.5e-15 Msun/yr; e-fold M/Mdot = 3.9e+16 yr
+Bondi (lambda=1.12): 100 Msun, rho=1e-24 g/cc, T=1e6 K: 1.1e-14 Msun/yr; e-fold M/Mdot = 8.8e+15 yr
+Eq 3.1 as printed: 1e-14 Msun per SECOND would be 3.2e-07 Msun/yr -> the formula must be per year
+eq 3.1 (per yr): rho=1e-26, T=1e+06: e-fold = 1.0e+18 yr (M=100); M=1000: 1.0e+17
+eq 3.1 (per yr): rho=1e-27, T=1e+06: e-fold = 1.0e+19 yr (M=100); M=1000: 1.0e+18
+eq 3.1 (per yr): rho=1e-22, T=1e+04: e-fold = 1.0e+11 yr (M=100); M=1000: 1.0e+10
+Salpeter time 5e7 yr: 100 -> 1e4 Msun takes ln(100)*5e7 = 2.3e+08 yr IF fed at Eddington
+cluster M=1e+06 R=3 pc N=2e+06: sigma=26.8 km/s, t_cross=0.11 Myr, t_relax=1.89 Gyr, v_esc~54 km/s; 100 Msun BH sinks in (0.5/100) t_relax = 9 Myr
+cluster M=1e+05 R=1 pc N=2e+05: sigma=14.7 km/s, t_cross=0.07 Myr, t_relax=0.14 Gyr, v_esc~29 km/s; 100 Msun BH sinks in (0.5/100) t_relax = 1 Myr
+Kozai i0=39.23: e_max=0.000, Peters (1-e^2)^3.5 factor = 1.0e+00
+Kozai i0=50: e_max=0.558, Peters (1-e^2)^3.5 factor = 2.7e-01
+Kozai i0=60: e_max=0.764, Peters (1-e^2)^3.5 factor = 4.7e-02
+Kozai i0=70: e_max=0.897, Peters (1-e^2)^3.5 factor = 3.3e-03
+Kozai i0=80: e_max=0.975, Peters (1-e^2)^3.5 factor = 2.8e-05
+Kozai i0=85: e_max=0.994, Peters (1-e^2)^3.5 factor = 2.3e-07
+Kozai i0=89: e_max=1.000, Peters (1-e^2)^3.5 factor = 2.9e-12
+critical angle acos(sqrt(3/5)) = 39.23 deg
+eq 3.3: sigma = 3.2e+28 cm^2 (eq 3.4 says 3e28); = 143.0 AU^2
+rate n sigma v with n=1e6 pc^-3: 3.4e-08 /yr (eq 3.5 says 1e-6)
+GW150914: 36+29 -> 62, radiated 3 Msun = 4.6% of mass-energy
+kick vs escape: non-spinning max ~175 km/s; spinning up to ~4000 km/s; globular v_esc ~ 50 km/s
+toy: N=300, t_relax/t_cross = 6.6

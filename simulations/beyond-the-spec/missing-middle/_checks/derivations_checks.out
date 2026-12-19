@@ -1,0 +1,10 @@
+R_s(Sun) = 2.9538e+03 m
+S2: 1030^3/16.0^2 = 4.268e+06 Msun
+L_Edd per Msun = 1.257e+31 W = 32850 Lsun
+(mp/me)^2 = 3.372e+06
+sigma_T c/(4 pi G m_p) = 1.422e+16 s = 4.505e+08 yr; eps=0.1 -> 5.005e+07 yr; 18.4 efolds -> 9.219e+08 yr
+ln(1e8) = 18.42; 100^0.25 = 3.16; 20^1.5 = 89.4
+r_G(1e6, 40 km/s) = 2.69 pc = 0.031 arcsec at 18 Mpc
+t_relax(N=1e6, tcross 0.1 Myr) = 0.90 Gyr
+deflection at Sun's limb = 1.752 arcsec
+4GM/c^2 (100 Msun) = 5.908e+05 m; theta_E = 1.384e-10 rad = 28.5 microarcsec
