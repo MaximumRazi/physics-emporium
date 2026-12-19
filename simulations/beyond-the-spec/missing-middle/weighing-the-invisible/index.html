@@ -12,7 +12,10 @@
   University of London, 2006 (supervisor Prof. B. J. Carr).
 
   READING LEVELS   A-level (always shown) · Going deeper · The dissertation
-  SIMULATIONS      A. Hidden mass: speed spread against radius in a Plummer
+  SIMULATIONS      C. Binary fingerprint: star–binary three-body scattering
+                      (after Mapelli et al. 2005), IMBH binary against a
+                      stellar binary with the same orbital speed.
+                   A. Hidden mass: speed spread against radius in a Plummer
                       cluster (Omega Centauri-like) with and without a central
                       black hole, from the isotropic Jeans equation, with the
                       telescope's resolution limit at a chosen distance.
@@ -39,7 +42,8 @@
   .sim .stage{ height:min(56vh, 400px); min-height:320px; }
   .sim .stage .panel{ height:100%; }
   .sim .sliders{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 16px; }
-  @media (max-width:760px){ .sim .stage{ height:340px; } .sim .sliders{ grid-template-columns:1fr; } }
+  .sim .stage.two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:760px){ .sim .stage{ height:340px; } .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:320px 340px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
 </style>
 </head>
 
@@ -64,6 +68,7 @@
       <option value="s1">1. The sphere of influence</option>
       <option value="s2">2. Black holes and their galaxies</option>
       <option value="s3">3. Smaller galaxies, smaller black holes?</option>
+      <option value="s3b">3b. A fingerprint of a binary black hole</option>
       <option value="s4">4. Racing the clock</option>
       <option value="s5">5. Twenty years on</option>
       <option value="s6">6. Check yourself</option>
@@ -140,6 +145,26 @@
     <div class="eq">\( M_{\text{BH}} \approx \dfrac{3}{4}\,\dfrac{v_{\text{FWHM}}^2\,R_{\text{BLR}}}{G} \)</div>
     <p>and an empirical relation between \(R_{\text{BLR}}\) and the 5100 Å continuum luminosity turns a single spectrum into a “virial” mass (equation 5.3). Greene and Ho found 19 candidate IMBHs of \(\sim10^5\)–\(10^6\,M_\odot\) in broad-line AGN at \(z \le 0.35\) in the first SDSS release; Barth and colleagues measured \(\sigma\) for most of them and found them on the same M–σ relation, though whether the calibration from heavier AGN applies at low mass remained open. A continuing relation at low mass would challenge hierarchical models predicting a steepening below about 150 km s⁻¹.</p>
   </details>
+  <h3 id="s3b">A fingerprint of a binary black hole</h3>
+  <p>If a cluster holds not one intermediate-mass black hole but a pair orbiting each other, there is another way to spot them: look at what the pair does to the stars that wander past. In 2005 Michela Mapelli and colleagues fired stars, one at a time, at a binary of two intermediate-mass black holes and recorded how they left. The binary acts like a spinning slingshot. A star that swings close picks up energy from the binary’s orbit and leaves faster than it came, sometimes fast enough to escape the cluster, sometimes just fast enough to stand out from the crowd. And stars passing in the same sense as the binary’s orbit stay in step with it for longer, so they are pulled along with it: afterwards, more stars orbit the cluster the same way round as the binary does.</p>
+  <p>The simulation below repeats that experiment. Each encounter is a full three-body calculation: two black holes and one star, with Newton’s law of gravitation and nothing else.</p>
+
+  <div class="sim" id="simC">
+    <div class="stage two">
+      <div class="panel"><canvas id="cvC1" aria-label="The latest strong encounter between a star and the binary"></canvas></div>
+      <div class="panel"><canvas id="cvC2" aria-label="Histograms of star speeds before and after, and of the direction of the stars' orbits"></canvas></div>
+    </div>
+    <div class="readout" id="roC"></div>
+    <div class="presets" id="prC"><span>Binary:</span></div>
+  </div>
+  <div class="try"><b>Try</b> letting a few thousand encounters run with the black-hole binary, then switch to an ordinary binary of two Sun-like stars and compare. Both binaries have the same orbital speed (133 km/s) and the stars arrive at the speeds of a typical globular cluster (spread 10 km/s). With the black holes, the stars it disturbs mostly end up orbiting the same way as the binary, and the speeds grow a tail of fast stars. With the stellar binary, the incoming star is as heavy as the binary’s own stars, so all three bodies are thrown about together; sometimes the star swaps in for one of the pair (an <i>exchange</i>), and the alignment almost vanishes. <i>“Disturbed” means the star’s speed changed by more than 10%. The cluster’s escape speed is taken as 4 × the dispersion. A star passing very close is stopped and not counted: a black hole would tear it apart, and two stars would collide.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> How the experiment is set up</summary>
+    <p>Each star arrives from far away with a velocity drawn from a Maxwell–Boltzmann distribution (spread \(\sigma\) in each direction), a random direction, and an impact parameter chosen so that its closest approach (allowing for gravitational focusing) is anywhere within four binary separations. Far from the binary it moves in the field of a point mass; within 12 separations the full three-body equations take over, integrated with a leapfrog method whose time step shrinks automatically during close passes. Energy is conserved to about a part in a million for the black-hole binary. The encounter ends when one body is moving away, unbound, beyond 12 separations; its speed “at infinity” and the direction of its orbital angular momentum are then recorded. Stars still entangled after 600 binary orbital times are counted as captured.</p>
+    <p>Why does the mass ratio matter? A star of 0.5 \(M_\odot\) meeting two black holes of 500 \(M_\odot\) each barely moves them, so the binary acts as a rotating gravitational field and hands the star energy and angular momentum in the sense of its own spin. A star of 0.5 \(M_\odot\) meeting a binary of two 1 \(M_\odot\) stars is a comparable partner: all three bodies move, exchanges are common, and memory of the binary’s orbit is largely lost.</p>
+  </details>
+
 
   <!-- ======================================================================
        SECTION 4
@@ -223,6 +248,7 @@
     <li>J. E. Greene, J. Strader and L. C. Ho (2020), <a href="https://arxiv.org/abs/1911.09678">Intermediate-mass black holes</a>, <i>Annual Review of Astronomy and Astrophysics</i> 58, 257.</li>
     <li>J. Kormendy and L. C. Ho (2013), <a href="https://arxiv.org/abs/1304.7762">Coevolution (or not) of supermassive black holes and host galaxies</a>, <i>Annual Review of Astronomy and Astrophysics</i> 51, 511.</li>
     <li>Á. Bogdán and colleagues (2023), <a href="https://arxiv.org/abs/2305.15458">Evidence for heavy-seed origin of early supermassive black holes from a z ≈ 10 X-ray quasar</a>, <i>Nature Astronomy</i>; P. Natarajan and colleagues (2024), <a href="https://arxiv.org/abs/2308.02654">First detection of an overmassive black hole galaxy UHZ1</a>, <i>Astrophysical Journal Letters</i>.</li>
+    <li>M. Mapelli, M. Colpi, A. Possenti and S. Sigurdsson (2005), <a href="https://arxiv.org/abs/astro-ph/0506405">The fingerprint of binary intermediate mass black holes in globular clusters: supra-thermal stars and angular momentum alignment</a>, <i>Monthly Notices of the Royal Astronomical Society</i>.</li>
     <li>F. Wang and colleagues (2021), <a href="https://arxiv.org/abs/2101.03179">A luminous quasar at redshift 7.642</a>, <i>Astrophysical Journal Letters</i> 907, L1.</li>
   </ul>
 
@@ -372,6 +398,150 @@ o += pt(20, Math.log10(4.5e4), Math.log10(8200), Math.log10(5.7e4), "Omega Centa
 o += `<text x="${L0 + pw / 2}" y="${H - 6}" fill="#8a93a6" font-size="12" text-anchor="middle">velocity dispersion σ / km s⁻¹ (log scale)</text>`;
 o += `<text transform="translate(16 ${T0 + ph / 2}) rotate(-90)" fill="#8a93a6" font-size="12" text-anchor="middle">black hole mass / M☉</text>`;
 svg.innerHTML = o;
+})();
+
+/* ============================================================================
+   5b. A FINGERPRINT OF A BINARY BLACK HOLE (star–binary scattering)
+   Units: G = 1, binary mass 1, separation 1, circular orbit in the xy plane
+   (angular momentum along +z), so the binary's relative orbital speed is 1.
+   Physical scale: both binaries have relative orbital speed 133 km/s; the
+   cluster dispersion is 10 km/s, so σ = 10/133 in these units.
+   IMBH binary: 2 × 500 M☉, star 0.5 M☉ (m3 = 5e-4); stop if a star comes within
+   0.001 separations of a black hole (tidal disruption).
+   Stellar binary: 2 × 1 M☉, star 0.5 M☉ (m3 = 0.25); stop if within 0.05
+   separations of a star (collision).
+   Approach: star moved from 200 to 12 separations in the point-mass field.
+   Encounter: KDK leapfrog with dt = 0.01 × min sqrt(r³/(mi+mj)).
+   Result recorded when one body is unbound and receding beyond 12 separations.
+============================================================================ */
+(function(){
+const SIG = 10 / 133, VESC = 4 * SIG, TMAX = 600 * 2 * Math.PI;
+const MODES = { imbh: { name: "two 500 M☉ black holes", m3: 5e-4, rc: 0.001 }, star: { name: "two 1 M☉ stars", m3: 0.25, rc: 0.05 } };
+let mode = "imbh", T, running = true, show = null, showT = 0, seed = 2468;
+const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const gauss = () => { let u = 0; while (u === 0) u = rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand()); };
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const hyp = a => Math.hypot(a[0], a[1], a[2]);
+function reset(){ T = { n: 0, fly: 0, exch: 0, capt: 0, stop: 0, bad: 0, vin: new Array(32).fill(0), vout: new Array(32).fill(0), cosD: new Array(10).fill(0), nD: 0, alD: 0, band0: 0, band1: 0, ej: 0 }; show = null; }
+
+function encounter(){
+  const md = MODES[mode], m1 = 0.5, m2 = 0.5, m3 = md.m3, M = 1 + m3, mm = [m1, m2, m3];
+  const ph = 2 * Math.PI * rand();
+  const p = [[-0.5 * Math.cos(ph), -0.5 * Math.sin(ph), 0], [0.5 * Math.cos(ph), 0.5 * Math.sin(ph), 0], [0, 0, 0]];
+  const v = [[0.5 * Math.sin(ph), -0.5 * Math.cos(ph), 0], [-0.5 * Math.sin(ph), 0.5 * Math.cos(ph), 0], [0, 0, 0]];
+  const vinf = [SIG * gauss(), SIG * gauss(), SIG * gauss()], s = hyp(vinf), u = vinf.map(c => c / s);
+  const rpmax = 4, bmax = rpmax * Math.sqrt(1 + 2 * M / (rpmax * s * s)), b = bmax * Math.sqrt(rand());
+  let e1 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const dd = e1[0]*u[0] + e1[1]*u[1] + e1[2]*u[2];
+  e1 = e1.map((c, i) => c - dd * u[i]); const n1 = hyp(e1); e1 = e1.map(c => c / n1); const e2 = cross(u, e1);
+  const ang = 2 * Math.PI * rand();
+  let q = [0, 1, 2].map(i => b * (Math.cos(ang) * e1[i] + Math.sin(ang) * e2[i]) - 200 * u[i]);
+  let w = u.map(c => c * Math.sqrt(s * s + 2 * M / hyp(q)));
+  { const ac = q => { const r = hyp(q); return q.map(c => -M * c / (r * r * r)); }; let A = ac(q);
+    while (hyp(q) > 12){ const r = hyp(q), dt = 0.005 * Math.sqrt(r * r * r / M);
+      for (let k = 0; k < 3; k++){ w[k] += 0.5 * dt * A[k]; q[k] += dt * w[k]; } A = ac(q); for (let k = 0; k < 3; k++) w[k] += 0.5 * dt * A[k]; } }
+  p[2] = q; v[2] = w;
+  for (let k = 0; k < 3; k++){ let cp = 0, cv = 0; for (let i = 0; i < 3; i++){ cp += mm[i] * p[i][k]; cv += mm[i] * v[i][k]; } for (let i = 0; i < 3; i++){ p[i][k] -= cp / M; v[i][k] -= cv / M; } }
+  const acc = () => { const a = [[0,0,0],[0,0,0],[0,0,0]]; let dtm = 1e9;
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++){ const dx = p[j][0]-p[i][0], dy = p[j][1]-p[i][1], dz = p[j][2]-p[i][2], r2 = dx*dx + dy*dy + dz*dz, r = Math.sqrt(r2), r3 = r2 * r;
+      a[i][0] += mm[j]*dx/r3; a[i][1] += mm[j]*dy/r3; a[i][2] += mm[j]*dz/r3; a[j][0] -= mm[i]*dx/r3; a[j][1] -= mm[i]*dy/r3; a[j][2] -= mm[i]*dz/r3;
+      dtm = Math.min(dtm, Math.sqrt(r3 / (mm[i] + mm[j]))); }
+    return [a, dtm]; };
+  const energy = () => { let K = 0, U = 0; for (let i = 0; i < 3; i++){ K += 0.5 * mm[i] * (v[i][0]**2 + v[i][1]**2 + v[i][2]**2); for (let j = i + 1; j < 3; j++) U -= mm[i] * mm[j] / Math.hypot(p[i][0]-p[j][0], p[i][1]-p[j][1], p[i][2]-p[j][2]); } return K + U; };
+  const E0 = energy(); let [a, dtm] = acc(), t = 0, steps = 0; const path = [];
+  while (t < TMAX){
+    const dt = 0.01 * dtm;
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++){ v[i][k] += 0.5 * dt * a[i][k]; p[i][k] += dt * v[i][k]; }
+    [a, dtm] = acc();
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) v[i][k] += 0.5 * dt * a[i][k];
+    t += dt; steps++;
+    if (steps % 6 === 0 && path.length < 3000) path.push([p[0][0], p[0][1], p[1][0], p[1][1], p[2][0], p[2][1]]);
+    for (let i = 0; i < 2; i++) if (Math.hypot(p[i][0]-p[2][0], p[i][1]-p[2][1], p[i][2]-p[2][2]) < md.rc) return { kind: "stopped" };
+    if (steps % 20 === 0){
+      for (let i = 0; i < 3; i++){ const j = (i + 1) % 3, k = (i + 2) % 3, mjk = mm[j] + mm[k];
+        const r = [0, 1, 2].map(c => p[i][c] - (mm[j] * p[j][c] + mm[k] * p[k][c]) / mjk), wv = [0, 1, 2].map(c => v[i][c] - (mm[j] * v[j][c] + mm[k] * v[k][c]) / mjk), R = hyp(r);
+        if (R > 12 && r[0]*wv[0] + r[1]*wv[1] + r[2]*wv[2] > 0){ const eps = 0.5 * (wv[0]**2 + wv[1]**2 + wv[2]**2) - M / R;
+          if (eps > 0){ const dE = Math.abs(energy() / E0 - 1); if (dE > 1e-3) return { kind: "bad" };
+            const L = cross(r, wv); return { kind: i === 2 ? "flyby" : "exchange", vin: s, vout: Math.sqrt(2 * eps) * mjk / M, cos: L[2] / hyp(L), path }; } } }
+    }
+  }
+  return { kind: "captured", path };
+}
+function tally(r){
+  T.n++;
+  if (r.kind === "stopped"){ T.stop++; return; } if (r.kind === "bad"){ T.bad++; return; }
+  if (r.kind === "captured"){ T.capt++; return; } if (r.kind === "exchange"){ T.exch++; }
+  const vout = r.kind === "flyby" ? r.vout : null;
+  T.vin[Math.min(31, Math.floor(r.vin / SIG * 4))]++;
+  if (r.kind === "flyby"){
+    T.fly++; T.vout[Math.min(31, Math.floor(vout / SIG * 4))]++;
+    if (r.vin > 3 * SIG && r.vin < VESC) T.band0++; if (vout > 3 * SIG && vout < VESC) T.band1++; if (vout > VESC) T.ej++;
+    if (Math.abs(vout / r.vin - 1) > 0.1){ T.nD++; if (r.cos > 0) T.alD++; T.cosD[Math.min(9, Math.floor((r.cos + 1) * 5))]++; if (!show || showT > 1) { show = r; showT = 0; } }
+  }
+}
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function drawOrbit(){
+  const cv = document.getElementById("cvC1"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+  c.fillStyle = "#04060c"; c.fillRect(0, 0, w, h); c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = "#8a93a6"; c.textAlign = "left";
+  c.fillText("latest strongly disturbed star (seen from above the binary’s orbit)", 10, 16);
+  if (!show){ c.fillText("waiting for a close encounter…", 10, 36); return; }
+  const P = show.path, n = P.length, k = Math.min(n - 1, Math.floor(showT * n)), S = Math.min(w, h) / 25, X = x => w / 2 + x * S, Y = y => h / 2 - y * S;
+  c.strokeStyle = "rgba(255,255,255,0.12)"; c.setLineDash([3, 4]); c.beginPath(); c.arc(w / 2, h / 2, 0.5 * S, 0, 7); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = "#9fd0ff"; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= k; i++){ const x = X(P[i][4]), y = Y(P[i][5]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  const bh = mode === "imbh";
+  for (const j of [0, 2]){ const x = X(P[k][j]), y = Y(P[k][j + 1]); c.fillStyle = bh ? "#000" : "#ffd27a"; c.strokeStyle = "#ffb066"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, bh ? 5 : 4, 0, 7); c.fill(); if (bh) c.stroke(); }
+  c.fillStyle = "#9fd0ff"; c.beginPath(); c.arc(X(P[k][4]), Y(P[k][5]), 3.5, 0, 7); c.fill();
+  c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText(`binary turns anticlockwise · this star leaves at ${(show.vout / SIG).toFixed(1)}σ, orbit ${show.cos > 0 ? "aligned" : "opposed"}`, 10, h - 10);
+}
+function bars(c, x0, y0, w, h, data, col, maxv, outline){
+  const n = data.length, bw = w / n;
+  for (let i = 0; i < n; i++){ const bh = data[i] / maxv * h; if (outline){ c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(x0 + i * bw + 1, y0 + h - bh, bw - 2, bh); } else { c.fillStyle = col; c.fillRect(x0 + i * bw + 1, y0 + h - bh, bw - 2, bh); } }
+}
+function drawHist(){
+  const cv = document.getElementById("cvC2"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  c.font = "11px Inter, system-ui, sans-serif"; const L0 = 14, pw = w - 2 * L0, h1 = (h - 104) * 0.5;
+  // speeds
+  const y1 = 28; c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("speeds of the stars (× dispersion σ): before outlined, after filled", L0, 16);
+  const fl = T.fly || 1, vin = T.vin.map(x => x / Math.max(1, T.fly + T.exch)), vout = T.vout.map(x => x / fl), mx = Math.max(...vin, ...vout, 0.01);
+  const xb = v => L0 + v / 8 * pw;
+  c.fillStyle = "rgba(124,255,178,0.12)"; c.fillRect(xb(3), y1, xb(4) - xb(3), h1); c.fillStyle = "rgba(255,120,90,0.08)"; c.fillRect(xb(4), y1, xb(8) - xb(4), h1);
+  bars(c, L0, y1, pw, h1, vout, "rgba(255,210,122,0.8)", mx, false); bars(c, L0, y1, pw, h1, vin, "#9fd0ff", mx, true);
+  c.fillStyle = "#8a93a6"; c.textAlign = "center"; for (let v = 0; v <= 8; v += 1) c.fillText(v === 8 ? "8+" : String(v), xb(v), y1 + h1 + 13);
+  c.fillStyle = "#7cffb2"; c.fillText("3–4σ", xb(3.5), y1 + 12); c.fillStyle = "#ff8a7a"; c.fillText("escapes the cluster", xb(6), y1 + 12);
+  // alignment
+  const y2 = y1 + h1 + 44; c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("disturbed stars: direction of their orbit compared with the binary’s", L0, y2 - 8);
+  const tot = Math.max(1, T.nD), cd = T.cosD.map(x => x / tot);
+  for (let i = 0; i < 10; i++){ const bw = pw / 10, bh = cd[i] / 0.3 * h1; c.fillStyle = i >= 5 ? "rgba(124,255,178,0.75)" : "rgba(255,138,122,0.75)"; c.fillRect(L0 + i * bw + 1, y2 + h1 - bh, bw - 2, bh); }
+  const yr = y2 + h1 - 0.1 / 0.3 * h1; c.strokeStyle = "rgba(255,255,255,0.5)"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(L0, yr); c.lineTo(L0 + pw, yr); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("opposite way", L0, y2 + h1 + 13); c.textAlign = "right"; c.fillText("same way round", L0 + pw, y2 + h1 + 13);
+  c.textAlign = "center"; c.fillText("dashed: no preference", L0 + pw / 2, y2 + h1 + 13);
+}
+function readout(){
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+  document.getElementById("roC").innerHTML = [
+    `encounters <span class="val">${T.n}</span>`,
+    `disturbed stars orbiting the same way as the binary <span class="${T.nD > 50 && T.alD / T.nD > 0.6 ? "good" : "val"}">${pct(T.alD, T.nD)}</span> of ${T.nD}`,
+    `stars at 3–4σ: <span class="val">${T.band0}</span> before → <span class="val">${T.band1}</span> after`,
+    `thrown out of the cluster <span class="val">${T.ej}</span>`,
+    `exchanges <span class="val">${T.exch}</span> · captured <span class="val">${T.capt}</span>`
+  ].map(s => `<span class="item">${s}</span>`).join("");
+}
+const P = document.getElementById("prC"); const btns = {};
+Object.entries(MODES).forEach(([k, md]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = md.name; b.onclick = () => { mode = k; reset(); readout(); mark(); }; P.appendChild(b); btns[k] = b; });
+function mark(){ Object.entries(btns).forEach(([k, b]) => { b.style.outline = k === mode ? "1px solid #ffd27a" : "none"; }); }
+[["Pause / run", () => { running = !running; }], ["Clear the tallies", () => { reset(); readout(); }]].forEach(([n, fn]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n; b.onclick = fn; P.appendChild(b); });
+reset(); mark(); readout();
+let vis = false; new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(document.getElementById("simC"));
+let fr = 0;
+function loop(){
+  if (vis){
+    if (running){ const t0 = performance.now(); while (performance.now() - t0 < 10) tally(encounter()); }
+    showT += 1 / 180; drawOrbit(); if (fr % 10 === 0){ drawHist(); readout(); } fr++;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__scatter = { get T(){ return T; }, run(n){ for (let i = 0; i < n; i++) tally(encounter()); return T; }, setMode(m){ mode = m; reset(); } };
 })();
 
 /* ============================================================================
