@@ -20,3 +20,7 @@ Every photograph in the series, where it comes from, its credit (exactly as the 
 | ligo20150731c.jpg | Page 6 | https://www.ligo.caltech.edu/image/ligo20150731c | Caltech/MIT/LIGO Lab | LIGO image use policy (any purpose, with credit) | — |
 | ligo20200902a.jpg | Page 6 | https://www.ligo.caltech.edu/image/ligo20200902a | LIGO-Virgo/ Northwestern University / Frank Elavsky & Aaron Geller | LIGO image use policy (any purpose, with credit) | — |
 | potw1138a.jpg | Page 7 | https://esahubble.org/images/potw1138a/ | ESA/Hubble & NASA | CC BY 4.0 | — |
+
+## Cover cards
+
+`images/cards/` holds 600 × 400 crops of nine of the images above, one per page, for the series cover (built by `_checks/build_cover.py`). Each card shows its credit, “cropped”, a source link and the licence.

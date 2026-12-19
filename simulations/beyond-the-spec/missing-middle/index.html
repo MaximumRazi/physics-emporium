@@ -6,404 +6,150 @@
 <title>The Missing Middle: intermediate-mass black holes</title>
 
 <!-- ============================================================================
-  Mr Hassan’s Physics Emporium: The Missing Middle, page 0 (series front page)
-  From chapter 1 (Introduction) of S. R. Hassan, Intermediate Mass Black Holes,
-  MSc dissertation, Queen Mary, University of London, 2006 (supervisor Prof. B. J. Carr).
-
-  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
-  SIMULATION       The mass ladder: event-horizon size to scale against familiar
-                   objects, mean density and tidal stretch, with the black holes
-                   known in 2006 and those found since.
-  CHECKS           page0_checks.py in _checks/: R_s = 2.954 km per solar mass;
-                   Sgr A* from S2's orbit ≈ 4 × 10⁶ M☉; Eddington growth time
-                   5.0 × 10⁷ yr; density of water at 1.4 × 10⁸ M☉.
-
-  FILE LAYOUT      1. Styles (series.css + local)  2. Page  3. Mass ladder  4. Reading levels
+  Mr Hassan’s Physics Emporium: The Missing Middle, series cover
+  Built by _checks/build_cover.py from the card list there; edit that and re-run.
+  1. Styles  2. Cover  3. Reading-level choice  4. Old links to the introduction
 ============================================================================ -->
 
-<script>
-  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
-    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
-</script>
-<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <link rel="stylesheet" href="/assets/emporium-ui.css" />
 <link rel="stylesheet" href="series.css" />
 <style>
-  .sim .stage{ display:grid; grid-template-rows:46% 54%; gap:10px; height:min(68vh, 560px); min-height:420px; }
-  .sim .sliders{ display:grid; grid-template-columns:2fr 1fr; gap:10px 16px; align-items:end; }
-  .seg2{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
-  .seg2 button{ font-family:var(--font-ui); font-size:0.84rem; border:0; background:transparent; color:var(--muted); padding:6px 13px; cursor:pointer; }
-  .seg2 button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
-  @media (max-width:760px){
-    .sim .stage{ grid-template-rows:300px 300px; height:auto; }
-    .sim .sliders{ grid-template-columns:1fr; }
-  }
+  /* 1. Cover styles */
+  .cover h1{ font-size:clamp(2.2rem, 4vw + 1rem, 3.4rem); margin-top:6px; }
+  .cover .standfirst{ max-width:720px; }
+  .start{ display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin:22px 0 8px; font-family:var(--font-ui); }
+  .btn{ display:inline-block; background:var(--brass); color:#0b0e16; text-decoration:none; font-weight:700; padding:10px 18px; border-radius:999px; }
+  .btn:hover{ filter:brightness(1.08); }
+  .pick{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.85rem; color:var(--muted); }
+  .pick .note{ font-size:0.78rem; color:var(--faint); width:100%; }
+  .grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin:26px 0 10px; }
+  .cell{ display:flex; flex-direction:column; }
+  .card{ display:flex; flex-direction:column; flex:1; text-decoration:none; color:var(--ink); border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#080b15; transition:transform .15s, border-color .15s; }
+  .card:hover, .card:focus{ transform:translateY(-2px); border-color:rgba(212,175,106,0.6); outline:none; }
+  .card img{ display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover; }
+  .card .cb{ padding:12px 14px 14px; }
+  .card .num{ font-family:var(--font-ui); font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--faint); }
+  .card h2{ margin:4px 0 6px; font-size:1.12rem; color:var(--brass); line-height:1.3; }
+  .card p{ margin:0; font-size:0.92rem; line-height:1.5; color:var(--muted); }
+  .cc{ font-family:var(--font-ui); font-size:0.68rem; line-height:1.4; color:var(--faint); margin:5px 2px 0; }
+  .cc a{ color:inherit; }
+  .more{ display:grid; grid-template-columns:repeat(2, 1fr); gap:20px; margin:14px 0; }
+  .more a{ display:block; text-decoration:none; color:var(--ink); border:1px dashed var(--border); border-radius:12px; padding:14px 16px; }
+  .more a:hover{ border-color:rgba(212,175,106,0.6); }
+  .more b{ color:var(--brass); } .more span{ display:block; color:var(--muted); font-size:0.92rem; margin-top:4px; }
+  @media (max-width:860px){ .grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:560px){ .grid, .more{ grid-template-columns:1fr; } }
 </style>
-<script defer src="series.js"></script>
+<script>
+  // 4. Links made before the cover existed pointed at sections of the introduction (#s1 to #s6)
+  if (/^#s[1-6]$/.test(location.hash)) location.replace("introduction/" + location.hash);
+</script>
 </head>
 
 <body data-room="laboratory">
-<div class="page">
+<div class="page cover">
   <div class="crumbs"><a href="../">Beyond the spec</a><span>›</span><span>The Missing Middle</span></div>
 
-  <div class="series">The Missing Middle · introduction</div>
+  <!-- 2. Cover -->
+  <div class="series">A series in nine pages</div>
   <h1>The Missing Middle</h1>
-  <p class="standfirst">Black holes come in small and in huge. For a long time nobody could find one in between. This series is about where the middle ones might come from, how to find them, and what turned up.</p>
-  <div class="byline">Based on S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr). This page follows chapter 1. Later work is marked “Twenty years on”.</div>
+  <p class="standfirst">Black holes come in two familiar sizes: a few times the Sun’s mass, left by dying stars, and millions to billions of times, at the centres of galaxies. Between them lies a missing middle, of about a hundred to a million solar masses. In 2006 not one had been confirmed. This series retells a 2006 MSc dissertation on them, chapter by chapter, and says what has been found since.</p>
+  <div class="byline">Based on S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr).</div>
 
-  <div class="levels">
-    <span>Reading level</span>
-    <div class="seg" id="segLevel">
-      <button data-v="1" class="on">A-level</button>
-      <button data-v="2">+ Going deeper</button>
-      <button data-v="3">+ The dissertation</button>
+  <div class="start">
+    <a class="btn" href="introduction/">Start reading →</a>
+    <!-- 3. Reading-level choice, remembered by every page -->
+    <div class="pick"><span>Read at</span>
+      <div class="seg" id="segLevel">
+        <button data-v="1" class="on">A-level</button>
+        <button data-v="2">+ Going deeper</button>
+        <button data-v="3">+ The dissertation</button>
+      </div>
+      <span class="note">Every page has three levels: the main text needs only A-level physics; “Going deeper” adds first-year university physics; “The dissertation” gives the 2006 argument as written. Your choice is remembered, and you can change it on any page.</span>
     </div>
-    <div class="toc"><select id="toc" aria-label="Jump to a section">
-      <option value="">Jump to…</option>
-      <option value="s1">1. Two families and a gap</option>
-      <option value="s2">2. How do you see something black?</option>
-      <option value="s3">3. Why the middle matters</option>
-      <option value="s4">4. Twenty years on</option>
-      <option value="s5">5. The series</option>
-      <option value="s6">6. Check yourself</option>
-    </select></div>
   </div>
 
-  <p style="margin-top:18px">I wrote my MSc dissertation in the summer of 2006, as a review of everything then known about <b>intermediate-mass black holes</b>: black holes heavier than any a single star should leave behind, but much lighter than the giants at the centres of galaxies. At the time there was no firm evidence that a single one existed. Twenty years later there is. This series retells the dissertation one chapter at a time, as it stood in 2006, and then says what happened next.</p>
-  <p>Each page can be read at three levels. The main text needs only A-level physics. <b>Going deeper</b> adds first-year university physics. <b>The dissertation</b> gives the 2006 argument at the level I wrote it. Use the switch above to open a whole level at once.</p>
-
-  <!-- ======================================================================
-       SECTION 1
-  ====================================================================== -->
-  <h2 id="s1">1. Two families and a gap</h2>
-  <p>A black hole is a region where gravity is so strong that nothing, not even light, can get out. A Newtonian argument gives its size. To escape from the surface of a body of mass \(M\) and radius \(r\), a projectile needs kinetic energy at least equal to the gravitational potential energy it must climb out of:</p>
-  <div class="eq">\( \tfrac12 m v^2 = \dfrac{GMm}{r} \quad\Rightarrow\quad v_{\text{esc}} = \sqrt{\dfrac{2GM}{r}} \) <a class="drv" href="derivations/#escape" title="How this is derived">derivation</a></div>
-  <p>Squeeze the mass into a smaller radius and the escape speed rises. When it reaches the speed of light, nothing can escape. That happens at the <b>Schwarzschild radius</b>, the radius of the event horizon:</p>
-  <div class="eq">\( R_s = \dfrac{2GM}{c^2} \approx 2.95\ \text{km} \times \dfrac{M}{M_\odot} \) <a class="drv" href="derivations/#escape" title="How this is derived">derivation</a></div>
-  <p>So a black hole’s size is set by its mass alone, and is in direct proportion to it. A black hole of one solar mass would be about 6 km across; one of a billion solar masses would be bigger than the orbit of Neptune.</p>
-  <p>By 2006 astronomers were confident of two families:</p>
-  <ul>
-    <li><b>Stellar-mass black holes</b>, of about 3 to 20 solar masses, left when massive stars die. They are found in X-ray binaries, where a black hole pulls gas off a companion star.</li>
-    <li><b>Supermassive black holes</b>, of about a million to a billion solar masses or more, at the centres of galaxies, including our own.</li>
-  </ul>
-  <p>Between them lies a range of more than four powers of ten. The dissertation defined <b>intermediate-mass black holes (IMBHs)</b> as those of about \(10^2\) to \(10^6\) solar masses: too heavy to come from a single ordinary star, too light to be the black hole at the heart of a large galaxy.</p>
-
-  <div class="sim" id="sim">
-    <div class="stage">
-      <div class="panel"><canvas id="ladder" aria-label="Black hole masses on a scale from 1 to 10 billion solar masses"></canvas></div>
-      <div class="panel"><canvas id="scale" aria-label="The event horizon drawn to scale beside a familiar object"></canvas></div>
-    </div>
-    <div class="readout" id="readout"></div>
-    <div class="sliders">
-      <div class="slider"><label>Mass of the black hole <output id="oM"></output></label><input type="range" id="M" min="0" max="10" step="0.01"></div>
-      <div><div class="seg2" id="segEra"><button data-v="2006">Known in 2006</button><button data-v="now" class="on">Known now</button></div></div>
-    </div>
-    <div class="presets" id="presets"><span>Try:</span></div>
+  <div class="grid">
+  <div class="cell">
+    <a class="card" href="introduction/">
+      <img src="images/cards/eso2208-eht-mwa.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 0 · Chapter 1</div><h2>Introduction</h2><p>Two families of black hole, small and huge, and the gap between them.</p></div>
+    </a>
+    <p class="cc">Image: EHT Collaboration, cropped. <a href="https://www.eso.org/public/images/eso2208-eht-mwa/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
   </div>
-  <div class="try"><b>Try</b> switching between “Known in 2006” and “Known now”. In 2006 the middle of the ladder held only candidates. Then slide the mass up from 1 to \(10^{10}\) solar masses and watch the event horizon outgrow a city, the Earth, the Sun and the Solar System.</div>
-
-  <details class="lv l2" data-level="2">
-    <summary><span class="tag">Going deeper</span> A lucky derivation, and two surprises</summary>
-    <p><b>The right answer for the wrong reason.</b> The Newtonian argument treats light as a projectile that slows down, which it does not. The proper result comes from Einstein’s general relativity: Karl Schwarzschild’s 1916 solution for the spacetime outside a spherical mass has a surface at \(r = 2GM/c^2\) from which nothing can return. The two answers agree exactly, a coincidence of the units involved; John Michell had in fact made the Newtonian argument for “dark stars” in 1783.</p>
-    <p><b>Big black holes are not dense.</b> The mean density inside the horizon is \( \rho = M \big/ \tfrac43\pi R_s^3 \propto M/M^3 = 1/M^2 \). A black hole of one solar mass averages about \(2\times10^{19}\ \text{kg m}^{-3}\), denser than an atomic nucleus. One of \(1.4\times10^8\) solar masses has the mean density of water, and M87’s black hole, at \(6.5\times10^9\) solar masses, less than air.</p>
-    <p><b>Big black holes are gentle at the edge.</b> The difference in gravitational field across a body of length \(L\) at distance \(r\) is about \( 2GML/r^3 \). At the horizon of a 10 solar-mass black hole this stretches a 2 m person with a difference of about \(2\times10^{8}\ \text{m s}^{-2}\); at the horizon of the Milky Way’s black hole it is about \(10^{-3}\ \text{m s}^{-2}\), unnoticeable. Both fall as \(1/M^2\), for the same reason.</p>
-  </details>
-
-  <details class="lv l3" data-level="3">
-    <summary><span class="tag">The dissertation</span> How chapter 1 framed the problem</summary>
-    <p>The introduction opens with the two established families, stellar-mass black holes of about 3–20 \(M_\odot\) and supermassive black holes of about \(10^6\)–\(10^9\,M_\odot\), whose formation was relatively well understood, and notes the controversy over black holes in between. For the review, IMBHs are defined as black holes with masses between the two, about \(10^2\)–\(10^6\,M_\odot\).</p>
-    <p>It lists the routes to forming them that the following chapters examine: direct collapse of a <b>Very Massive Object</b> (chapter 2), and growth in <b>dense star clusters</b> by repeated mergers or runaway collisions of stars (chapter 3). Primordial black holes formed in the early Universe were judged not particularly likely, though not ruled out.</p>
-  </details>
-
-  <!-- ======================================================================
-       SECTION 2
-  ====================================================================== -->
-  <h2 id="s2">2. How do you see something black?</h2>
-  <p>You cannot see a black hole directly; you see what it does to its surroundings. There are three main ways.</p>
-  <ul>
-    <li><b>Gas falling in.</b> Gas spiralling towards a black hole is heated to millions of kelvin and glows in X-rays. This is how stellar-mass black holes were found, and it is the subject of <a href="too-bright-to-be-small/">page 3</a>.</li>
-    <li><b>Stars orbiting it.</b> Stars near a black hole move fast, and their orbits give its mass.</li>
-    <li><b>Ripples in spacetime.</b> Two black holes spiralling together send out gravitational waves. In 2006 these had never been detected; that is the subject of page 6.</li>
-  </ul>
-  <figure class="photo" style="--mw:480px">
-    <img src="images/eso2208-eht-mwa.jpg" width="1200" height="1200" loading="lazy" alt="Sagittarius A*, the black hole of about four million solar masses at the centre of our Galaxy, imaged by the Event Horizon Telescope (2022).">
-    <figcaption>Sagittarius A*, the black hole of about four million solar masses at the centre of our Galaxy, imaged by the Event Horizon Telescope (2022). The dark centre is the black hole’s shadow; the bright ring is hot gas whose light is bent round it. Pictures like this are the exception: most black holes are known only by what they do to their surroundings.
-      <span class="credit">Credit: <a href="https://www.eso.org/public/images/eso2208-eht-mwa/">EHT Collaboration</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
-  </figure>
-
-  <p>The second method needs only Kepler’s third law. For an object orbiting a much larger mass \(M\) with period \(T\) and semi-major axis \(a\),</p>
-  <div class="eq">\( T^2 = \dfrac{4\pi^2 a^3}{GM} \quad\Rightarrow\quad M = \dfrac{4\pi^2 a^3}{G T^2} \) <a class="drv" href="derivations/#kepler" title="How this is derived">derivation</a></div>
-  <p>Measured in astronomical units, years and solar masses, this becomes simply \( M = a^3/T^2 \). The star S2 orbits the centre of our Galaxy every 16 years, at an average distance of about 1000 AU. So the central mass is about \(1000^3/16^2 \approx 4\times10^6\) solar masses, packed into a region smaller than S2’s closest approach. Nothing but a black hole could be that small and that heavy.</p>
-
-  <figure class="photo" style="--mw:420px">
-    <img src="images/eso1825c.jpg" width="1100" height="1626" loading="lazy" alt="The orbit of the star S2 round the centre of our Galaxy, built up from measurements by three generations of instruments.">
-    <figcaption>The orbit of the star S2 round the centre of our Galaxy, built up from measurements by three generations of instruments. Kepler’s third law applied to this ellipse gives the mass inside it: about four million solar masses.
-      <span class="credit">Credit: <a href="https://www.eso.org/public/images/eso1825c/">ESO/MPE/GRAVITY Collaboration</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
-  </figure>
-
-  <div class="watch"><b>Watch out.</b> A black hole on its own, with no gas or stars near it, gives out nothing at all. That is the central difficulty of this series. The dissertation puts it this way: stellar-mass and supermassive black holes can be studied because they live where they interact with neighbours, and that need not be true of every black hole in the Universe.</div>
-
-  <details class="lv l2" data-level="2">
-    <summary><span class="tag">Going deeper</span> Why the middle is so hard to find</summary>
-    <p>Each method favours one family. X-ray binaries need a black hole with a close companion star, which suits the remnants of stars. Star orbits need a black hole whose sphere of gravitational influence, roughly \( r = GM/\sigma^2 \) for stars moving at typical speed \(\sigma\), is big enough to resolve with a telescope: easy for a million solar masses in a nearby galaxy, very hard for a thousand solar masses in a star cluster thousands of light years away. An intermediate-mass black hole is too heavy to be made in an ordinary binary and too light to dominate its surroundings, so it falls between the methods.</p>
-  </details>
-
-  <details class="lv l3" data-level="3">
-    <summary><span class="tag">The dissertation</span> “Difficult to observe, by their very nature”</summary>
-    <p>Chapter 1 argues that many theories predict black holes outside the observed ranges, and that the observed ones are seen only because their environments make them detectable. A study of the intermediate range bridges the gap between the two families and can help explain both: how a stellar-mass black hole may grow, and how a supermassive black hole may form. IMBHs are also worth studying in their own right, even though, in 2006, conclusive evidence for their existence had yet to be found.</p>
-  </details>
-
-  <!-- ======================================================================
-       SECTION 3
-  ====================================================================== -->
-  <h2 id="s3">3. Why the middle matters</h2>
-  <p>The strongest reason is a puzzle about time. Astronomers see quasars, very bright galaxy centres powered by supermassive black holes, so far away that their light left them when the Universe was less than a billion years old. How did a black hole grow to a billion solar masses so fast?</p>
-  <p>A black hole grows fastest when it swallows gas at its Eddington limit (page 3). Then its mass grows exponentially, like a population with a fixed birth rate:</p>
-  <div class="eq">\( M(t) = M_0\, e^{t/\tau}, \qquad \tau \approx 5\times10^{7}\ \text{years} \) <a class="drv" href="derivations/#efold" title="How this is derived">derivation</a></div>
-  <p>That is the same mathematics as radioactive decay, run forwards. To grow from 10 solar masses to a billion takes \( \tau \ln(10^8) \approx 18 \) e-foldings, about 900 million years, without a single pause. That is nearly the whole age of the Universe at the time we see the most distant quasars. A starting “seed” of thousands of solar masses gives the black hole a head start of several hundred million years. Intermediate-mass black holes may be the seeds of the supermassive ones.</p>
-
-  <details class="lv l2" data-level="2">
-    <summary><span class="tag">Going deeper</span> Where τ comes from</summary>
-    <p>A black hole radiating at \(L_{\text{Edd}} = 4\pi G M m_p c/\sigma_T\) with efficiency \( \varepsilon \) swallows mass at \( \dot M_{\text{in}} = L/(\varepsilon c^2) \), of which a fraction \( 1-\varepsilon \) is added to the hole. So</p>
-    <div class="eq">\( \dfrac{dM}{dt} = \dfrac{(1-\varepsilon)}{\varepsilon}\,\dfrac{4\pi G m_p}{c\,\sigma_T}\, M \quad\Rightarrow\quad \tau = \dfrac{\varepsilon\, c\, \sigma_T}{4\pi G m_p (1-\varepsilon)} \approx 5.0\times10^{7}\ \text{yr for } \varepsilon = 0.1 \)</div>
-    <p>Because \(\tau \propto \varepsilon/(1-\varepsilon)\), the answer is sensitive to the efficiency: a slightly less efficient black hole grows faster, because less of the infalling energy is radiated to hold off the gas. Astronomers who quote the seed mass needed for a given quasar therefore get answers ranging from about a hundred to tens of thousands of solar masses, depending on what they assume.</p>
-  </details>
-
-  <details class="lv l3" data-level="3">
-    <summary><span class="tag">The dissertation</span> Four reasons to care, as set out in 2006</summary>
-    <ul>
-      <li><b>Ultraluminous X-ray sources.</b> Their observed brightness, if isotropic, exceeds the Eddington limit for a black hole from a normal stellar evolutionary path, and so could be powered by IMBHs (chapter 4, <a href="too-bright-to-be-small/">page 3</a>).</li>
-      <li><b>Supermassive black holes and galaxies.</b> IMBHs that keep growing may merge with, or become, supermassive black holes. Quasars at redshifts \( z \approx 6 \) showed these were already in place early, suggesting IMBHs at those times, with consequences for the relation between a black hole’s mass and the speeds of stars in its galaxy’s bulge, the M–σ relation (chapter 5, page 4).</li>
-      <li><b>Dark matter.</b> Once considered as a possible component of baryonic dark matter, IMBHs are limited in number by their dynamical effects, such as heating galactic discs and disrupting star clusters. If dark matter is made of weakly interacting massive particles, these might gather round IMBHs into dense “minispikes” whose annihilation gives a gamma-ray “smoking gun” (chapter 6, page 5).</li>
-      <li><b>Gravitational waves.</b> Mergers involving IMBHs might be detected by the next generation of observatories: IMBH–supermassive mergers as a test of general relativity, IMBH–IMBH mergers as clues to how supermassive black holes form (chapter 6, page 6).</li>
-    </ul>
-  </details>
-
-  <!-- ======================================================================
-       SECTION 4: TWENTY YEARS ON
-  ====================================================================== -->
-  <h2 id="s4">4. Twenty years on</h2>
-  <div class="then"><b>Twenty years on</b>
-    <p>When I finished the dissertation, every intermediate-mass black hole was a candidate. Here is the tally now.</p>
-    <table>
-      <tr><th>Year</th><th>Finding</th><th>What it showed</th></tr>
-      <tr><td>2025</td><td>GW231123: black holes of about 100 and 140 \(M_\odot\) merge into one of about 225 \(M_\odot\), the most massive merger yet seen in gravitational waves</td><td>Gravitational waves now find black holes well inside the intermediate range</td></tr>
-      <tr><td>2024</td><td>Seven fast-moving stars at the centre of the star cluster Omega Centauri give a black hole of at least 8200 \(M_\odot\)</td><td>An IMBH weighed by star speeds, in our own Galaxy</td></tr>
-      <tr><td>2022</td><td>The Event Horizon Telescope images the Milky Way’s black hole, Sgr A*, of about \(4\times10^6\,M_\odot\)</td><td>The first picture of our Galaxy’s central black hole, after M87’s in 2019</td></tr>
-      <tr><td>2021</td><td>A quasar at redshift 7.64 has a black hole of \(1.6\times10^9\,M_\odot\), seen 670 million years after the Big Bang</td><td>The time puzzle of section 3 is sharper than in 2006</td></tr>
-      <tr><td>2020</td><td>GW190521: two black holes merge into one of about 142 \(M_\odot\)</td><td>The first black hole widely accepted as intermediate-mass</td></tr>
-      <tr><td>2015</td><td>The first gravitational waves: two black holes of about 36 and 29 \(M_\odot\) merge into one of 62 \(M_\odot\)</td><td>Stellar-mass black holes can be far heavier than the 3–20 \(M_\odot\) assumed in 2006</td></tr>
-    </table>
-    <p>The dissertation ended by suggesting that if other methods failed, gravitational radiation might be the best way to show that intermediate-mass black holes exist. That is what happened.</p>
-  <figure class="photo" style="--mw:900px">
-    <img src="images/heic2409b.jpg" width="1800" height="612" loading="lazy" alt="Zooming in to the centre of the star cluster Omega Centauri with Hubble.">
-    <figcaption>Zooming in to the centre of the star cluster Omega Centauri with Hubble. The marked spot in the right-hand panel is where seven fast-moving stars point to a black hole of at least 8200 solar masses (Häberle and colleagues, 2024).
-      <span class="credit">Credit: <a href="https://esahubble.org/images/heic2409b/">ESA/Hubble &amp; NASA, M. Häberle (MPIA)</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
-  </figure>
-
+  <div class="cell">
+    <a class="card" href="born-big/">
+      <img src="images/cards/potw1521a.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 1 · Chapter 2</div><h2>Born big: the first stars</h2><p>Could the first stars have been heavy enough to leave intermediate-mass black holes behind?</p></div>
+    </a>
+    <p class="cc">Image: NASA &amp; ESA, cropped. <a href="https://esahubble.org/images/potw1521a/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="grown-in-a-crowd/">
+      <img src="images/cards/heic1321a.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 2 · Chapter 3</div><h2>Grown in a crowd</h2><p>Building a black hole in a dense star cluster: sinking, merging and runaway pile-ups.</p></div>
+    </a>
+    <p class="cc">Image: NASA, ESA, cropped. <a href="https://esahubble.org/images/heic1321a/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="too-bright-to-be-small/">
+      <img src="images/cards/m82nu_xray.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 3 · Chapter 4</div><h2>Too bright to be small</h2><p>Ultraluminous X-ray sources, and the Eddington limit that made them suspects.</p></div>
+    </a>
+    <p class="cc">Image: X-ray: NASA/CXC/Univ. of Toulouse/M.Bachetti et al, cropped. <a href="https://chandra.harvard.edu/photo/2014/m82nu/">Source</a> · <a href="https://chandra.harvard.edu/photo/image_use.html">Chandra image use policy</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="weighing-the-invisible/">
+      <img src="images/cards/heic2409c.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 4 · Chapter 5</div><h2>Weighing the invisible</h2><p>Weighing black holes by the stars round them, and how black holes track their galaxies.</p></div>
+    </a>
+    <p class="cc">Image: ESA/Hubble &amp; NASA, M. Häberle (MPIA), cropped. <a href="https://esahubble.org/images/heic2409c/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="dark-matter-and-first-light/">
+      <img src="images/cards/potw1151a-crop.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 5 · Chapter 6</div><h2>Dark matter and the first light</h2><p>Could these black holes be the dark matter, or have lit up the young Universe?</p></div>
+    </a>
+    <p class="cc">Image: ESA/Hubble &amp; NASA, cropped. <a href="https://esahubble.org/images/potw1151a/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="listening-for-them/">
+      <img src="images/cards/ligo20200902a.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 6 · Chapter 6</div><h2>Listening for them</h2><p>Gravitational waves: the chirp of merging black holes, and what the middle ones would sound like.</p></div>
+    </a>
+    <p class="cc">Image: LIGO-Virgo/ Northwestern University / Frank Elavsky &amp; Aaron Geller, cropped. <a href="https://www.ligo.caltech.edu/image/ligo20200902a">Source</a> · <a href="https://www.ligo.caltech.edu/page/image-use-policy">LIGO image use policy</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="sinking-to-the-centre/">
+      <img src="images/cards/potw1138a.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 7 · Appendix A</div><h2>Sinking to the centre</h2><p>Dynamical friction: how a heavy object spirals into the middle of a galaxy.</p></div>
+    </a>
+    <p class="cc">Image: ESA/Hubble &amp; NASA, cropped. <a href="https://esahubble.org/images/potw1138a/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
+  <div class="cell">
+    <a class="card" href="then-and-now/">
+      <img src="images/cards/heic2409b.jpg" width="600" height="400" alt="" loading="lazy">
+      <div class="cb"><div class="num">Page 8 · Chapter 7</div><h2>Then and now</h2><p>The 2006 questions scored against what is known now, with the original dissertation.</p></div>
+    </a>
+    <p class="cc">Image: ESA/Hubble &amp; NASA, M. Häberle (MPIA), cropped. <a href="https://esahubble.org/images/heic2409b/">Source</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
   </div>
 
-  <!-- ======================================================================
-       SECTION 5: THE SERIES
-  ====================================================================== -->
-  <h2 id="s5">5. The series</h2>
-  <p>The pages follow the dissertation’s chapters in order. Each ends with a “Twenty years on” section and graded questions.</p>
-  <ol class="contents">
-    <li><div class="num">Page 1 · Chapter 2</div><a href="born-big/">Born big: the first stars</a><span class="live">live</span>. The first stars, made without heavy elements, may have been hundreds of times the Sun’s mass, and some may have collapsed straight into black holes.</li>
-    <li><div class="num">Page 2 · Chapter 3</div><a href="grown-in-a-crowd/">Grown in a crowd</a><span class="live">live</span>. In dense star clusters, heavy stars sink to the centre, collide and merge.</li>
-    <li><div class="num">Page 3 · Chapter 4</div><a href="too-bright-to-be-small/">Too bright to be small</a><span class="live">live</span>. Ultraluminous X-ray sources and the Eddington limit.</li>
-    <li><div class="num">Page 4 · Chapter 5</div><a href="weighing-the-invisible/">Weighing the invisible</a><span class="live">live</span>. Black holes weighed by the speeds of stars, and the M–σ relation.</li>
-    <li><div class="num">Page 5 · Chapter 6</div><a href="dark-matter-and-first-light/">Dark matter and the first light</a><span class="live">live</span>. Could IMBHs be dark matter? Did they light up the early Universe?</li>
-    <li><div class="num">Page 6 · Chapter 6</div><a href="listening-for-them/">Listening for them</a><span class="live">live</span>. Gravitational waves from merging black holes.</li>
-    <li><div class="num">Page 7 · Appendix A</div><a href="sinking-to-the-centre/">Sinking to the centre</a><span class="live">live</span>. Dynamical friction, derived step by step.</li>
-    <li><div class="num">Page 8 · Chapter 7</div><a href="then-and-now/">Then and now</a><span class="live">live</span>. A scorecard of the dissertation’s open questions, the original PDF and its errata.</li>
-  </ol>
-  <p style="font-family:var(--font-ui); font-size:0.9rem"><a href="derivations/">Derivations</a>: the equations used across the series, each derived step by step from A-level physics. Throughout the pages, a small <span style="color:#7cffb2">DERIVATION</span> link beside an equation opens its working without leaving the page.</p>
-
-  <!-- ======================================================================
-       SECTION 6: QUESTIONS
-  ====================================================================== -->
-  <h2 id="s6">6. Check yourself</h2>
-
-  <div class="q"><span class="lvl">A-level</span><b>1.</b> Show that the Schwarzschild radius of a black hole of one solar mass (\(1.99\times10^{30}\) kg) is about 3 km. Then find the Schwarzschild radius of the 142 \(M_\odot\) black hole made in GW190521.</div>
-  <details class="ans"><summary>Answer</summary><p>\(R_s = 2GM/c^2 = 2(6.67\times10^{-11})(1.99\times10^{30})/(3.00\times10^8)^2 = 2.95\times10^3\) m. For 142 \(M_\odot\): \(142 \times 2.95 \approx 419\) km.</p></details>
-
-  <div class="q"><span class="lvl">A-level</span><b>2.</b> A star orbits the centre of a galaxy with a period of 30 years and a semi-major axis of 2000 AU. Using \(M = a^3/T^2\) (AU, years, solar masses), find the central mass. Why can this simple form be used?</div>
-  <details class="ans"><summary>Answer</summary><p>\(M = 2000^3/30^2 = 8\times10^9/900 \approx 8.9\times10^6\,M_\odot\). The form follows from \(T^2 = 4\pi^2a^3/GM\) because for the Earth and Sun, \(a = 1\) AU, \(T = 1\) yr and \(M = 1\,M_\odot\), so in these units \(4\pi^2/G = 1\). It assumes the star’s own mass is negligible.</p></details>
-
-  <div class="q"><span class="lvl">A-level</span><b>3.</b> A black hole grows as \(M = M_0 e^{t/\tau}\) with \(\tau = 5.0\times10^7\) years. How long does it take to grow from 1000 \(M_\odot\) to \(1.6\times10^9\,M_\odot\)? Compare with the 670 million years available for the quasar J0313−1806.</div>
-  <details class="ans"><summary>Answer</summary><p>\(t = \tau \ln(1.6\times10^9/1000) = 5.0\times10^7 \times \ln(1.6\times10^6) = 5.0\times10^7 \times 14.3 \approx 7.2\times10^8\) years: longer than 670 million years, even with no pauses in feeding. A heavier seed, or a lower radiative efficiency, is needed.</p></details>
-
-  <div class="q"><span class="lvl">Going deeper</span><b>4.</b> Show that the mean density inside the event horizon is proportional to \(1/M^2\), and find the mass for which it equals the density of water, 1000 kg m⁻³.</div>
-  <details class="ans"><summary>Answer</summary><p>\(\rho = M/(\tfrac43\pi R_s^3) = 3c^6/(32\pi G^3 M^2)\). Setting \(\rho = 1000\): \(M = \sqrt{3c^6/(32\pi G^3 \times 1000)} = 2.7\times10^{38}\) kg \(\approx 1.4\times10^8\,M_\odot\).</p></details>
-
-  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Explain why a slightly less efficient black hole can grow faster when it is limited by its Eddington luminosity.</div>
-  <details class="ans"><summary>Answer</summary><p>The Eddington limit caps the luminosity, not the mass swallowed. For a fixed luminosity, the mass inflow is \(L/\varepsilon c^2\), so a lower \(\varepsilon\) means more mass flows in for the same radiation pressure, and a larger share \(1-\varepsilon\) of it stays in the hole. The e-folding time \(\tau \propto \varepsilon/(1-\varepsilon)\) falls.</p></details>
-
-  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> The dissertation lists formation routes for IMBHs: collapse of a Very Massive Object, growth in dense star clusters, and primordial formation. Which of the 2020–2025 discoveries in “Twenty years on” bear most directly on the cluster route, and why?</div>
-  <details class="ans"><summary>Answer</summary><p>GW190521 and GW231123: their heavy, rapidly spinning parent black holes are hard to make from single stars (page 1 explains the pair-instability gap) and look like the products of earlier mergers, which happen most readily in crowded clusters. Omega Centauri is itself a dense stellar system, probably the stripped core of a small galaxy, hosting an IMBH.</p></details>
-
-  <h2>Sources</h2>
-  <ul class="src">
-    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 1.</li>
-    <li>LIGO, <a href="https://www.ligo.caltech.edu/news/ligo20250715">LIGO-Virgo-KAGRA detect most massive black hole merger to date</a> (GW231123), July 2025.</li>
-    <li>M. Häberle and colleagues (2024), <a href="https://arxiv.org/abs/2405.06015">Fast-moving stars around an intermediate-mass black hole in ω Centauri</a>, <i>Nature</i> 631, 285.</li>
-    <li>Event Horizon Telescope Collaboration (2022), First Sagittarius A* Event Horizon Telescope results, <i>Astrophysical Journal Letters</i> 930.</li>
-    <li>F. Wang and colleagues (2021), <a href="https://arxiv.org/abs/2101.03179">A luminous quasar at redshift 7.642</a>, <i>Astrophysical Journal Letters</i> 907, L1.</li>
-    <li>LIGO Scientific Collaboration and Virgo Collaboration (2020), <a href="https://arxiv.org/abs/2009.01075">GW190521: a binary black hole merger with a total mass of 150 M☉</a>, <i>Physical Review Letters</i> 125, 101102.</li>
-  </ul>
-
-  <div class="nav"><span class="off"></span><a href="born-big/">Page 1: Born big: the first stars →</a></div>
+  <div class="more">
+    <a href="derivations/"><b>Derivations</b><span>Every equation the series uses, worked step by step. Each page links to these without losing your place.</span></a>
+    <a href="then-and-now/Hassan-2006-Intermediate-Mass-Black-Holes.pdf"><b>The 2006 dissertation (PDF)</b><span>The original, 82 pages, 5.5 MB. Corrections are listed on page 8.</span></a>
+  </div>
 </div>
 
 <script>
-/* ============================================================================
-   3. THE MASS LADDER
-   Top: a log scale of mass from 1 to 10¹⁰ M☉ with the three families and
-   the black holes known in 2006 (hollow) or found since (filled).
-   Bottom: the event horizon (black disc) drawn to scale beside the familiar
-   object whose size is closest to it.
-============================================================================ */
-(function(){
-const RS = 2.954;                                  // km per solar mass (checked)
-const S = { lg: Math.log10(142), era: "now" };
-const $ = id => document.getElementById(id);
-const lc = $("ladder").getContext("2d"), sc = $("scale").getContext("2d");
-// [name, mass or [lo,hi], known in 2006?, short note]
-const HOLES = [
-  { n: "X-ray binaries", m: [3, 20], y06: true, band: true },
-  { n: "GW150914", m: 62, y06: false },
-  { n: "GW190521", m: 142, y06: false },
-  { n: "GW231123", m: 225, y06: false },
-  { n: "M82 X-1", m: 430, y06: false, cand06: true },
-  { n: "ω Centauri (at least)", m: 8200, y06: false },
-  { n: "HLX-1", m: [3000, 3e5], y06: false },
-  { n: "Sgr A*", m: 4.3e6, y06: true },
-  { n: "J0313−1806 quasar", m: 1.6e9, y06: false },
-  { n: "M87*", m: 6.5e9, y06: true },
-];
-const CANDIDATES_2006 = [ { n: "M82 X-1 (candidate)", m: [100, 1e4] }, { n: "G1 in M31 (candidate)", m: 2e4 } ];
-// familiar objects: radius in km
-const REFS = [
-  { n: "a person", r: 0.001 }, { n: "a football pitch", r: 0.05 }, { n: "Greater London", r: 22 },
-  { n: "the Moon", r: 1737 }, { n: "the Earth", r: 6371 }, { n: "Jupiter", r: 69911 },
-  { n: "the Moon’s orbit", r: 384400 }, { n: "the Sun", r: 696000 },
-  { n: "Mercury’s orbit", r: 5.79e7 }, { n: "the Earth’s orbit", r: 1.496e8 },
-  { n: "Jupiter’s orbit", r: 7.78e8 }, { n: "Neptune’s orbit", r: 4.50e9 }, { n: "the edge of the heliosphere (≈ 120 AU)", r: 1.8e10 },
-];
-function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
-  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
-function sup(n){ return String(n).replace(/-/g, "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }
-function sci(v, p = 2){ if (v >= 1e-2 && v < 1e5) return v < 10 ? v.toPrecision(p) : Math.round(v).toLocaleString("en-GB");
-  let e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e); if (+m.toFixed(1) >= 10){ m /= 10; e += 1; } return `${m.toFixed(1)}×10${sup(e)}`; }
-
-function drawLadder(){
-  const [w, h, d] = fit($("ladder")); const c = lc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-  const L0 = 20, R0 = 20, pw = w - L0 - R0, X = lg => L0 + lg / 10 * pw, axisY = h - 34;
-  c.font = "11px Inter, system-ui, sans-serif";
-  // family bands
-  const bands = [
-    { a: 0.48, b: S.era === "now" ? Math.log10(150) : Math.log10(20), col: "rgba(255,170,90,0.16)", t: "stellar-mass", tc: "#ffb066" },
-    { a: 2, b: 6, col: "rgba(103,183,255,0.10)", t: "intermediate-mass: the missing middle", tc: "#8fc1ff" },
-    { a: 6, b: 10, col: "rgba(201,183,255,0.12)", t: "supermassive", tc: "#c9b7ff" },
-  ];
-  bands.forEach(B => { c.fillStyle = B.col; c.fillRect(X(B.a), 8, X(B.b) - X(B.a), axisY - 8); c.fillStyle = B.tc; c.textAlign = "left"; c.fillText(B.t, X(B.a) + 4, 22); });
-  // axis
-  c.strokeStyle = "#556"; c.beginPath(); c.moveTo(L0, axisY); c.lineTo(L0 + pw, axisY); c.stroke();
-  c.fillStyle = "#8a93a6"; c.textAlign = "center";
-  for (let e = 0; e <= 10; e++){ c.fillRect(X(e) - 0.5, axisY, 1, 5); c.fillText(e === 0 ? "1" : e === 1 ? "10" : "10" + sup(e), X(e), axisY + 17); }
-  c.fillText("mass / solar masses", L0 + pw / 2, h - 4);
-  // markers, staggered in rows so labels do not collide
-  const items = HOLES.filter(H => S.era === "now" || H.y06);
-  if (S.era === "2006") CANDIDATES_2006.forEach(C => items.push({ n: C.n, m: C.m, cand: true }));
-  items.sort((p, q) => (Array.isArray(p.m) ? p.m[0] : p.m) - (Array.isArray(q.m) ? q.m[0] : q.m));
-  const rows = [], rowY = i => 44 + i * 22;
-  items.forEach(H => {
-    const lo = Math.log10(Array.isArray(H.m) ? H.m[0] : H.m), hi = Math.log10(Array.isArray(H.m) ? H.m[1] : H.m);
-    const x0 = X(lo), x1 = X(hi), tw = c.measureText(H.n).width + 14;
-    let r = 0; while (rows[r] !== undefined && rows[r] > x0 - 4) r++;
-    rows[r] = Math.max(x1, x0) + tw; const y = Math.min(rowY(r), axisY - 14);
-    const col = H.cand ? "#ffcc66" : (H.y06 ? "#ffffff" : "#7cffb2");
-    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2;
-    if (x1 - x0 > 2){ c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }
-    c.beginPath(); c.arc((x0 + x1) / 2, y, 4, 0, 7); if (H.cand || H.y06 && S.era === "now") { c.lineWidth = 1.5; c.stroke(); } else c.fill();
-    c.setLineDash([2, 3]); c.globalAlpha = 0.35; c.beginPath(); c.moveTo((x0 + x1) / 2, y + 5); c.lineTo((x0 + x1) / 2, axisY); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    const tx = Math.max(x0, x1) + 7, tw2 = c.measureText(H.n).width;
-    if (tx + tw2 > L0 + pw){ c.textAlign = "right"; c.fillText(H.n, Math.min(x0, x1) - 7, y + 4); } else { c.textAlign = "left"; c.fillText(H.n, tx, y + 4); }
-  });
-  // key
-  c.textAlign = "right"; c.fillStyle = "#8a93a6";
-  c.fillText(S.era === "now" ? "hollow: known by 2006 · filled: found since" : "white: established · gold: candidates only", L0 + pw, 22 + 0);
-  // your black hole
-  const xs = X(S.lg);
-  c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.moveTo(xs, axisY - 6); c.lineTo(xs, axisY + 6); c.stroke();
-  c.fillStyle = "#fff"; c.beginPath(); c.moveTo(xs, axisY - 8); c.lineTo(xs - 6, axisY - 18); c.lineTo(xs + 6, axisY - 18); c.closePath(); c.fill();
-}
-
-function drawScale(){
-  const [w, h, d] = fit($("scale")); const c = sc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
-  const M = Math.pow(10, S.lg), R = RS * M;                       // km
-  // the reference closest in size (by ratio)
-  let ref = REFS[0]; REFS.forEach(o => { if (Math.abs(Math.log(o.r / R)) < Math.abs(Math.log(ref.r / R))) ref = o; });
-  const big = Math.max(R, ref.r), scale = Math.min(h * 0.36, w * 0.2) / big;
-  const cy = h * 0.5, cxBH = w * 0.3, cxRef = w * 0.7;
-  // reference object: a circle (orbits drawn as rings)
-  const rr = Math.max(1.2, ref.r * scale), rb = Math.max(1.2, R * scale);
-  const isOrbit = /orbit|heliosphere/.test(ref.n);
-  c.lineWidth = 2; c.strokeStyle = "#7fb2ff"; c.fillStyle = isOrbit ? "rgba(0,0,0,0)" : "rgba(127,178,255,0.25)";
-  c.beginPath(); c.arc(cxRef, cy, rr, 0, 7); c.fill(); c.stroke();
-  if (isOrbit){ c.fillStyle = "#ffd27a"; c.beginPath(); c.arc(cxRef, cy, Math.max(2, 696000 * scale), 0, 7); c.fill(); }
-  // the black hole: dark disc with a faint glowing rim
-  const g = c.createRadialGradient(cxBH, cy, rb, cxBH, cy, rb * 1.6 + 4);
-  g.addColorStop(0, "rgba(255,170,90,0.55)"); g.addColorStop(1, "rgba(255,170,90,0)");
-  c.fillStyle = g; c.beginPath(); c.arc(cxBH, cy, rb * 1.6 + 4, 0, 7); c.fill();
-  c.fillStyle = "#000"; c.strokeStyle = "#ffb066"; c.lineWidth = 1.5; c.beginPath(); c.arc(cxBH, cy, rb, 0, 7); c.fill(); c.stroke();
-  c.font = "13px Inter, system-ui, sans-serif"; c.textAlign = "center";
-  c.fillStyle = "#ffb066"; c.fillText("event horizon, to scale", cxBH, h - 30);
-  c.fillStyle = "#7fb2ff"; c.fillText(ref.n.replace(/^\w/, ch => ch.toUpperCase()), cxRef, h - 30);
-  c.fillStyle = "#cdd3df"; c.font = "12px Inter, system-ui, sans-serif";
-  c.fillText(`radius ${R < 1e5 ? sci(R) : sci(R)} km`, cxBH, h - 13);
-  c.fillText(`radius ${sci(ref.r)} km`, cxRef, h - 13);
-  c.fillStyle = "#8a93a6"; c.fillText(`same scale: the horizon is ${R > ref.r ? sci(R / ref.r) + " times bigger than" : sci(ref.r / R) + " times smaller than"} ${ref.n}`, w / 2, 20);
-}
-
-function update(){
-  const M = Math.pow(10, S.lg), R = RS * M * 1e3, Ms = 1.989e30, G = 6.674e-11;
-  const rho = M * Ms / (4 / 3 * Math.PI * R ** 3), tide = 2 * G * M * Ms * 2 / R ** 3;
-  $("oM").textContent = sci(M) + " M☉";
-  $("readout").innerHTML = [
-    `event horizon radius <span class="val">${sci(R / 1e3)} km</span>`,
-    `mean density inside <span class="val">${sci(rho)} kg m⁻³</span> (water: 1000)`,
-    `tidal stretch on a 2 m person at the horizon <span class="${tide > 100 ? "warn" : "good"}">${sci(tide)} m s⁻²</span>`,
-    `${M >= 100 && M <= 1e6 ? '<span class="val">in the missing middle</span>' : M < 100 ? "stellar-mass range" : "supermassive range"}`
-  ].map(t => `<span class="item">${t}</span>`).join("");
-  $("M").value = S.lg; drawLadder(); drawScale();
-  document.querySelectorAll("#segEra button").forEach(b => b.classList.toggle("on", b.dataset.v === S.era));
-}
-$("M").oninput = e => { S.lg = +e.target.value; update(); };
-document.querySelectorAll("#segEra button").forEach(b => b.onclick = () => { S.era = b.dataset.v; update(); });
-[["The Sun, if it were a black hole", 1], ["A stellar-mass black hole (10 M☉)", 10], ["GW190521’s remnant", 142],
- ["ω Centauri’s black hole", 8200], ["Sgr A*, the Milky Way’s black hole", 4.3e6], ["M87*", 6.5e9]]
- .forEach(([name, m]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
-   b.onclick = () => { S.lg = Math.log10(m); update(); }; $("presets").appendChild(b); });
-window.addEventListener("resize", update);
-update();
-})();
-
-/* ============================================================================
-   4. READING LEVELS (shared choice across the series, remembered on this device)
-============================================================================ */
-(function(){
-  function setLevel(n){
-    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
-    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
-    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
-  }
-  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
-  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
-  setLevel(start >= 1 && start <= 3 ? start : 1);
-  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
-})();
+  // 3. Reading level: the same setting ("mm-level") that every page reads
+  (function(){
+    const seg = document.getElementById("segLevel"), bs = [...seg.querySelectorAll("button")];
+    let n = 1; try { n = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+    const show = v => bs.forEach(b => b.classList.toggle("on", +b.dataset.v === v));
+    show(n);
+    bs.forEach(b => b.addEventListener("click", () => { const v = +b.dataset.v; show(v); try { localStorage.setItem("mm-level", String(v)); } catch (e) {} }));
+  })();
 </script>
 </body>
 </html>
