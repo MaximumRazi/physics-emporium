@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Born big: the first stars · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 1
+  “Born big: the first stars”, from chapter 2 (Formation from Very Massive Objects)
+  of S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+  University of London, 2006 (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATION       The fate of a star: initial mass and metal content give the
+                   mass left at the end and what it leaves behind. Schematic:
+                   thresholds from the dissertation (140, 260 M☉) applied to the
+                   final mass; wind loss scaled as (Z/Z☉)^0.65.
+  CHECKS           _checks/page1_checks.py: L = M^3.5 meets L_Edd at 64 M☉;
+                   e^-18 = 1.5 × 10⁻⁸; Bonnor–Ebert mass at 100 K = 130–420 M☉;
+                   2m_ec² = 1.022 MeV; equation 2.2 = 7.9 × 10⁻⁵ h³ (Ω_b h² = 0.019).
+
+  FILE LAYOUT      1. Styles  2. Page  3. Fate of a star  4. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  #sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage{ display:grid; grid-template-columns:1.6fr 1fr; gap:10px; height:min(62vh, 470px); min-height:360px; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 16px; }
+  @media (max-width:760px){
+    .sim .stage{ grid-template-columns:1fr; grid-template-rows:330px 260px; height:auto; }
+    .sim .sliders{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 1</span></div>
+
+  <div class="series">The Missing Middle · page 1 of 8</div>
+  <h1>Born big: the first stars</h1>
+  <p class="standfirst">The simplest way to make a black hole of a few hundred solar masses is to start with a star of a few hundred solar masses. Stars like that should not exist today. The very first stars may have been different.</p>
+  <div class="byline">From chapter 2 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. How heavy can a star be?</option>
+      <option value="s2">2. The first stars were different</option>
+      <option value="s3">3. Keeping the weight on</option>
+      <option value="s4">4. How a giant star dies</option>
+      <option value="s5">5. How many?</option>
+      <option value="s6">6. Twenty years on</option>
+      <option value="s7">7. Check yourself</option>
+    </select></div>
+  </div>
+
+  <p style="margin-top:18px">A star of 20 to 25 solar masses ends its life as a black hole of a few to twenty solar masses: its core collapses, and nothing can hold it up. To make an intermediate-mass black hole the same way, you need a star of hundreds of solar masses, which the dissertation calls a <b>Very Massive Object</b>. This page asks whether such stars could form, and what they would leave behind.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. How heavy can a star be?</h2>
+  <p>Heavier stars are far brighter. For main-sequence stars a useful rule is \( L \propto M^{3.5} \): double the mass and the luminosity rises about elevenfold. But no object can shine much above its <b>Eddington limit</b>, where the push of its light on the surrounding gas balances gravity (page 3 derives it). That limit only rises in proportion to mass:</p>
+  <div class="eq">\( L_{\text{Edd}} \approx 33\,000\,L_\odot \times \dfrac{M}{M_\odot} \)</div>
+  <p>With masses in solar units, setting \( M^{3.5} = 33\,000\,M \) gives \( M^{2.5} = 33\,000 \), so \( M \approx 64\,M_\odot \). Beyond about this mass the simple rule must fail: very massive stars live close to their Eddington limit, with radiation pressure almost holding them apart. They shed mass, pulsate, and may simply be unable to form.</p>
+  <p>Observations backed a limit. In 2005 Donald Figer counted the stars in the Arches cluster, a young, dense cluster near the centre of the Milky Way. From the numbers of lighter stars, the usual distribution of stellar masses predicted about 18 stars above 130 solar masses. He found none.</p>
+  <p>If stars are formed independently, the number above a given mass follows a Poisson distribution, and the chance of seeing none when 18 are expected is</p>
+  <div class="eq">\( P(0) = e^{-18} \approx 1.5\times10^{-8} \)</div>
+  <p>So the conclusion in 2006 was that stars are born with at most about 150 solar masses, in today’s Universe at least.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why radiation takes over in heavy stars</summary>
+    <p>A star’s pressure is shared between gas, \( P_{\text{gas}} = \rho kT/\mu m_H \), and radiation, \( P_{\text{rad}} = \tfrac13 aT^4 \). For stars held together by gravity, the virial theorem sets the central temperature roughly as \( T \propto M/R \) and the density as \( \rho \propto M/R^3 \), so</p>
+    <div class="eq">\( \dfrac{P_{\text{rad}}}{P_{\text{gas}}} \propto \dfrac{T^3}{\rho} \propto \dfrac{(M/R)^3}{M/R^3} = M^2 \)</div>
+    <p>The share of radiation pressure grows as the square of the mass, whatever the radius. Eddington found that above about 100 solar masses radiation dominates. A star held up mostly by radiation is only loosely bound: its effective adiabatic index approaches 4/3, the value at which a self-gravitating ball loses stability (section 4).</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 2.1: the upper cut-off</summary>
+    <p>The chapter notes that stars above about 100 \(M_\odot\) are radiation-driven and unstable to nuclear-powered radial pulsations, although these may be damped, and that there is no clear physical upper limit; stars of up to 150 \(M_\odot\) had been observed in local starburst clusters. Figer’s Arches count (no stars above 130 \(M_\odot\) where 18 were expected) was taken to suggest a firm upper cut-off of 150 \(M_\odot\), with a probability of \(10^{-8}\) that it could be breached, assuming Poisson statistics. Recomputed: \( e^{-18} = 1.5\times10^{-8} \).</p>
+    <p>The chapter’s conclusion: since metal-rich stars expel much of their mass by the end of their lives, present-day (Population I) stars appear unable to collapse directly into IMBHs. Neutron stars were taken to have an upper mass of 3–5 \(M_\odot\) (the Tolman–Oppenheimer–Volkoff limit), so stellar black holes were expected to be about 3–20 \(M_\odot\).</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. The first stars were different</h2>
+  <p>Astronomers call every element heavier than helium a “metal”. The Big Bang made only hydrogen, helium and a trace of lithium; every other element was made later inside stars and spread by supernovae. So the very first stars, called <b>Population III</b>, formed from gas with no metals at all. (Stars like the Sun, with about 2% metals by mass, are Population I.)</p>
+  <p>Why should that make stars heavier? Because of cooling. A gas cloud collapses into a star only if gravity beats the thermal motion of its particles. Comparing the gravitational potential energy of a uniform ball with the kinetic energy of its particles gives the <b>Jeans mass</b>, the smallest mass that can collapse:</p>
+  <div class="eq">\( M_J \approx \left(\dfrac{5kT}{G\mu m_H}\right)^{3/2}\left(\dfrac{3}{4\pi\rho}\right)^{1/2} \quad\Rightarrow\quad M_J \propto \dfrac{T^{3/2}}{\rho^{1/2}} \)</div>
+  <p>Hotter gas needs more mass to collapse. Clouds today cool to about 10 K, so they break into pieces of about a solar mass. Primordial gas could only cool to about 100–200 K, so it broke into much bigger pieces.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 250" role="img" aria-label="Energy-level ladders. Carbon monoxide has a first rung only 5.5 kelvin up, so it can be excited and radiate even in gas at 10 kelvin. Molecular hydrogen's first allowed step is 510 kelvin up, so it cannot cool gas much below 100 to 200 kelvin.">
+    <g font-size="12" fill="#ccc">
+      <text x="170" y="22" text-anchor="middle" fill="#7cffb2">carbon monoxide (CO): needs metals</text>
+      <text x="500" y="22" text-anchor="middle" fill="#ffb066">molecular hydrogen (H₂): all the first clouds had</text>
+    </g>
+    <g stroke="#7cffb2" stroke-width="2">
+      <line x1="100" y1="215" x2="240" y2="215"/><line x1="100" y1="208" x2="240" y2="208"/><line x1="100" y1="194" x2="240" y2="194"/><line x1="100" y1="173" x2="240" y2="173"/><line x1="100" y1="145" x2="240" y2="145"/><line x1="100" y1="110" x2="240" y2="110"/>
+    </g>
+    <line x1="170" y1="208" x2="170" y2="214" stroke="#fff" stroke-width="1.5"/>
+    <text x="250" y="212" fill="#7cffb2" font-size="11">first step: 5.5 K</text>
+    <g stroke="#ffb066" stroke-width="2">
+      <line x1="430" y1="215" x2="570" y2="215"/><line x1="430" y1="60" x2="570" y2="60"/>
+    </g>
+    <path d="M500,212 L500,64" stroke="#fff" stroke-width="1.5" marker-end="url(#up)"/>
+    <defs><marker id="up" markerWidth="8" markerHeight="8" refX="4" refY="7" orient="auto"><path d="M0,7 L4,0 L8,7 z" fill="#fff"/></marker></defs>
+    <text x="580" y="64" fill="#ffb066" font-size="11">first allowed step:</text><text x="580" y="78" fill="#ffb066" font-size="11">510 K</text>
+    <text x="340" y="238" fill="#99a" font-size="12" text-anchor="middle">a molecule cools gas by being knocked up a rung in a collision, then emitting a photon that escapes</text>
+  </svg>
+  <figcaption>Cooling needs a rung within reach. In gas at 10 K a collision easily lifts CO up its 5.5 K step; lifting H₂ up its 510 K step is rare below about 100–200 K. (Energy levels to scale within each ladder.)</figcaption>
+  </figure>
+
+  <p>Cooling happens when a collision knocks a molecule into a higher energy level and the molecule then emits a photon that escapes from the cloud, carrying the energy away. Today, carbon monoxide does this job: its first rotational energy step is only \( \Delta E/k = 5.5 \) K, so even in gas at 10 K collisions can excite it. Primordial gas had only molecular hydrogen, whose first allowed step is \( \Delta E/k \approx 510 \) K. In gas much colder than a few hundred kelvin, hardly any collisions have enough energy to excite it, so cooling stalls at about 100–200 K.</p>
+  <p>Going from 10 K to 200 K at the same density raises the Jeans mass by \( 20^{3/2} \approx 90 \) times. The first stars were probably born heavy.</p>
+
+  <div class="watch"><b>Watch out.</b> Cooling is not about the gas “losing heat to its surroundings” by conduction: there are no surroundings to conduct to. Energy leaves a cloud only as photons. A gas cools efficiently only if its particles have energy levels close enough together for collisions to excite them.</div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> The Bonnor–Ebert mass, and why H₂ is such a poor radiator</summary>
+    <p>A real cloud is not isolated: it sits in surrounding gas at pressure \( P_{\text{ext}} \). The largest stable isothermal sphere under that pressure has the <b>Bonnor–Ebert mass</b></p>
+    <div class="eq">\( M_{\text{BE}} = 1.18\,\dfrac{c_s^4}{G^{3/2}P_{\text{ext}}^{1/2}}, \qquad c_s = \sqrt{\dfrac{kT}{\mu m_H}} \)</div>
+    <p>At fixed pressure \( M_{\text{BE}} \propto T^2 \), so 10 K to 100 K is a factor of 100. With a pressure \( P/k = 10^5 \)–\(10^6\ \text{K cm}^{-3} \), 10 K gives about 0.4–1 \(M_\odot\) and 100 K, with primordial \( \mu = 1.22 \), gives about 130–420 \(M_\odot\).</p>
+    <p>H₂ is a symmetric molecule with no electric dipole moment, so its rotational transitions are “forbidden” at first order. Only the much weaker electric quadrupole transitions occur, and they must change the rotational quantum number by two: the lowest is J = 2 → 0, at 28.2 μm. CO has a dipole moment and steps of one quantum number, at 2.6 mm for J = 1 → 0.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 2.2: collapse of primordial clouds</summary>
+    <p>Equation 2.1 gives the Bonnor–Ebert mass as \( M_{\text{BE}} = 1.18\,M_\odot\,(c_{is}^4/G^{3/2})P_{\text{ext}}^{-1/2} \) with isothermal sound speed \( c_{is} = \sqrt{dP/d\rho} = \sqrt{\gamma k_B T/\mu m_H} \). Without heavy elements, primordial clouds could cool only by rotational and vibrational lines of molecular hydrogen (atomic hydrogen cools only above \(10^4\) K), reaching about 100 K, one to two orders of magnitude above present-day star-forming clouds. With similar pressures, 100 K implies a Bonnor–Ebert mass of about 200 \(M_\odot\). (The “1.18 \(M_\odot\)” is a typographical slip: 1.18 is a pure number, and the units come from the rest of the expression.)</p>
+    <p>Simulations starting from a metal-free cloud of \(2\times10^6\,M_\odot\) at redshift 30 in cold dark matter found quasi-static collapse into clumps of \(10^2\)–\(10^3\,M_\odot\) with no further fragmentation; merging left about ten clumps with dense cores of about 100 \(M_\odot\). Nakamura and Umemura found the Population III initial mass function was likely bimodal, peaking at about 1–2 \(M_\odot\) and at tens to 100 \(M_\odot\). Against this, Silk and Langer argued that a magnetic dynamo in the protostellar disc could drive outflows that stop growth near 100 \(M_\odot\). The chapter ended: it will be interesting to see how magnetic effects modify the Population III mass function.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Keeping the weight on</h2>
+  <p>Being born heavy is not enough: a star must still be heavy when it dies. Massive stars today lose most of their mass in <b>stellar winds</b>, and the main driver is radiation pressure on metals.</p>
+  <p>Light pushes on whatever absorbs or scatters it. Free electrons scatter light only weakly, at every wavelength. Metal ions in a star’s atmosphere absorb strongly, but only at their spectral lines; each absorbed photon hands over its momentum \(p = h/\lambda\). A hot, massive star has so many metal lines catching so much light that its outer layers are driven off at thousands of kilometres per second. Without metals there are almost no lines to catch the light, and the wind almost disappears.</p>
+  <p>The mass-loss rate scales roughly as \( Z^{0.5} \) to \( Z^{0.8} \), where \(Z\) is the metal content compared with the Sun’s. A star with \(10^{-4}\) of the Sun’s metals loses mass 100 to 1600 times more slowly. A metal-free star of 300 solar masses could still have nearly all of it when it dies.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 210" role="img" aria-label="Left: a metal-rich massive star with a strong wind blowing away its outer layers. Right: a metal-free star of the same mass with almost no wind.">
+    <defs><radialGradient id="st" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#cfe2ff"/><stop offset="1" stop-color="#7fb2ff"/></radialGradient>
+      <marker id="wa" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#ffd27a"/></marker></defs>
+    <circle cx="170" cy="100" r="40" fill="url(#st)"/>
+    <g stroke="#ffd27a" stroke-width="2" marker-end="url(#wa)">
+      <line x1="215" y1="100" x2="290" y2="100"/><line x1="125" y1="100" x2="50" y2="100"/><line x1="170" y1="55" x2="170" y2="10"/><line x1="170" y1="145" x2="170" y2="190"/>
+      <line x1="202" y1="68" x2="250" y2="22"/><line x1="138" y1="68" x2="90" y2="22"/><line x1="202" y1="132" x2="250" y2="178"/><line x1="138" y1="132" x2="90" y2="178"/>
+    </g>
+    <text x="170" y="205" fill="#ccc" font-size="12" text-anchor="middle">metal-rich: light on metal lines drives a strong wind</text>
+    <circle cx="500" cy="100" r="40" fill="url(#st)"/>
+    <g stroke="#ffd27a" stroke-width="1" opacity="0.4" marker-end="url(#wa)"><line x1="545" y1="100" x2="565" y2="100"/><line x1="455" y1="100" x2="435" y2="100"/></g>
+    <text x="500" y="205" fill="#ccc" font-size="12" text-anchor="middle">metal-free: almost no lines, almost no wind</text>
+  </svg>
+  <figcaption>The same mass, two outcomes. A star that keeps its mass can leave a much heavier remnant.</figcaption>
+  </figure>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> The other ways a star loses mass</summary>
+    <p>Line-driven winds are not the only leak. Very massive stars can be <b>pulsationally unstable</b>: opacity changes and the strong temperature dependence of nuclear burning in the core (the “epsilon mechanism”) can drive growing radial oscillations that throw off outer layers. They can also suffer huge eruptions, like the 19th-century outburst of Eta Carinae, which ejected about 10 solar masses at once; such <b>continuum-driven</b> outbursts may not depend on metals at all. Metal-free stars have hotter, more compact cores that damp the pulsations, which is one more reason to expect them to keep their mass.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 2.3: four reasons Population III stars keep their mass</summary>
+    <ol>
+      <li>Line-driven winds are negligible at zero metallicity, with mass loss scaling as \( (Z/Z_\odot)^{0.5-0.8} \).</li>
+      <li>Above a critical mass, main-sequence stars are vibrationally unstable to opacity-driven, nuclear-powered radial pulsations in their centres; in metal-poor stars, with much hotter cores, these are significantly less efficient.</li>
+      <li>The epsilon mechanism, an instability above 60 \(M_\odot\) caused by the steep temperature dependence of CNO-cycle hydrogen burning, is inefficient for metal-free stars below about \(10^3\,M_\odot\).</li>
+      <li>Continuum-driven winds were thought to contribute little, although outbursts from luminous blue variables (about 10 \(M_\odot\) in a single event) suggested that continuum-driven super-Eddington winds or explosions might matter more than supposed, and since these may not depend on metallicity, they could yet prove significant for metal-poor stars.</li>
+    </ol>
+    <p>The chapter concluded that Population III remnants would retain a high fraction of their mass, so a black hole formed by direct collapse could fall within the IMBH range.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. How a giant star dies</h2>
+  <p>Inside a very massive star, radiation supplies much of the pressure. Late in the star’s life, after carbon burning, the core reaches about \(10^9\) K. At that temperature a small fraction of the photons, about one in two thousand, carry more than 1.022 MeV, enough to turn into matter:</p>
+  <div class="eq">\( \gamma \rightarrow e^+ + e^-, \qquad E_\gamma \ge 2m_e c^2 = 1.022\ \text{MeV} \)</div>
+  <p>This is <b>pair production</b>, from the A-level particle physics course. Energy that was giving pressure, as fast-moving photons, is locked away as the rest mass of slow electrons and positrons, which give little pressure. The core softens and starts to fall in. Falling in heats it, which makes more pairs, which softens it further: a runaway.</p>
+  <p>What happens next depends on the star’s mass:</p>
+  <ul>
+    <li><b>Up to about 140 solar masses:</b> the star collapses much as an ordinary massive star does, to a black hole, or a neutron star at lower masses. With little mass lost, the black hole is heavier than one from a metal-rich star.</li>
+    <li><b>About 140 to 260 solar masses:</b> the collapse ignites oxygen and silicon explosively. The explosion releases \(10^{45}\)–\(10^{46}\) J, which is 8 to 80 times all the energy the Sun will emit in its life, and blows the whole star apart. Nothing is left: a <b>pair-instability supernova</b>.</li>
+    <li><b>Above about 260 solar masses:</b> the star is so tightly bound that even burning its core to iron cannot stop the collapse. It falls in whole and becomes a black hole of hundreds of solar masses. <b>This is the route to an intermediate-mass black hole.</b></li>
+  </ul>
+
+  <figure>
+  <svg viewBox="0 0 680 200" role="img" aria-label="A high-energy photon in the hot core turns into an electron and a positron. The pressure the photon gave is lost, so the core contracts.">
+    <defs><marker id="ph" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#ffd966"/></marker>
+      <marker id="pa" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#aaa"/></marker></defs>
+    <path d="M40,100 q15,-18 30,0 t30,0 t30,0 t30,0 t30,0" fill="none" stroke="#ffd966" stroke-width="2.5" marker-end="url(#ph)"/>
+    <text x="110" y="70" fill="#ffd966" font-size="12" text-anchor="middle">photon, E ≥ 1.022 MeV</text>
+    <circle cx="232" cy="100" r="4" fill="#fff"/>
+    <line x1="235" y1="98" x2="330" y2="55" stroke="#9fd0ff" stroke-width="2" marker-end="url(#pa)"/>
+    <line x1="235" y1="102" x2="330" y2="145" stroke="#ff8a7a" stroke-width="2" marker-end="url(#pa)"/>
+    <text x="340" y="55" fill="#9fd0ff" font-size="12">electron</text><text x="340" y="150" fill="#ff8a7a" font-size="12">positron</text>
+    <text x="470" y="80" fill="#ccc" font-size="12">energy now locked up as rest mass,</text>
+    <text x="470" y="98" fill="#ccc" font-size="12">not as pressure</text>
+    <text x="470" y="125" fill="#ffb066" font-size="12">→ the core softens and falls in</text>
+  </svg>
+  <figcaption>Pair production in a very hot core. Fewer photons means less pressure, so the core contracts, heats, and makes more pairs.</figcaption>
+  </figure>
+
+  <div class="sim" id="sim">
+    <div class="stage">
+      <div class="panel"><canvas id="fate" aria-label="Mass at death and remnant mass against initial mass"></canvas></div>
+      <div class="panel"><canvas id="end" aria-label="What the star leaves behind"></canvas></div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <div class="sliders">
+      <div class="slider"><label>Mass of the star at birth <output id="oM"></output></label><input type="range" id="M" min="0.903" max="3.3" step="0.002"></div>
+      <div class="slider"><label>Metal content compared with the Sun <output id="oZ"></output></label><input type="range" id="Z" min="-6" max="0" step="0.01"></div>
+    </div>
+    <div class="presets" id="presets"><span>Try:</span></div>
+  </div>
+  <div class="try"><b>Try</b> “A first star of 200 M☉”, then slide the birth mass from 100 to 400 solar masses with no metals. The black hole grows, then vanishes in the pair-instability gap, then returns at hundreds of solar masses. Now add metals: winds strip the star, and the birth mass needed for an intermediate-mass black hole climbs. With the Sun’s metals, every star dies with less than 25 solar masses and none gets there. <i>The model is schematic: the dissertation’s thresholds applied to the mass left at death.</i></div>
+
+  <p>One consequence: if black holes come only from single stars, there should be almost none between roughly 50 and 130 solar masses. Stars that would make them either shed mass in pulses or blow themselves apart. This <b>pair-instability mass gap</b> turned out to matter twenty years later (section 6).</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why 4/3 is the magic number</summary>
+    <p>For a star in equilibrium, the virial theorem links its internal energy to its gravitational energy. If the gas has adiabatic index \( \Gamma \) (pressure rising as \( \rho^\Gamma \) when it is squeezed), then compressing a star of radius \(R\) raises pressure forces as \( R^{-3\Gamma} \) while gravity per unit area rises as \( R^{-4} \). The star springs back only if \( 3\Gamma > 4 \), that is \( \Gamma > 4/3 \). A radiation-dominated star sits just above 4/3. Pair production soaks up energy that would have raised the pressure, pulls \(\Gamma\) below 4/3 in the core, and the core collapses.</p>
+    <p>Between about 100 and 140 solar masses the instability is milder: the core contracts, burns some oxygen in a burst, and throws off its outer layers in repeated pulses before finally collapsing to a smaller black hole. These are <b>pulsational pair-instability supernovae</b>, and they are what puts the lower edge on the mass gap.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 2.3: remnants of Population III stars</summary>
+    <p>For Population III stars of 140–260 \(M_\odot\), after central carbon burning, energy is preferentially converted into electron–positron pairs rather than raising the temperature or supporting the star. The pairs (which annihilate to neutrino–antineutrino pairs) are non-relativistic and give little pressure; the outer layers fall onto the core, raising its temperature and making more pairs. The runaway ignites oxygen and silicon explosively, giving a supernova of about \(10^{52}\)–\(10^{53}\) erg with no remnant. Above 260 \(M_\odot\) the star is so tightly bound, and gains so much kinetic energy from the collapse, that fusing the whole core to silicon and iron cannot stop it becoming a black hole. Stars above \(10^6\,M_\odot\) never get hot enough for nuclear burning to matter before pair instability, and collapse directly to supermassive black holes.</p>
+    <p>The chapter’s figures 2.3 and 2.4, from Heger and colleagues (2003), compared the final and remnant masses of metal-rich and metal-free stars; the simulation above is an original schematic built on the same thresholds, not a copy of those figures.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. How many?</h2>
+  <p>If the first stars did leave intermediate-mass black holes, how many might each galaxy hold? The dissertation followed an argument by Piero Madau and Martin Rees. Structure in the Universe grew from small random variations in density, with a normal (Gaussian) distribution. The first star-forming clumps were the rare, high peaks, three standard deviations (3σ) above average. The fraction of a normal distribution beyond 3σ is 0.135%; a standard correction in cosmology doubles it, so about <b>0.3%</b> of all matter sat in such clumps.</p>
+  <p>If each clump made one black hole of 150 solar masses or more, the fraction of ordinary matter ending up in these black holes comes out at about \(10^{-4}\): almost exactly the fraction that ends up in the supermassive black holes at galaxy centres. With one supermassive black hole per galaxy, that suggests anywhere from about a thousand to a million intermediate-mass black holes per galaxy, depending on their masses.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Where the factor of two comes from</summary>
+    <p>In the Press–Schechter theory of how dark-matter haloes form, the fraction of mass in haloes above a given mass is twice the fraction of the Gaussian density field above the threshold. The factor 2 accounts for matter in low-density regions that is later swept into haloes (the “cloud-in-cloud” problem). So \( 2 \times 0.00135 = 0.0027 \approx 0.3\% \).</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 2.4: equations 2.2 and 2.3</summary>
+    <p>If each minihalo makes one VMO, the fraction of nucleosynthetic baryons ending in massive black holes of \( M_{\text{BH}} \gtrsim 150\,M_\odot \) is (equation 2.2)</p>
+    <div class="eq">\( f_{\text{mbh}} = \dfrac{0.003\,M_{\text{BH}}}{3\times10^5\,h^{-1}\,\Omega_b\,M_\odot} \gtrsim 8\times10^{-5}\,h^3 \)</div>
+    <p>remarkably close to the fraction in supermassive black holes (equation 2.3), \( \rho_{\text{smbh}}/\rho_{\text{crit}}\Omega_b = 6\times10^5\,h\,M_\odot\,\text{Mpc}^{-3}/5\times10^9\,M_\odot\,\text{Mpc}^{-3} \approx 10^{-4}h \). Recomputed: both reproduce with the 2006 value \( \Omega_b h^2 = 0.019 \) (\(7.9\times10^{-5}h^3\) and \(1.1\times10^{-4}h\)). With today’s value of 0.0224, equation 2.2 gives \(6.7\times10^{-5}h^3\); the conclusion is unchanged.</p>
+    <p>Hence about \(10^3\)–\(10^6\) IMBHs per galaxy from Population III remnants alone. Many in galaxy bulges would sink to the centre by dynamical friction (page 7): with \(5\times10^3\) in the Milky Way’s bulge, about 2 would fall in every \(10^9\) years. The chapter listed the uncertainties: the density and velocity distributions near the centre, the IMBH masses, and above all the assumption of a top-heavy primordial mass function.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>The 150 solar-mass limit did not last</h3>
+    <p>In 2010 Paul Crowther and colleagues used ESO’s Very Large Telescope to study the cluster R136 in the Tarantula Nebula, and estimated that its brightest star, R136a1, was born with about 300 solar masses. Sharper images from the Gemini South telescope in 2022 separated R136a1 from its neighbours and brought its estimated mass down to about 200 solar masses (196 +34/−27). Even so, it remains above the limit of about 150 that I took from the Arches cluster in 2006.</p>
+
+    <h3>The first stars probably came in groups, with a wide range of masses</h3>
+    <p>The simulations I described in 2006 stopped soon after the first protostar formed, and found one big star per clump. Later simulations followed the gas for longer, and found that the disc of gas around a primordial protostar breaks up. A 2023 review by Ralf Klessen and Simon Glover summarises the picture: Population III stars formed in small clusters with a wide, roughly flat spread of masses, and in extreme conditions supermassive stars of several hundred thousand solar masses could form, whose remnants may seed the earliest supermassive black holes. They add that observations suggest most massive Population III stars ended as ordinary core-collapse supernovae rather than pair-instability supernovae.</p>
+
+    <h3>Closing in on the first stars</h3>
+    <p>In 2009 SN 2007bi, a long-lasting, very luminous supernova in a dwarf galaxy, was reported as a pair-instability explosion from a core of about 100 solar masses. In 2025 the James Webb Space Telescope found LAP1-B, a tiny star-forming system seen 800 million years after the Big Bang with almost no metals, which theorists have argued is the first system consistent with predictions for Population III stars.</p>
+
+    <h3>The mass gap turned up in gravitational waves</h3>
+    <p>The heavier black hole in GW190521 (85 solar masses) lies in the pair-instability gap, and in GW231123 (2025) both black holes, of about 100 and 140 solar masses, probably do. Single stars should not make such black holes. The likeliest explanation is that they are themselves the products of earlier mergers in crowded star clusters: the subject of chapter 3 and page 2.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 7
+  ====================================================================== -->
+  <h2 id="s7">7. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> A photon in a stellar core turns into an electron–positron pair. Calculate the minimum photon energy in MeV, and the corresponding maximum wavelength. (\(m_e = 9.11\times10^{-31}\) kg)</div>
+  <details class="ans"><summary>Answer</summary><p>\(E = 2m_ec^2 = 2(9.11\times10^{-31})(3.00\times10^8)^2 = 1.64\times10^{-13}\) J \(= 1.02\) MeV. \(\lambda = hc/E = (6.63\times10^{-34})(3.00\times10^8)/(1.64\times10^{-13}) = 1.21\times10^{-12}\) m.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Using \(M_J \propto T^{3/2}\rho^{-1/2}\), by what factor is the Jeans mass of primordial gas at 200 K larger than that of present-day gas at 10 K of the same density? Explain in terms of energy why hotter gas needs more mass to collapse.</div>
+  <details class="ans"><summary>Answer</summary><p>\((200/10)^{3/2} = 20^{1.5} \approx 89\). Hotter particles have more kinetic energy, so a bigger mass (deeper gravitational potential well) is needed before gravitational potential energy outweighs the thermal energy.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> A model predicts 18 stars above 130 \(M_\odot\) in a cluster; none are seen. Calculate the probability of this if star counts follow a Poisson distribution, and say what this suggests.</div>
+  <details class="ans"><summary>Answer</summary><p>\(P(0) = e^{-18} = 1.5\times10^{-8}\). So unlikely that the model must be wrong at high masses: stars above about 130–150 \(M_\odot\) are not being formed (in that cluster, at least).</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Explain why a star with no metals loses much less mass in its wind than a star like the Sun’s composition. Use the idea that photons carry momentum.</div>
+  <details class="ans"><summary>Answer</summary><p>Winds are driven when ions absorb photons and take their momentum \(h/\lambda\). Metal ions absorb strongly at many spectral lines; hydrogen and helium, fully ionised in a hot star’s atmosphere, offer only weak electron scattering. Without metals, far less of the star’s light is absorbed in its outer layers, so far less momentum is transferred and the wind is much weaker.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Show that the ratio of radiation pressure to gas pressure in a star scales as \(M^2\), and explain why this makes very massive stars fragile.</div>
+  <details class="ans"><summary>Answer</summary><p>\(P_{\text{rad}}/P_{\text{gas}} \propto T^4/(\rho T) = T^3/\rho\). Virial equilibrium gives \(T \propto M/R\) and \(\rho \propto M/R^3\), so the ratio \(\propto (M^3/R^3)/(M/R^3) = M^2\). Radiation-dominated gas has an adiabatic index close to 4/3, the threshold below which a self-gravitating star cannot restore itself after compression, so a small loss of pressure (as from pair production) can make it collapse.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Equation 2.2 gives \(f_{\text{mbh}} \gtrsim 8\times10^{-5}h^3\). Show that this follows from \(M_{\text{BH}} = 150\,M_\odot\) and \(\Omega_b h^2 = 0.019\), and find the value with \(\Omega_b h^2 = 0.0224\).</div>
+  <details class="ans"><summary>Answer</summary><p>\(f = 0.003 \times 150\,h /(3\times10^5\,\Omega_b) = 0.45\,h/(3\times10^5 \times 0.019\,h^{-2}) = 7.9\times10^{-5}h^3\). With 0.0224: \(6.7\times10^{-5}h^3\).</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 2.</li>
+    <li>V. M. Kalari and colleagues (2022), <a href="https://arxiv.org/abs/2207.13078">Resolving the core of R136 in the optical</a>, <i>Astrophysical Journal</i> 935, 162; and NOIRLab, <a href="https://gemini.edu/news/press-releases/noirlab2220">Sharpest image ever of Universe’s most massive known star</a> (2022).</li>
+    <li>ESO, <a href="https://eso.org/public/images/eso1030a/">The young cluster RMC 136a</a> (release eso1030, 2010).</li>
+    <li>R. S. Klessen and S. C. O. Glover (2023), <a href="https://arxiv.org/abs/2303.12500">The first stars: formation, properties, and impact</a>, <i>Annual Review of Astronomy and Astrophysics</i> 61, 65.</li>
+    <li>A. Gal-Yam and colleagues (2009), <a href="https://arxiv.org/abs/1001.1156">Supernova 2007bi as a pair-instability explosion</a>, <i>Nature</i> 462, 624.</li>
+    <li>E. Visbal, R. Hazlett and G. L. Bryan (2025), <a href="https://arxiv.org/abs/2508.03842">LAP1-B is the first observed system consistent with theoretical predictions for Population III stars</a>; K. Nakajima and colleagues (2025), <a href="https://arxiv.org/abs/2506.11846">JWST spectroscopy of LAP1-B</a>.</li>
+    <li>LIGO Scientific Collaboration and Virgo Collaboration (2020), <a href="https://arxiv.org/abs/2009.01075">GW190521</a>, <i>Physical Review Letters</i> 125, 101102; LIGO, <a href="https://www.ligo.caltech.edu/news/ligo20250715">LIGO-Virgo-KAGRA detect most massive black hole merger to date</a> (GW231123), July 2025.</li>
+  </ul>
+
+  <div class="nav"><a href="../">← Introduction and contents</a><a href="../too-bright-to-be-small/">Page 3: Too bright to be small →</a></div>
+</div>
+
+<script>
+/* ============================================================================
+   3. THE FATE OF A STAR (schematic)
+   Mass at death: M_f = M / (1 + M w), w = (Z/Z☉)^0.65 / 25, so a Sun-like star
+   of any birth mass dies at about 25 M☉ or less, and a metal-free star keeps
+   almost everything. The fate then follows the dissertation's thresholds,
+   applied to M_f: below 8 M☉ at birth a white dwarf; M_f below 20 a neutron
+   star; 20–40 a black hole by fallback (about a third of M_f); 40–100 a black
+   hole of nearly M_f; 100–140 pulsational pair instability, leaving about 45;
+   140–260 pair-instability supernova, nothing left; above 260 a black hole of
+   nearly M_f. Real boundaries depend on the helium core, rotation and more.
+============================================================================ */
+(function(){
+const $ = id => document.getElementById(id);
+const S = { lgM: Math.log10(200), lgZ: -6 };
+const fc = $("fate").getContext("2d"), ec = $("end").getContext("2d");
+function finalMass(M, lgZ){ const Z = lgZ <= -5.99 ? 0 : Math.pow(10, lgZ); const w = Math.pow(Z, 0.65) / 25; return M / (1 + M * w); }
+function fate(M, lgZ){
+  const Mf = finalMass(M, lgZ);
+  if (M < 8)   return { kind: "wd",  rem: 1.0, Mf, name: "a white dwarf" };
+  if (Mf < 20) return { kind: "ns",  rem: 1.4, Mf, name: "a neutron star" };
+  if (Mf < 40) return { kind: "bh",  rem: Math.max(3, Mf / 3), Mf, name: "a black hole (by fallback)" };
+  if (Mf < 100) return { kind: "bh", rem: 0.9 * Mf, Mf, name: "a black hole (direct collapse)" };
+  if (Mf < 140) return { kind: "ppi", rem: 45, Mf, name: "a black hole after pulsational mass loss" };
+  if (Mf < 260) return { kind: "pisn", rem: 0, Mf, name: "nothing: a pair-instability supernova" };
+  return { kind: "bh", rem: 0.95 * Mf, Mf, name: "an intermediate-mass black hole (direct collapse)" };
+}
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function sup(n){ return String(n).replace(/-/g, "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }
+
+function drawFate(){
+  const [w, h, d] = fit($("fate")); const c = fc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 54, R0 = 14, T0 = 30, B0 = 40, pw = w - L0 - R0, ph = h - T0 - B0;
+  const xmin = Math.log10(8), xmax = Math.log10(2000), ymin = 0, ymax = Math.log10(2000);
+  const X = lg => L0 + (lg - xmin) / (xmax - xmin) * pw, Y = lg => T0 + (ymax - lg) / (ymax - ymin) * ph;
+  c.font = "11px Inter, system-ui, sans-serif";
+  // IMBH band on the remnant axis, and the mass gap
+  c.fillStyle = "rgba(103,183,255,0.09)"; c.fillRect(L0, Y(Math.log10(2000)), pw, Y(2) - Y(Math.log10(2000)));
+  c.fillStyle = "rgba(127,178,255,0.8)"; c.textAlign = "right"; c.fillText("intermediate-mass black holes", L0 + pw - 4, Y(3) + 14);
+  c.fillStyle = "rgba(255,120,90,0.08)"; c.fillRect(L0, Y(Math.log10(130)), pw, Y(Math.log10(50)) - Y(Math.log10(130)));
+  // grid
+  c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6";
+  [10, 20, 50, 100, 200, 500, 1000].forEach(v => { const x = X(Math.log10(v)); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(String(v), x, T0 + ph + 14); });
+  [1, 10, 100, 1000].forEach(v => { const y = Y(Math.log10(v)); c.beginPath(); c.moveTo(L0, y); c.lineTo(L0 + pw, y); c.stroke(); c.textAlign = "right"; c.fillText(String(v), L0 - 6, y + 4); });
+  c.textAlign = "center"; c.fillText("mass at birth / M☉", L0 + pw / 2, h - 8);
+  c.save(); c.translate(14, T0 + ph / 2); c.rotate(-Math.PI / 2); c.fillText("mass / M☉", 0, 0); c.restore();
+  // curves for this metal content: mass at death (dashed) and remnant (solid, gaps where nothing is left)
+  const N = 400;
+  c.strokeStyle = "rgba(255,210,122,0.8)"; c.setLineDash([5, 4]); c.lineWidth = 1.5; c.beginPath();
+  for (let i = 0; i <= N; i++){ const lg = xmin + (xmax - xmin) * i / N, M = Math.pow(10, lg), y = Y(Math.log10(finalMass(M, S.lgZ))); i ? c.lineTo(X(lg), y) : c.moveTo(X(lg), y); }
+  c.stroke(); c.setLineDash([]);
+  c.lineWidth = 2.5; let pen = false; c.beginPath();
+  for (let i = 0; i <= N; i++){
+    const lg = xmin + (xmax - xmin) * i / N, f = fate(Math.pow(10, lg), S.lgZ);
+    if (f.rem <= 0){ pen = false; continue; }
+    const col = f.kind === "ns" || f.kind === "wd" ? "#9fd0ff" : "#ffffff";
+    const x = X(lg), y = Y(Math.log10(f.rem));
+    if (!pen){ c.stroke(); c.beginPath(); c.strokeStyle = col; c.moveTo(x, y); pen = true; } else { c.strokeStyle = col; c.lineTo(x, y); }
+  }
+  c.stroke();
+  // shade where nothing is left
+  for (let i = 0; i < N; i++){ const lg = xmin + (xmax - xmin) * (i + 0.5) / N; if (fate(Math.pow(10, lg), S.lgZ).rem <= 0){ c.fillStyle = "rgba(255,120,60,0.16)"; c.fillRect(X(xmin + (xmax - xmin) * i / N), T0, pw / N + 0.5, ph); } }
+  // key
+  c.textAlign = "left"; c.fillStyle = "rgba(255,210,122,0.9)"; c.fillText("- - mass when it dies", L0 + 6, T0 - 12);
+  c.fillStyle = "#fff"; c.fillText("—— what it leaves", L0 + 130, T0 - 12);
+  c.fillStyle = "rgba(255,150,90,0.9)"; c.fillText(pw > 420 ? "■ blown apart: nothing left" : "■ nothing left", L0 + 240, T0 - 12);
+  c.textAlign = "right"; { const t = pw > 420 ? "pair-instability mass gap (no black holes from single stars)" : "pair-instability mass gap", tw = c.measureText(t).width, ty = Y(Math.log10(50)) - 6;
+    c.fillStyle = "rgba(4,6,12,0.8)"; c.fillRect(L0 + pw - 8 - tw, ty - 11, tw + 8, 15); c.fillStyle = "rgba(255,150,120,0.9)"; c.fillText(t, L0 + pw - 4, ty); }
+  // the chosen star
+  const f = fate(Math.pow(10, S.lgM), S.lgZ), x = X(S.lgM);
+  c.strokeStyle = "rgba(255,255,255,0.5)"; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#ffd27a"; c.beginPath(); c.arc(x, Y(Math.log10(f.Mf)), 4, 0, 7); c.fill();
+  if (f.rem > 0){ c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 2; c.beginPath(); c.arc(x, Y(Math.log10(f.rem)), 6, 0, 7); c.fill(); c.stroke(); }
+}
+
+function drawEnd(){
+  const [w, h, d] = fit($("end")); const c = ec; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const f = fate(Math.pow(10, S.lgM), S.lgZ), cx = w / 2, cy = h * 0.42, t = performance.now() / 1000;
+  c.textAlign = "center"; c.font = "12px Inter, system-ui, sans-serif"; c.fillStyle = "#8a93a6"; c.fillText("what it leaves behind", cx, 20);
+  if (f.kind === "pisn"){
+    for (let i = 0; i < 70; i++){ const a = i * 2.39996, r = (18 + (i * 37) % 70) * (1 + 0.08 * Math.sin(t * 2 + i));
+      c.fillStyle = `rgba(255,${140 + (i * 13) % 100},80,${0.25 + (i % 5) * 0.1})`; c.beginPath(); c.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), 2 + (i % 3), 0, 7); c.fill(); }
+    c.fillStyle = "#ffb066"; c.font = "13px Inter, system-ui, sans-serif"; c.fillText("an expanding cloud of gas,", cx, cy + 95); c.fillText("rich in iron and nickel; no remnant", cx, cy + 113);
+  } else if (f.kind === "ns" || f.kind === "wd"){
+    c.fillStyle = f.kind === "ns" ? "#9fd0ff" : "#ffffff"; c.beginPath(); c.arc(cx, cy, 6, 0, 7); c.fill();
+    c.fillStyle = "#cdd3df"; c.fillText(f.kind === "ns" ? "a neutron star, about 1.4 M☉, 20 km across" : "a white dwarf, about the size of the Earth", cx, cy + 95);
+  } else {
+    const r = Math.max(8, Math.min(h * 0.28, 10 + 18 * Math.log10(f.rem)));
+    const g = c.createRadialGradient(cx, cy, r, cx, cy, r * 1.9); g.addColorStop(0, "rgba(255,170,90,0.5)"); g.addColorStop(1, "rgba(255,170,90,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 1.9, 0, 7); c.fill();
+    c.fillStyle = "#000"; c.strokeStyle = "#ffb066"; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = "#cdd3df"; c.fillText(`a black hole of about ${Math.round(f.rem)} M☉`, cx, cy + r * 1.9 + 22);
+    c.fillStyle = "#8a93a6"; c.fillText(`event horizon radius about ${Math.round(2.95 * f.rem)} km`, cx, cy + r * 1.9 + 40);
+  }
+  c.font = "13px Inter, system-ui, sans-serif"; c.fillStyle = f.rem >= 100 ? "#7cffb2" : "#ffffff";
+  c.fillText(f.name.charAt(0).toUpperCase() + f.name.slice(1), cx, h - 14);
+}
+
+function zText(lg){ return lg <= -5.99 ? "none (a first star)" : lg >= -0.005 ? "the Sun’s (1)" : "10" + sup(Math.round(lg * 10) / 10) + " of the Sun’s"; }
+function update(){
+  const M = Math.pow(10, S.lgM), f = fate(M, S.lgZ);
+  $("oM").textContent = (M < 100 ? M.toFixed(0) : Math.round(M)) + " M☉"; $("oZ").textContent = zText(S.lgZ);
+  $("M").value = S.lgM; $("Z").value = S.lgZ;
+  $("readout").innerHTML = [
+    `born with <span class="val">${Math.round(M)} M☉</span>`,
+    `dies with <span class="val">${Math.round(f.Mf)} M☉</span> (${Math.round(100 * (1 - f.Mf / M))}% lost in winds)`,
+    `leaves <span class="${f.rem >= 100 ? "good" : f.rem <= 0 ? "warn" : "val"}">${f.rem > 0 ? (f.kind === "ns" ? "a neutron star" : f.kind === "wd" ? "a white dwarf" : "a " + Math.round(f.rem) + " M☉ black hole") : "nothing"}</span>`
+  ].map(t => `<span class="item">${t}</span>`).join("");
+  drawFate(); drawEnd();
+}
+$("M").oninput = e => { S.lgM = +e.target.value; update(); };
+$("Z").oninput = e => { S.lgZ = +e.target.value; update(); };
+[["A Sun-like massive star (60 M☉)", 60, 0], ["A first star of 60 M☉", 60, -6], ["A first star of 120 M☉", 120, -6],
+ ["A first star of 200 M☉", 200, -6], ["A first star of 400 M☉", 400, -6], ["400 M☉ with a hundredth of the Sun’s metals", 400, -2]]
+ .forEach(([name, m, z]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+   b.onclick = () => { S.lgM = Math.log10(m); S.lgZ = z; update(); }; $("presets").appendChild(b); });
+window.addEventListener("resize", update);
+function loop(){ if (fate(Math.pow(10, S.lgM), S.lgZ).kind === "pisn") drawEnd(); requestAnimationFrame(loop); }
+update(); requestAnimationFrame(loop);
+})();
+
+/* ============================================================================
+   4. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>
