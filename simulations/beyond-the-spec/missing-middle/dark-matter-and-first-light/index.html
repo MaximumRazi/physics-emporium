@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dark matter and the first light · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 5
+  “Dark matter and the first light”, from chapter 6, sections 6.1, 6.2 and 6.4
+  (Cosmological Implications) of S. R. Hassan, Intermediate Mass Black Holes,
+  MSc dissertation, Queen Mary, University of London, 2006
+  (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATION       Einstein ring: a point-mass lens rendered by ray shooting
+                   (β = θ − θ_E² θ/|θ|²), with the blur of a chosen telescope,
+                   image positions, magnifications and the time delay.
+  FIGURES          Minispike density profile (Zhao & Silk form, slope −7/3 spike);
+                   reionisation timeline (2006 view and today).
+  CHECKS           _checks/page5_checks.py: θ_E = 0.029 mas for 100 M☉ at 1 Gpc;
+                   point-lens delay 4GM/c³ = 1.08 s for 5.5 × 10⁴ M☉; Thomson
+                   optical depth 0.054 for instantaneous reionisation at z = 7.7.
+
+  FILE LAYOUT      1. Styles  2. Page  3. Einstein ring  4. Figures  5. Levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage.two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; height:min(58vh, 420px); min-height:320px; }
+  .sim .stage .panel{ height:100%; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
+  @media (max-width:760px){ .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:340px 220px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 5</span></div>
+
+  <div class="series">The Missing Middle · page 5 of 8</div>
+  <h1>Dark matter and the first light</h1>
+  <p class="standfirst">If intermediate-mass black holes were common, they could matter on the largest scales: as the invisible mass holding galaxies together, as beacons lit up by dark matter, or as the first lamps that switched the Universe’s lights on. Each idea can be tested, and the tests have mostly said no. One more effect, the bending of light, offers a way to find them anyway.</p>
+  <div class="byline">From chapter 6 (sections 6.1, 6.2 and 6.4) of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. Could they be the dark matter?</option>
+      <option value="s2">2. Dark matter piled up around them</option>
+      <option value="s3">3. Switching on the lights</option>
+      <option value="s4">4. Bending light</option>
+      <option value="s5">5. Twenty years on</option>
+      <option value="s6">6. Check yourself</option>
+    </select></div>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. Could they be the dark matter?</h2>
+  <p>Stars in the outer parts of a spiral galaxy orbit as fast as those further in. For a circular orbit \(v^2 = GM/r\), so if \(v\) stays at about 220 km/s out to 50 kpc in the Milky Way, the mass inside must keep growing in proportion to \(r\): about \(6\times10^{11}\) solar masses inside 50 kpc, far more than the stars and gas we can see. Across the Universe, matter we cannot see outweighs ordinary matter by more than five to one. This is <b>dark matter</b>.</p>
+  <p>In 2006 there were two families of candidate. One is a new kind of particle, never yet detected, that feels gravity but almost nothing else (often called WIMPs, for weakly interacting massive particles). The other is ordinary-sized dark objects in galaxy halos, such as black holes (called MACHOs, for massive compact halo objects). Very massive stars, and the black holes they leave, were in fact first proposed with dark matter in mind.</p>
+  <p>Black holes of hundreds to thousands of solar masses, though, cannot hide quietly. Each one moving through a galaxy leaves a trail of effects that would be seen if there were enough of them:</p>
+  <ul>
+    <li><b>Heating the disc.</b> Each passage through the Galaxy’s disc gives nearby stars a gravitational kick, so old stars would be stirred up much more than young ones. The amount of stirring we see limits how many there can be.</li>
+    <li><b>Breaking up star clusters.</b> Close passes pump energy into loosely bound clusters until they fall apart. Clusters that have survived for billions of years limit how many heavy objects have passed by.</li>
+    <li><b>Sinking to the centre.</b> A heavy object moving through a sea of stars is slowed by the stars it pulls behind it (dynamical friction, page 7), so it spirals inwards. If the halo were made of intermediate-mass black holes, too much mass would have piled up in the Galaxy’s centre.</li>
+  </ul>
+  <p>Together these rule out intermediate-mass black holes as most of the dark matter.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why heavier objects are easier to rule out</summary>
+    <p>For a fixed total mass of dark matter, heavier objects are fewer, but each gravitational encounter they make is stronger. The disc stars’ velocity kick from one passage scales as \(\delta v \propto GM/bv\), and the number of passages scales as \(1/M\). Random kicks add in quadrature, so the total heating \(\sum\delta v^2 \propto (1/M)\times M^2 = M\): heating grows in proportion to the mass of each object. Dynamical friction is the same story; the drag on an object is proportional to its mass squared, so its sinking time falls as \(1/M\). Heavy halo objects betray themselves.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 6.1.1: IMBHs as dark matter</summary>
+    <p>About 30% of the density of the Universe is cold dark matter; MACHOs (including black holes) are the alternative to WIMPs, and compact VMOs were originally invoked to explain dark matter. If Population III formed before galaxies, their remnants would be spread throughout the Universe; if alongside galaxies, mainly in halos and clusters. Three dynamical constraints follow: (1) disc heating, once proposed to explain the thicker distribution of older disc stars but now attributed mainly to molecular clouds and spiral density waves, still gives an upper limit (equation 6.1); (2) tidal heating of star clusters by passing IMBHs gives a limit from cluster lifetimes; (3) dynamical friction would drag halo objects into the Galactic nucleus, and requiring the dragged mass (equation 6.2) to stay below the nucleus’s observed mass of \(3\times10^6\,M_\odot\) gives a much stronger limit (equation 6.3). The limit is softened if dynamical friction depletes the nuclear stars, or if black holes are ejected by gravitational slingshot, although a central binary would probably merge before a third body arrives.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. Dark matter piled up around them</h2>
+  <p>Suppose instead that dark matter is a particle. A black hole growing at the centre of a small dark-matter clump pulls the clump’s particles inwards, packing them into a dense cusp: a <b>minispike</b>. Some proposed dark-matter particles, such as the neutralino of supersymmetric theories with a mass of 100–1000 GeV, would occasionally meet and annihilate, turning their mass into gamma rays. The rate of meetings is proportional to the number density squared, \(n^2\), so a minispike could shine brightly even if the rest of the halo was faint.</p>
+  <p>The prediction in 2006 was striking: a population of gamma-ray point sources scattered around the Galaxy, all with identical spectra set by the particle’s mass, detectable by the GLAST satellite within its first year. Finding them would reveal both the black holes and the nature of dark matter at once.</p>
+
+  <figure>
+    <svg id="spike" viewBox="0 0 680 330" role="img" aria-label="Log-log graph of dark-matter density against radius. The halo profile flattens towards the centre; with a black hole, a steep spike rises inside the black hole's sphere of influence."></svg>
+    <figcaption>Dark-matter density around a small halo before and after a black hole grows at its centre (schematic, arbitrary units). The halo uses the dissertation’s equation 6.4; inside the black hole’s sphere of influence slow growth steepens it into a spike with \(\rho \propto r^{-7/3}\). Annihilation goes as \(\rho^2\), so almost all the gamma rays come from the spike.</figcaption>
+  </figure>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 6.1.2: dark matter detection</summary>
+    <p>With \(10^3\)–\(10^4\) IMBHs of \(10^2\)–\(10^3\,M_\odot\) in the Milky Way, most formed in protogalactic halos, dark matter accretion should have produced a minispike around each. Zhao and Silk model the original halo as (equation 6.4)</p>
+    <div class="eq">\( \rho(r) = \dfrac{\rho(r_c)}{\left[(r/8r_c)^{1/3} + \tfrac12\right]^{12}} \)</div>
+    <p>where \(r_c\) is the radius at which \(d\ln\rho/d\ln r = -2\). (Recomputed: the logarithmic slope is \(-4x/(x+\tfrac12)\) with \(x = (r/8r_c)^{1/3}\), which is \(-2\) at \(r = r_c\), flattens inwards and steepens towards \(-4\) outwards.) Neutralino annihilation would make the minispikes bright gamma-ray sources, roughly isotropic about the Galactic centre; Bertone and colleagues showed many would be detectable by GLAST in its first year, best in the outer halo where minispikes are undisturbed. Identical spectra would be a “smoking gun”, and under optimistic assumptions some unidentified EGRET sources might already be minispikes. The extragalactic background contribution is likewise enhanced by an order of magnitude. Neutrinos from minispikes may also be detectable.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Switching on the lights</h2>
+  <p>After the cosmic microwave background was released, about 380 000 years after the Big Bang, the gas filling the Universe was neutral hydrogen and helium. Today the gas between galaxies is almost entirely ionised. Something produced enough ultraviolet photons to knock the electron off nearly every hydrogen atom: this is <b>reionisation</b>.</p>
+  <p>Two pieces of evidence time it. Light from distant quasars passing through neutral hydrogen loses everything at the wavelength of the hydrogen Lyman-α line, redshifted to wherever the gas was; quasars beyond redshift 6 show this “Gunn–Peterson trough”, so reionisation was finishing around then. And the free electrons released scatter the microwave background, slightly polarising it; the strength of that scattering, the <b>Thomson optical depth</b> \(\tau\), measures how early the electrons appeared.</p>
+  <p>In 2006 the WMAP satellite’s measurement of \(\tau\) suggested that much of the ionising happened very early, around redshift 15, before many galaxies existed. One proposed source was <b>mini-quasars</b>: early intermediate-mass black holes accreting gas and pouring out ultraviolet and X-rays. But X-rays travel a long way and pile up into a background that is still with us; too many mini-quasars would have produced more soft X-ray background than we see. The dissertation concluded that early IMBHs cannot have grown much by accretion, or shone for long.</p>
+
+  <figure>
+    <svg id="reion" viewBox="0 0 680 230" role="img" aria-label="Timeline of redshift from 20 to 5. In 2006, ionisation was thought to begin early, around redshift 15. Today the Planck measurement places the midpoint near redshift 7.7, ending near 5.5 to 6."></svg>
+    <figcaption>When the Universe was reionised: the 2006 picture (an early epoch near \(z \approx 15\) as well as the end near \(z \approx 6\)) and today’s (a single, later process, half complete at \(z \approx 7.7\)). Ages are for a standard flat ΛCDM cosmology.</figcaption>
+  </figure>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> From \(\tau\) to a redshift</summary>
+    <p>The optical depth is the number of scatterings a microwave photon expects on its way to us:</p>
+    <div class="eq">\( \tau = \int n_e\,\sigma_T\,dl = \int_0^{z_{\text{re}}} \dfrac{n_{e,0}(1+z)^3\,\sigma_T\,c}{(1+z)\,H(z)}\,dz \)</div>
+    <p>with the electron density growing as \((1+z)^3\) into the past. For the Planck cosmology, and assuming the Universe was ionised all at once, \(\tau = 0.054\) corresponds to \(z_{\text{re}} \approx 7.7\); early WMAP values near 0.14–0.17 corresponded to redshifts 15–17. The same Thomson cross-section \(\sigma_T\) that sets the Eddington limit (page 3) sets this.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 6.2: early reionisation of the IGM</summary>
+    <p>The absence of strong Lyα absorption (the Gunn–Peterson trough) shows the IGM is highly ionised at \(z \lesssim 6\); quasar spectra mark a neutral-to-ionised transition near \(z \sim 6\), while WMAP’s large electron scattering optical depth implied significant ionisation near \(z \sim 15\). Pregalactic IMBHs forming mini-quasars were proposed to explain the early epoch, perhaps in a first phase from \(z \sim 15\) to 10 ended by ultraviolet photoionisation of minihalo gas, with a second phase seeded by heavier holes (\(\sim5\times10^3\,M_\odot\)). Salvaterra and colleagues showed the soft X-ray background would be overproduced: the number of ionising photons per hydrogen atom (equation 6.5) is limited to about 3 for sources accreting for 10 e-folding times at high redshift, and below one at \(z \sim 9\). If the unaccounted soft X-ray background is all from IMBHs, \(\rho_{\text{IMBH}} < 3.8\times10^4\,M_\odot\,\text{Mpc}^{-3}\) for \(z \gtrsim 6\), about 10% of today’s SMBH density. So IMBHs from the first stars had a short luminous phase and/or low accretion efficiency, and could not have grown appreciably in mass.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. Bending light</h2>
+  <p>Mass bends light. General relativity predicts that a ray passing a mass \(M\) at distance \(b\) is deflected by an angle \(4GM/c^2b\), twice what you would get by treating light as Newtonian particles; at the edge of the Sun this is 1.75 arcseconds, as Eddington’s 1919 eclipse expedition found. If a black hole lies exactly in front of a distant source, light passing all round it is bent towards us, and we see the source spread into an <b>Einstein ring</b> of angular radius</p>
+  <div class="eq">\( \theta_E = \sqrt{\dfrac{4GM}{c^2}\,\dfrac{D_{LS}}{D_LD_S}} \)</div>
+  <p>where \(D_L\), \(D_S\) and \(D_{LS}\) are the distances to the lens, to the source and between them. For 100 solar masses with \(D_LD_S/D_{LS} = 1\) Gpc, \(\theta_E\) is 0.03 milliarcseconds: a thousand times finer than Hubble can see. If the source is slightly off-centre, the ring breaks into two images, one brighter than the other, and their light takes slightly different times to reach us.</p>
+
+  <div class="sim" id="sim">
+    <div class="stage two">
+      <div class="panel"><canvas id="ring" aria-label="View of a distant galaxy lensed by a black hole, as seen by the chosen telescope"></canvas></div>
+      <div class="panel"><canvas id="scale" aria-label="The Einstein radius compared with the resolution of telescopes"></canvas></div>
+    </div>
+    <div class="readout" id="ro"></div>
+    <div class="sliders">
+      <div class="slider"><label>Lens mass <output id="oM"></output></label><input type="range" id="M" min="0" max="7" step="0.01" value="2.3"></div>
+      <div class="slider"><label>Distance factor \(D_LD_S/D_{LS}\) <output id="oD"></output></label><input type="range" id="D" min="-1" max="0.7" step="0.01" value="0"></div>
+      <div class="slider"><label>Source offset (× Einstein radius) <output id="oB"></output></label><input type="range" id="B" min="0" max="1.5" step="0.01" value="0.25"></div>
+    </div>
+    <div class="presets" id="pr"><span>Look with:</span></div>
+  </div>
+  <div class="try"><b>Try</b> “a perfect telescope” first, and slide the source offset from 0 to 1.5: the ring breaks into two arcs, then into one bright image and one faint one close to the lens. Now look with Hubble: everything collapses into one blur. Switch to the Event Horizon Telescope’s resolution, and find the smallest mass whose ring it could just resolve. <i>The lens is a point mass and the source a small, smooth galaxy core; distances are a single effective number, and the time delay ignores the lens’s own redshift.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Two images, their brightness, and the delay</summary>
+    <p>Measuring angles in units of \(\theta_E\), a source at angle \(\beta\) from the lens produces images at \(\theta\) satisfying the lens equation \(\beta = \theta - 1/\theta\), so</p>
+    <div class="eq">\( \theta_\pm = \tfrac12\left(\beta \pm \sqrt{\beta^2+4}\right), \qquad \mu_\pm = \dfrac{\beta^2+2}{2\beta\sqrt{\beta^2+4}} \pm \dfrac12 \)</div>
+    <p>Lensing conserves surface brightness, so the images are brighter because they are bigger: the magnification \(\mu\) is a stretch in area. The light paths differ in length and in how deep they dip into the lens’s gravitational well, giving a delay of</p>
+    <div class="eq">\( \Delta t = \dfrac{4GM}{c^3}\left[\dfrac{\beta\sqrt{\beta^2+4}}{2} + \ln\dfrac{\sqrt{\beta^2+4}+\beta}{\sqrt{\beta^2+4}-\beta}\right] \)</div>
+    <p>For \(M = 5.5\times10^4\,M_\odot\), \(4GM/c^3\) is 1.08 s: a lensed flash would arrive twice, under a second apart.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 6.4: gravitational lensing</summary>
+    <p>Equation 6.9: \( \theta_E \sim 0.03\,(M/100\,M_\odot)^{1/2}\,(D_LD_S/D_{LS}\ \text{Gpc}^{-1})^{-1/2} \) mas (recomputed: 0.029 mas). A radio interferometer with 0.04 mas resolution could resolve the ring for \(M \sim 200\,M_\odot\). Radio-loud quasar lens systems observed above 40 GHz avoid absorption by plasma along the line of sight, and simulations showed that Space VLBI such as the planned VSOP-2 (25 μas at 43 GHz) could detect intermediate-mass compact objects in quasar lenses, telling IMBHs (with a monopole- or dipole-like distortion of the quasar’s surface brightness) from dark-matter subhalos.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>Not the dark matter, except perhaps in a narrow window</h3>
+    <p>The question of whether black holes could be the dark matter came back to life after LIGO’s first detections, this time for <i>primordial</i> black holes formed in the first second rather than from stars. Microlensing, the dynamics of dwarf galaxies and wide binary stars, and the effect of accreting black holes on the microwave background have since closed most of the possible mass range. Bernard Carr, who supervised this dissertation, and Florian Kühnel concluded in 2021 that black holes could make up most of the dark matter only in two windows, \(10^{17}\)–\(10^{23}\) g and 10–100 solar masses, the second still debated. Intermediate-mass black holes, at hundreds of solar masses and up, are outside both.</p>
+
+    <h3>The minispikes did not shine</h3>
+    <p>GLAST launched in 2008 as the Fermi Gamma-ray Space Telescope. Even before then, Bringmann, Lavalle and Salati had shown that existing EGRET data already ruled out the most optimistic minispike scenarios, and that Fermi was unlikely to see them. No population of identical-spectrum gamma-ray sources has been confirmed, and no dark-matter particle has yet been detected directly or produced at the Large Hadron Collider.</p>
+
+    <h3>A later, gentler dawn</h3>
+    <p>The early reionisation epoch has gone. Planck’s 2018 measurement, \(\tau = 0.054 \pm 0.007\), places the midpoint of reionisation near redshift 7.7, comfortably within reach of ordinary star-forming galaxies, with no need for a mini-quasar era. JWST is now watching those galaxies directly, and also finding many faint, early active black holes whose share of the ionising photons is being debated.</p>
+
+    <h3>A black hole found by its echo</h3>
+    <p>Lensing did find a candidate, though not by imaging a ring. In 2021 James Paynter, Rachel Webster and Eric Thrane showed that the gamma-ray burst GRB 950830 arrived twice, the second flash an echo of the first a fraction of a second later. The delay implies a lens with \((1+z_l)M = 5.5^{+1.7}_{-0.9}\times10^4\) solar masses: an intermediate-mass black hole somewhere between us and the burst.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> Stars orbit a galaxy at a constant 220 km/s from 8 kpc out to 50 kpc. Calculate the mass inside each radius and explain what this implies. (1 kpc = \(3.09\times10^{19}\) m)</div>
+  <details class="ans"><summary>Answer</summary><p>\(M = v^2r/G\). At 8 kpc: \((2.2\times10^5)^2(2.47\times10^{20})/6.67\times10^{-11} = 1.8\times10^{41}\) kg \(= 9.0\times10^{10}\,M_\odot\). At 50 kpc: \(5.6\times10^{11}\,M_\odot\). The enclosed mass keeps rising in proportion to \(r\) where there is little visible matter: most of the mass is unseen.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Calculate the deflection of starlight grazing the Sun (\(R = 6.96\times10^8\) m) using \(\alpha = 4GM/c^2R\), in arcseconds.</div>
+  <details class="ans"><summary>Answer</summary><p>\(\alpha = 4(6.67\times10^{-11})(1.99\times10^{30})/((3.00\times10^8)^2\times6.96\times10^8) = 8.48\times10^{-6}\) rad \(\times\ 206\,265 = 1.75\) arcsec.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> Calculate the Einstein radius in microarcseconds of a 100 \(M_\odot\) black hole with \(D_LD_S/D_{LS} = 1\) Gpc (\(3.09\times10^{25}\) m). Could a telescope with 20 μas resolution resolve it?</div>
+  <details class="ans"><summary>Answer</summary><p>\(\theta_E = \sqrt{4GM/c^2D} = \sqrt{4(6.67\times10^{-11})(1.99\times10^{32})/((9.0\times10^{16})(3.09\times10^{25}))} = 1.38\times10^{-10}\) rad \(= 28.5\) μas. The ring’s diameter is 57 μas, so a 20 μas telescope could just resolve it, if the source were bright enough.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Annihilation rate is proportional to \(n^2\). By what factor does the gamma-ray output of a region rise if its dark-matter density increases 1000 times? Why does this make minispikes attractive targets?</div>
+  <details class="ans"><summary>Answer</summary><p>\(10^6\) per unit volume. A small region with an enormous density can outshine the whole of a much larger, diffuse halo, making a bright point source.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> A source lies at \(\beta = 0.5\,\theta_E\) behind a point lens. Find the image positions and the ratio of their brightnesses.</div>
+  <details class="ans"><summary>Answer</summary><p>\(\theta_\pm = \tfrac12(0.5 \pm \sqrt{4.25}) = +1.28\) and \(-0.78\ \theta_E\) (opposite side). \(\mu_\pm = 2.25/(2\times0.5\times2.06) \pm 0.5 = 1.09 \pm 0.5\): 1.59 and 0.59, a ratio of 2.7.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Using \(\theta_E \approx 0.03\,(M/100\,M_\odot)^{1/2}\) mas at 1 Gpc, find the mass whose Einstein ring is just resolved by a 0.04 mas interferometer, and by a 25 μas one.</div>
+  <details class="ans"><summary>Answer</summary><p>\(0.04 = 0.03\sqrt{M/100}\) gives \(M = 100\times(4/3)^2 \approx 180\,M_\odot\) (about 200, as the dissertation states). For 0.025 mas: \(M = 100\times(25/30)^2 \approx 70\,M_\odot\).</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 6.</li>
+    <li>B. Carr and F. Kühnel (2022), <a href="https://arxiv.org/abs/2110.02821">Primordial black holes as dark matter candidates</a>, <i>SciPost Physics Lecture Notes</i> 48; B. Carr, K. Kohri, Y. Sendouda and J. Yokoyama (2021), <a href="https://arxiv.org/abs/2002.12778">Constraints on primordial black holes</a>, <i>Reports on Progress in Physics</i> 84, 116902.</li>
+    <li>T. Bringmann, J. Lavalle and P. Salati (2009), <a href="https://arxiv.org/abs/0902.3665">Intermediate mass black holes and nearby dark matter point sources: a critical reassessment</a>, <i>Physical Review Letters</i> 103, 161301.</li>
+    <li>Planck Collaboration (2020), <a href="https://arxiv.org/abs/1807.06209">Planck 2018 results. VI. Cosmological parameters</a>, <i>Astronomy &amp; Astrophysics</i> 641, A6.</li>
+    <li>J. Paynter, R. Webster and E. Thrane (2021), <a href="https://www.nature.com/articles/s41550-021-01307-1">Evidence for an intermediate-mass black hole from a gravitationally lensed gamma-ray burst</a>, <i>Nature Astronomy</i> 5, 560.</li>
+  </ul>
+
+  <div class="nav"><a href="../weighing-the-invisible/">← Page 4: Weighing the invisible</a><span class="off">Page 6: Listening for them (coming) →</span></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+function fmtAng(muas){ return muas < 1000 ? (muas < 10 ? muas.toFixed(2) : muas.toFixed(1)) + " μas" : muas < 1e6 ? (muas / 1000).toPrecision(3) + " mas" : (muas / 1e6).toPrecision(3) + "″"; }
+
+/* ============================================================================
+   3. EINSTEIN RING (ray shooting through a point-mass lens)
+   θ_E² = 4GM/c² × D_LS/(D_L D_S); field of view ±2.6 θ_E; source = smooth core
+   (two Gaussians) at offset β; telescope blur applied as a Gaussian of FWHM
+   equal to the resolution, scaled to the field.
+============================================================================ */
+(function(){
+const G = 6.674e-11, c = 2.998e8, MS = 1.989e30, GPC = 3.086e25, RAD2MUAS = 206265e6, FOV = 2.6, N = 260;
+const TEL = [ ["a perfect telescope", 0], ["the Event Horizon Telescope (20 μas)", 20], ["planned VSOP-2 (25 μas)", 25], ["Hubble (50 mas)", 5e4], ["ground, no adaptive optics (0.8″)", 8e5] ];
+let res = 0, img = null;
+const off = document.createElement("canvas"); off.width = N; off.height = N; const oc = off.getContext("2d");
+function thetaE(){ const M = Math.pow(10, +$("M").value), D = Math.pow(10, +$("D").value); return Math.sqrt(4 * G * M * MS / (c * c * D * GPC)) * RAD2MUAS; }
+function render(){
+  const b0 = +$("B").value, im = oc.createImageData(N, N), s1 = 0.12, s2 = 0.04;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+    const x = (i + 0.5) / N * 2 * FOV - FOV, y = FOV - (j + 0.5) / N * 2 * FOV, r2 = x * x + y * y + 1e-9;
+    const bx = x - x / r2 - b0, by = y - y / r2, q = bx * bx + by * by;
+    const I = 0.75 * Math.exp(-q / (2 * s1 * s1)) + 0.9 * Math.exp(-q / (2 * s2 * s2));
+    const k = 4 * (j * N + i), v = Math.min(1, I);
+    im.data[k] = 255 * Math.min(1, v * 1.05); im.data[k + 1] = 235 * v; im.data[k + 2] = 200 * v * v; im.data[k + 3] = 255;
+  }
+  oc.putImageData(im, 0, 0);
+}
+function draw(){
+  const tE = thetaE(), M = Math.pow(10, +$("M").value), D = Math.pow(10, +$("D").value), b0 = +$("B").value;
+  $("oM").textContent = M < 1e4 ? Math.round(M).toLocaleString("en-GB") + " M☉" : M.toExponential(1).replace("e+", "×10^") + " M☉";
+  $("oD").textContent = (D < 1 ? (D * 1000).toFixed(0) + " Mpc" : D.toFixed(2) + " Gpc"); $("oB").textContent = b0.toFixed(2);
+  // ring panel
+  const cv = $("ring"), [w, h, d] = fit(cv), cx = cv.getContext("2d"); cx.setTransform(d, 0, 0, d, 0, 0);
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, w, h); const S = Math.min(w, h), ox = (w - S) / 2, oy = (h - S) / 2;
+  const blurPx = res > 0 ? res / tE / (2 * FOV) * S / 2.355 : 0;
+  if (blurPx > S * 3){
+    cx.fillStyle = "rgba(255,235,200,0.06)"; cx.fillRect(ox, oy, S, S);
+    cx.fillStyle = "#ffb066"; cx.font = "12px Inter, system-ui, sans-serif"; cx.textAlign = "center";
+    cx.fillText("this whole view is far smaller than", w / 2, h / 2 - 8); cx.fillText(`one resolution element (${fmtAng(res)})`, w / 2, h / 2 + 10);
+  } else {
+    cx.filter = blurPx > 0.3 ? `blur(${blurPx.toFixed(1)}px)` : "none"; cx.imageSmoothingEnabled = true; cx.drawImage(off, ox, oy, S, S); cx.filter = "none";
+  }
+  // overlay: Einstein radius and lens
+  cx.strokeStyle = "rgba(124,255,178,0.45)"; cx.setLineDash([4, 5]); cx.beginPath(); cx.arc(w / 2, h / 2, S / (2 * FOV), 0, 7); cx.stroke(); cx.setLineDash([]);
+  cx.fillStyle = "#7cffb2"; cx.beginPath(); cx.arc(w / 2, h / 2, 2.5, 0, 7); cx.fill();
+  cx.font = "11px Inter, system-ui, sans-serif"; cx.textAlign = "left"; cx.fillStyle = "#8a93a6";
+  cx.fillText(`field of view ${fmtAng(2 * FOV * tE)} across · dashed circle: Einstein radius`, 8, 16);
+  // scale panel: log axis of angle, θE vs telescopes
+  const cs = $("scale"), [w2, h2, d2] = fit(cs), sx = cs.getContext("2d"); sx.setTransform(d2, 0, 0, d2, 0, 0); sx.clearRect(0, 0, w2, h2);
+  const L0 = 16, pw = w2 - 32, lo = -1, hi = 7, X = a => L0 + (Math.log10(a) - lo) / (hi - lo) * pw;
+  sx.font = "11px Inter, system-ui, sans-serif"; sx.fillStyle = "#8a93a6"; sx.textAlign = "left"; sx.fillText("angle (log scale)", L0, 18);
+  const ya = h2 * 0.42; sx.strokeStyle = "#3a4560"; sx.beginPath(); sx.moveTo(L0, ya); sx.lineTo(L0 + pw, ya); sx.stroke();
+  [[1, "1 μas"], [1e3, "1 mas"], [1e6, "1″"]].forEach(([a, t]) => { const x = X(a); sx.beginPath(); sx.moveTo(x, ya - 5); sx.lineTo(x, ya + 5); sx.stroke(); sx.textAlign = "center"; sx.fillText(t, x, ya + 18); });
+  TEL.slice(1).forEach(([n, r], k) => { const x = X(r), yy = ya - 16 - (k % 2) * 14; sx.fillStyle = r === res ? "#ffd27a" : "#9fd0ff"; sx.beginPath(); sx.arc(x, ya, 4, 0, 7); sx.fill(); sx.textAlign = "center"; sx.fillText(n.split(" (")[0].replace("the ", "").replace("ground, no adaptive optics", "ground"), x, yy); });
+  const xe = X(2 * tE); sx.fillStyle = "#7cffb2"; sx.beginPath(); sx.moveTo(xe, ya + 26); sx.lineTo(xe - 6, ya + 38); sx.lineTo(xe + 6, ya + 38); sx.fill(); sx.textAlign = "center"; sx.fillText(`ring diameter ${fmtAng(2 * tE)}`, Math.min(Math.max(xe, L0 + 60), L0 + pw - 60), ya + 54);
+  // images and delay
+  const s = Math.sqrt(b0 * b0 + 4), tp = 0.5 * (b0 + s), tm = 0.5 * (b0 - s);
+  const mus = b0 > 0.005 ? [(b0 * b0 + 2) / (2 * b0 * s) + 0.5, (b0 * b0 + 2) / (2 * b0 * s) - 0.5] : null;
+  const dt = 4 * G * M * MS / (c * c * c) * (0.5 * b0 * s + Math.log((s + b0) / (s - b0)));
+  const fmtT = t => t < 1e-3 ? (t * 1e6).toFixed(1) + " μs" : t < 1 ? (t * 1e3).toFixed(1) + " ms" : t < 3600 ? t.toFixed(2) + " s" : t < 86400 * 2 ? (t / 3600).toFixed(1) + " h" : (t / 86400).toFixed(1) + " days";
+  sx.textAlign = "left"; sx.fillStyle = "#cdd3df"; let yy = ya + 84;
+  [`Einstein radius ${fmtAng(tE)}`, mus ? `images at +${tp.toFixed(2)} and ${tm.toFixed(2)} Einstein radii` : "a complete ring", mus ? `brightness ratio ${(mus[0] / mus[1]).toFixed(2)} : 1` : "", mus ? `light delay between images ${fmtT(dt)}` : ""]
+    .forEach(t => { if (t){ sx.fillText(t, L0, yy); yy += 18; } });
+  const resolved = res === 0 || 2 * tE > res;
+  $("ro").innerHTML = [`telescope resolution <span class="val">${res ? fmtAng(res) : "perfect"}</span>`, `ring <span class="${resolved ? "good" : "warn"}">${resolved ? "resolved" : "not resolved"}</span>`, mus ? `second image arrives <span class="val">${fmtT(dt)}</span> later` : "source exactly behind"].map(t => `<span class="item">${t}</span>`).join("");
+}
+function update(){ render(); draw(); }
+const P = $("pr"); TEL.forEach(([n, r]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n; b.onclick = () => { res = r; draw(); }; P.appendChild(b); });
+$("M").oninput = draw; $("D").oninput = draw; $("B").oninput = update; window.addEventListener("resize", draw); update();
+})();
+
+/* ============================================================================
+   4. FIGURES: minispike profile and reionisation timeline
+============================================================================ */
+(function(){
+// Minispike: halo ρ ∝ [(r/8)^(1/3) + 1/2]^-12 (r in units of r_c); spike inside r_h = 0.02 r_c with slope −7/3,
+// joined continuously, cut off at r_min = 1e-5 r_c (annihilation plateau, schematic).
+const svg = $("spike"), W = 680, H = 330, L0 = 70, R0 = 20, T0 = 20, B0 = 50, pw = W - L0 - R0, ph = H - T0 - B0;
+const xmin = -5, xmax = 2, ymin = -4, ymax = 12, X = lr => L0 + (lr - xmin) / (xmax - xmin) * pw, Y = ly => T0 + (ymax - ly) / (ymax - ymin) * ph;
+const halo = r => -12 * Math.log10(Math.pow(r / 8, 1 / 3) + 0.5) + 12 * Math.log10(1.5) * 0;   // log ρ/ρ(r_c) + const
+const rh = 0.02, lh = halo(rh), rp = 2e-5, lp = lh - 7 / 3 * Math.log10(rp / rh);
+let o = "";
+for (let lx = xmin; lx <= xmax; lx++){ o += `<line x1="${X(lx)}" y1="${T0}" x2="${X(lx)}" y2="${T0 + ph}" stroke="rgba(255,255,255,0.07)"/><text x="${X(lx)}" y="${T0 + ph + 16}" fill="#8a93a6" font-size="11" text-anchor="middle">10${String(lx).replace("-", "⁻").replace(/\d/g, ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch])}</text>`; }
+let p1 = "", p2 = "";
+for (let k = 0; k <= 280; k++){ const lr = xmin + (xmax - xmin) * k / 280, r = Math.pow(10, lr);
+  const lh0 = halo(r); p1 += (k ? "L" : "M") + X(lr).toFixed(1) + "," + Y(lh0).toFixed(1);
+  const ls = r < rp ? lp : r < rh ? lh - 7 / 3 * Math.log10(r / rh) : lh0; p2 += (k ? "L" : "M") + X(lr).toFixed(1) + "," + Y(ls).toFixed(1); }
+o += `<rect x="${L0}" y="${T0}" width="${X(Math.log10(rh)) - L0}" height="${ph}" fill="rgba(255,210,122,0.05)"/>`;
+o += `<path d="${p2}" fill="none" stroke="#ffd27a" stroke-width="2.5"/><path d="${p1}" fill="none" stroke="#9fd0ff" stroke-width="2" stroke-dasharray="6 4"/>`;
+o += `<text x="${X(Math.log10(rh)) - 6}" y="${T0 + 16}" fill="#ffd27a" font-size="11" text-anchor="end">black hole’s sphere of influence</text>`;
+o += `<text x="${X(-1.2)}" y="${Y(halo(0.06)) + 22}" fill="#9fd0ff" font-size="12">halo before (equation 6.4)</text>`;
+o += `<text x="${X(-4.9)}" y="${Y(lp) + 18}" fill="#ffd27a" font-size="12">minispike, ρ ∝ r⁻⁷ᐟ³</text>`;
+o += `<text x="${X(-4.9)}" y="${Y(lp) + 34}" fill="#8a93a6" font-size="11">(flattened at the centre by annihilation)</text>`;
+o += `<text x="${L0 + pw / 2}" y="${H - 8}" fill="#8a93a6" font-size="12" text-anchor="middle">distance from the centre (in units of r꜀, log scale)</text>`;
+o += `<text transform="translate(18 ${T0 + ph / 2}) rotate(-90)" fill="#8a93a6" font-size="12" text-anchor="middle">dark-matter density (log scale)</text>`;
+svg.innerHTML = o;
+
+// Reionisation timeline (redshift axis, age labels)
+const sv = $("reion"), W2 = 680, Lx = 40, pw2 = 600, zx = z => Lx + (20 - z) / (20 - 5) * pw2;
+const H0 = 67.7, Om = 0.31, OL = 0.69, tH = 977.8 / H0 * 1000, age = z => 2 / (3 * Math.sqrt(OL)) * tH * Math.asinh(Math.sqrt(OL / Om) * Math.pow(1 + z, -1.5));
+let q = `<line x1="${Lx}" y1="190" x2="${Lx + pw2}" y2="190" stroke="#3a4560"/>`;
+[20, 15, 12, 10, 8, 6].forEach(z => { q += `<line x1="${zx(z)}" y1="186" x2="${zx(z)}" y2="194" stroke="#3a4560"/><text x="${zx(z)}" y="208" fill="#8a93a6" font-size="11" text-anchor="middle">z = ${z}</text><text x="${zx(z)}" y="222" fill="#5d6a85" font-size="10" text-anchor="middle">${Math.round(age(z))} Myr</text>`; });
+const band = (y, z1, z2, col, label) => `<rect x="${zx(z1)}" y="${y}" width="${zx(z2) - zx(z1)}" height="26" rx="5" fill="${col}"/><text x="${(zx(z1) + zx(z2)) / 2}" y="${y + 17}" fill="#0b0f1c" font-size="11" text-anchor="middle">${label}</text>`;
+q += `<text x="${Lx}" y="28" fill="#cdd3df" font-size="12">2006</text>`;
+q += band(36, 17, 10, "rgba(255,176,102,0.85)", "early ionising era (mini-quasars?)") + band(36, 7, 5.8, "rgba(255,210,122,0.85)", "end");
+q += `<text x="${Lx}" y="98" fill="#cdd3df" font-size="12">today</text>`;
+q += band(106, 10.5, 5.5, "rgba(124,255,178,0.75)", "reionisation by early galaxies");
+q += `<line x1="${zx(7.7)}" y1="100" x2="${zx(7.7)}" y2="140" stroke="#fff" stroke-width="1.5"/><text x="${zx(7.7)}" y="156" fill="#fff" font-size="11" text-anchor="middle">half ionised, z ≈ 7.7 (Planck 2018)</text>`;
+sv.innerHTML = q;
+})();
+
+/* ============================================================================
+   5. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>
