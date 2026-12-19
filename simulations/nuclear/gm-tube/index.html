@@ -188,7 +188,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 const S=[
 {t:'The tube',c:0,h:`<p>A metal cylinder, the <b>cathode</b>, is connected to 0 V. A thin wire along its axis, the <b>anode</b>, is held at about +400 V through a large resistor.</p><p>Inside is a noble gas such as neon or argon at low pressure, with a little halogen gas (bromine or chlorine). One end has a very thin mica <b>window</b> so that α and β particles can get in.</p><p class="key">Nothing conducts: the gas is an insulator until something ionises it.</p>`},
 {t:'The electric field',c:0,h:`<p>The field between a wire and a cylinder is radial, and it is far stronger close to the thin wire:</p><p class="key">E = V / (r ln(b/a))</p><p>For a 0.05 mm wire inside a 10 mm tube at 400 V, E is about 1.5 × 10⁶ V m⁻¹ at the wire but only 7.5 × 10³ V m⁻¹ at the wall: 200 times weaker. The end-on view shows this. Everything that follows depends on that strong field near the wire.</p>`},
-{t:'Radiation gets in',c:0,h:`<p>Choose α, β or γ and fire. Each particle ionises gas atoms along its path, leaving <b>ion pairs</b>: a free electron (blue) and a positive ion (orange).</p><p>α ionises strongly, so it leaves many pairs in a short track. β leaves a few pairs spread along a longer track.</p><p>γ is weakly ionising and mostly passes straight through. Occasionally it knocks an electron out of the metal wall. A GM tube detects only about 1 in 100 γ photons; here it is about 1 in 4 so that you see it happen.</p>`},
+{t:'Radiation gets in',c:0,h:`<p>Choose α, β or γ and fire. Each particle ionises gas atoms along its path, leaving <b>ion pairs</b>: a free electron (blue) and a positive ion (orange).</p><p>Particles come through the window at all sorts of angles. α ionises strongly, so it leaves many pairs close together along a straight track; in the low-pressure gas it can travel several centimetres. β leaves a few pairs spread along a longer, less straight track.</p><p>γ is weakly ionising and mostly passes straight through. Occasionally it knocks an electron out of the metal wall. A GM tube detects only about 1 in 100 γ photons; here it is about 1 in 4 so that you see it happen.</p>`},
 {t:'Drift',c:0,h:`<p>The field pulls the electrons towards the anode wire and pushes the positive ions towards the wall.</p><p class="key">The light electrons move fast; the heavy ions crawl, about 1000 times slower.</p><p>Here the ions are slowed only about 10 times, so you can watch both. Look at the trace below the tube: a handful of electrons arriving at the wire gives a pulse far too small to count.</p>`},
 {t:'The avalanche',c:1,h:`<p>Close to the wire the field is so strong that an electron gains enough kinetic energy between collisions to ionise another atom. Now there are two electrons, then four, then eight.</p><p class="key">One electron becomes millions within a fraction of a millimetre of the wire.</p><p>This is called a Townsend avalanche. Fire a particle and watch the avalanche build where each electron reaches the wire.</p>`},
 {t:'The discharge spreads',c:1,h:`<p>Excited atoms in the avalanche emit ultraviolet photons (violet). These ionise atoms further along the wire and start new avalanches, until the whole length of the wire is discharging.</p><p class="key">So one ion pair or a thousand gives the same size pulse.</p><p>A GM tube counts particles. It cannot tell you their energy, or whether they were α, β or γ. Try each one and compare the trace, then press Source on and watch the counter.</p>`},
@@ -231,8 +231,11 @@ $('quench').onchange=e=>st.quench=e.target.checked;
 function clearAll(){st.mode='idle';st.t=0;st.pulse=0;st.e=[];st.ions=[];st.ph=[];st.tr=[];st.sig=0;st.hist=[];st.n=0;st.up=false;$('count').textContent='Counts: 0'}
 function pair(u,r){st.e.push({u,r});st.ions.push({u,r})}
 function fire(p){
-  if(p==='a'){const r=(Math.random()-.5)*.6,L=.13;st.tr.push({p,u0:0,r0:r,u1:L,r1:r,life:90});for(let k=0;k<26;k++)pair(Math.random()*L,r+(Math.random()-.5)*.04)}
-  if(p==='b'){const r0=(Math.random()-.5)*.8,ang=(Math.random()-.5)*1.2,L=.55,u1=L*Math.cos(ang)*.9,r1=Math.max(-.95,Math.min(.95,r0+L*Math.sin(ang)));st.tr.push({p,u0:0,r0,u1,r1,life:90});for(let k=0;k<6;k++){const f=Math.random();pair(u1*f,r0+(r1-r0)*f)}}
+  // α and β enter through the window at a range of angles and travel in straight lines (β gets a kink)
+  // until they stop or reach the wall. k converts along-tube distance to radial distance on screen.
+  const track=(r0,ang,L)=>{const k=st.k||2.5,t=Math.tan(ang);let u1=L*Math.cos(ang),r1=r0+u1*k*t;if(Math.abs(r1)>.96){r1=.96*Math.sign(r1);u1=(r1-r0)/(k*t)}return[u1,r1]};
+  if(p==='a'){const r0=(Math.random()-.5)*.9,ang=(Math.random()-.5)*1.1,[u1,r1]=track(r0,ang,.32+Math.random()*.1);st.tr.push({p,u0:0,r0,u1,r1,life:90});for(let k=0;k<26;k++){const f=Math.random();pair(u1*f,r0+(r1-r0)*f+(Math.random()-.5)*.03)}}
+  if(p==='b'){const r0=(Math.random()-.5)*.9,ang=(Math.random()-.5)*1.3,[u1,r1]=track(r0,ang,.6);st.tr.push({p,u0:0,r0,u1,r1,life:90});for(let k=0;k<6;k++){const f=Math.random();pair(u1*f,r0+(r1-r0)*f)}}
   if(p==='g'){const u=.15+Math.random()*.75;const hit=Math.random()<.25;st.tr.push({p,u0:u,r0:1.3,u1:u+.05,r1:-1.3,life:90,hit});if(hit){const s=Math.random()<.5?1:-1;st.e.push({u,r:.97*s});st.flash=20}}
 }
 
@@ -263,7 +266,7 @@ function step(){
   st.ph=st.ph.filter(p=>{p.u+=p.v*s;p.life-=s;if(p.u<0||p.u>1)return false;if(p.life<=0){if(ok(p.u))st.e.push({u:p.u,r:(Math.random()<.5?1:-1)*.11});return false}return true});
   st.tr.forEach(t=>t.life-=s);st.tr=st.tr.filter(t=>t.life>0);
   st.sig=st.sig*Math.pow(.93,s)+cur*.3;
-  if(st.t>0){st.t-=s;if(st.t<=0){if(st.mode==='dis'){st.mode='dead';st.t=120}else st.mode='idle'}}if(born&&st.mode==='idle'){st.mode='dis';st.t=45;st.n++;st.pulse=30;$('count').textContent='Counts: '+st.n;if(i>=6)click()}if(st.pulse>0)st.pulse-=s;
+  if(st.t>0){st.t-=s;if(st.t<=0){if(st.mode==='dis'){st.mode='dead';st.t=60}else st.mode='idle'}}if(born&&st.mode==='idle'){st.mode='dis';st.t=30;st.n++;st.pulse=30;$('count').textContent='Counts: '+st.n;if(i>=6)click()}if(st.pulse>0)st.pulse-=s;
   st.hist.push(st.sig);if(st.hist.length>320)st.hist.shift();
   if(st.flash>0)st.flash-=s;
 }
@@ -273,7 +276,7 @@ function size(){DPR=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.wi
 new ResizeObserver(size).observe(cv);
 function draw(){
   const i=st.i,scopeH=i>=3?Math.min(90,H*.22):0,x0=W*.08,x1=W*(i===1?.66:.9),cy=(H-scopeH)*.5+(i>=2?24:0),R=(H-scopeH)*(i>=2?.3:.34);
-  const X=u=>x0+u*(x1-x0),Y=r=>cy-r*R;
+  const X=u=>x0+u*(x1-x0),Y=r=>cy-r*R;st.k=(x1-x0)/R;
   cx.clearRect(0,0,W,H);cx.fillStyle='#0b111c';cx.fillRect(0,0,W,H);
   // gas
   cx.fillStyle='#121b2b';cx.fillRect(x0,Y(1),x1-x0,2*R);
@@ -288,7 +291,7 @@ function draw(){
   // sheath glow
   if(i>=6){for(let b=0;b<NB;b++)if(sheath[b]>0){cx.fillStyle=`rgba(255,138,61,${Math.min(.35,sheath[b]*.03)})`;cx.fillRect(X(b/NB),cy-R*.3,(x1-x0)/NB,R*.6)}}
   // tracks
-  for(const t of st.tr){const a=Math.min(1,t.life/40);cx.strokeStyle=t.p==='g'?`rgba(140,255,170,${a})`:`rgba(255,240,160,${a})`;cx.lineWidth=t.p==='a'?4:2;cx.setLineDash(t.p==='g'?[6,5]:[]);cx.beginPath();cx.moveTo(t.p==='g'?X(t.u0):X(t.u0)-40,Y(t.r0));cx.lineTo(X(t.u1),Y(t.r1));cx.stroke();cx.setLineDash([])}
+  for(const t of st.tr){const a=Math.min(1,t.life/40);cx.strokeStyle=t.p==='g'?`rgba(140,255,170,${a})`:`rgba(255,240,160,${a})`;cx.lineWidth=t.p==='a'?4:2;cx.setLineDash(t.p==='g'?[6,5]:[]);const dx=X(t.u1)-X(t.u0),dy=Y(t.r1)-Y(t.r0),dl=Math.hypot(dx,dy)||1,lead=t.p==='g'?0:40;cx.beginPath();cx.moveTo(X(t.u0)-lead*dx/dl,Y(t.r0)-lead*dy/dl);cx.lineTo(X(t.u1),Y(t.r1));cx.stroke();cx.setLineDash([])}
   if(st.flash>0){cx.fillStyle=`rgba(140,255,170,${st.flash/20})`;cx.beginPath();cx.arc(X(st.tr.at(-1)?.u0||.5),Y(1),8,0,7);cx.fill();cx.beginPath();cx.arc(X(st.tr.at(-1)?.u0||.5),Y(-1),8,0,7);cx.fill()}
   // particles
   cx.fillStyle='#ff8a3d';for(const o of st.ions)cx.fillRect(X(o.u)-1.5,Y(o.r)-1.5,3,3);
