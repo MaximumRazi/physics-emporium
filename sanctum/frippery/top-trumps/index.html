@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <title>Mr Hassan's Physicist Top Trumps</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
 
   <style>
     :root{
@@ -277,18 +280,6 @@
     .cpu-partial .era,
     .cpu-partial .bio{ filter: blur(8px); opacity:0.25; user-select:none; }
 
-    .cpu-hidden-all .portrait img{ filter: blur(10px); opacity:0.20; }
-    .cpu-hidden-all .portrait{ background: radial-gradient(circle at 30% 30%, #1f2a44, #0f1020); }
-    .cpu-hidden-all .title,
-    .cpu-hidden-all .role,
-    .cpu-hidden-all .era,
-    .cpu-hidden-all .bio,
-    .cpu-hidden-all .val{
-      filter: blur(8px);
-      opacity:0.15;
-      user-select:none;
-    }
-
     .card-foot{
       position:relative; z-index:1;
       border-top:1px solid rgba(255,255,255,0.07);
@@ -393,13 +384,53 @@
     /* ===== Round effects ===== */
     .board{ perspective: 1400px; }
 
-    /* CPU card turns over when it is revealed */
-    @keyframes flipIn{
-      0%  { transform: rotateY(-88deg) scale(0.96); filter: brightness(2.2); }
-      60% { transform: rotateY(8deg) scale(1.02);   filter: brightness(1.3); }
-      100%{ transform: rotateY(0) scale(1);          filter: none; }
+    /* ===== Card back ===== */
+    .card-back{
+      position:absolute; inset:0; z-index:6; border-radius:18px; overflow:hidden;
+      display:none; padding:12px;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(103,183,255,0.22), transparent 55%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(103,183,255,0.07) 0 1px, transparent 1px 22px),
+        repeating-linear-gradient(45deg, rgba(255,210,125,0.05) 0 1px, transparent 1px 14px),
+        repeating-linear-gradient(-45deg, rgba(255,210,125,0.05) 0 1px, transparent 1px 14px),
+        linear-gradient(160deg, #0d1330, #070a1a 60%, #0b0f26);
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.7);
     }
-    .flip-in{ animation: flipIn 0.55s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 50%; }
+    .card.show-back .card-back{ display:block; }
+    .cb-frame{
+      position:relative; height:100%; border-radius:12px;
+      border:2px solid rgba(255,210,125,0.55);
+      outline:1px solid rgba(103,183,255,0.35); outline-offset:-7px;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+      padding:16px 10px;
+    }
+    .cb-corner{ position:absolute; font-size:1.1rem; color:rgba(255,210,125,0.75); text-shadow:0 0 8px rgba(255,210,125,0.6); }
+    .cb-corner.tl{ top:8px; left:10px; } .cb-corner.tr{ top:8px; right:10px; }
+    .cb-corner.bl{ bottom:8px; left:10px; } .cb-corner.br{ bottom:8px; right:10px; }
+    .cb-title, .cb-sub{
+      font-family: Cinzel, Georgia, serif; text-align:center; line-height:1.1;
+      color:#ffe3a6; text-shadow: 0 0 10px rgba(255,210,125,0.45);
+    }
+    .cb-title{ font-size:0.8rem; letter-spacing:0.22em; font-weight:700; }
+    .cb-sub{ font-size:1.15rem; letter-spacing:0.08em; font-weight:900; }
+    .cb-art{
+      width:min(62%, 230px); aspect-ratio: 4 / 5;
+      border-radius: 50% 50% 14px 14px / 34% 34% 14px 14px;     /* arched window */
+      overflow:hidden; border:2px solid rgba(255,210,125,0.7);
+      box-shadow: 0 0 0 4px rgba(7,10,26,0.9), 0 0 0 5px rgba(103,183,255,0.45), 0 0 30px rgba(103,183,255,0.45);
+    }
+    .cb-art img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .cb-foot{ font-size:0.62rem; letter-spacing:0.3em; text-transform:uppercase; color:rgba(183,220,255,0.75); font-weight:800; }
+
+    /* Two-stage flip: the card turns edge-on, the face changes, it turns back */
+    @keyframes flipOut{ from{ rotate: y 0deg; } to{ rotate: y 90deg; } }
+    @keyframes flipIn{
+      0%  { rotate: y -90deg; filter: brightness(2); }
+      70% { rotate: y 8deg; }
+      100%{ rotate: y 0deg; filter:none; }
+    }
+    .flip-out{ animation: flipOut 0.2s ease-in forwards; }
+    .flip-in{ animation: flipIn 0.38s cubic-bezier(.2,.8,.2,1); }
 
     /* The chosen category on both cards */
     @keyframes rowSweep{
@@ -437,6 +468,8 @@
     /* Deck counters bump when captured cards land */
     @keyframes bump{ 0%{transform:scale(1)} 40%{transform:scale(1.35)} 100%{transform:scale(1)} }
     .strip span.bump{ animation: bump 0.35s ease-out; border-color: rgba(124,255,178,0.7); }
+    #phoneBar span.bump{ animation: bump 0.35s ease-out; }
+    #phoneBar span.bump-cpu{ animation: bump 0.35s ease-out; }
     .strip span.bump-cpu{ animation: bump 0.35s ease-out; border-color: rgba(255,107,138,0.7); }
 
     /* Screen shake for big wins */
@@ -500,6 +533,53 @@
     }
 
     @media (max-width: 900px){ .board{ grid-template-columns: 1fr; } }
+
+    /* ===== Phone: you hold your own card; the opponent's card drops in over the top when revealed ===== */
+    #phoneBar{ display:none; }
+    @media (max-width: 700px){
+      body{ align-items:flex-start; }
+      .game{ padding:12px 12px 92px; border-radius:0; gap:10px; }
+      .header h1{ font-size:1.15rem; }
+      .back-pill{ margin-bottom:4px; }
+      .controls{ gap:6px; width:100%; }
+      .controls select{ flex:1 1 46%; min-width:0; font-size:0.75rem; padding:6px 8px; }
+      #roundLabel{ display:none; }
+      .strip{ display:none; }                      /* counts live in the bottom bar */
+      .card{ padding:12px 12px 10px; }
+      .row{ padding:8px 10px; font-size:0.9rem; }
+
+      /* Opponent card: parked above the screen, slides down when it is shown */
+      /* perspective on an ancestor would trap the fixed card inside the board */
+      .board{ perspective:none; }
+      #cpuCard{
+        position:fixed; top:8px; left:3vw; right:3vw; z-index:30;
+        translate: 0 -130%; transition: translate 0.35s cubic-bezier(.2,.8,.2,1);
+        box-shadow: 0 18px 50px rgba(0,0,0,0.85), 0 0 0 1px rgba(103,183,255,0.35);
+      }
+      body.cpu-out #cpuCard{ translate: 0 0; }
+      #cpuCard .bio, #cpuCard .info-row, #cpuCard .card-foot, #cpuCard .role{ display:none; }
+      #cpuCard .portrait{ width:56px; height:56px; border-radius:12px; }
+      #cpuCard .cats{ margin-top:8px; gap:4px; }
+      #cpuCard .row{ padding:5px 10px; font-size:0.82rem; }
+      #cpuCard .cb-art{ width:30%; }
+      #cpuCard .cb-frame{ flex-direction:row; gap:14px; }
+
+      .pace{ display:none; }                       /* replaced by the bottom bar */
+      .mid{ gap:10px; }
+
+      #phoneBar{
+        display:flex; position:fixed; left:0; right:0; bottom:0; z-index:35;
+        align-items:center; gap:10px; padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+        background: rgba(6,8,22,0.96); border-top:1px solid rgba(103,183,255,0.25);
+        box-shadow: 0 -10px 30px rgba(0,0,0,0.6);
+      }
+      #phoneBar .counts{ display:flex; flex-direction:column; gap:2px; font-size:0.78rem; font-weight:900; min-width:74px; }
+      #phoneBar .counts span{ display:inline-block; }
+      #mbYou{ color: var(--accent2); } #mbCpu{ color: var(--danger); }
+      #mbStatus{ flex:1; font-size:0.82rem; font-weight:800; line-height:1.2; opacity:0.9; }
+      #mbNext{ padding:10px 16px; }
+      #bigBanner{ top:74%; }
+    }
   </style>
 </head>
 
@@ -541,6 +621,18 @@
   <div class="board">
     <!-- PLAYER -->
     <div class="card" id="playerCard">
+      <div class="card-back" aria-hidden="true">
+        <div class="cb-frame">
+          <span class="cb-corner tl">⚛</span><span class="cb-corner tr">⚛</span>
+          <span class="cb-corner bl">⚛</span><span class="cb-corner br">⚛</span>
+          <div class="cb-art"><img src="assets/card-back-wizard.webp" alt=""></div>
+          <div>
+            <div class="cb-title">MR HASSAN’S</div>
+            <div class="cb-sub">PHYSICS EMPORIUM</div>
+            <div class="cb-foot" style="text-align:center;margin-top:6px">Physicist Top Trumps</div>
+          </div>
+        </div>
+      </div>
       <div class="card-top">
         <div class="portrait" id="pPortrait"></div>
         <div class="meta">
@@ -601,6 +693,18 @@
 
     <!-- CPU -->
     <div class="card" id="cpuCard">
+      <div class="card-back" aria-hidden="true">
+        <div class="cb-frame">
+          <span class="cb-corner tl">⚛</span><span class="cb-corner tr">⚛</span>
+          <span class="cb-corner bl">⚛</span><span class="cb-corner br">⚛</span>
+          <div class="cb-art"><img src="assets/card-back-wizard.webp" alt=""></div>
+          <div>
+            <div class="cb-title">MR HASSAN’S</div>
+            <div class="cb-sub">PHYSICS EMPORIUM</div>
+            <div class="cb-foot" style="text-align:center;margin-top:6px">Physicist Top Trumps</div>
+          </div>
+        </div>
+      </div>
       <div class="card-top">
         <div class="portrait" id="cPortrait"></div>
         <div class="meta">
@@ -628,6 +732,13 @@
   </div>
 </div>
 
+<!-- Phone only: counts, status and Next round, always within thumb reach -->
+<div id="phoneBar">
+  <div class="counts"><span id="mbYou">You 16</span><span id="mbCpu">CPU 16</span></div>
+  <div id="mbStatus">Choose a category</div>
+  <button id="mbNext" class="btn" disabled>Next</button>
+</div>
+
 <!-- Effects layer: particles, flying cards, banner -->
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="bigBanner" aria-hidden="true"><div class="b1"></div><div class="b2"></div></div>
@@ -651,6 +762,10 @@
   // Respect the operating system's "reduce motion" setting
   const REDUCED_MOTION = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Phone layout (matches the CSS breakpoint)
+  const PHONE_MQ = window.matchMedia ? window.matchMedia("(max-width: 700px)") : { matches:false };
+  const isPhone = () => PHONE_MQ.matches;
 
   const CATS = [
     { key: "theory",     label: "Theoretical Insight", icon: "💡" },
@@ -771,6 +886,8 @@
     el("pCount").textContent = `Your deck: ${pDeck.length}`;
     el("cCount").textContent = `CPU deck: ${cDeck.length}`;
     el("potCount").textContent = `Pot: ${pot.length}`;
+    el("mbYou").textContent = `You ${pDeck.length}`;
+    el("mbCpu").textContent = `CPU ${cDeck.length}` + (pot.length ? ` · pot ${pot.length}` : "");
     el("roundLabel").textContent = `Round ${round}`;
     el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
     updateDeckGraph();
@@ -828,9 +945,11 @@
   function applyOpponentVisibility(isRevealPhase){
     const mode = el("oppVis").value;
     const cpuCardEl = el("cpuCard");
-    cpuCardEl.classList.remove("cpu-hidden-all", "cpu-partial");
+    cpuCardEl.classList.remove("cpu-hidden-all", "cpu-partial", "show-back");
+    // Phone: the opponent's card is only on screen when there is something to see
+    document.body.classList.toggle("cpu-out", isRevealPhase || mode !== "hidden");
     if (isRevealPhase) return;                       // always show in full after a pick
-    if (mode === "hidden") cpuCardEl.classList.add("cpu-hidden-all");
+    if (mode === "hidden") cpuCardEl.classList.add("cpu-hidden-all", "show-back");   // face down
     else if (mode === "partial") cpuCardEl.classList.add("cpu-partial");
   }
 
@@ -912,11 +1031,30 @@
 
   // Show both cards in full for the comparison. The CPU card turns over
   // if it was concealed.
-  function revealBoth(key, pickedBy){
-    const wasConcealed = cpuConcealed(false);
+  // A card turns edge-on, swaps from back to face, and turns back
+  function flipToFront(cardEl, done){
+    if (REDUCED_MOTION){ cardEl.classList.remove("show-back"); done && done(); return; }
+    cardEl.classList.remove("flip-in");
+    cardEl.classList.add("flip-out");
+    later(() => {
+      cardEl.classList.remove("show-back", "flip-out");
+      restartAnim(cardEl, "flip-in");
+      later(() => { cardEl.classList.remove("flip-in"); done && done(); }, 380);
+    }, 200);
+  }
+
+  // Show both cards in full for the comparison, then call done().
+  // A face-down CPU card is turned over; on a phone it first drops in from the top.
+  function revealBoth(key, pickedBy, done){
+    const cpuEl = el("cpuCard");
+    const wasFaceDown = cpuEl.classList.contains("show-back");
+    const wasParked = isPhone() && !document.body.classList.contains("cpu-out");
     renderCard("player", pCard, pickedBy === "player" ? key : null, pickedBy === "player" ? null : key, true);
     renderCard("cpu", cCard, null, key, true);
-    if (wasConcealed && !REDUCED_MOTION) restartAnim(el("cpuCard"), "flip-in");
+    if (!wasFaceDown){ done && done(); return; }
+    cpuEl.classList.add("show-back");              // keep it face down until it turns
+    if (wasParked && !REDUCED_MOTION) later(() => flipToFront(cpuEl, done), 380);
+    else flipToFront(cpuEl, done);
   }
 
   // =====================================================================
@@ -1165,6 +1303,7 @@
     const playerWon = outcome === "player";
     const streak = playerWon ? pStreak : cStreak;
     const winRow = playerWon ? pRow : cRow;
+    const loseRow = playerWon ? cRow : pRow;
     const loseEl = playerWon ? cEl : pEl;
     (playerWon ? cEl : pEl).classList.add("lost");
 
@@ -1174,7 +1313,7 @@
       const pal = streak >= 6 ? ["#b79cff","#ffffff","#7CFFB2","#67b7ff"]
                 : streak >= 4 ? ["#ffd27d","#fff3c4","#ffffff","#ffb347"]
                 :               ["#67b7ff","#7CFFB2","#ffffff","#b6dcff"];
-      const hit = centreOf(loseEl.querySelector(".portrait"));
+      const hit = centreOf(loseRow || loseEl.querySelector(".portrait"));
       if (winRow) lightning(centreOf(winRow), hit, pal[0], big ? 4 : 3);
       setTimeout(() => {
         burst(hit.x, hit.y, big ? 160 : 90, pal, big ? 12 : 9);
@@ -1186,14 +1325,14 @@
       const line2 = `+${captured.length} cards` + (streak >= 2 ? `  ·  streak ×${streak}` : "");
       banner(line1, line2, cls);
     } else {
-      const hit = centreOf(loseEl.querySelector(".portrait"));
+      const hit = centreOf(loseRow || loseEl.querySelector(".portrait"));
       if (winRow) lightning(centreOf(winRow), hit, "#ff6b8a", 2);
       setTimeout(() => burst(hit.x, hit.y, 40, ["#ff6b8a","#ffd27d"], 6), 140);
       banner("CPU WINS", `CPU takes ${captured.length} cards`, "cpu");
     }
 
     // Fly every captured card except the winner's own one
-    const targetChip = el(playerWon ? "pCount" : "cCount");
+    const targetChip = isPhone() ? el(playerWon ? "mbYou" : "mbCpu") : el(playerWon ? "pCount" : "cCount");
     const flyers = captured.filter(c => c !== (playerWon ? pCard : cCard)).slice(0, 6);
     let landed = 0;
     const onLand = () => {
@@ -1212,8 +1351,8 @@
   }
 
   function clearRoundFx(){
-    el("playerCard").classList.remove("lost", "flip-in");
-    el("cpuCard").classList.remove("lost", "flip-in");
+    el("playerCard").classList.remove("lost", "flip-in", "flip-out", "show-back");
+    el("cpuCard").classList.remove("lost", "flip-in", "flip-out");
     hideBanner();
   }
 
@@ -1239,6 +1378,7 @@
   function setAwaitingAdvance(on){
     awaitingAdvance = on;
     el("nextRound").disabled = !on;
+    el("mbNext").disabled = !on;
   }
 
   function scheduleAdvance(){
@@ -1314,6 +1454,10 @@
 
     renderCard("player", pCard, null, null, false);
     renderCard("cpu", cCard, null, null, false);
+    if (!REDUCED_MOTION){
+      el("playerCard").classList.add("show-back");
+      later(() => flipToFront(el("playerCard")), 150);
+    }
 
     if (tieKey !== null){
       el("statusMain").textContent = "Tie-break in progress";
@@ -1323,8 +1467,7 @@
       // Reveal the CPU card before the tie-break is decided
       later(() => {
         const key = tieKey;
-        revealBoth(key, "tie");
-        resolve(key, "tie");
+        revealBoth(key, "tie", () => resolve(key, "tie"));
       }, TIEBREAK_AUTO_MS);
       return;
     }
@@ -1346,8 +1489,7 @@
   function onPlayerPick(key){
     if (!awaitingChoice || gameOver || chooser !== "player" || tieKey !== null || awaitingAdvance) return;
     awaitingChoice = false;
-    revealBoth(key, "player");
-    resolve(key, "player");
+    revealBoth(key, "player", () => resolve(key, "player"));
   }
 
   function cpuPickAndResolve(){
@@ -1355,8 +1497,7 @@
     const mode = el("difficulty").value;
     const key = (STRATEGY[mode] || STRATEGY.medium)(cCard);
     log(`CPU picks: ${catLabel(key)}`);
-    revealBoth(key, "cpu");
-    resolve(key, "cpu");
+    revealBoth(key, "cpu", () => resolve(key, "cpu"));
   }
 
   function resolve(key, pickedBy){
@@ -1484,6 +1625,16 @@
   // =====================================================================
   el("newGame").addEventListener("click", newGame);
   el("nextRound").addEventListener("click", nextRound);
+  el("mbNext").addEventListener("click", nextRound);
+
+  // The phone bar repeats the main status line
+  new MutationObserver(() => { el("mbStatus").textContent = el("statusMain").textContent; })
+    .observe(el("statusMain"), { childList:true, characterData:true, subtree:true });
+
+  // Rotating or resizing across the phone breakpoint: re-apply the opponent's position
+  if (PHONE_MQ.addEventListener) PHONE_MQ.addEventListener("change", () => {
+    if (cCard) applyOpponentVisibility(awaitingAdvance || gameOver);
+  });
 
   el("oppVis").addEventListener("change", () => {
     if (!awaitingAdvance && tieKey === null && !gameOver && cCard){
