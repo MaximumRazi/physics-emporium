@@ -22,6 +22,10 @@ IMG = {
  'fermi':('fermi-lat-sky-gt1gev.jpg','NASA/DOE/Fermi LAT Collaboration','https://science.nasa.gov/mission/fermi/',NASA,760,'transparent background filled dark'),
  'lens': ('potw1151a-crop.jpg','ESA/Hubble &amp; NASA','https://esahubble.org/images/potw1151a/',CC,460,'cropped'),
  'n4874':('potw1138a.jpg','ESA/Hubble &amp; NASA','https://esahubble.org/images/potw1138a/',CC,560,''),
+
+ 'r136a1':('noirlab2220a.jpg','International Gemini Observatory/NOIRLab/NSF/AURA. Acknowledgment: Image processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), M. Zamani (NSF NOIRLab) &amp; D. de Martin (NSF NOIRLab)','https://noirlab.edu/public/images/noirlab2220a/',CC,520,''),
+ 'grave':('ligo20200902a.jpg','LIGO-Virgo/ Northwestern University / Frank Elavsky &amp; Aaron Geller','https://www.ligo.caltech.edu/image/ligo20200902a',("LIGO image use policy","https://www.ligo.caltech.edu/page/image-use-policy"),760,''),
+ 'liv':  ('ligo20150731c.jpg','Caltech/MIT/LIGO Lab','https://www.ligo.caltech.edu/image/ligo20150731c',("LIGO image use policy","https://www.ligo.caltech.edu/page/image-use-policy"),760,''),
 }
 
 CAP = {
@@ -38,6 +42,9 @@ CAP = {
  'fermi':"The whole sky in gamma rays above 1 GeV, from the Large Area Telescope on NASA’s Fermi satellite, shown in Galactic coordinates. The bright band is the plane of the Milky Way. Minispikes round wandering black holes would add faint, steady gamma-ray points across this map.",
  'lens':"The Cosmic Horseshoe: light from a distant blue galaxy bent into an almost complete Einstein ring round a massive red galaxy in front of it, seen by Hubble. A black hole lens works the same way, on a far smaller angle.",
  'n4874':"NGC 4874, a giant elliptical galaxy at the centre of the Coma Cluster, seen by Hubble. The faint points of light round it are globular clusters, tens of thousands of them. Dynamical friction slowly drags the heaviest towards the centre, with any black holes they carry.",
+ 'r136a1':"R136a1 and its neighbours in the core of R136, imaged in 2022 by the Gemini South telescope with the Zorro camera. Separating the star cleanly from its neighbours brought its estimated mass down from about 300 to about 200 solar masses.",
+ 'grave':"The masses of black holes and neutron stars known in September 2020: those found by X-ray and radio astronomy in purple and yellow, those found by gravitational waves in blue and orange, with arrows from each merging pair to what it made. GW190521, at the top, made a black hole of about 142 solar masses.",
+ 'liv': "The LIGO detector at Livingston, Louisiana, from the air. Each arm is 4 km long; a strain of \\(10^{-21}\\) changes an arm’s length by about a thousandth of the width of a proton.",
 }
 
 def fig(key, prefix):
@@ -63,17 +70,7 @@ def place(path, key, mode, anchor, after_anchor2=None):
     L[pos:pos] = fig(key, prefix).rstrip('\n').split('\n') + ['']
     open(path, 'w', encoding='utf-8').write('\n'.join(L)); print('placed', key, path, pos)
 
-# 2. Placements
-place('index.html','eht','before','<p>The second method needs only Kepler')
-place('index.html','s2','before','<div class="watch"><b>Watch out.</b> A black hole on its own')
-place('index.html','ocz','after','That is what happened.</p>')
-place('born-big/index.html','arch','after','He found none.</p>')
-place('born-big/index.html','r136','before','<h3>The first stars probably came in groups')
-place('grown-in-a-crowd/index.html','m15','before','<div class="watch"><b>Watch out.</b> “Hotter”')
-place('too-bright-to-be-small/index.html','m82a','before','<p>Two clues make it more than a bright dot.')
-place('too-bright-to-be-small/index.html','m82b','before','<h3>Most ULXs are now thought')
-place('too-bright-to-be-small/index.html','hlx','before','<h3>And brighter still: HLX-1</h3>','<table>')
-place('weighing-the-invisible/index.html','occ','before','<h3>The line continues, mostly</h3>')
-place('dark-matter-and-first-light/index.html','fermi','before','<h3>A later, gentler dawn</h3>')
-place('dark-matter-and-first-light/index.html','lens','after','<p>where \\(D_L\\), \\(D_S\\)')
-place('sinking-to-the-centre/index.html','n4874','after','<h2 id="s5">5. Why it matters for IMBHs</h2>','</ul>')
+# 2. Placements (second batch, 19 December 2026; the first batch is already in the pages)
+place('born-big/index.html','r136a1','before','<h3>The first stars probably came in groups')
+place('listening-for-them/index.html','liv','before','<div class="watch"><b>Watch out.</b> A gravitational wave is not sound')
+place('listening-for-them/index.html','grave','before','<h3>LISA is coming, twenty years late</h3>')
