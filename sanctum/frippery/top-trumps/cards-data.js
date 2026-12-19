@@ -1176,7 +1176,7 @@ window.ALL_CARDS = [
     facts: [
       "Published his law in 1676 as an anagram, ceiiinosssttuv: ut tensio, sic vis (as the extension, so the force).",
       "His Micrographia (1665) gave biology the word ‘cell’.",
-      "Feuded bitterly with Newton over gravity and light."
+      "No confirmed portrait of him survives; this 1680 painting by Mary Beale may show him."
     ],
     theory: 75, experiment: 90, maths: 65, influence: 88, weirdness: 80
   },
