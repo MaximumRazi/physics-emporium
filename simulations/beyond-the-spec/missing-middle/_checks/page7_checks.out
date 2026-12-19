@@ -1,0 +1,10 @@
+erf(1) - 2/sqrt(pi) e^-1 = 0.4276; 1/(2*that) = 1.169
+A.24 coefficient: 1.17 vc ri^2/(G M) for ri=2 kpc, vc=250, M=1e6 = 2.658e+11 yr (dissertation 2.64e11)
+exact-coefficient version: 2.6585e+11 yr
+M=1e+06 ri=2 kpc vc=220: ln(r vc^2/GM) = 10.0; t_fric = 23.3 Gyr
+M=1e+04 ri=0.1 kpc vc=220: ln(r vc^2/GM) = 11.6; t_fric = 5.03 Gyr
+M=1e+05 ri=0.1 kpc vc=220: ln(r vc^2/GM) = 9.3; t_fric = 0.627 Gyr
+M=1e+07 ri=2 kpc vc=220: ln(r vc^2/GM) = 7.7; t_fric = 3.03 Gyr
+M=1e+06 ri=8 kpc vc=220: ln(r vc^2/GM) = 11.4; t_fric = 328 Gyr
+numerical (M=1e7, ri=2, vc=220, lnL=8, start 1.0 vc): 2924 Myr vs A.24 2924 Myr
+numerical (M=1e7, ri=2, vc=220, lnL=8, start 0.5 vc): 1062 Myr vs A.24 2924 Myr
