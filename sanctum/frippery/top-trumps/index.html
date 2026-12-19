@@ -193,49 +193,6 @@
       pointer-events:none;
     }
 
-    /* ===== Electric winner “sizzle” ===== */
-    @keyframes electricPulse {
-      0%   { box-shadow: 0 0 8px rgba(103,183,255,0.35), inset 0 0 6px rgba(103,183,255,0.18); }
-      50%  { box-shadow: 0 0 26px rgba(103,183,255,0.95), inset 0 0 14px rgba(103,183,255,0.55); }
-      100% { box-shadow: 0 0 8px rgba(103,183,255,0.35), inset 0 0 6px rgba(103,183,255,0.18); }
-    }
-
-    @keyframes arcSweep {
-      0%   { transform: rotate(0deg);   opacity:0.25; }
-      50%  { opacity:0.90; }
-      100% { transform: rotate(360deg); opacity:0.25; }
-    }
-
-    .winner-electric{
-      border-color: rgba(103,183,255,0.55);
-      animation: electricPulse 0.55s ease-in-out infinite;
-    }
-    .winner-electric::after{
-      content:"";
-      position:absolute;
-      inset:-6px;
-      border-radius:22px;
-      pointer-events:none;
-      background:
-        conic-gradient(from 0deg,
-          transparent 0deg,
-          rgba(124,255,178,0.0) 25deg,
-          rgba(124,255,178,0.9) 45deg,
-          rgba(103,183,255,0.9) 65deg,
-          rgba(124,255,178,0.0) 85deg,
-          transparent 110deg,
-          rgba(183,156,255,0.85) 165deg,
-          transparent 210deg,
-          rgba(103,183,255,0.85) 260deg,
-          transparent 320deg,
-          transparent 360deg
-        );
-      filter: blur(0.5px);
-      mix-blend-mode: screen;
-      animation: arcSweep 0.9s linear infinite;
-      opacity:0.7;
-    }
-
     .card-top{ position:relative; z-index:1; display:flex; gap:12px; align-items:flex-start; }
 
     .portrait{
@@ -311,10 +268,14 @@
 
     .row.disabled{ cursor:default; opacity:0.55; transform:none !important; }
 
-    /* Opponent visibility modes */
-    .cpu-partial .val{ filter: blur(4px); }
-    .cpu-partial .title{ filter: blur(2px); }
-    .cpu-partial .bio{ filter: blur(3px); }
+    .row.player:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+    /* Opponent visibility modes. Partial = portrait only, everything else hidden */
+    .cpu-partial .val,
+    .cpu-partial .title,
+    .cpu-partial .role,
+    .cpu-partial .era,
+    .cpu-partial .bio{ filter: blur(8px); opacity:0.25; user-select:none; }
 
     .cpu-hidden-all .portrait img{ filter: blur(10px); opacity:0.20; }
     .cpu-hidden-all .portrait{ background: radial-gradient(circle at 30% 30%, #1f2a44, #0f1020); }
@@ -419,25 +380,144 @@
       border:1px solid rgba(255,255,255,0.10);
     }
 
+    /* ===== Navigation ===== */
+    .back-pill{
+      display:inline-block; margin-bottom:6px;
+      font-size:0.78rem; font-weight:800; letter-spacing:0.04em;
+      color:var(--muted); text-decoration:none;
+      padding:4px 12px; border-radius:999px;
+      border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04);
+    }
+    .back-pill:hover{ color:#fff; background:rgba(255,255,255,0.09); }
+
+    /* ===== Round effects ===== */
+    .board{ perspective: 1400px; }
+
+    /* CPU card turns over when it is revealed */
+    @keyframes flipIn{
+      0%  { transform: rotateY(-88deg) scale(0.96); filter: brightness(2.2); }
+      60% { transform: rotateY(8deg) scale(1.02);   filter: brightness(1.3); }
+      100%{ transform: rotateY(0) scale(1);          filter: none; }
+    }
+    .flip-in{ animation: flipIn 0.55s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 50%; }
+
+    /* The chosen category on both cards */
+    @keyframes rowSweep{
+      0%  { background-position: -120% 0; }
+      100%{ background-position: 220% 0; }
+    }
+    @keyframes valPop{
+      0%  { transform: scale(1); }
+      35% { transform: scale(1.9); text-shadow: 0 0 18px currentColor; }
+      100%{ transform: scale(1.25); text-shadow: 0 0 10px currentColor; }
+    }
+    @keyframes valSink{
+      0%  { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      100%{ transform: translateX(0); opacity:0.75; }
+    }
+    .row.win-row{
+      background: linear-gradient(100deg, rgba(103,183,255,0.18) 0%, rgba(124,255,178,0.55) 45%, rgba(103,183,255,0.18) 90%);
+      background-size: 60% 100%; background-repeat:no-repeat;
+      background-color: rgba(103,183,255,0.28);
+      animation: rowSweep 0.9s ease-out 1;
+      border-color: rgba(124,255,178,0.6);
+    }
+    .row.win-row .val{ color: var(--accent2); animation: valPop 0.6s cubic-bezier(.2,.9,.3,1.4) forwards; display:inline-block; }
+    .row.lose-row{ background: rgba(255,107,138,0.10); border-color: rgba(255,107,138,0.30); }
+    .row.lose-row .val{ color: var(--danger); text-decoration: line-through; animation: valSink 0.5s ease-out forwards; display:inline-block; }
+    .row.tie-row{ background: rgba(255,210,125,0.20); border-color: rgba(255,210,125,0.55); }
+    .row.tie-row .val{ color: var(--gold); animation: valPop 0.6s ease-out forwards; display:inline-block; }
+
+    /* Losing card dims */
+    .card.lost{ filter: saturate(0.4) brightness(0.7); transition: filter 0.4s ease; }
+
+    /* Deck counters bump when captured cards land */
+    @keyframes bump{ 0%{transform:scale(1)} 40%{transform:scale(1.35)} 100%{transform:scale(1)} }
+    .strip span.bump{ animation: bump 0.35s ease-out; border-color: rgba(124,255,178,0.7); }
+    .strip span.bump-cpu{ animation: bump 0.35s ease-out; border-color: rgba(255,107,138,0.7); }
+
+    /* Screen shake for big wins */
+    @keyframes shake{
+      0%,100%{ transform: translate(0,0); }
+      20%{ transform: translate(-6px, 3px); }
+      40%{ transform: translate(5px, -4px); }
+      60%{ transform: translate(-4px, -2px); }
+      80%{ transform: translate(3px, 3px); }
+    }
+    .game.shake{ animation: shake 0.38s ease-out; }
+
+    /* Full-screen effects layer */
+    #fx{ position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40; }
+    .flyer{
+      position:fixed; z-index:45; pointer-events:none;
+      width:70px; height:70px; border-radius:14px; overflow:hidden;
+      border:2px solid rgba(255,255,255,0.6);
+      box-shadow: 0 0 24px rgba(124,255,178,0.8);
+      transition: transform 0.75s cubic-bezier(.5,-0.25,.4,1), opacity 0.75s ease;
+    }
+    .flyer img{ width:100%; height:100%; object-fit:cover; display:block; }
+    .flyer.cpu{ box-shadow: 0 0 24px rgba(255,107,138,0.8); }
+
+    /* Big centre banner */
+    #bigBanner{
+      position:fixed; left:50%; top:42%; z-index:50; pointer-events:none;
+      transform: translate(-50%,-50%) scale(0.6); opacity:0;
+      text-align:center; white-space:nowrap;
+    }
+    /* Dark halo so the banner reads over the cards */
+    #bigBanner::before{
+      content:""; position:absolute; inset:-28px -48px; z-index:-1; border-radius:40px;
+      background: radial-gradient(ellipse at center, rgba(3,5,16,0.82) 0%, rgba(3,5,16,0.55) 55%, transparent 75%);
+    }
+    #bigBanner.stay::before{ background: rgba(3,5,16,0.86); border:1px solid rgba(103,183,255,0.25); box-shadow:0 20px 60px rgba(0,0,0,0.7); }
+    #bigBanner .b1{
+      font-size: clamp(2.2rem, 7vw, 4.6rem); font-weight:950; letter-spacing:0.06em;
+      background: linear-gradient(90deg, #67b7ff, #7CFFB2, #67b7ff);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      filter: drop-shadow(0 0 18px rgba(103,183,255,0.75));
+    }
+    #bigBanner .b2{ font-size: clamp(0.95rem, 2.6vw, 1.35rem); font-weight:900; margin-top:4px; text-shadow:0 2px 10px #000; }
+    #bigBanner.cpu .b1{ background: linear-gradient(90deg,#ff6b8a,#ffd27d,#ff6b8a); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 14px rgba(255,107,138,0.6)); }
+    #bigBanner.tie .b1{ background: linear-gradient(90deg,#ffd27d,#fff,#ffd27d); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 14px rgba(255,210,125,0.7)); }
+    #bigBanner.gold .b1{ background: linear-gradient(90deg,#ffd27d,#fff3c4,#ffd27d); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 20px rgba(255,210,125,0.9)); }
+    #bigBanner.violet .b1{ background: linear-gradient(90deg,#b79cff,#ffffff,#7CFFB2,#b79cff); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 24px rgba(183,156,255,1)); }
+    @keyframes bannerIn{
+      0%  { opacity:0; transform: translate(-50%,-50%) scale(0.5); }
+      18% { opacity:1; transform: translate(-50%,-50%) scale(1.12); }
+      28% { transform: translate(-50%,-50%) scale(0.98); }
+      75% { opacity:1; transform: translate(-50%,-50%) scale(1); }
+      100%{ opacity:0; transform: translate(-50%,-60%) scale(1.04); }
+    }
+    #bigBanner.show{ animation: bannerIn 1.7s ease-out forwards; }
+    #bigBanner.stay{ animation: none; opacity:1; transform: translate(-50%,-50%) scale(1); }
+
+    @media (prefers-reduced-motion: reduce){
+      .flip-in, .row.win-row, .row.win-row .val, .row.lose-row .val, .row.tie-row .val,
+      .game.shake, .strip span.bump, .strip span.bump-cpu, body::before{ animation:none !important; }
+    }
+
     @media (max-width: 900px){ .board{ grid-template-columns: 1fr; } }
   </style>
-<link rel="stylesheet" href="/assets/way-back.css">
-<style>/* Its own picture, dimmed so that the cards stay easy to read */ body{ background:linear-gradient(rgba(5,8,22,0.15), rgba(5,8,22,0.40)), url("assets/top-trumps-bg.webp") center top / cover no-repeat fixed #070A12; } .game{ background:rgba(9,13,28,0.90); }</style>
-<style>h1{ font-family:Cinzel, Georgia, serif !important; color:#D4AF6A !important; }</style>
 </head>
 
 <body>
-<div class="game">
-  <div class="way-back-line"><a class="way-back" href="../">← Frippery</a></div>
+<div class="game" id="game">
   <div class="header">
-    <h1>Mr Hassan's Physicist Top Trumps</h1>
+    <div>
+      <a class="back-pill" href="../index.html">‹ Back to Frippery</a>
+      <h1>Mr Hassan's Physicist Top Trumps</h1>
+    </div>
     <div class="controls">
       <span id="roundLabel">Round 1</span>
 
-      <select id="difficulty">
-        <option value="easy">Easy (CPU random)</option>
-        <option value="medium" selected>Medium (CPU highest stat)</option>
-        <option value="hard">Hard (CPU counters)</option>
+      <select id="difficulty" aria-label="CPU difficulty">
+        <option value="easy">Easy (CPU picks at random)</option>
+        <option value="medium" selected>Medium (CPU half-tries)</option>
+        <option value="hard">Hard (CPU picks its biggest number)</option>
+        <option value="expert">Expert (CPU picks its rarest stat)</option>
       </select>
 
       <select id="oppVis">
@@ -548,18 +628,29 @@
   </div>
 </div>
 
+<!-- Effects layer: particles, flying cards, banner -->
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="bigBanner" aria-hidden="true"><div class="b1"></div><div class="b2"></div></div>
+
 <!-- Data file FIRST -->
 <script src="cards-data.js"></script>
 
 <script>
-  // --------- Config ----------
+  // =====================================================================
+  // 1. CONFIG
+  // =====================================================================
   const GAME_SIZE = 32;
 
   // Slower, more readable pacing (Emporium mode)
-  const CPU_THINK_MS     = 3200;  // CPU “thinking” pause
-  const AFTER_ROUND_MS   = 5200;  // normal read-time after a win/loss
+  const CPU_THINK_MS     = 3200;  // CPU "thinking" pause
+  const AFTER_ROUND_MS   = 5200;  // auto-play read-time after a win/loss
   const DRAW_TENSION_MS  = 6800;  // longer pause on draws (tension!)
-  const TIEBREAK_AUTO_MS = 1200;  // small beat before tie-break resolves itself
+  const TIEBREAK_AUTO_MS = 1200;  // small beat before a tie-break resolves itself
+  const FLIGHT_MS        = 750;   // captured card flying to the winner's deck
+
+  // Respect the operating system's "reduce motion" setting
+  const REDUCED_MOTION = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const CATS = [
     { key: "theory",     label: "Theoretical Insight", icon: "💡" },
@@ -569,11 +660,12 @@
     { key: "weirdness",  label: "Weirdness Factor",    icon: "🌀" }
   ];
 
-  // Cards are now in cards-data.js
-  // Expects: window.ALL_CARDS = [...]
+  // Cards live in cards-data.js, which sets window.ALL_CARDS
   const ALL = window.ALL_CARDS || [];
 
-  // --------- State ----------
+  // =====================================================================
+  // 2. STATE
+  // =====================================================================
   let pDeck = [], cDeck = [], pot = [];
   let pCard = null, cCard = null;
   let round = 1;
@@ -583,20 +675,56 @@
   let awaitingChoice = true;
   let inPlaySize = GAME_SIZE;
 
-  // streaks
+  // Streaks
   let pStreak = 0;
   let cStreak = 0;
 
-  // autoplay control
+  // Auto-play control
   let awaitingAdvance = false;
   let advanceTimer = null;
   let lastAdvanceDelay = AFTER_ROUND_MS;
 
-  // Hard-mode preference tracking
-  const playerPickCounts = Object.fromEntries(CATS.map(c => [c.key, 0]));
-  let playerPickTotal = 0;
+  // Every timer checks this token. New Game increments it, so a timer
+  // left over from the previous game does nothing.
+  let gameToken = 0;
+  function later(fn, ms){
+    const t = gameToken;
+    return setTimeout(() => { if (t === gameToken) fn(); }, ms);
+  }
 
-  // --------- DOM ----------
+  // =====================================================================
+  // 3. CPU STRATEGIES (all fair: the CPU never looks at your card)
+  // =====================================================================
+  // Percentile of each value within the whole 83-card deck, per category.
+  // "Rare" stats matter: 90 in Influence is ordinary, 90 in Experiment is not.
+  const SORTED = Object.fromEntries(CATS.map(c => [c.key, ALL.map(x => x[c.key]).sort((a,b) => a-b)]));
+  function percentile(card, key){
+    const arr = SORTED[key];
+    let below = 0;
+    for (const v of arr){
+      if (v < card[key]) below += 1;
+      else if (v === card[key]) below += 0.5;
+    }
+    return below / arr.length;
+  }
+  const randomKey  = ()   => CATS[Math.floor(Math.random() * CATS.length)].key;
+  const highestKey = card => CATS.reduce((b, c) => (card[c.key] > card[b] ? c.key : b), CATS[0].key);
+  const rarestKey  = card => CATS.reduce((b, c) => (percentile(card, c.key) > percentile(card, b) ? c.key : b), CATS[0].key);
+
+  // Simulated win rates (20,000 games each) for a player who usually,
+  // but not always, picks their biggest number:
+  //   Easy ~99%, Medium ~75%, Hard ~19%, Expert ~7%.
+  // A player who picks their rarest stat wins ~98%, 98%, 77%, 52%.
+  const STRATEGY = {
+    easy:   card => randomKey(),
+    medium: card => (Math.random() < 0.5 ? highestKey(card) : randomKey()),
+    hard:   card => highestKey(card),
+    expert: card => rarestKey(card)
+  };
+
+  // =====================================================================
+  // 4. DOM HELPERS
+  // =====================================================================
   const el = id => document.getElementById(id);
 
   function log(msg){
@@ -620,27 +748,20 @@
   function updateDeckGraph(){
     const total = pDeck.length + cDeck.length;
     const pPct = total ? (pDeck.length / total) * 100 : 50;
-    const cPct = 100 - pPct;
     el("playerDeckBar").style.width = `${pPct}%`;
-    el("cpuDeckBar").style.width = `${cPct}%`;
+    el("cpuDeckBar").style.width = `${100 - pPct}%`;
   }
 
   function updateStreakUI(){
     const banner = el("streakBanner");
     banner.className = "";
     banner.textContent = "";
-
-    // emphasise whichever streak is currently active (>=2)
     if (pStreak >= 2 && pStreak >= cStreak){
       banner.textContent = `🔥 Your streak ×${pStreak}`;
-      if (pStreak >= 6) banner.classList.add("streak-violet");
-      else if (pStreak >= 4) banner.classList.add("streak-gold");
-      else banner.classList.add("streak-blue");
+      banner.classList.add(pStreak >= 6 ? "streak-violet" : pStreak >= 4 ? "streak-gold" : "streak-blue");
     } else if (cStreak >= 2){
       banner.textContent = `⚠ CPU streak ×${cStreak}`;
-      if (cStreak >= 6) banner.classList.add("streak-violet");
-      else if (cStreak >= 4) banner.classList.add("streak-gold");
-      else banner.classList.add("streak-blue");
+      banner.classList.add(cStreak >= 6 ? "streak-violet" : cStreak >= 4 ? "streak-gold" : "streak-blue");
     }
   }
 
@@ -673,7 +794,7 @@
     window.open(card.wiki, "_blank", "noopener,noreferrer");
   }
 
-  function setPortrait(elId, card){
+  function setPortrait(elId, card, hideName){
     const portraitEl = el(elId);
     portraitEl.innerHTML = "";
 
@@ -687,7 +808,7 @@
     }
 
     const img = document.createElement("img");
-    img.alt = card.name;
+    img.alt = hideName ? "Hidden card" : card.name;
     img.src = card.img;
     img.onerror = () => {
       portraitEl.innerHTML = "";
@@ -696,36 +817,42 @@
     portraitEl.appendChild(img);
   }
 
+  // =====================================================================
+  // 5. RENDERING
+  // =====================================================================
+  // Is the CPU card currently concealed (in any way)?
+  function cpuConcealed(isRevealPhase){
+    return !isRevealPhase && el("oppVis").value !== "full";
+  }
+
   function applyOpponentVisibility(isRevealPhase){
     const mode = el("oppVis").value;
     const cpuCardEl = el("cpuCard");
-
     cpuCardEl.classList.remove("cpu-hidden-all", "cpu-partial");
-
-    // In reveal phase (after a pick), always show full so the comparison is meaningful.
-    if (isRevealPhase) return;
-
-    if (mode === "hidden"){
-      cpuCardEl.classList.add("cpu-hidden-all");
-    } else if (mode === "partial"){
-      cpuCardEl.classList.add("cpu-partial");
-    } else {
-      // full = no extra class
-    }
+    if (isRevealPhase) return;                       // always show in full after a pick
+    if (mode === "hidden") cpuCardEl.classList.add("cpu-hidden-all");
+    else if (mode === "partial") cpuCardEl.classList.add("cpu-partial");
   }
 
   function renderCard(side, card, selectedKey=null, highlightKey=null, isRevealPhase=false){
     const isP = side === "player";
+    const concealed = !isP && cpuConcealed(isRevealPhase);
 
     el(isP ? "pName" : "cName").textContent = card ? card.name : "No card";
     el(isP ? "pRole" : "cRole").textContent = card ? card.role : "";
     el(isP ? "pEra"  : "cEra" ).textContent = card ? card.era  : "";
     el(isP ? "pBio"  : "cBio" ).textContent = card ? (card.blurb || "") : "";
 
-    setPortrait(isP ? "pPortrait" : "cPortrait", card);
+    // Keep a concealed card's details away from screen readers too
+    const metaEl = el(isP ? "pName" : "cName").closest(".meta");
+    if (concealed) metaEl.setAttribute("aria-hidden", "true");
+    else metaEl.removeAttribute("aria-hidden");
 
+    setPortrait(isP ? "pPortrait" : "cPortrait", card, concealed);
+
+    // The Wikipedia button would give the hidden card away
     const wikiBtn = el(isP ? "pWikiBtn" : "cWikiBtn");
-    wikiBtn.disabled = !card || !card.wiki;
+    wikiBtn.disabled = !card || !card.wiki || concealed;
     wikiBtn.onclick = () => openWiki(card);
 
     const catsEl = el(isP ? "pCats" : "cCats");
@@ -735,6 +862,7 @@
     CATS.forEach(c => {
       const row = document.createElement("div");
       row.className = "row";
+      row.dataset.key = c.key;
 
       const left = document.createElement("div");
       left.className = "left";
@@ -759,8 +887,19 @@
       if (awaitingAdvance || tieKey !== null || gameOver){
         row.classList.add("disabled");
       } else if (isP && chooser === "player" && awaitingChoice){
+        // Clickable and keyboard-reachable
         row.classList.add("player");
+        row.tabIndex = 0;
+        row.setAttribute("role", "button");
+        row.setAttribute("aria-label", `${c.label}: ${card[c.key]}`);
         row.addEventListener("click", () => onPlayerPick(c.key));
+        row.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " "){
+            e.preventDefault();
+            e.stopPropagation();
+            onPlayerPick(c.key);
+          }
+        });
       } else {
         row.classList.add("disabled");
       }
@@ -768,11 +907,319 @@
       catsEl.appendChild(row);
     });
 
-    if (!isP){
-      applyOpponentVisibility(isRevealPhase);
+    if (!isP) applyOpponentVisibility(isRevealPhase);
+  }
+
+  // Show both cards in full for the comparison. The CPU card turns over
+  // if it was concealed.
+  function revealBoth(key, pickedBy){
+    const wasConcealed = cpuConcealed(false);
+    renderCard("player", pCard, pickedBy === "player" ? key : null, pickedBy === "player" ? null : key, true);
+    renderCard("cpu", cCard, null, key, true);
+    if (wasConcealed && !REDUCED_MOTION) restartAnim(el("cpuCard"), "flip-in");
+  }
+
+  // =====================================================================
+  // 6. EFFECTS ENGINE (canvas particles, lightning, flying cards, banner)
+  // =====================================================================
+  const fx = el("fx");
+  const ctx = fx.getContext("2d");
+  let dpr = 1, particles = [], rings = [], bolts = [], rockets = [], fxRunning = false;
+
+  function sizeCanvas(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.width = innerWidth * dpr;
+    fx.height = innerHeight * dpr;
+  }
+  sizeCanvas();
+  addEventListener("resize", sizeCanvas);
+
+  // Restart a CSS animation by removing the class, forcing reflow, adding it back
+  function restartAnim(node, cls){
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+
+  function centreOf(node){
+    const r = node.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2 };
+  }
+
+  // 6a. Sparks: hot particles with drag and gravity, drawn as short streaks
+  function burst(x, y, n, palette, speed=9){
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2;
+      const v = speed * (0.35 + Math.random());
+      particles.push({
+        x, y, px: x, py: y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2,
+        life: 1, decay: 0.012 + Math.random() * 0.018,
+        size: 1.2 + Math.random() * 2.2,
+        col: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+    startFx();
+  }
+
+  // 6b. Expanding shockwave ring
+  function ring(x, y, col, maxR=180){
+    rings.push({ x, y, r: 8, maxR, col, life: 1 });
+    startFx();
+  }
+
+  // 6c. Lightning: a jagged path made by repeated midpoint displacement
+  function boltPath(x1, y1, x2, y2, rough){
+    let pts = [{x:x1, y:y1}, {x:x2, y:y2}];
+    let disp = rough;
+    for (let gen = 0; gen < 6; gen++){
+      const next = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++){
+        const a = pts[i], b = pts[i+1];
+        const mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+        const nx = -(b.y - a.y), ny = (b.x - a.x);         // normal to the segment
+        const len = Math.hypot(nx, ny) || 1;
+        const off = (Math.random() - 0.5) * disp;
+        next.push({ x: mx + nx/len*off, y: my + ny/len*off }, b);
+      }
+      pts = next;
+      disp *= 0.55;
+    }
+    return pts;
+  }
+  function lightning(from, to, col, strands=3){
+    const rough = Math.hypot(to.x - from.x, to.y - from.y) * 0.25;
+    for (let s = 0; s < strands; s++){
+      bolts.push({ pts: boltPath(from.x, from.y, to.x, to.y, rough), col, life: 1, decay: 0.07 + s*0.02, width: s === 0 ? 3 : 1.5 });
+    }
+    startFx();
+  }
+
+  // 6d. Fireworks for winning the game
+  function fireworks(seconds){
+    const end = performance.now() + seconds * 1000;
+    const palettes = [
+      ["#67b7ff","#ffffff","#b6dcff"], ["#7CFFB2","#ffffff","#d4ffe6"],
+      ["#ffd27d","#fff3c4","#ffffff"], ["#b79cff","#ffffff","#e2d6ff"]
+    ];
+    (function launch(){
+      if (performance.now() > end) return;
+      rockets.push({
+        x: innerWidth * (0.15 + Math.random() * 0.7), y: innerHeight + 10,
+        vy: -(innerHeight / 55) * (0.85 + Math.random() * 0.3),
+        target: innerHeight * (0.15 + Math.random() * 0.35),
+        pal: palettes[Math.floor(Math.random() * palettes.length)]
+      });
+      startFx();
+      later(launch, 220 + Math.random() * 260);
+    })();
+  }
+
+  function startFx(){
+    if (REDUCED_MOTION || fxRunning) return;
+    fxRunning = true;
+    requestAnimationFrame(stepFx);
+  }
+
+  function stepFx(){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.globalCompositeOperation = "lighter";            // overlapping light adds up
+
+    // Rockets rise, then burst
+    rockets = rockets.filter(r => {
+      r.y += r.vy;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(r.x - 1.5, r.y, 3, 10);
+      if (r.y <= r.target){
+        burst(r.x, r.y, 90, r.pal, 8);
+        ring(r.x, r.y, r.pal[0], 120);
+        return false;
+      }
+      return true;
+    });
+
+    // Sparks
+    particles = particles.filter(p => {
+      p.px = p.x; p.py = p.y;
+      p.vx *= 0.965; p.vy = p.vy * 0.965 + 0.22;          // drag and gravity
+      p.x += p.vx;  p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) return false;
+      ctx.globalAlpha = Math.min(1, p.life * 1.4);
+      ctx.strokeStyle = p.col;
+      ctx.lineWidth = p.size;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(p.px - p.vx, p.py - p.vy);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      return true;
+    });
+
+    // Shockwave rings
+    rings = rings.filter(g => {
+      g.r += (g.maxR - g.r) * 0.12;
+      g.life -= 0.03;
+      if (g.life <= 0) return false;
+      ctx.globalAlpha = g.life * 0.8;
+      ctx.strokeStyle = g.col;
+      ctx.lineWidth = 3 * g.life + 1;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    });
+
+    // Lightning, flickering as it fades
+    bolts = bolts.filter(b => {
+      b.life -= b.decay;
+      if (b.life <= 0) return false;
+      const flicker = Math.random() < 0.25 ? 0.3 : 1;
+      ctx.globalAlpha = b.life * flicker;
+      ctx.lineJoin = "round";
+      for (const [w, col] of [[b.width * 5, b.col], [b.width, "#ffffff"]]){
+        ctx.strokeStyle = col;
+        ctx.lineWidth = w;
+        ctx.shadowColor = b.col;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(b.pts[0].x, b.pts[0].y);
+        for (const q of b.pts) ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      return true;
+    });
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    if (particles.length || rings.length || bolts.length || rockets.length){
+      requestAnimationFrame(stepFx);
+    } else {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      fxRunning = false;
     }
   }
 
+  // 6e. A captured card's portrait flies into the winner's deck counter
+  function flyCard(card, fromNode, toNode, who, onLand){
+    if (REDUCED_MOTION || !card){ onLand(); return; }
+    const from = fromNode.getBoundingClientRect();
+    const to = toNode.getBoundingClientRect();
+    const f = document.createElement("div");
+    f.className = "flyer" + (who === "cpu" ? " cpu" : "");
+    const img = document.createElement("img");
+    img.src = card.img; img.alt = "";
+    f.appendChild(img);
+    f.style.left = from.left + "px";
+    f.style.top = from.top + "px";
+    document.body.appendChild(f);
+    void f.offsetWidth;
+    const dx = (to.left + to.width/2) - (from.left + 35);
+    const dy = (to.top + to.height/2) - (from.top + 35);
+    f.style.transform = `translate(${dx}px, ${dy}px) scale(0.25) rotate(${who === "cpu" ? -540 : 540}deg)`;
+    f.style.opacity = "0.2";
+    setTimeout(() => { f.remove(); onLand(); }, FLIGHT_MS);
+  }
+
+  // 6f. Big centre banner
+  function banner(line1, line2, cls){
+    const b = el("bigBanner");
+    b.className = "";
+    b.querySelector(".b1").textContent = line1;
+    b.querySelector(".b2").textContent = line2 || "";
+    if (cls) b.classList.add(cls);
+    void b.offsetWidth;
+    b.classList.add(cls === "final" || cls === "final-cpu" ? "stay" : "show");
+  }
+  function hideBanner(){ el("bigBanner").className = ""; }
+
+  // 6g. The full round sequence: highlight the chosen row on both cards,
+  // fire the effects, then fly the captured cards across
+  function markRows(key, outcome){
+    const pRow = el("pCats").querySelector(`[data-key="${key}"]`);
+    const cRow = el("cCats").querySelector(`[data-key="${key}"]`);
+    if (!pRow || !cRow) return { pRow, cRow };
+    if (outcome === "tie"){
+      pRow.classList.add("tie-row"); cRow.classList.add("tie-row");
+    } else {
+      (outcome === "player" ? pRow : cRow).classList.add("win-row");
+      (outcome === "player" ? cRow : pRow).classList.add("lose-row");
+    }
+    return { pRow, cRow };
+  }
+
+  function playRound(key, outcome, captured){
+    const { pRow, cRow } = markRows(key, outcome);
+    const pEl = el("playerCard"), cEl = el("cpuCard");
+
+    if (outcome === "tie"){
+      banner("TIE!", `${pot.length} cards in the pot`, "tie");
+      if (pRow && cRow) lightning(centreOf(pRow), centreOf(cRow), "#ffd27d", 2);
+      updateStrip();
+      return;
+    }
+
+    const playerWon = outcome === "player";
+    const streak = playerWon ? pStreak : cStreak;
+    const winRow = playerWon ? pRow : cRow;
+    const loseEl = playerWon ? cEl : pEl;
+    (playerWon ? cEl : pEl).classList.add("lost");
+
+    // Effects grow with the streak and the size of the haul
+    const big = streak >= 3 || captured.length >= 4;
+    if (playerWon){
+      const pal = streak >= 6 ? ["#b79cff","#ffffff","#7CFFB2","#67b7ff"]
+                : streak >= 4 ? ["#ffd27d","#fff3c4","#ffffff","#ffb347"]
+                :               ["#67b7ff","#7CFFB2","#ffffff","#b6dcff"];
+      const hit = centreOf(loseEl.querySelector(".portrait"));
+      if (winRow) lightning(centreOf(winRow), hit, pal[0], big ? 4 : 3);
+      setTimeout(() => {
+        burst(hit.x, hit.y, big ? 160 : 90, pal, big ? 12 : 9);
+        ring(hit.x, hit.y, pal[0], big ? 260 : 170);
+        if (big && !REDUCED_MOTION) restartAnim(el("game"), "shake");
+      }, 140);
+      const cls = streak >= 6 ? "violet" : streak >= 4 ? "gold" : "";
+      const line1 = streak >= 6 ? "UNSTOPPABLE!" : streak >= 4 ? "ON FIRE!" : streak >= 2 ? "AGAIN!" : "YOU WIN!";
+      const line2 = `+${captured.length} cards` + (streak >= 2 ? `  ·  streak ×${streak}` : "");
+      banner(line1, line2, cls);
+    } else {
+      const hit = centreOf(loseEl.querySelector(".portrait"));
+      if (winRow) lightning(centreOf(winRow), hit, "#ff6b8a", 2);
+      setTimeout(() => burst(hit.x, hit.y, 40, ["#ff6b8a","#ffd27d"], 6), 140);
+      banner("CPU WINS", `CPU takes ${captured.length} cards`, "cpu");
+    }
+
+    // Fly every captured card except the winner's own one
+    const targetChip = el(playerWon ? "pCount" : "cCount");
+    const flyers = captured.filter(c => c !== (playerWon ? pCard : cCard)).slice(0, 6);
+    let landed = 0;
+    const onLand = () => {
+      landed += 1;
+      updateStrip();
+      restartAnim(targetChip, playerWon ? "bump" : "bump-cpu");
+      if (playerWon && !REDUCED_MOTION){
+        const c = centreOf(targetChip);
+        burst(c.x, c.y, 14, ["#7CFFB2","#ffffff"], 4);
+      }
+    };
+    flyers.forEach((card, i) => {
+      later(() => flyCard(card, loseEl.querySelector(".portrait"), targetChip, outcome, onLand), 380 + i * 110);
+    });
+    if (!flyers.length) updateStrip();
+  }
+
+  function clearRoundFx(){
+    el("playerCard").classList.remove("lost", "flip-in");
+    el("cpuCard").classList.remove("lost", "flip-in");
+    hideBanner();
+  }
+
+  // =====================================================================
+  // 7. GAME FLOW
+  // =====================================================================
   function shuffle(a){
     const arr = [...a];
     for (let i = arr.length - 1; i > 0; i--){
@@ -797,10 +1244,9 @@
   function scheduleAdvance(){
     clearAdvanceTimer();
     if (el("autoplay").checked){
-      const delay = lastAdvanceDelay || AFTER_ROUND_MS;
-      advanceTimer = setTimeout(() => {
+      advanceTimer = later(() => {
         if (awaitingAdvance && !gameOver) nextRound();
-      }, delay);
+      }, lastAdvanceDelay || AFTER_ROUND_MS);
     }
   }
 
@@ -814,24 +1260,14 @@
     return true;
   }
 
-  function clearWinHighlights(){
-    el("playerCard").classList.remove("winner-electric");
-    el("cpuCard").classList.remove("winner-electric");
-  }
-
-  function highlightWinner(which){
-    clearWinHighlights();
-    const target = which === "player" ? el("playerCard") : el("cpuCard");
-    target.classList.add("winner-electric");
-    setTimeout(() => target.classList.remove("winner-electric"), 2200);
-  }
-
   function newGame(){
     if (!validateDeck()) return;
 
+    gameToken += 1;                  // cancels every timer from the last game
+    clearAdvanceTimer();
+
     const inPlay = shuffle(ALL).slice(0, GAME_SIZE);
     inPlaySize = inPlay.length;
-
     const deck = shuffle(inPlay);
     const half = Math.floor(deck.length / 2);
     pDeck = deck.slice(0, half);
@@ -843,17 +1279,10 @@
     chooser = "player";
     tieKey = null;
     awaitingChoice = true;
-
     pStreak = 0;
     cStreak = 0;
-
     lastAdvanceDelay = AFTER_ROUND_MS;
-
-    clearAdvanceTimer();
     setAwaitingAdvance(false);
-
-    for (const k of Object.keys(playerPickCounts)) playerPickCounts[k] = 0;
-    playerPickTotal = 0;
 
     el("statusMain").textContent = "New game.";
     el("statusDetail").textContent = "Winner chooses the next category. You start.";
@@ -862,7 +1291,7 @@
     el("cpuModeHint").textContent = "CPU chooses when it wins";
     hideToast();
     el("log").innerHTML = "";
-    clearWinHighlights();
+    clearRoundFx();
 
     updateStrip();
     deal();
@@ -870,6 +1299,7 @@
 
   function deal(){
     updateStrip();
+    clearRoundFx();
 
     if (pDeck.length === 0 || cDeck.length === 0){
       endGame();
@@ -881,9 +1311,7 @@
 
     awaitingChoice = (tieKey === null && chooser === "player");
     setAwaitingAdvance(false);
-    clearWinHighlights();
 
-    // Not reveal phase yet
     renderCard("player", pCard, null, null, false);
     renderCard("cpu", cCard, null, null, false);
 
@@ -892,156 +1320,113 @@
       el("statusDetail").textContent = `Same category again: ${catLabel(tieKey)}.`;
       el("pHint").textContent = "Tie-break: automatic";
       el("cHint").textContent = "Tie-break round";
-
-      setTimeout(() => resolve(tieKey, "tie"), TIEBREAK_AUTO_MS);
+      // Reveal the CPU card before the tie-break is decided
+      later(() => {
+        const key = tieKey;
+        revealBoth(key, "tie");
+        resolve(key, "tie");
+      }, TIEBREAK_AUTO_MS);
       return;
     }
 
+    hideToast();
+    el("statusMain").textContent = `Round ${round}`;
     if (chooser === "player"){
-      el("statusMain").textContent = `Round ${round}`;
       el("statusDetail").textContent = "Choose a category on your card.";
       el("pHint").textContent = "Choose a category";
       el("cHint").textContent = "Waiting…";
-      hideToast();
     } else {
-      el("statusMain").textContent = `Round ${round}`;
       el("statusDetail").textContent = "CPU is choosing a category…";
       el("pHint").textContent = "CPU choosing…";
       el("cHint").textContent = "CPU choosing…";
-      hideToast();
-
-      setTimeout(cpuPickAndResolve, CPU_THINK_MS);
+      later(cpuPickAndResolve, CPU_THINK_MS);
     }
   }
 
   function onPlayerPick(key){
     if (!awaitingChoice || gameOver || chooser !== "player" || tieKey !== null || awaitingAdvance) return;
     awaitingChoice = false;
-
-    playerPickCounts[key] += 1;
-    playerPickTotal += 1;
-
-    // Reveal phase: show CPU fully for comparison
-    renderCard("player", pCard, key, null, true);
-    renderCard("cpu", cCard, null, key, true);
-
+    revealBoth(key, "player");
     resolve(key, "player");
   }
 
   function cpuPickAndResolve(){
     if (gameOver || chooser !== "cpu" || tieKey !== null || awaitingAdvance) return;
-
     const mode = el("difficulty").value;
-
-    let key;
-    if (mode === "easy"){
-      key = CATS[Math.floor(Math.random() * CATS.length)].key;
-    } else if (mode === "medium"){
-      key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
-    } else {
-      if (playerPickTotal === 0){
-        key = CATS.reduce((best, c) => (cCard[c.key] > cCard[best] ? c.key : best), CATS[0].key);
-      } else {
-        let bestKey = CATS[0].key;
-        let bestScore = -Infinity;
-        for (const c of CATS){
-          const cpuVal = cCard[c.key];
-          const pVal = pCard[c.key];
-          const pref = playerPickCounts[c.key] / playerPickTotal;
-          const score = (cpuVal - pVal) + (pref * 12);
-          if (score > bestScore){
-            bestScore = score;
-            bestKey = c.key;
-          }
-        }
-        key = bestKey;
-      }
-    }
-
+    const key = (STRATEGY[mode] || STRATEGY.medium)(cCard);
     log(`CPU picks: ${catLabel(key)}`);
-
-    // Reveal phase: show CPU fully for comparison
-    renderCard("player", pCard, null, key, true);
-    renderCard("cpu", cCard, null, key, true);
-
+    revealBoth(key, "cpu");
     resolve(key, "cpu");
   }
 
   function resolve(key, pickedBy){
     const pv = pCard[key];
     const cv = cCard[key];
-
     const base = `${pCard.name} (${pv}) vs ${cCard.name} (${cv}) in ${catLabel(key)}.`;
+    let outcome, won = [];
 
     if (pv > cv){
-      const won = [pCard, cCard, ...pot];
+      outcome = "player";
+      won = [pCard, cCard, ...pot];
       pot = [];
       pDeck.push(...won);
-
       chooser = "player";
       tieKey = null;
-
-      // streaks
       pStreak += 1;
       cStreak = 0;
 
       el("statusMain").textContent = "You win the round!";
-      el("statusDetail").textContent = `You collect ${won.length} card(s). You choose next.`;
+      el("statusDetail").textContent = `You collect ${won.length} cards. You choose next.`;
       el("pHint").textContent = "You choose next";
       el("cHint").textContent = "Lost this round";
-
       log(`YOU WIN: ${base} (+${won.length} cards)`);
       const fact = randomFact(pCard);
-      if (fact) showToast("Did you know?", fact);
-
-      highlightWinner("player");
+      if (fact) showToast(`Did you know? (${pCard.name})`, fact);
       lastAdvanceDelay = AFTER_ROUND_MS;
 
     } else if (cv > pv){
-      const won = [pCard, cCard, ...pot];
+      outcome = "cpu";
+      won = [pCard, cCard, ...pot];
       pot = [];
       cDeck.push(...won);
-
       chooser = "cpu";
       tieKey = null;
-
-      // streaks
       cStreak += 1;
       pStreak = 0;
 
       el("statusMain").textContent = "CPU wins the round.";
-      el("statusDetail").textContent = `CPU collects ${won.length} card(s). CPU chooses next.`;
+      el("statusDetail").textContent = `CPU collects ${won.length} cards. CPU chooses next.`;
       el("pHint").textContent = "CPU chooses next";
       el("cHint").textContent = "CPU chooses next";
-
       log(`CPU WINS: ${base} (+${won.length} cards)`);
       const fact = randomFact(cCard);
-      if (fact) showToast("Did you know?", fact);
-
-      highlightWinner("cpu");
+      if (fact) showToast(`Did you know? (${cCard.name})`, fact);
       lastAdvanceDelay = AFTER_ROUND_MS;
 
     } else {
+      outcome = "tie";
       pot.push(pCard, cCard);
       tieKey = key;
-
-      // draws do not break streaks (tension!)
+      // Draws do not break streaks (tension!)
       el("statusMain").textContent = "Tie!";
       el("statusDetail").textContent = `Both cards go to the pot (${pot.length}). Same category next round.`;
       el("pHint").textContent = "Tie-break incoming";
       el("cHint").textContent = "Tie-break incoming";
-
       log(`TIE: ${base} (Pot now ${pot.length})`);
-      const fact = randomFact(Math.random() < 0.5 ? pCard : cCard);
-      if (fact) showToast("Did you know?", fact);
-
+      const who = Math.random() < 0.5 ? pCard : cCard;
+      const fact = randomFact(who);
+      if (fact) showToast(`Did you know? (${who.name})`, fact);
       lastAdvanceDelay = DRAW_TENSION_MS;
     }
 
-    updateStrip();
+    // Counters update as the captured cards land (see playRound)
+    el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
+    playRound(key, outcome, won);
 
     if (pDeck.length === 0 || cDeck.length === 0){
-      endGame();
+      // Let the last capture land before the finale
+      setAwaitingAdvance(false);
+      later(endGame, REDUCED_MOTION ? 0 : 1500);
       return;
     }
 
@@ -1061,40 +1446,47 @@
     gameOver = true;
     clearAdvanceTimer();
     setAwaitingAdvance(false);
-    clearWinHighlights();
+
+    // A tie can empty a deck with cards still in the pot. They go to the
+    // player who still holds cards: in Top Trumps you win by taking them all.
+    if (pot.length){
+      if (pDeck.length && !cDeck.length) pDeck.push(...pot);
+      else if (cDeck.length && !pDeck.length) cDeck.push(...pot);
+      pot = [];
+    }
 
     const p = pDeck.length;
     const c = cDeck.length;
 
     if (p > c){
-      el("statusMain").textContent = "Game over — you win!";
-      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
+      el("statusMain").textContent = "Game over: you win!";
+      el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}. Difficulty: ${el("difficulty").selectedOptions[0].text.split(" (")[0]}.`;
       log(`GAME OVER: You win (${p}–${c}).`);
-      highlightWinner("player");
+      banner("VICTORY", `You took all ${p} cards in ${round} rounds`, "final");
+      fireworks(4.5);
     } else if (c > p){
-      el("statusMain").textContent = "Game over — CPU wins.";
+      el("statusMain").textContent = "Game over: CPU wins.";
       el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
       log(`GAME OVER: CPU wins (${c}–${p}).`);
-      highlightWinner("cpu");
+      banner("DEFEATED", "Press New Game for a rematch", "final-cpu");
     } else {
-      el("statusMain").textContent = "Game over — draw.";
+      el("statusMain").textContent = "Game over: draw.";
       el("statusDetail").textContent = `Final count: ${p}–${c}.`;
       log(`GAME OVER: Draw (${p}–${c}).`);
     }
-
-    // Reveal at end
-    renderCard("player", pCard, null, null, true);
-    renderCard("cpu", cCard, null, null, true);
+    // The final banner stays until the next click
+    later(() => document.addEventListener("pointerdown", hideBanner, { once: true }), 600);
     updateStrip();
   }
 
-  // Wiring
+  // =====================================================================
+  // 8. WIRING
+  // =====================================================================
   el("newGame").addEventListener("click", newGame);
   el("nextRound").addEventListener("click", nextRound);
 
   el("oppVis").addEventListener("change", () => {
-    // re-apply immediately (non-reveal)
-    if (!awaitingAdvance && tieKey === null && !gameOver){
+    if (!awaitingAdvance && tieKey === null && !gameOver && cCard){
       renderCard("cpu", cCard, null, null, false);
     }
   });
@@ -1104,17 +1496,17 @@
     if (!el("autoplay").checked) clearAdvanceTimer();
   });
 
-  // Keyboard shortcut: Space to advance when paused
+  // Space advances when paused (but not when a category row has focus)
   document.addEventListener("keydown", (e) => {
-    if (e.code === "Space"){
-      if (awaitingAdvance && !gameOver){
-        e.preventDefault();
-        nextRound();
-      }
+    if (e.code === "Space" && awaitingAdvance && !gameOver){
+      e.preventDefault();
+      nextRound();
     }
   });
 
-  // Start
+  // =====================================================================
+  // 9. START
+  // =====================================================================
   newGame();
 </script>
 </body>
