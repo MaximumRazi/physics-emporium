@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Planetary Sunsets</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Planetary Sunsets (v2, rebuilt from Razi’s
+  “Atmospheric Scattering Simulator” prototype)
+
+  WHAT IT SHOWS
+    A wide view of the sky, the horizon and the Sun from the surface of a world
+    (or, on a giant planet, floating at about 1 bar). Choose the world, the Sun's
+    height, the amount of dust or haze, and which way you face. Every colour is
+    calculated from a spectrum; none is chosen by hand.
+    Inset: how much of each colour of sunlight gets through to you (bars), and
+    the spectrum of the sky overhead (line).
+
+  PHYSICS MODEL (details in sky-engine.js)
+    Rayleigh scattering by gas:      σ ∝ λ^−4.08, scaled from air by refractivity²
+    Gas column above you:            N = p / (m g)
+    Beer–Lambert along a path:       I = I₀ e^(−τ), τ summed through a curved atmosphere
+    Particles (dust, haze, cloud):   τ ∝ λ^−α, albedo ω(λ), Henyey–Greenstein phase;
+                                     large dust has a diffraction peak of width ∝ λ/r
+    Absorption:                      methane (giant planets, Titan), ozone (Earth)
+    Multiple scattering:             two-stream (delta-Eddington) in thin layers,
+                                     lit by the Sun's beam through the curved shell
+    Sunlight:                        5772 K black body; Sun's angular size ∝ 1/d
+    Colour:                          CIE 1931 colour matching → sRGB, eyes adapted
+                                     to sunlight; brightness in cd m⁻² and lux
+
+  GENOME LINKS
+    Beyond the specification. Touches AQA 7408 3.3.2 (refraction, waves),
+    3.2.2 (photons, spectra), 3.9 option ideas (black bodies, Wien), and
+    exponential decrease (Beer–Lambert has the form of radioactive decay).
+
+  CHANGES FROM v1
+    v1 blended hand-picked colours and used a flat-atmosphere path 1/sin(elevation),
+    capped at the horizon. v2 computes the spectrum of the light from every
+    direction through a spherical atmosphere, for nine worlds.
+
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants  4. State and DOM  5. Talking to the engine
+    6. Drawing the view  7. The spectrum inset  8. Readouts  9. Controls and presets
+    10. Explainer tabs  11. Start-up
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<script src="sky-engine.js"></script>
+<style>
+  /* 1a. Page frame */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }
+  .topbar .back{ font-family:var(--font-ui); font-size:0.8rem; color:var(--muted); text-decoration:none; }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
+
+  /* 1b. The stage: one big view. Height keeps it ≥ 65% of a 768 px laptop screen. */
+  .stage{ position:relative; height:max(380px, calc(100vh - 250px)); min-height:66vh; }
+  .panel{ position:relative; height:100%; border:1px solid var(--border); border-radius:var(--radius-m);
+          background:#04060c; overflow:hidden; }
+  canvas{ display:block; width:100%; height:100%; }
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:rgba(255,255,255,0.78); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums;
+            text-shadow:0 1px 3px rgba(0,0,0,0.85); }
+  .readout .item + .item::before{ content:"·"; color:rgba(255,255,255,0.45); margin:0 9px; }
+  .readout .val{ color:#fff; }
+  .where{ position:absolute; left:12px; bottom:8px; font-family:var(--font-ui); font-size:0.78rem;
+          color:rgba(255,255,255,0.72); text-shadow:0 1px 3px rgba(0,0,0,0.9); pointer-events:none; max-width:55%; }
+  .busy{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-family:var(--font-ui);
+         font-size:0.85rem; color:var(--muted); background:rgba(4,6,12,0.75); padding:6px 12px; border-radius:8px; display:none; }
+  .busy.show{ display:block; }
+
+  /* 1c. Controls: world switch, three sliders, presets */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .seg{ display:inline-flex; flex-wrap:wrap; border:1px solid var(--border); border-radius:18px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent;
+               color:var(--muted); padding:6px 13px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui);
+                 font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-family:var(--font-ui); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .slider input{ width:100%; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+
+  /* 1d. Drawer: equations, model and data */
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px;
+                  background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; font-size:0.85rem; margin:8px 0; }
+  .info td, .info th{ padding:3px 10px 3px 0; vertical-align:top; text-align:left; }
+  .info th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+  .info .num{ font-variant-numeric:tabular-nums; }
+
+  /* 1e. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .watch{ border-left:3px solid var(--warn); padding:8px 14px; background:rgba(255,204,102,0.06); border-radius:6px; margin:14px 0; }
+  .content .watch b:first-child{ color:var(--warn); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+  .content .src{ font-size:0.85rem; color:var(--muted); }
+
+  /* 1f. Phone layout */
+  @media (max-width:760px){
+    .stage{ height:62vh; min-height:360px; }
+    .sliders{ grid-template-columns:1fr; }
+    .readout{ font-size:0.7rem; }
+    .where{ font-size:0.68rem; max-width:44%; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+    .seg button{ padding:6px 10px; }
+  }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Planetary Sunsets</h1>
+    <a class="back" href="../">← Beyond the spec</a></div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="why">Why skies have colours</button>
+    <button class="tab" data-tab="worlds">Nine skies</button>
+    <button class="tab" data-tab="model">How the picture is made</button>
+    <button class="tab" data-tab="questions">Questions to think about</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel">
+        <canvas id="view"></canvas>
+        <div class="readout" id="readout"></div>
+        <div class="where" id="where"></div>
+        <div class="busy" id="busy">Working out the sky…</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="segWorld"></div>
+        <div class="seg" id="segEye">
+          <button data-v="adapt" class="on">Eyes adapt</button>
+          <button data-v="fixed">Eyes set for Earth at noon</button>
+        </div>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label>Sun’s height above the horizon <output id="oEl"></output></label>
+          <input type="range" id="el" min="0" max="1" step="0.001"></div>
+        <div class="slider"><label><span id="hazeLabel">Haze</span> <output id="oHaze"></output></label>
+          <input type="range" id="haze" min="0" max="1.118" step="0.002"></div>
+        <div class="slider"><label>Which way you face <output id="oFace"></output></label>
+          <input type="range" id="face" min="0" max="180" step="1"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
+
+      <details class="drawer">
+        <summary>Equations, model and data</summary>
+        <div class="info">
+          <table>
+            <tr><td>Rayleigh scattering by molecules</td><td>\( \sigma \propto \dfrac{(n-1)^2}{\lambda^4} \) (here \( \lambda^{-4.08} \), which includes the small change of \(n\) with \(\lambda\))</td></tr>
+            <tr><td>Gas above each square metre</td><td>\( N = \dfrac{p}{m g} \), so the vertical optical depth is \( \tau = N\sigma \)</td></tr>
+            <tr><td>Light surviving a path</td><td>\( I = I_0\, e^{-\tau} \), with \( \tau \) added up along the path through a curved atmosphere</td></tr>
+            <tr><td>Density with height</td><td>\( \rho = \rho_0\, e^{-h/H} \), scale height \( H = \dfrac{kT}{mg} \)</td></tr>
+            <tr><td>Dust’s forward glow</td><td>diffraction peak of angular width \( \approx \lambda / d \) for particles of size \(d\): narrower for blue light</td></tr>
+            <tr><td>The Sun from distance \(d\)</td><td>angular size and irradiance: size \( \propto 1/d \), irradiance \( \propto 1/d^2 \); the brightness of each part of the disc is the same</td></tr>
+          </table>
+          <p><b>Model limits.</b> Sunlight is a 5772 K black body. 34 wavelengths from 385 to 715 nm. Light scattered once is followed exactly; light scattered more than once is worked out with a two-stream method, and its last scattering towards you is taken as equal in all directions. No refraction (so no flattened Sun and no Venusian “bowl” horizon), no clouds that come and go, and no airglow, Moon or stars. Particle properties are typical values from the papers in the third tab; for the giant planets and Titan they are the least certain part.</p>
+          <table id="dataTable"></table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-why"></section>
+  <section class="tabPanel" id="tab-worlds"></section>
+  <section class="tabPanel" id="tab-model"></section>
+  <section class="tabPanel" id="tab-questions"></section>
+</div>
+
+<script>
+/* ============================================================================
+   3. CONSTANTS
+============================================================================ */
+const E = window.SkyEngine;
+const ORDER = ["venus", "earth", "mars", "jupiter", "saturn", "titan", "uranus", "neptune", "pluto"];
+const LABEL = { titan: "Titan (moon)", pluto: "Pluto (dwarf planet)" };
+const EARTH_NOON_MEAN = 3000;            // cd m⁻²: adapting brightness of an Earth view at a high Sun
+const GLARE = 0.15;                      // share of Stiles–Holladay veiling glare drawn round the Sun
+const TARGET = 0.40;                     // display value given to the mean brightness of the view
+
+/* ============================================================================
+   4. STATE AND DOM
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { world: "earth", el: 3, haze: 1, face: 0, eye: "adapt" };
+const view = $("view"), ctx = view.getContext("2d");
+let result = null;                       // latest sky from the engine
+
+/* ============================================================================
+   5. TALKING TO THE ENGINE
+   A worker computes; the newest request wins. A fast, coarse sky is drawn
+   while a slider moves, then a fine one when it stops.
+============================================================================ */
+let worker = null, reqId = 0, busy = false, queued = null, fineTimer = null;
+try { worker = new Worker("sky-worker.js"); worker.onmessage = ev => onResult(ev.data); worker.onerror = () => { worker = null; }; }
+catch (e) { worker = null; }
+
+function request(q){
+  const msg = { id: ++reqId, world: S.world, haze: S.haze, el: S.el, q };
+  if (busy){ queued = msg; return; }
+  send(msg);
+}
+function send(msg){
+  busy = true;
+  if (msg.q === "hi") $("busy").classList.toggle("show", !result || result.world !== msg.world);
+  if (worker) worker.postMessage(msg);
+  else setTimeout(() => onResult(computeHere(msg)), 0);
+}
+let atmHere = null, atmKey = "";
+function computeHere(m){                 // fallback if workers are unavailable
+  const key = m.world + "|" + m.haze.toFixed(4);
+  if (key !== atmKey){ atmHere = E.buildAtmosphere(m.world, m.haze); atmKey = key; }
+  const A = atmHere, q = m.q === "hi" ? { ne: 120, np: 80, steps: 44 } : { ne: 52, np: 34, steps: 22 };
+  const sun = E.sunInfo(A, m.el);
+  return { id: m.id, world: m.world, haze: m.haze, el: m.el, q: m.q, tab: E.skyTable(A, m.el, q), sun,
+           zen: Array.from(E.radiance(A, m.el * Math.PI / 180, Math.PI / 2 - 1e-4, 0, 60, E.makeRayScratch(), new Float64Array(E.NL))),
+           T: Array.from(sun.T), info: { tauR550: A.tauR[16], nAbove: A.Nabove, ch4Above: A.ch4Above || 0,
+           aerTau550: A.aers.map(a => a.tau[16]), sunRadiusDeg: A.sunRadius * 180 / Math.PI } };
+}
+function onResult(r){
+  busy = false;
+  if (!result || r.q === "hi" || r.id >= (result.id || 0)) result = r;
+  $("busy").classList.remove("show");
+  draw(); updateReadouts();
+  if (queued){ const m = queued; queued = null; send(m); }
+}
+function changed(){                       // physics changed: coarse now, fine shortly
+  request("lo");
+  clearTimeout(fineTimer); fineTimer = setTimeout(() => request("hi"), 180);
+}
+
+/* ============================================================================
+   6. DRAWING THE VIEW
+   A cylindrical panorama: columns are directions round the horizon, rows are
+   heights above it, with equal angles per pixel. Each pixel looks up the sky
+   table; then the Sun's disc and a little glare are added; then the eye's
+   adaptation (exposure) and a gentle tone curve map brightness to the screen.
+============================================================================ */
+let img = null, buf = null;
+function viewGeometry(W, H){
+  const fov = W / (window.devicePixelRatio || 1) < 700 ? 100 : 150;          // degrees across
+  const dpp = fov / W;                                                         // degrees per pixel
+  const elTop = 0.80 * H * dpp;                                                // horizon 80% down
+  return { fov, dpp, elTop };
+}
+function tableIndex(tab, elDeg, dphiDeg){
+  const u = Math.sign(elDeg) * Math.sqrt(Math.min(90, Math.abs(elDeg)) / 90);
+  const a = Math.max(0, Math.min(tab.Ne - 1.0001, (u - tab.uMin) / (1 - tab.uMin) * (tab.Ne - 1)));
+  const b = Math.min(tab.Np - 1.0001, Math.sqrt(Math.min(180, Math.abs(dphiDeg)) / 180) * (tab.Np - 1));
+  return [a, b];
+}
+function draw(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.min(1600, Math.round(view.clientWidth * dpr)), H = Math.round(W * view.clientHeight / view.clientWidth);
+  if (view.width !== W || view.height !== H){ view.width = W; view.height = H; img = null; }
+  if (!result || !W || !H) return;
+  if (!img){ img = ctx.createImageData(W, H); buf = new Float32Array(W * H * 3); }
+  const tab = result.tab, G = viewGeometry(W, H);
+  // 6a. per-column and per-row table positions
+  const colB = new Float32Array(W), rowA = new Float32Array(H);
+  for (let x = 0; x < W; x++){ let d = S.face + (x + 0.5 - W / 2) * G.dpp; d = ((d + 540) % 360) - 180; colB[x] = tableIndex(tab, 0, d)[1]; }
+  for (let y = 0; y < H; y++) rowA[y] = tableIndex(tab, G.elTop - (y + 0.5) * G.dpp, 0)[0];
+  // 6b. sky and ground from the table (XYZ, Y in cd m⁻²)
+  const T = tab.XYZ, Np = tab.Np;
+  let sum = 0, sumLog = 0;
+  for (let y = 0; y < H; y++){
+    const a = rowA[y], ia = Math.floor(a), fa = a - ia;
+    for (let x = 0; x < W; x++){
+      const b = colB[x], ib = Math.floor(b), fb = b - ib, p = (y * W + x) * 3;
+      const p00 = (ia * Np + ib) * 3, p01 = p00 + 3, p10 = p00 + Np * 3, p11 = p10 + 3;
+      for (let c = 0; c < 3; c++)
+        buf[p + c] = (T[p00 + c] * (1 - fb) + T[p01 + c] * fb) * (1 - fa) + (T[p10 + c] * (1 - fb) + T[p11 + c] * fb) * fa;
+      sum += buf[p + 1]; sumLog += Math.log(Math.max(buf[p + 1], 1e-6));
+    }
+  }
+  // the eye adapts to something between the average brightness and the typical (log-average) brightness
+  const mean = Math.sqrt((sum / (W * H)) * Math.exp(sumLog / (W * H)));
+  // 6c. the Sun's disc and glare
+  const sun = result.sun, rDeg = sun.radiusDeg;
+  const sx = W / 2 + (0 - S.face) / G.dpp, sy = (G.elTop - result.el) / G.dpp;
+  const Ldisc = sun.discXYZ;                                         // cd m⁻² (radiance of the disc)
+  if (Ldisc[1] > 0){
+    const rpx = rDeg / G.dpp, rad = rDeg * Math.PI / 180;
+    const Elux = Ldisc[1] * Math.PI * rad * rad;                       // illuminance at the eye, facing the Sun
+    const reach = Math.min(30 / G.dpp, W);
+    const x0 = Math.max(0, Math.floor(sx - reach)), x1 = Math.min(W - 1, Math.ceil(sx + reach));
+    const y0 = Math.max(0, Math.floor(sy - reach)), y1 = Math.min(H - 1, Math.ceil(sy + reach));
+    const thMin = Math.max(1.5 * rDeg, 0.4);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++){
+      const dx = x + 0.5 - sx, dy = y + 0.5 - sy, dist = Math.hypot(dx, dy);
+      // disc: share of the pixel covered (4 × 4 samples); a disc smaller than a pixel keeps its total light
+      let cover = 0;
+      if (dist < rpx + 1.5){
+        if (rpx >= 0.6){ for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ const ux = dx + (i - 1.5) / 4, uy = dy + (j - 1.5) / 4; if (ux * ux + uy * uy <= rpx * rpx) cover++; } cover /= 16; }
+        else cover = Math.max(0, 1 - dist) * Math.PI * rpx * rpx;
+      }
+      const isGround = (y + 0.5) * G.dpp > G.elTop;                    // the ground hides the Sun below the horizon
+      const th = Math.max(thMin, dist * G.dpp);
+      const fade = th < 30 ? (1 - (th / 30) ** 2) ** 2 : 0;           // eased to zero at 30°
+      const glare = GLARE * 10 * Elux / (th * th) * fade;              // Stiles–Holladay: L = 10E/θ²
+      const p = (y * W + x) * 3, k = (isGround ? 0 : cover) + glare / Ldisc[1];
+      for (let c = 0; c < 3; c++) buf[p + c] += Ldisc[c] * k;
+    }
+  }
+  // 6d. exposure, tone curve, white balance (eyes adapted to sunlight), sRGB
+  const kExp = TARGET / Math.max(S.eye === "adapt" ? mean : EARTH_NOON_MEAN, 0.3);
+  const d = img.data, wb = E.SUN_WB, Lw2 = 16;
+  for (let i = 0; i < W * H; i++){
+    const p = i * 3, X = buf[p] * kExp, Y = buf[p + 1] * kExp, Z = buf[p + 2] * kExp;
+    let r = (3.2406 * X - 1.5372 * Y - 0.4986 * Z) * wb[0], g = (-0.9689 * X + 1.8758 * Y + 0.0415 * Z), bl = (0.0557 * X - 0.2040 * Y + 1.0570 * Z) * wb[2];
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    if (L > 0){
+      const Lt = L * (1 + L / Lw2) / (1 + L), s = Lt / L; r *= s; g *= s; bl *= s;
+      const m = Math.min(r, g, bl); if (m < 0){ const t = Lt / (Lt - m); r = Lt + t * (r - Lt); g = Lt + t * (g - Lt); bl = Lt + t * (bl - Lt); }
+      const M = Math.max(r, g, bl); if (M > 1){ const w = 1 - 1 / M; r = r / M * (1 - w) + w; g = g / M * (1 - w) + w; bl = bl / M * (1 - w) + w; }
+    } else { r = g = bl = 0; }
+    const q = i * 4, n = (Math.random() - 0.5) / 255;                // dither against banding
+    d[q] = 255 * srgb(r + n); d[q + 1] = 255 * srgb(g + n); d[q + 2] = 255 * srgb(bl + n); d[q + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  drawInset(W, H, dpr);
+}
+function srgb(v){ v = Math.max(0, Math.min(1, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
+
+/* ============================================================================
+   7. THE SPECTRUM INSET
+   Bars: the fraction of each colour of sunlight that reaches you directly
+   (the spirit of v1's bar chart, now calculated). Line: the spectrum of the
+   sky overhead, scaled to fit, so its shape can be compared.
+============================================================================ */
+function drawInset(W, H, dpr){
+  if (!result) return;
+  const narrow = W / dpr < 600;
+  const s = dpr * (narrow ? 0.72 : 1), w = Math.min(290 * s, W * 0.5), h = 128 * s, x0 = W - w - 10 * s, y0 = H - h - 10 * s;
+  ctx.save();
+  ctx.fillStyle = "rgba(4,6,12,0.72)"; ctx.strokeStyle = "rgba(255,255,255,0.15)";
+  ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 8 * s); ctx.fill(); ctx.stroke();
+  const gx = x0 + 10 * s, gy = y0 + 22 * s, gw = w - 20 * s, gh = h - 56 * s, n = E.NL;
+  ctx.font = `${11 * s}px Inter, system-ui, sans-serif`; ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fillText(narrow ? "Sun (bars) · sky overhead (line)" : "Colours reaching you: Sun (bars) · sky overhead (line)", gx, y0 + 14 * s);
+  const T = result.T, bw = gw / n, tmax = Math.max(...T);
+  for (let i = 0; i < n; i++){
+    const c = E.wavelengthRGB(E.LAM[i]); ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+    const v = tmax > 0 ? Math.max(0, T[i] / tmax) : 0; ctx.fillRect(gx + i * bw + 0.5, gy + gh * (1 - v), bw - 1, gh * v);
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
+  const zen = result.zen, zmax = Math.max(...zen) || 1;
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * s; ctx.beginPath();
+  zen.forEach((v, i) => { const X = gx + (i + 0.5) * bw, Y = gy + gh * (1 - v / zmax); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = `${10 * s}px Inter, system-ui, sans-serif`;
+  ctx.fillText("400", gx + bw * 1.5 - 8 * s, gy + gh + 11 * s); ctx.fillText("550", gx + bw * 16.5 - 8 * s, gy + gh + 11 * s);
+  ctx.fillText("700 nm", gx + bw * 31.5 - 8 * s, gy + gh + 11 * s);
+  if (result.el > -0.3 && tmax > 1e-7){
+    ctx.textAlign = "right";
+    ctx.fillText(narrow ? `tallest bar: ${pct(tmax)} gets through` : `tallest bar: ${pct(tmax)} of that colour gets through`, gx + gw, y0 + h - 4 * s);
+    ctx.textAlign = "left";
+  } else { ctx.fillText(result.el > -0.3 ? "No direct sunlight gets through" : "Sun below the horizon: no direct sunlight", gx, y0 + h - 4 * s); }
+  ctx.restore();
+}
+
+/* ============================================================================
+   8. READOUTS
+============================================================================ */
+function fmt(v){
+  if (v >= 1000) return Math.round(v).toLocaleString("en-GB");
+  if (v >= 10) return v.toFixed(0);
+  if (v >= 1) return v.toFixed(1);
+  if (v >= 0.01) return v.toFixed(2);
+  return v.toExponential(0);
+}
+function pct(v){ return v >= 0.1 ? (v * 100).toFixed(0) + "%" : v >= 0.001 ? (v * 100).toFixed(1) + "%" : v > 1e-6 ? (v * 100).toPrecision(1) + "%" : "none"; }
+function updateReadouts(){
+  if (!result) return;
+  const W = E.WORLDS[S.world], sun = result.sun;
+  const items = [
+    `<span class="val">${W.name}</span>`,
+    `Sun <span class="val">${S.el >= 0 ? S.el.toFixed(1) + "° up" : (-S.el).toFixed(1) + "° below"}</span>`,
+    `sunlight getting straight through <span class="val">${S.el > -0.3 ? pct(sun.lumTrans) : "none (Sun set)"}</span>`,
+    `ground lit at <span class="val">${fmt(sun.illuminance)} lux</span> (Earth at noon ≈ 100 000)`,
+    `Sun <span class="val">${(2 * sun.radiusDeg).toFixed(sun.radiusDeg < 0.05 ? 3 : 2)}°</span> across (from Earth 0.53°)`
+  ];
+  $("readout").innerHTML = items.map(t => `<span class="item">${t}</span>`).join("");
+  $("where").textContent = W.where;
+}
+
+/* ============================================================================
+   9. CONTROLS AND PRESETS
+============================================================================ */
+const elFromT = t => -10 + 100 * t * t, tFromEl = e => Math.sqrt((e + 10) / 100);
+const hazeFromT = t => 4 * t * t, tFromHaze = m => Math.sqrt(m / 4);
+function faceText(f){ return f < 8 ? "towards the Sun" : f > 172 ? "away from the Sun" : `${f}° from the Sun`; }
+function sync(physics){
+  const W = E.WORLDS[S.world];
+  $("el").value = tFromEl(S.el); $("haze").value = tFromHaze(S.haze); $("face").value = S.face;
+  $("oEl").textContent = (S.el >= 0 ? "" : "−") + Math.abs(S.el).toFixed(1) + "°";
+  $("hazeLabel").textContent = `${W.hazeName}: amount compared with typical`;
+  $("oHaze").textContent = "×" + S.haze.toFixed(S.haze < 1 ? 2 : 1);
+  $("oFace").textContent = faceText(S.face);
+  document.querySelectorAll("#segWorld button").forEach(b => b.classList.toggle("on", b.dataset.v === S.world));
+  document.querySelectorAll("#segEye button").forEach(b => b.classList.toggle("on", b.dataset.v === S.eye));
+  if (physics) changed(); else { draw(); updateReadouts(); }
+}
+ORDER.forEach(k => { const b = document.createElement("button"); b.dataset.v = k; b.textContent = LABEL[k] || E.WORLDS[k].name;
+  b.onclick = () => { S.world = k; S.haze = 1; sync(true); fillDataTable(); }; $("segWorld").appendChild(b); });
+document.querySelectorAll("#segEye button").forEach(b => b.onclick = () => { S.eye = b.dataset.v; sync(false); });
+$("el").oninput = e => { S.el = Math.round(elFromT(+e.target.value) * 10) / 10; sync(true); };
+$("haze").oninput = e => { S.haze = Math.round(hazeFromT(+e.target.value) * 100) / 100; sync(true); };
+$("face").oninput = e => { S.face = +e.target.value; sync(false); };
+
+const PRESETS = [
+  ["Earth: a clear sunset", { world: "earth", el: 1.5, haze: 1, face: 0 }],
+  ["Earth: Sun overhead", { world: "earth", el: 60, haze: 1, face: 40 }],
+  ["Earth: the blue hour", { world: "earth", el: -4, haze: 1, face: 0 }],
+  ["Earth’s shadow and the Belt of Venus", { world: "earth", el: -1.5, haze: 1, face: 180 }],
+  ["Earth: a hazy city sunset", { world: "earth", el: 2, haze: 4, face: 0 }],
+  ["Mars: blue sunset", { world: "mars", el: 2, haze: 1, face: 0 }],
+  ["Mars: dust storm", { world: "mars", el: 30, haze: 5, face: 20 }],
+  ["Venus at noon", { world: "venus", el: 60, haze: 1, face: 0 }],
+  ["Uranus: turquoise sunset", { world: "uranus", el: 2, haze: 1, face: 0 }],
+  ["Neptune: the Sun as a star", { world: "neptune", el: 25, haze: 1, face: 0 }],
+  ["Titan: orange gloom", { world: "titan", el: 30, haze: 1, face: 0 }],
+  ["Pluto: a black sky by day", { world: "pluto", el: 20, haze: 1, face: 0 }],
+];
+PRESETS.forEach(([name, s]) => {
+  const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.onclick = () => { const w = S.world; Object.assign(S, s); sync(true); if (w !== S.world) fillDataTable(); };
+  $("presets").appendChild(b);
+});
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => sync(false), 120); });
+
+// 9a. Data table in the drawer, from the engine's own numbers
+function fillDataTable(){
+  const rows = ORDER.map(k => {
+    const W = E.WORLDS[k];
+    const N = W.P * 1e5 / (W.mu * 1.66054e-27 * W.g);
+    const aer = W.aer.filter(a => a.main).map(a => a.tau).join(" + ");
+    return `<tr><td>${W.name}</td><td class="num">${W.P >= 0.01 ? W.P : W.P.toExponential(1)}</td><td class="num">${W.g}</td>` +
+           `<td class="num">${W.H}</td><td class="num">${(N / 2.15e29).toPrecision(2)}</td><td class="num">${aer}</td><td class="num">${W.dAU}</td></tr>`;
+  }).join("");
+  $("dataTable").innerHTML = `<tr><th>World</th><th>pressure / bar</th><th>g / m s⁻²</th><th>H / km</th>` +
+    `<th>gas above you (Earth = 1)</th><th>particles: τ at 550 nm</th><th>distance / AU</th></tr>` + rows;
+}
+
+/* ============================================================================
+   10. EXPLAINER TABS
+============================================================================ */
+const TAB_FILES = { why:"content/why-skies-have-colours.html", worlds:"content/nine-skies.html",
+                    model:"content/how-the-picture-is-made.html", questions:"content/questions.html" };
+const loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(t => t.addEventListener("click", async () => {
+  const key = t.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key !== "sim" && !loaded[key]){
+    try {
+      $("tab-" + key).innerHTML = await (await fetch(TAB_FILES[key])).text(); loaded[key] = true;
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$("tab-" + key)]);
+    } catch (e){ $("tab-" + key).textContent = "This page could not be loaded."; }
+  }
+  if (key === "sim") sync(false);
+}));
+
+/* ============================================================================
+   11. START-UP
+============================================================================ */
+fillDataTable();
+sync(false);
+request("hi");
+</script>
+</body>
+</html>

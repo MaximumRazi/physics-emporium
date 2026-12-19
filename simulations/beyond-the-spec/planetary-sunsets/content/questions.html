@@ -1,0 +1,57 @@
+<div class="content">
+<h2>Questions to think about</h2>
+<p>These go beyond the A-level specification, but each uses physics you know: waves, exponential decrease, pressure and gravity, black bodies. Several are the kind of question asked at Oxford and Cambridge interviews.</p>
+
+<div class="q"><b>1.</b> Light of wavelength 450 nm and 650 nm passes through clean air. Calculate how many times more strongly the 450 nm light is scattered. <span class="marks">[2]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>\( \sigma \propto \lambda^{-4} \), so the ratio is \( (650/450)^4 = 1.444^4 \approx 4.4 \).</p></details>
+
+<div class="q"><b>2.</b> The pressure at the surface of Mars is 610 Pa, the gravitational field strength is 3.7 N kg⁻¹, and the atmosphere is carbon dioxide (molecular mass 44 u). <br>(a) Show that there are about \( 2\times10^{27} \) molecules above each square metre of the surface. <span class="marks">[2]</span><br>(b) A CO₂ molecule scatters green light with a cross-section of \( 1.1\times10^{-30}\ \text{m}^2 \). Calculate the optical depth of the Martian air for green light, and explain why the colour of the Martian sky is not set by its gas. <span class="marks">[3]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>(a) The weight of the gas above 1 m² equals the pressure force on it: \( N m g = p \), so \( N = \dfrac{610}{44 \times 1.66\times10^{-27} \times 3.7} = 2.3\times10^{27}\ \text{m}^{-2} \).</p>
+<p>(b) \( \tau = N\sigma = 2.3\times10^{27} \times 1.1\times10^{-30} \approx 0.0025 \). Only about 0.25% of green light is scattered by the gas, far less than by the dust (optical depth about 0.5), so the dust sets the sky’s colour.</p></details>
+
+<div class="q"><b>3.</b> When the Sun is overhead, 90% of green light passes straight through Earth’s atmosphere. At sunset the light crosses about 35 times as much air. What fraction of green light reaches you directly at sunset? <span class="marks">[2]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>Each “overhead thickness” transmits 0.90, so 35 of them transmit \( 0.90^{35} \approx 0.025 \): about 2.5%. (Equivalently \( \tau = 35 \times (-\ln 0.90) = 3.7 \) and \( e^{-3.7} = 0.025 \).)</p></details>
+
+<div class="q"><b>4.</b> Neptune is 30 times further from the Sun than Earth. <br>(a) How does the Sun’s angular diameter seen from Neptune compare with that seen from Earth? <br>(b) How does the intensity of sunlight compare? <br>(c) A photographer says “the Sun looks just as bright from Neptune, only smaller”. Explain why this is true for each small patch of the Sun’s disc. <span class="marks">[5]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>(a) Angular size \( \propto 1/d \): 30 times smaller (0.018° instead of 0.53°).</p>
+<p>(b) Intensity \( \propto 1/d^2 \): 900 times smaller.</p>
+<p>(c) The disc covers \( 30^2 = 900 \) times less of the sky, and delivers 900 times less power, so the power per unit area of sky (the radiance) is the same. Each patch of the Sun’s surface is just as bright; there is less of it to see.</p></details>
+
+<div class="q"><b>5.</b> Explain why the setting Sun is orange-red on Earth but surrounded by a blue glow on Mars. <span class="marks">[4]</span></div>
+<details class="ans"><summary>Answer</summary>
+<ul>
+<li>On Earth the main scatterers are molecules, much smaller than the wavelength, which scatter blue light most (\( \propto \lambda^{-4} \)), so blue is removed from the long sunset path and the Sun’s beam is red.</li>
+<li>On Mars the scatterers are dust grains about 1.5 μm across, larger than the wavelength, which scatter all colours similarly and mostly forwards.</li>
+<li>Much of that forward scattering is diffraction, spread over an angle of about \( \lambda/d \): narrower for blue light, so blue light is concentrated close to the Sun.</li>
+<li>The dust absorbs blue light in the rest of its scattering, so the wider sky is butterscotch while the region close to the Sun is blue.</li>
+</ul></details>
+
+<div class="q"><b>6.</b> Explain why the Sun cannot be seen from the surface of Venus, even though a few per cent of the sunlight reaching the top of the atmosphere arrives at the ground. <span class="marks">[3]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>The total optical depth is about 47 at 550 nm (17 for the gas, 30 for the clouds), so the direct beam is reduced by \( e^{-47} \approx 10^{-20} \): nothing. The light that does arrive has been scattered many times; its direction is randomised and it comes from the whole sky, so no disc can be seen. Because the clouds absorb very little, scattered light gradually diffuses downwards rather than being lost.</p></details>
+
+<div class="q"><b>7.</b> On Uranus the setting Sun’s light turns green-blue. Suggest why, given that the atmosphere is mostly hydrogen with about 2% methane, and methane absorbs red light. <span class="marks">[3]</span></div>
+<details class="ans"><summary>Answer</summary>
+<p>Rayleigh scattering by the large column of hydrogen removes blue and violet from the long sunset path; methane absorbs red and orange. The colours left in between, green and cyan, are what reaches you.</p></details>
+
+<div class="q"><b>8. Interview-style.</b> “If Earth had ten times as much air, the sky would be a deeper blue.” Discuss. <span class="marks">[open]</span></div>
+<details class="ans"><summary>Points worth making</summary>
+<ul>
+<li>Ten times the air gives \( \tau \approx 1 \) at 550 nm and about 2 for blue light overhead.</li>
+<li>Blue light would be scattered several times and much of it sent back to space before reaching the ground, so the light from the sky would be shifted towards green and yellow. The direct Sun would be dimmer and redder even at noon.</li>
+<li>So the sky would be paler and more yellowish, not a deeper blue. A deep blue sky needs an optical depth for blue light of less than about 1. Compare Titan (about 11 times Earth’s gas) and Venus (about 67 times).</li>
+<li>Try it in the simulation: Titan with its haze set to ×0 shows the gas alone.</li>
+</ul></details>
+
+<div class="q"><b>9. Interview-style.</b> Estimate how long after sunset the sky overhead stays lit on Titan compared with Earth. Titan’s radius is 2575 km and its scale height is about 25 km; Earth’s are 6371 km and 8 km. <span class="marks">[open]</span></div>
+<details class="ans"><summary>Points worth making</summary>
+<ul>
+<li>Air at height \( h \) overhead stays in sunlight until the Sun is about \( \sqrt{2h/R} \) radians below the horizon.</li>
+<li>Taking \( h \) as a few scale heights, Titan: \( \sqrt{2\times 75/2575} \approx 0.24 \) rad, about 14°. Earth: \( \sqrt{2\times 24/6371} \approx 0.087 \) rad, about 5°.</li>
+<li>Titan’s twilight lasts through a dip of the Sun about three times larger. Titan also turns slowly (one Titan day is about 16 Earth days), so its twilight lasts for hours or days, not minutes.</li>
+</ul></details>
+</div>

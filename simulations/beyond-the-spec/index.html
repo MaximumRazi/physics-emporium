@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Beyond the Spec - Simulation Deck</title>
+
+  <!-- =============================================================================
+       0) FONTS
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0b1231;
+
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.42);
+      --shadow: 0 20px 55px rgba(0,0,0,0.58);
+
+      /* Beyond the Spec palette */
+      --aether:#67b7ff;   /* cyan-blue glow */
+      --violet:#a78bfa;   /* lensing sparkle */
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+
+      /* Click effect timing */
+      --clickDelay: 230ms; /* delay before navigation so effect is seen */
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 12%, rgba(103,183,255,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 18% 15%, rgba(103,183,255,0.16), transparent 60%),
+        radial-gradient(900px 520px at 82% 25%, rgba(255,170,90,0.12), transparent 62%),
+        linear-gradient(180deg, #0b1231 0%, #1a2350 55%, #3a2a45 80%, #5a3530 100%);
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.07) contrast(1.09);
+      opacity: 1;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.22;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.34) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(103,183,255,0.26) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.24) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.12) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* Subtle spacetime ripple overlay */
+    .ripple{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.15;
+      mix-blend-mode: screen;
+      filter: blur(0.25px);
+      background-image:
+        radial-gradient(circle at 18% 28%,
+          rgba(103,183,255,0.18) 0px,
+          rgba(103,183,255,0.18) 1px,
+          transparent 2px,
+          transparent 18px),
+        radial-gradient(circle at 72% 62%,
+          rgba(167,139,250,0.16) 0px,
+          rgba(167,139,250,0.16) 1px,
+          transparent 2px,
+          transparent 22px);
+      background-size: 220px 220px, 260px 260px;
+      background-repeat: repeat, repeat;
+      animation: rippleDrift 18s linear infinite;
+    }
+    @keyframes rippleDrift{
+      from{ transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+      to  { transform: translate3d(-120px,-80px,0) rotate(1.2deg) scale(1.03); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+    }
+
+    .panel{
+      width: min(1080px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(103,183,255,0.18), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(167,139,250,0.18), transparent 55%),
+        rgba(0,0,0,0.24);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 38px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 28px rgba(103,183,255,0.16);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 84ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .toolbar::before{
+      content:"";
+      position:absolute;
+      inset:-60px -30px auto -30px;
+      height:140px;
+      background:
+        radial-gradient(520px 90px at 25% 60%, rgba(103,183,255,0.12), transparent 65%),
+        radial-gradient(520px 90px at 75% 60%, rgba(167,139,250,0.12), transparent 65%);
+      filter: blur(10px);
+      opacity:0.95;
+      pointer-events:none;
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      position:relative;
+      z-index:2;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      transition: filter 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      transform: translateZ(0);
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(103,183,255,0.90);
+      text-shadow: 0 0 12px rgba(103,183,255,0.24);
+      margin-right: 2px;
+    }
+
+    .pill::after{
+      content:"";
+      position:absolute;
+      top:-40%;
+      left:-30%;
+      width:55%;
+      height:180%;
+      transform: rotate(18deg);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      opacity:0;
+      transition: opacity 0.18s ease;
+      pointer-events:none;
+    }
+
+    .pill:hover{
+      filter: brightness(1.10);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(103,183,255,0.20), 0 18px 45px rgba(0,0,0,0.45);
+    }
+    .pill:hover::after{ opacity: 1; animation: shimmer 0.9s ease; }
+    @keyframes shimmer{
+      from{ transform: translateX(-40%) rotate(18deg); }
+      to{ transform: translateX(220%) rotate(18deg); }
+    }
+
+    .searchWrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex: 1 1 320px;
+      justify-content:flex-end;
+      position:relative;
+      z-index:2;
+    }
+
+    .searchLabel{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.10em;
+      text-transform:uppercase;
+      color: rgba(230,237,247,0.70);
+      white-space:nowrap;
+    }
+
+    input[type="text"]{
+      width: min(420px, 100%);
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.20);
+    }
+    input[type="text"]::placeholder{ color: rgba(230,237,247,0.45); }
+    input[type="text"]:focus{
+      border-color: rgba(103,183,255,0.40);
+      box-shadow: 0 0 0 3px rgba(103,183,255,0.14);
+    }
+
+    /* =============================================================================
+       5) CARDS GRID
+       ============================================================================= */
+    .body{ padding: 18px 22px 14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 950px){ .grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 620px){
+      .grid{ grid-template-columns: 1fr; }
+      .searchWrap{ justify-content:flex-start; }
+    }
+
+    /* cards are anchors (progressive enhancement) */
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 136px;
+      transform: translateZ(0);
+      color: inherit;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.06);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card:focus-visible{
+      outline: none;
+      box-shadow:
+        0 0 0 2px rgba(103,183,255,0.40),
+        0 0 0 6px rgba(103,183,255,0.14),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .card .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(103,183,255,0.44), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(167,139,250,0.30), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .card::after{
+      content:"";
+      position:absolute;
+      inset:-40% -30%;
+      opacity:0;
+      pointer-events:none;
+      transform: translateX(-40%) skewX(-18deg);
+      background:
+        radial-gradient(closest-side at 30% 50%, rgba(103,183,255,0.22), transparent 62%),
+        radial-gradient(closest-side at 60% 55%, rgba(167,139,250,0.18), transparent 62%),
+        linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
+      filter: blur(10px);
+      mix-blend-mode: screen;
+    }
+    .card.bend::after{
+      opacity:1;
+      animation: spaceBend 520ms cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    @keyframes spaceBend{
+      0%   { transform: translateX(-55%) skewX(-22deg) scaleY(0.96); opacity:0.0; }
+      18%  { opacity:0.9; }
+      55%  { opacity:0.45; }
+      100% { transform: translateX(140%) skewX(16deg) scaleY(1.04); opacity:0.0; }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      position:relative;
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+      overflow:hidden;
+      transform: translateZ(0);
+      transform-origin: 50% 50%;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.build{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .badge::after, .badge::before{
+      content:"";
+      position:absolute;
+      top:-45%;
+      left:-80%;
+      width:85%;
+      height:220%;
+      transform: rotate(18deg);
+      pointer-events:none;
+      opacity:0;
+    }
+    .badge::after{
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.24), transparent);
+      filter: blur(0.2px);
+    }
+    .badge::before{
+      background: linear-gradient(90deg, transparent, rgba(103,183,255,0.16), rgba(167,139,250,0.16), transparent);
+      filter: blur(0.45px);
+      mix-blend-mode: screen;
+    }
+
+    .badge.warp{
+      animation: badgeWarp 620ms cubic-bezier(.15,.9,.2,1) forwards;
+      box-shadow:
+        0 0 0 1px rgba(103,183,255,0.24),
+        0 0 40px rgba(103,183,255,0.18),
+        0 0 55px rgba(167,139,250,0.14);
+    }
+    .badge.warp::after{
+      opacity:1;
+      animation: badgeShimmer 620ms ease forwards;
+    }
+    .badge.warp::before{
+      opacity:1;
+      animation: badgeChroma 620ms ease forwards;
+    }
+
+    @keyframes badgeWarp{
+      0%   { transform: scaleX(1.00) scaleY(1.00) skewX(0deg) translateZ(0); filter:none; }
+      20%  { transform: scaleX(1.34) scaleY(0.72) skewX(-14deg) translateZ(0); }
+      46%  { transform: scaleX(0.86) scaleY(1.22) skewX(12deg) translateZ(0); }
+      68%  { transform: scaleX(1.14) scaleY(0.90) skewX(-10deg) translateZ(0); }
+      100% { transform: scaleX(1.00) scaleY(1.00) skewX(0deg) translateZ(0); }
+    }
+
+    @keyframes badgeShimmer{
+      0%   { transform: translateX(-40%) rotate(18deg); }
+      100% { transform: translateX(240%) rotate(18deg); }
+    }
+    @keyframes badgeChroma{
+      0%   { transform: translateX(-52%) rotate(18deg); }
+      100% { transform: translateX(228%) rotate(18deg); }
+    }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 68ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    .card.isBuild{ opacity: 0.86; }
+
+    /* =============================================================================
+       6) CLICK RIPPLE
+       ============================================================================= */
+    .rippleClick{
+      position:absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      pointer-events:none;
+      transform: translate(-50%, -50%) scale(0.16);
+      opacity: 0;
+      z-index: 10;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(circle,
+          rgba(255,255,255,0.20) 0%,
+          rgba(103,183,255,0.16) 22%,
+          rgba(103,183,255,0.00) 56%),
+        radial-gradient(circle,
+          rgba(255,255,255,0.00) 52%,
+          rgba(255,255,255,0.46) 56%,
+          rgba(255,255,255,0.00) 64%),
+        radial-gradient(circle,
+          rgba(167,139,250,0.00) 58%,
+          rgba(167,139,250,0.30) 61%,
+          rgba(167,139,250,0.00) 70%);
+      filter: blur(0.35px);
+      animation: rippleClick 760ms ease-out forwards;
+    }
+    .rippleClick.isSecond{
+      animation-duration: 980ms;
+      filter: blur(0.55px);
+      opacity: 0;
+    }
+    @keyframes rippleClick{
+      0%   { opacity: 0;   transform: translate(-50%,-50%) scale(0.12); }
+      14%  { opacity: 0.95; }
+      60%  { opacity: 0.35; }
+      100% { opacity: 0;   transform: translate(-50%,-50%) scale(14.6); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+  <div class="ripple"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Beyond the Spec Topic Hub">
+
+      <section class="header">
+        <div class="kicker">Simulation Deck - Beyond the Spec</div>
+        <h1>Beyond the Spec</h1>
+        <p class="sub">
+          Physics that A-level doesn't ask for, but that A-level physics can explain.
+          For anyone who wants to see where the course leads.
+        </p>
+      </section>
+
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Simulation Deck</a>
+          <a class="pill" href="../../laboratory.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+        </div>
+
+        <div class="searchWrap">
+          <div class="searchLabel">Search</div>
+          <input id="searchBox" type="text" placeholder="e.g. sunsets, scattering, planets..." />
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid" id="simGrid">
+
+          <!-- PLANETARY SUNSETS -->
+          <a class="card" href="planetary-sunsets/index.html" data-title="planetary-sunsets" data-tags="sunsets sky colour scattering rayleigh mars venus uranus neptune titan pluto planets atmosphere">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Planetary sunsets</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Stand on nine worlds and watch the Sun go down. Every colour is calculated from the physics of scattering.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    /* =============================================================================
+       9) JAVASCRIPT
+       - progressive enhancement routing (href is source of truth)
+       - search filtering
+       - click FX + delayed navigation
+       ============================================================================= */
+
+    const grid = document.getElementById("simGrid");
+    const cards = Array.from(grid.querySelectorAll(".card"));
+    const searchBox = document.getElementById("searchBox");
+    function norm(s){ return (s || "").toLowerCase().trim(); }
+
+    function warpBadgeInside(el){
+      const badge = el.querySelector(".badge");
+      if(!badge) return;
+      badge.classList.remove("warp");
+      void badge.offsetWidth;
+      badge.classList.add("warp");
+      setTimeout(() => badge.classList.remove("warp"), 900);
+    }
+
+    function bendSpace(el){
+      el.classList.remove("bend");
+      void el.offsetWidth;
+      el.classList.add("bend");
+      setTimeout(() => el.classList.remove("bend"), 800);
+    }
+
+    function rippleThenGo(el, e, href){
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const r1 = document.createElement("span");
+      r1.className = "rippleClick";
+      r1.style.left = x + "px";
+      r1.style.top  = y + "px";
+      el.appendChild(r1);
+
+      const r2 = document.createElement("span");
+      r2.className = "rippleClick isSecond";
+      r2.style.left = x + "px";
+      r2.style.top  = y + "px";
+      r2.style.animationDelay = "95ms";
+      el.appendChild(r2);
+
+      const delay = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--clickDelay")) || 230;
+      setTimeout(() => { location.href = href; }, delay);
+
+      setTimeout(() => { r1.remove(); r2.remove(); }, 1300);
+    }
+
+    // Card navigation (use href; prevent default to show FX)
+    cards.forEach(card => {
+      const href = card.getAttribute("href");
+      if(!href) return;
+
+      card.addEventListener("click", (e) => {
+        // Allow opening in new tab etc. when using modifier keys
+        if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+        e.preventDefault();
+        warpBadgeInside(card);
+        bendSpace(card);
+        rippleThenGo(card, e, href);
+      });
+
+      // Keyboard activation should be instant for accessibility
+      card.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){
+          e.preventDefault();
+          location.href = href;
+        }
+      });
+    });
+
+    // Pill navigation (with FX)
+    function warpPill(pill){
+      const tmp = document.createElement("span");
+      tmp.className = "badge live warp";
+      tmp.textContent = "Spacetime";
+      tmp.style.position = "absolute";
+      tmp.style.right = "8px";
+      tmp.style.top = "50%";
+      tmp.style.transform = "translateY(-50%)";
+      tmp.style.padding = "6px 8px";
+      tmp.style.fontSize = "10px";
+      tmp.style.opacity = "0.78";
+      tmp.style.pointerEvents = "none";
+      pill.appendChild(tmp);
+      setTimeout(() => tmp.remove(), 720);
+    }
+
+    document.querySelectorAll(".pill").forEach(pill => {
+      pill.addEventListener("click", (e) => {
+        const href = pill.getAttribute("href");
+        if(!href) return;
+
+        // Allow opening in new tab etc.
+        if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+        e.preventDefault();
+        warpPill(pill);
+        rippleThenGo(pill, e, href);
+      });
+    });
+
+    // Search filter
+    function applyFilter(){
+      const q = norm(searchBox.value);
+      cards.forEach(card => {
+        const title = norm(card.dataset.title);
+        const tags  = norm(card.dataset.tags);
+        const match = (q === "") || title.includes(q) || tags.includes(q);
+        card.style.display = match ? "" : "none";
+      });
+    }
+    searchBox.addEventListener("input", applyFilter);
+  </script>
+</body>
+</html>

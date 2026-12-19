@@ -1,0 +1,87 @@
+<div class="content">
+<h2>Why skies have colours</h2>
+
+<p>Sunlight is a mixture of every colour. A sky has a colour because the air, dust or haze takes some colours out of the Sun’s beam and sends them off in other directions, so that light reaches your eye from parts of the sky where there is no Sun. Two things set the colour: <b>which colours are scattered</b>, and <b>how far the light travels</b> through the atmosphere before it reaches you.</p>
+
+<h3>1. Small molecules scatter blue light most</h3>
+<p>The oscillating electric field of a light wave makes the electrons in each molecule oscillate at the light’s frequency. An oscillating charge radiates, so each molecule sends out a little light in all directions. The power radiated by an oscillating charge rises steeply with frequency, as \( f^4 \), so for molecules much smaller than the wavelength (Rayleigh scattering)</p>
+<p style="text-align:center">\( \sigma \propto \dfrac{1}{\lambda^4} \)</p>
+<p>Violet light at 400 nm is scattered \( (700/400)^4 \approx 9 \) times more strongly than red light at 700 nm, and blue at 450 nm about 6 times more.</p>
+
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="A beam of white sunlight passes through air; blue light is scattered sideways and the beam that continues is redder.">
+  <defs>
+    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff8e8"/><stop offset="1" stop-color="#ffb066"/></linearGradient>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#7fb2ff"/></marker>
+    <marker id="aw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#ffb066"/></marker>
+  </defs>
+  <rect x="150" y="40" width="300" height="130" rx="10" fill="rgba(103,183,255,0.06)" stroke="rgba(255,255,255,0.15)"/>
+  <text x="300" y="30" fill="#aab" font-size="13" text-anchor="middle">air: molecules far smaller than the wavelength</text>
+  <rect x="20" y="98" width="580" height="14" fill="url(#beam)" opacity="0.9"/>
+  <line x1="590" y1="105" x2="625" y2="105" stroke="#ffb066" stroke-width="3" marker-end="url(#aw)"/>
+  <text x="22" y="90" fill="#ddd" font-size="13">sunlight (all colours)</text>
+  <text x="470" y="135" fill="#ffb066" font-size="13">what carries on: redder</text>
+  <g stroke="#7fb2ff" stroke-width="2.2" marker-end="url(#ab)">
+    <line x1="210" y1="98" x2="185" y2="55"/><line x1="260" y1="112" x2="240" y2="160"/>
+    <line x1="320" y1="98" x2="345" y2="52"/><line x1="380" y1="112" x2="410" y2="158"/>
+    <line x1="420" y1="98" x2="405" y2="55"/>
+  </g>
+  <circle cx="210" cy="105" r="3" fill="#cde"/><circle cx="260" cy="105" r="3" fill="#cde"/><circle cx="320" cy="105" r="3" fill="#cde"/>
+  <circle cx="380" cy="105" r="3" fill="#cde"/><circle cx="420" cy="105" r="3" fill="#cde"/>
+  <text x="300" y="196" fill="#7fb2ff" font-size="13" text-anchor="middle">scattered sideways: mostly blue, so that is the colour of the sky</text>
+</svg>
+<figcaption>The same scattering does two things: it fills the sky with blue light, and it leaves the direct beam redder.</figcaption>
+</figure>
+
+<div class="watch"><b>Watch out.</b> The sky is not violet, even though violet is scattered most. Sunlight contains less violet than blue, and our eyes are much less sensitive to it. The simulation includes both effects: it uses the Sun’s spectrum and the eye’s colour-matching curves.</div>
+
+<h3>2. Light fades exponentially along its path</h3>
+<p>Each thin slice of air removes the same fraction of the light passing through it, so the intensity falls exponentially (the same mathematics as radioactive decay, with distance in place of time):</p>
+<p style="text-align:center">\( I = I_0\, e^{-\tau} \)</p>
+<p>The <b>optical depth</b> \( \tau \) counts how many “scattering lengths” the light crosses. Looking straight up, it is the number of molecules above each square metre, \( N \), times the cross-section of one molecule, \( \sigma \). The weight of the air above each square metre is the pressure, so \( N m g = p \):</p>
+<p style="text-align:center">\( N = \dfrac{p}{m g} = \dfrac{1.01\times10^5}{(29 \times 1.66\times10^{-27})(9.81)} \approx 2.1\times10^{29}\ \text{m}^{-2} \)</p>
+<p>With \( \sigma \approx 4.5\times10^{-31}\ \text{m}^2 \) for air at 550 nm, \( \tau \approx 0.1 \): about 90% of green light comes straight through when the Sun is overhead. For blue light at 450 nm, \( \tau \approx 0.22 \).</p>
+
+<h3>3. At sunset the path is long, and only red survives</h3>
+<p>A low Sun’s light crosses far more air. In a flat atmosphere the path would be \( 1/\sin(\text{elevation}) \) times the vertical one, which becomes infinite at the horizon. The real atmosphere is a thin curved shell, so the path is long but finite.</p>
+
+<figure>
+<svg viewBox="0 0 640 240" role="img" aria-label="Sunlight reaching an observer: short path through the atmosphere from overhead, long path from the horizon because the atmosphere is a curved shell.">
+  <path d="M40,230 A600,600 0 0 1 600,230" fill="none" stroke="#7a6a50" stroke-width="3"/>
+  <path d="M10,232 A640,640 0 0 1 630,232" fill="none" stroke="rgba(103,183,255,0.5)" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="560" y="95" fill="#7fb2ff" font-size="12">top of the air</text>
+  <text x="520" y="150" fill="#b9a57d" font-size="12">ground</text>
+  <circle cx="320" cy="94" r="5" fill="#fff"/>
+  <text x="330" y="88" fill="#ddd" font-size="12">you</text>
+  <line x1="320" y1="20" x2="320" y2="90" stroke="#fff3c4" stroke-width="3"/>
+  <text x="328" y="35" fill="#fff3c4" font-size="12">Sun overhead: short path</text>
+  <line x1="20" y1="94" x2="315" y2="94" stroke="#ff9a55" stroke-width="3"/>
+  <text x="30" y="84" fill="#ff9a55" font-size="12">Sun on the horizon: about 35 times longer</text>
+</svg>
+<figcaption>The geometry is not to scale: the air is so thin compared with the Earth that the horizon path is long but finite.</figcaption>
+</figure>
+
+<p>For Earth’s air the horizon path is about 35 times the vertical one (a little more if you include the bending of light by the air). Then blue light at 450 nm has \( \tau \approx 0.22 \times 35 \approx 8 \), and only about 0.05% gets through, while red light at 650 nm has \( \tau \approx 0.05\times 35 \approx 1.7 \), and nearly 20% survives. The Sun turns orange and red because the blue has been taken out of its beam on the way to you.</p>
+
+<div class="try"><b>Try</b> “Earth: a clear sunset”. Watch the bars in the corner: the tallest are at the red end. Then raise the Sun to 60° and see the bars even out.</div>
+
+<div class="watch"><b>Watch out.</b> “Red light is scattered more at sunset” is wrong. Red light is scattered least. The setting Sun is red because red light is what is left in the beam after the blue has been scattered away.</div>
+
+<h3>4. Big particles scatter differently</h3>
+<p>Dust and haze particles are not much smaller than the wavelength. They scatter all colours more evenly, which is why haze whitens a sky, and they send most of their light forwards, in a bright glow round the Sun. That forward glow is diffraction: like light through a gap, its angular width is about \( \lambda / d \), where \( d \) is the particle’s size. Blue light, with its shorter wavelength, is concentrated into a <b>narrower, brighter</b> glow than red light. This is the key to the blue sunsets of Mars (see the next tab).</p>
+
+<div class="try"><b>Try</b> “Earth: a hazy city sunset”, then slide the haze down to ×0. Without particles the sky is a deeper blue and the Sun’s glow is much smaller.</div>
+
+<h3>5. After sunset: Earth’s shadow and the blue hour</h3>
+<p>Just after sunset, turn round. Low in the east is a grey-blue band: the shadow of the Earth itself, cast on the atmosphere. Above it is a pink band, the <b>Belt of Venus</b>, where the air is still lit by reddened sunlight.</p>
+
+<div class="try"><b>Try</b> “Earth’s shadow and the Belt of Venus”, then drag the Sun lower and watch the shadow rise.</div>
+
+<div class="further"><b>Going further: why twilight is so blue</b>
+<p>When the Sun is a few degrees below the horizon, the sky overhead is lit by sunlight that has skimmed for hundreds of kilometres through the upper atmosphere. Rayleigh scattering alone would make that light, and so the twilight sky, rather pale. In 1953 E. O. Hulburt showed that the deep blue comes from <b>ozone</b>, which absorbs orange and yellow light weakly (the Chappuis band, peaking near 600 nm). The effect is small overhead, but along a grazing path it removes much of the orange. The simulation includes ozone on Earth: compare “Earth: the blue hour” with the same view on a world without ozone.</p>
+</div>
+
+<div class="further"><b>Going further: more air does not mean a bluer sky</b>
+<p>A blue sky needs <i>thin</i> air: blue must be scattered by the air but not scattered again and again until it is lost. Once the optical depth for blue light is more than about 1, blue is removed before it reaches you and the sky turns yellow, then orange. That is why the skies of Venus (\( \tau \approx 17 \) for the gas alone at 550 nm) and Titan are yellow-orange, not deep blue.</p>
+</div>
+</div>
