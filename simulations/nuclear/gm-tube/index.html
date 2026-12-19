@@ -33,7 +33,7 @@
   FILE LAYOUT
     1. Step content  2. State  3. Navigation  4. Firing  5. Physics
     6. Drawing  7. Sound  8. Graph helper  9. Dead time  10. Plateau
-    11. Loop and start-up
+    11. Explainer tabs  12. Loop and start-up
 ============================================================================ -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -57,18 +57,46 @@ button[aria-pressed=true]{background:rgba(103,183,255,0.18);border-color:var(--a
 <body data-room="laboratory">
 
 <style>
-header{padding:24px 0 12px}
+header{padding:16px 0 4px}
 header h1{font-size:clamp(28px,4vw,44px)}
-header p{margin:6px 0 0;color:var(--soft);max-width:70ch}
+.intro{margin:0;color:var(--soft);max-width:70ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.tab{min-height:40px;padding:6px 14px;font-size:0.9rem;color:var(--muted)}
+.tab.active{color:var(--ink);border-color:var(--border2);background:rgba(103,183,255,0.12)}
+.tabPanel{display:none}.tabPanel.active{display:block}
+.content{max-width:900px;line-height:1.7;padding-bottom:40px}
+.content h2{color:var(--brass);font-family:var(--font-display);margin-top:0.4em}
+.content h3{margin-top:1.6em}
+.content .callout{border-left:3px solid var(--accent);padding:6px 12px;background:rgba(103,183,255,0.06);border-radius:6px;font-weight:600}
+.content figure{margin:14px 0;padding:10px;border:1px solid var(--border);border-radius:var(--radius-m);background:#04060c}
+.content figure svg{width:100%;height:auto;display:block;max-width:640px;margin:0 auto}
+.content figcaption{font-size:0.85rem;color:var(--muted);margin-top:8px;text-align:center}
+.content .try{border-left:3px solid var(--accent2);padding:8px 14px;background:rgba(124,255,178,0.06);border-radius:6px;margin:14px 0}
+.content .try b:first-child{color:var(--accent2)}
+.content .further{border:1px solid rgba(212,175,106,0.45);padding:10px 16px;background:rgba(212,175,106,0.06);border-radius:var(--radius-m);margin:18px 0}
+.content .further>b:first-child{color:var(--brass)}
+.content details.ans{margin:6px 0 18px}
+.content details.ans summary{cursor:pointer;color:var(--accent)}
+.content .q{margin-top:1.4em}
+.content .marks{color:var(--faint);font-size:0.85rem}
 .steps{display:flex;gap:6px;overflow-x:auto;padding:10px 0 6px;scroll-snap-type:x mandatory}
 .steps button{flex:none;scroll-snap-align:start;min-width:44px;font-weight:600}
 .steps button.ctx{border-color:var(--ctxink)}
 </style>
 <header class="wrap">
 <h1>Mr Hassan’s Geiger–Müller Tube</h1>
-<p>Ten steps, from an empty tube to a click on the counter. Fire radiation into the tube and watch what happens inside.</p>
-<nav class="steps" id="steps" aria-label="Steps"></nav>
+<nav class="tabs" id="tabs">
+<button class="tab active" data-tab="sim">Simulation</button>
+<button class="tab" data-tab="how">How it works</button>
+<button class="tab" data-tab="misconceptions">Misconceptions</button>
+<button class="tab" data-tab="exam">Exam-style questions</button>
+</nav>
 </header>
+<section class="tabPanel active" id="tab-sim">
+<div class="wrap">
+<p class="intro">Ten steps, from an empty tube to a click on the counter. Fire radiation into the tube and watch what happens inside.</p>
+<nav class="steps" id="steps" aria-label="Steps"></nav>
+</div>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -149,6 +177,10 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 <canvas class="plot" id="pPlot" aria-label="Graph of count rate against p.d."></canvas>
 </div>
 </section>
+</section>
+<section class="tabPanel wrap" id="tab-how"></section>
+<section class="tabPanel wrap" id="tab-misconceptions"></section>
+<section class="tabPanel wrap" id="tab-exam"></section>
 
 <script>
 {
@@ -340,7 +372,17 @@ function drawPlateau(){
   $('pMsg').innerHTML=m;
 }
 
-/* ---------- 11. Loop, saving, start ---------- */
+/* ---------- 11. Explainer tabs (content loaded from content/*.html) ---------- */
+const TAB_FILES={how:'content/how-it-works.html',misconceptions:'content/misconceptions.html',exam:'content/exam-questions.html'},loaded={};
+document.querySelectorAll('#tabs .tab').forEach(t=>t.addEventListener('click',async()=>{
+  const key=t.dataset.tab;
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('active',x===t));
+  document.querySelectorAll('.tabPanel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+key));
+  if(key!=='sim'&&!loaded[key]){try{$('tab-'+key).innerHTML=await(await fetch(TAB_FILES[key])).text();loaded[key]=true}catch(e){$('tab-'+key).textContent='This page could not be loaded.'}}
+  if(key==='sim'){if(st.i===8)drawDead();if(st.i===9)drawPlateau()}
+}));
+
+/* ---------- 12. Loop, saving, start ---------- */
 function loop(){step();if(W)draw();requestAnimationFrame(loop)}
 function save(){window.claude?.hot?.snapshot?.(()=>({i:st.i,readings:st.readings,dt:st.dt}))}
 function start(d){d=d||{};st.readings=d.readings||[];st.dt=d.dt||[];size();go(d.i|0);loop()}
