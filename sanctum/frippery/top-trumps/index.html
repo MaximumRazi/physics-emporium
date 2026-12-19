@@ -810,7 +810,7 @@
   // =====================================================================
   // 3. CPU STRATEGIES (all fair: the CPU never looks at your card)
   // =====================================================================
-  // Percentile of each value within the whole 83-card deck, per category.
+  // Percentile of each value within the whole deck, per category.
   // "Rare" stats matter: 90 in Influence is ordinary, 90 in Experiment is not.
   const SORTED = Object.fromEntries(CATS.map(c => [c.key, ALL.map(x => x[c.key]).sort((a,b) => a-b)]));
   function percentile(card, key){
@@ -826,10 +826,10 @@
   const highestKey = card => CATS.reduce((b, c) => (card[c.key] > card[b] ? c.key : b), CATS[0].key);
   const rarestKey  = card => CATS.reduce((b, c) => (percentile(card, c.key) > percentile(card, b) ? c.key : b), CATS[0].key);
 
-  // Simulated win rates (20,000 games each) for a player who usually,
-  // but not always, picks their biggest number:
-  //   Easy ~99%, Medium ~75%, Hard ~19%, Expert ~7%.
-  // A player who picks their rarest stat wins ~98%, 98%, 77%, 52%.
+  // Simulated win rates (10,000 games each, 93-card deck) for a player who
+  // usually, but not always, picks their biggest number:
+  //   Easy ~99%, Medium ~74%, Hard ~19%, Expert ~9%.
+  // A player who picks their rarest stat wins ~100%, 98%, 70%, 52%.
   const STRATEGY = {
     easy:   card => randomKey(),
     medium: card => (Math.random() < 0.5 ? highestKey(card) : randomKey()),

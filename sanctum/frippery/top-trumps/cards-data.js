@@ -1165,5 +1165,145 @@ window.ALL_CARDS = [
       "Set the stage for Curie, Rutherford, and nuclear physics."
     ],
     theory: 70, experiment: 90, maths: 55, influence: 95, weirdness: 65
+  },
+  {
+    name: "Robert Hooke",
+    role: "Elasticity, microscopy",
+    era: "1635–1703",
+    img: "assets/physicists/robert-hooke.webp",
+    wiki: "https://en.wikipedia.org/wiki/Robert_Hooke",
+    blurb: "Found that the extension of a spring is proportional to the force applied, up to the limit of proportionality.",
+    facts: [
+      "Published his law in 1676 as an anagram, ceiiinosssttuv: ut tensio, sic vis (as the extension, so the force).",
+      "His Micrographia (1665) gave biology the word ‘cell’.",
+      "Feuded bitterly with Newton over gravity and light."
+    ],
+    theory: 75, experiment: 90, maths: 65, influence: 88, weirdness: 80
+  },
+  {
+    name: "Charles-Augustin de Coulomb",
+    role: "Electrostatics",
+    era: "1736–1806",
+    img: "assets/physicists/charles-augustin-de-coulomb.webp",
+    wiki: "https://en.wikipedia.org/wiki/Charles-Augustin_de_Coulomb",
+    blurb: "Showed the force between two charges is proportional to the product of the charges and inversely proportional to the square of their separation.",
+    facts: [
+      "Measured tiny electric forces with a torsion balance of his own design.",
+      "The coulomb, the SI unit of charge, is named after him.",
+      "Trained as a military engineer and spent nine years building a fort in Martinique."
+    ],
+    theory: 72, experiment: 90, maths: 75, influence: 90, weirdness: 55
+  },
+  {
+    name: "Alessandro Volta",
+    role: "Electric cells",
+    era: "1745–1827",
+    img: "assets/physicists/alessandro-volta.webp",
+    wiki: "https://en.wikipedia.org/wiki/Alessandro_Volta",
+    blurb: "Built the voltaic pile in 1800: the first battery, and the first steady electric current.",
+    facts: [
+      "The pile was a stack of zinc and copper discs separated by brine-soaked card.",
+      "The volt, the unit of potential difference, is named after him.",
+      "Also discovered methane, collecting it from marsh mud in 1776."
+    ],
+    theory: 65, experiment: 92, maths: 55, influence: 92, weirdness: 62
+  },
+  {
+    name: "Lord Kelvin",
+    role: "Thermodynamics, absolute temperature",
+    era: "1824–1907",
+    img: "assets/physicists/lord-kelvin.webp",
+    wiki: "https://en.wikipedia.org/wiki/Lord_Kelvin",
+    blurb: "Proposed an absolute temperature scale whose zero is absolute zero, independent of any substance.",
+    facts: [
+      "0 K is −273.15 °C; the kelvin is the SI unit of temperature.",
+      "Knighted for his work on the first lasting transatlantic telegraph cable (1866).",
+      "Estimated the Earth’s age at tens of millions of years: far too young, because radioactive heating was unknown."
+    ],
+    theory: 88, experiment: 85, maths: 88, influence: 94, weirdness: 65
+  },
+  {
+    name: "Gustav Kirchhoff",
+    role: "Circuits, spectroscopy",
+    era: "1824–1887",
+    img: "assets/physicists/gustav-kirchhoff.webp",
+    wiki: "https://en.wikipedia.org/wiki/Gustav_Kirchhoff",
+    blurb: "Gave the circuit laws for current and potential difference, and founded spectroscopy with Bunsen.",
+    facts: [
+      "His two circuit laws are conservation of charge and conservation of energy.",
+      "With Bunsen, showed each element has its own spectral lines, and found caesium and rubidium that way.",
+      "Coined the term ‘black body’ in 1860."
+    ],
+    theory: 88, experiment: 82, maths: 88, influence: 90, weirdness: 55
+  },
+  {
+    name: "Henry Cavendish",
+    role: "Gravitation, chemistry",
+    era: "1731–1810",
+    img: "assets/physicists/henry-cavendish.webp",
+    wiki: "https://en.wikipedia.org/wiki/Henry_Cavendish",
+    blurb: "Measured the gravitational pull between lead spheres in his own house (1798): the first lab measurement of gravity between ordinary masses.",
+    facts: [
+      "Found the Earth’s mean density to be about 5.5 times that of water; G was later calculated from his data.",
+      "Discovered hydrogen, which he called ‘inflammable air’ (1766).",
+      "So shy that he left notes for his servants rather than speak to them."
+    ],
+    theory: 70, experiment: 97, maths: 78, influence: 85, weirdness: 99
+  },
+  {
+    name: "Hans Geiger",
+    role: "Radiation detection",
+    era: "1882–1945",
+    img: "assets/physicists/hans-geiger.webp",
+    wiki: "https://en.wikipedia.org/wiki/Hans_Geiger",
+    blurb: "With Marsden, fired alpha particles at gold foil: the results Rutherford used to discover the nucleus.",
+    facts: [
+      "The Geiger–Müller tube (1928) counts ionising radiation as electrical pulses.",
+      "Worked under Rutherford at Manchester from 1907.",
+      "The Geiger–Nuttall law links an alpha emitter’s half-life to the energy of its alpha particles."
+    ],
+    theory: 60, experiment: 94, maths: 60, influence: 84, weirdness: 55
+  },
+  {
+    name: "James Chadwick",
+    role: "Neutron discovery",
+    era: "1891–1974",
+    img: "assets/physicists/james-chadwick.webp",
+    wiki: "https://en.wikipedia.org/wiki/James_Chadwick",
+    blurb: "Discovered the neutron in 1932, explaining why nuclei are heavier than their protons alone.",
+    facts: [
+      "Showed the radiation from alpha-bombarded beryllium was a neutral particle with about the proton’s mass.",
+      "Won the 1935 Nobel Prize in Physics.",
+      "Spent the whole of the First World War interned in a camp near Berlin."
+    ],
+    theory: 70, experiment: 95, maths: 65, influence: 88, weirdness: 55
+  },
+  {
+    name: "Christian Doppler",
+    role: "Waves, astronomy",
+    era: "1803–1853",
+    img: "assets/physicists/christian-doppler.webp",
+    wiki: "https://en.wikipedia.org/wiki/Christian_Doppler",
+    blurb: "Predicted in 1842 that motion of a source or observer changes the observed frequency of a wave.",
+    facts: [
+      "Tested in 1845 by Buys Ballot, with trumpeters on a moving train.",
+      "For light it gives redshift: z = Δλ/λ ≈ v/c when v ≪ c.",
+      "Used today in speed guns, weather radar and ultrasound blood-flow scans."
+    ],
+    theory: 85, experiment: 40, maths: 82, influence: 90, weirdness: 62
+  },
+  {
+    name: "Cecilia Payne-Gaposchkin",
+    role: "Stellar composition",
+    era: "1900–1979",
+    img: "assets/physicists/cecilia-payne-gaposchkin.webp",
+    wiki: "https://en.wikipedia.org/wiki/Cecilia_Payne-Gaposchkin",
+    blurb: "Showed in 1925 that stars are made mostly of hydrogen and helium.",
+    facts: [
+      "Was persuaded to call her result ‘almost certainly not real’; Russell confirmed it four years later.",
+      "Her PhD thesis has been called the most brilliant ever written in astronomy.",
+      "Became the first woman to head a department at Harvard (1956)."
+    ],
+    theory: 88, experiment: 85, maths: 82, influence: 88, weirdness: 72
   }
 ];
