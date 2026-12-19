@@ -37,101 +37,22 @@
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
 <style>
-  /* 1a. Long-read frame */
-  body{ margin:0; }
-  .page{ max-width:880px; margin:0 auto; padding:14px 18px 60px; line-height:1.75; font-size:1.04rem; }
-  .crumbs{ font-family:var(--font-ui); font-size:0.8rem; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
-  .crumbs a{ color:var(--muted); text-decoration:none; }
-  .crumbs a:hover{ color:var(--ink); }
-  .series{ font-family:var(--font-ui); font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--faint); margin-top:18px; }
-  h1{ color:var(--brass); font-size:clamp(1.7rem, 2.4vw + 1rem, 2.5rem); margin:4px 0 4px; line-height:1.2; }
-  .standfirst{ font-size:1.15rem; color:var(--muted); margin:0 0 14px; }
-  h2{ color:var(--brass); margin:2.2em 0 0.4em; font-size:1.5rem; line-height:1.3; }
-  h3{ color:var(--ink); margin:1.6em 0 0.3em; }
-  .byline{ font-family:var(--font-ui); font-size:0.82rem; color:var(--faint); }
-
-  /* 1b. Reading-level switch (sticky) */
-  .levels{ position:sticky; top:0; z-index:5; background:rgba(7,10,20,0.94); backdrop-filter:blur(6px);
-           border-bottom:1px solid var(--border); margin:14px -18px 0; padding:8px 18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .levels span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); }
-  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
-  .seg button{ font-family:var(--font-ui); font-size:0.84rem; border:0; background:transparent; color:var(--muted); padding:6px 13px; cursor:pointer; }
-  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
-  .levels .toc{ margin-left:auto; font-family:var(--font-ui); font-size:0.8rem; }
-  .levels .toc select{ background:#0b0f1c; color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:4px 6px; }
-
-  /* 1c. The two deeper layers */
-  details.lv{ margin:16px 0; border-radius:var(--radius-m); padding:6px 16px; }
-  details.lv > summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.9rem; list-style:none; display:flex; gap:10px; align-items:center; padding:4px 0; }
-  details.lv > summary::-webkit-details-marker{ display:none; }
-  details.lv > summary::before{ content:"▸"; transition:transform 0.15s; }
-  details.lv[open] > summary::before{ transform:rotate(90deg); }
-  details.lv > summary .tag{ font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; padding:2px 8px; border-radius:999px; }
-  details.l2{ border:1px solid rgba(103,183,255,0.35); background:rgba(103,183,255,0.05); }
-  details.l2 > summary{ color:#9cc9ff; }  details.l2 .tag{ background:rgba(103,183,255,0.18); }
-  details.l3{ border:1px solid rgba(212,175,106,0.45); background:rgba(212,175,106,0.06); }
-  details.l3 > summary{ color:var(--brass); }  details.l3 .tag{ background:rgba(212,175,106,0.2); }
-  details.l3 blockquote{ margin:10px 0; padding:4px 14px; border-left:3px solid rgba(212,175,106,0.6); color:var(--muted); font-style:italic; }
-
-  /* 1d. Boxes */
-  .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
-  .try b:first-child{ color:var(--accent2); }
-  .watch{ border-left:3px solid var(--warn); padding:8px 14px; background:rgba(255,204,102,0.06); border-radius:6px; margin:14px 0; }
-  .watch b:first-child{ color:var(--warn); }
-  .then{ border:1px solid rgba(124,255,178,0.4); background:rgba(124,255,178,0.05); border-radius:var(--radius-m); padding:12px 18px; margin:22px 0; }
-  .then > b:first-child{ color:var(--accent2); font-family:var(--font-ui); letter-spacing:0.03em; }
-  .eq{ text-align:center; margin:12px 0; overflow-x:auto; }
-  figure{ margin:18px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
-  figure svg{ width:100%; height:auto; display:block; max-width:680px; margin:0 auto; }
-  figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; line-height:1.5; }
-  table{ border-collapse:collapse; margin:12px 0; font-size:0.92rem; width:100%; }
-  th, td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
-  th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
-  .q{ margin-top:1.2em; }
-  .q .lvl{ font-family:var(--font-ui); font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--faint); margin-right:6px; }
-  details.ans{ margin:4px 0 14px; }
-  details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
-  .src{ font-size:0.88rem; color:var(--muted); }
-  .src li{ margin:4px 0; }
-  .tw{ font-variant-numeric:tabular-nums; }
-
-  /* 1e. The simulation */
-  .sim{ margin:20px -18px; padding:12px 18px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); background:rgba(255,255,255,0.015); }
   .sim .stage{ display:grid; grid-template-columns:1.55fr 1fr; gap:10px; height:min(62vh, 470px); min-height:360px; }
-  .sim .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; overflow:hidden; }
-  .sim canvas{ display:block; width:100%; height:100%; }
-  .sim .readout{ font-family:var(--font-ui); font-size:0.86rem; color:var(--muted); margin:8px 0; font-variant-numeric:tabular-nums; }
-  .sim .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 8px; }
-  .sim .readout .val{ color:var(--ink); } .sim .readout .warn{ color:var(--warn); } .sim .readout .good{ color:var(--accent2); }
   .sim .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
-  .sim .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui); font-size:0.84rem; color:var(--muted); }
-  .sim .slider output{ color:var(--ink); font-variant-numeric:tabular-nums; }
-  .sim .slider input{ width:100%; }
-  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
-  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px; border:1px solid var(--border);
-         background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
-  .chip:hover{ border-color:var(--border2); }
-  .nav{ display:flex; justify-content:space-between; gap:12px; margin-top:40px; font-family:var(--font-ui); font-size:0.9rem; }
-  .nav a{ color:var(--muted); text-decoration:none; } .nav .off{ color:var(--faint); }
-
   @media (max-width:760px){
-    .page{ font-size:1rem; }
     .sim .stage{ grid-template-columns:1fr; grid-template-rows:340px 300px; height:auto; }
-    .levels > span:first-child{ display:none; }
-    .seg button{ padding:5px 9px; font-size:0.78rem; }
     .sim .sliders{ grid-template-columns:1fr; }
-    .levels .toc{ margin-left:0; }
   }
 </style>
 </head>
 
 <body data-room="laboratory">
 <div class="page">
-  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><span>The missing middle</span><span>›</span><span>Page 3</span></div>
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 3</span></div>
 
-  <div class="series">The missing middle: intermediate-mass black holes · page 3 of 8</div>
+  <div class="series">The Missing Middle · page 3 of 8</div>
   <h1>Too bright to be small</h1>
   <p class="standfirst">Some X-ray sources in nearby galaxies shine so brightly that, if the usual rules hold, they must be black holes hundreds of times heavier than the Sun. Do the usual rules hold?</p>
   <div class="byline">From chapter 4 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
@@ -511,7 +432,7 @@
     <li>A. King, J.-P. Lasota and M. Middleton (2023), <a href="https://arxiv.org/abs/2302.10605">Ultraluminous X-ray sources</a>, <i>New Astronomy Reviews</i> 96, 101672.</li>
   </ul>
 
-  <div class="nav"><span class="off">← Page 2: Grown in a crowd (coming)</span><span class="off">Page 4: Weighing the invisible (coming) →</span></div>
+  <div class="nav"><a href="../">← The Missing Middle: introduction and contents</a><span class="off">Page 4: Weighing the invisible (coming) →</span></div>
 </div>
 
 <script>

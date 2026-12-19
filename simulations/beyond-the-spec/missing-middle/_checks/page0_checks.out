@@ -1,0 +1,24 @@
+R_s per solar mass = 2.954 km
+                 1: Rs=2.954e+00 km = 1.974e-08 AU; mean density 1.84e+19 kg/m^3; tidal stretch over 2 m at horizon 2.06e+10 m/s^2
+                10: Rs=2.954e+01 km = 1.974e-07 AU; mean density 1.84e+17 kg/m^3; tidal stretch over 2 m at horizon 2.06e+08 m/s^2
+  GW150914 remnant: Rs=1.831e+02 km = 1.224e-06 AU; mean density 4.79e+15 kg/m^3; tidal stretch over 2 m at horizon 5.36e+06 m/s^2
+          GW190521: Rs=4.194e+02 km = 2.804e-06 AU; mean density 9.14e+14 kg/m^3; tidal stretch over 2 m at horizon 1.02e+06 m/s^2
+          GW231123: Rs=6.646e+02 km = 4.443e-06 AU; mean density 3.64e+14 kg/m^3; tidal stretch over 2 m at horizon 4.07e+05 m/s^2
+           M82 X-1: Rs=1.270e+03 km = 8.490e-06 AU; mean density 9.96e+13 kg/m^3; tidal stretch over 2 m at horizon 1.11e+05 m/s^2
+     Omega Cen min: Rs=2.422e+04 km = 1.619e-04 AU; mean density 2.74e+11 kg/m^3; tidal stretch over 2 m at horizon 3.06e+02 m/s^2
+               1e5: Rs=2.954e+05 km = 1.974e-03 AU; mean density 1.84e+09 kg/m^3; tidal stretch over 2 m at horizon 2.06e+00 m/s^2
+            Sgr A*: Rs=1.270e+07 km = 8.490e-02 AU; mean density 9.96e+05 kg/m^3; tidal stretch over 2 m at horizon 1.11e-03 m/s^2
+             J0313: Rs=4.726e+09 km = 3.159e+01 AU; mean density 7.20e+00 kg/m^3; tidal stretch over 2 m at horizon 8.05e-09 m/s^2
+              M87*: Rs=1.920e+10 km = 1.283e+02 AU; mean density 4.36e-01 kg/m^3; tidal stretch over 2 m at horizon 4.88e-10 m/s^2
+Reference radii: London ~22 km, Earth 6371 km, Moon orbit 384400 km, Sun 696000 km, Mercury orbit 5.79e7 km (0.387 AU), Earth orbit 1 AU, Neptune 30.1 AU
+mass with mean density of water: 1.36e+08 Msun
+S2: a=1000 AU T=16 yr -> M = 3.91e+06 Msun
+S2: a=1030 AU T=16.05 yr -> M = 4.24e+06 Msun
+v_esc at R_s(1 Msun) = 2.998e+08 m/s
+e-folding time = 5.01e+07 yr
+  seed      10 -> 1.6e9 takes 946 Myr
+  seed     100 -> 1.6e9 takes 830 Myr
+  seed    1000 -> 1.6e9 takes 715 Myr
+  seed   10000 -> 1.6e9 takes 600 Myr
+  seed  100000 -> 1.6e9 takes 485 Myr
+seed needed if growth from 100 Myr to 670 Myr: 18124 Msun
