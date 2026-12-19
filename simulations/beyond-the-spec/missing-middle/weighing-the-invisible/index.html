@@ -45,6 +45,7 @@
   .sim .stage.two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   @media (max-width:760px){ .sim .stage{ height:340px; } .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:320px 340px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
 </style>
+<script defer src="../series.js"></script>
 </head>
 
 <body data-room="laboratory">
@@ -82,7 +83,7 @@
   ====================================================================== -->
   <h2 id="s1">1. The sphere of influence</h2>
   <p>Stars in a cluster or the centre of a galaxy move at typical speeds \(\sigma\), the <b>velocity dispersion</b>: the spread of their speeds about the average. A black hole of mass \(M\) controls the motion of stars only where its own gravity would make a star move faster than \(\sigma\). For a circular orbit, \(v^2 = GM/r\), so the black hole dominates inside a radius where \(GM/r \approx \sigma^2\):</p>
-  <div class="eq">\( r_G \approx \dfrac{GM}{\sigma^2} \)</div>
+  <div class="eq">\( r_G \approx \dfrac{GM}{\sigma^2} \) <a class="drv" href="../derivations/#influence" title="How this is derived">derivation</a></div>
   <p>This is the black hole’s <b>sphere of influence</b>. Outside it, the stars move just as they would with no black hole at all. To weigh the black hole you must measure star speeds inside \(r_G\), and to do that your telescope must resolve the angle it covers, \(\theta \approx r_G/D\) for a distance \(D\).</p>
   <p>The numbers are unkind. A black hole of \(10^6\) solar masses among stars moving at 40 km/s has \(r_G \approx 2.7\) pc. At the distance of the Virgo cluster of galaxies, about 18 Mpc, that is 0.03 arcseconds. Hubble resolves about 0.05 arcseconds. A black hole of \(2\times10^4\) solar masses in the globular cluster G1, in the Andromeda galaxy, covers 0.036 arcseconds: also too small.</p>
 
@@ -172,7 +173,7 @@
   <h2 id="s4">4. Racing the clock</h2>
   <p>The most distant quasars are powered by black holes of a billion solar masses or more, seen when the Universe was less than a billion years old. Could they have grown from small seeds in time?</p>
   <p>The fastest a black hole can steadily grow is at its Eddington limit. The luminosity it can radiate is proportional to its mass, and the luminosity comes from the mass falling in, so the growth rate is proportional to the mass itself:</p>
-  <div class="eq">\( \dfrac{dM}{dt} = \dfrac{M}{t_e} \quad\Rightarrow\quad M = M_0\,e^{t/t_e} \)</div>
+  <div class="eq">\( \dfrac{dM}{dt} = \dfrac{M}{t_e} \quad\Rightarrow\quad M = M_0\,e^{t/t_e} \) <a class="drv" href="../derivations/#efold" title="How this is derived">derivation</a></div>
   <p>This is exponential growth, the mirror image of radioactive decay or a capacitor discharging. The e-folding time \(t_e\) comes out at about 50 million years for a black hole that turns 10% of the infalling mass-energy into light. Growing from 10 solar masses to a billion takes \(\ln(10^8) \approx 18.4\) e-foldings, about 920 million years, if the black hole feeds at its limit the whole time and never stops.</p>
 
   <div class="sim" id="simB">

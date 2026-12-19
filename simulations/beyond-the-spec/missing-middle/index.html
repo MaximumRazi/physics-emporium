@@ -39,6 +39,7 @@
     .sim .sliders{ grid-template-columns:1fr; }
   }
 </style>
+<script defer src="series.js"></script>
 </head>
 
 <body data-room="laboratory">
@@ -76,9 +77,9 @@
   ====================================================================== -->
   <h2 id="s1">1. Two families and a gap</h2>
   <p>A black hole is a region where gravity is so strong that nothing, not even light, can get out. A Newtonian argument gives its size. To escape from the surface of a body of mass \(M\) and radius \(r\), a projectile needs kinetic energy at least equal to the gravitational potential energy it must climb out of:</p>
-  <div class="eq">\( \tfrac12 m v^2 = \dfrac{GMm}{r} \quad\Rightarrow\quad v_{\text{esc}} = \sqrt{\dfrac{2GM}{r}} \)</div>
+  <div class="eq">\( \tfrac12 m v^2 = \dfrac{GMm}{r} \quad\Rightarrow\quad v_{\text{esc}} = \sqrt{\dfrac{2GM}{r}} \) <a class="drv" href="derivations/#escape" title="How this is derived">derivation</a></div>
   <p>Squeeze the mass into a smaller radius and the escape speed rises. When it reaches the speed of light, nothing can escape. That happens at the <b>Schwarzschild radius</b>, the radius of the event horizon:</p>
-  <div class="eq">\( R_s = \dfrac{2GM}{c^2} \approx 2.95\ \text{km} \times \dfrac{M}{M_\odot} \)</div>
+  <div class="eq">\( R_s = \dfrac{2GM}{c^2} \approx 2.95\ \text{km} \times \dfrac{M}{M_\odot} \) <a class="drv" href="derivations/#escape" title="How this is derived">derivation</a></div>
   <p>So a black hole’s size is set by its mass alone, and is in direct proportion to it. A black hole of one solar mass would be about 6 km across; one of a billion solar masses would be bigger than the orbit of Neptune.</p>
   <p>By 2006 astronomers were confident of two families:</p>
   <ul>
@@ -125,7 +126,7 @@
     <li><b>Ripples in spacetime.</b> Two black holes spiralling together send out gravitational waves. In 2006 these had never been detected; that is the subject of page 6.</li>
   </ul>
   <p>The second method needs only Kepler’s third law. For an object orbiting a much larger mass \(M\) with period \(T\) and semi-major axis \(a\),</p>
-  <div class="eq">\( T^2 = \dfrac{4\pi^2 a^3}{GM} \quad\Rightarrow\quad M = \dfrac{4\pi^2 a^3}{G T^2} \)</div>
+  <div class="eq">\( T^2 = \dfrac{4\pi^2 a^3}{GM} \quad\Rightarrow\quad M = \dfrac{4\pi^2 a^3}{G T^2} \) <a class="drv" href="derivations/#kepler" title="How this is derived">derivation</a></div>
   <p>Measured in astronomical units, years and solar masses, this becomes simply \( M = a^3/T^2 \). The star S2 orbits the centre of our Galaxy every 16 years, at an average distance of about 1000 AU. So the central mass is about \(1000^3/16^2 \approx 4\times10^6\) solar masses, packed into a region smaller than S2’s closest approach. Nothing but a black hole could be that small and that heavy.</p>
 
   <div class="watch"><b>Watch out.</b> A black hole on its own, with no gas or stars near it, gives out nothing at all. That is the central difficulty of this series. The dissertation puts it this way: stellar-mass and supermassive black holes can be studied because they live where they interact with neighbours, and that need not be true of every black hole in the Universe.</div>
@@ -146,14 +147,14 @@
   <h2 id="s3">3. Why the middle matters</h2>
   <p>The strongest reason is a puzzle about time. Astronomers see quasars, very bright galaxy centres powered by supermassive black holes, so far away that their light left them when the Universe was less than a billion years old. How did a black hole grow to a billion solar masses so fast?</p>
   <p>A black hole grows fastest when it swallows gas at its Eddington limit (page 3). Then its mass grows exponentially, like a population with a fixed birth rate:</p>
-  <div class="eq">\( M(t) = M_0\, e^{t/\tau}, \qquad \tau \approx 5\times10^{7}\ \text{years} \)</div>
+  <div class="eq">\( M(t) = M_0\, e^{t/\tau}, \qquad \tau \approx 5\times10^{7}\ \text{years} \) <a class="drv" href="derivations/#efold" title="How this is derived">derivation</a></div>
   <p>That is the same mathematics as radioactive decay, run forwards. To grow from 10 solar masses to a billion takes \( \tau \ln(10^8) \approx 18 \) e-foldings, about 900 million years, without a single pause. That is nearly the whole age of the Universe at the time we see the most distant quasars. A starting “seed” of thousands of solar masses gives the black hole a head start of several hundred million years. Intermediate-mass black holes may be the seeds of the supermassive ones.</p>
 
   <details class="lv l2" data-level="2">
     <summary><span class="tag">Going deeper</span> Where τ comes from</summary>
-    <p>A black hole radiating at \(L_{\text{Edd}} = 4\pi G M m_p c/\sigma_T\) with efficiency \( \eta \) swallows mass at \( \dot M_{\text{in}} = L/(\eta c^2) \), of which a fraction \( 1-\eta \) is added to the hole. So</p>
-    <div class="eq">\( \dfrac{dM}{dt} = \dfrac{(1-\eta)}{\eta}\,\dfrac{4\pi G m_p}{c\,\sigma_T}\, M \quad\Rightarrow\quad \tau = \dfrac{\eta\, c\, \sigma_T}{4\pi G m_p (1-\eta)} \approx 5.0\times10^{7}\ \text{yr for } \eta = 0.1 \)</div>
-    <p>Because \(\tau \propto \eta/(1-\eta)\), the answer is sensitive to the efficiency: a slightly less efficient black hole grows faster, because less of the infalling energy is radiated to hold off the gas. Astronomers who quote the seed mass needed for a given quasar therefore get answers ranging from about a hundred to tens of thousands of solar masses, depending on what they assume.</p>
+    <p>A black hole radiating at \(L_{\text{Edd}} = 4\pi G M m_p c/\sigma_T\) with efficiency \( \varepsilon \) swallows mass at \( \dot M_{\text{in}} = L/(\varepsilon c^2) \), of which a fraction \( 1-\varepsilon \) is added to the hole. So</p>
+    <div class="eq">\( \dfrac{dM}{dt} = \dfrac{(1-\varepsilon)}{\varepsilon}\,\dfrac{4\pi G m_p}{c\,\sigma_T}\, M \quad\Rightarrow\quad \tau = \dfrac{\varepsilon\, c\, \sigma_T}{4\pi G m_p (1-\varepsilon)} \approx 5.0\times10^{7}\ \text{yr for } \varepsilon = 0.1 \)</div>
+    <p>Because \(\tau \propto \varepsilon/(1-\varepsilon)\), the answer is sensitive to the efficiency: a slightly less efficient black hole grows faster, because less of the infalling energy is radiated to hold off the gas. Astronomers who quote the seed mass needed for a given quasar therefore get answers ranging from about a hundred to tens of thousands of solar masses, depending on what they assume.</p>
   </details>
 
   <details class="lv l3" data-level="3">
@@ -199,6 +200,7 @@
     <li><div class="num">Page 7 · Appendix A</div><span class="soon">Sinking to the centre</span>. Dynamical friction, derived step by step.</li>
     <li><div class="num">Page 8 · Chapter 7</div><span class="soon">Then and now</span>. A scorecard of the dissertation’s open questions, the original PDF and its errata.</li>
   </ol>
+  <p style="font-family:var(--font-ui); font-size:0.9rem"><a href="derivations/">Derivations</a>: the equations used across the series, each derived step by step from A-level physics. Throughout the pages, a small <span style="color:#7cffb2">DERIVATION</span> link beside an equation opens its working without leaving the page.</p>
 
   <!-- ======================================================================
        SECTION 6: QUESTIONS
@@ -218,7 +220,7 @@
   <details class="ans"><summary>Answer</summary><p>\(\rho = M/(\tfrac43\pi R_s^3) = 3c^6/(32\pi G^3 M^2)\). Setting \(\rho = 1000\): \(M = \sqrt{3c^6/(32\pi G^3 \times 1000)} = 2.7\times10^{38}\) kg \(\approx 1.4\times10^8\,M_\odot\).</p></details>
 
   <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Explain why a slightly less efficient black hole can grow faster when it is limited by its Eddington luminosity.</div>
-  <details class="ans"><summary>Answer</summary><p>The Eddington limit caps the luminosity, not the mass swallowed. For a fixed luminosity, the mass inflow is \(L/\eta c^2\), so a lower \(\eta\) means more mass flows in for the same radiation pressure, and a larger share \(1-\eta\) of it stays in the hole. The e-folding time \(\tau \propto \eta/(1-\eta)\) falls.</p></details>
+  <details class="ans"><summary>Answer</summary><p>The Eddington limit caps the luminosity, not the mass swallowed. For a fixed luminosity, the mass inflow is \(L/\varepsilon c^2\), so a lower \(\varepsilon\) means more mass flows in for the same radiation pressure, and a larger share \(1-\varepsilon\) of it stays in the hole. The e-folding time \(\tau \propto \varepsilon/(1-\varepsilon)\) falls.</p></details>
 
   <div class="q"><span class="lvl">The dissertation</span><b>6.</b> The dissertation lists formation routes for IMBHs: collapse of a Very Massive Object, growth in dense star clusters, and primordial formation. Which of the 2020–2025 discoveries in “Twenty years on” bear most directly on the cluster route, and why?</div>
   <details class="ans"><summary>Answer</summary><p>GW190521 and GW231123: their heavy, rapidly spinning parent black holes are hard to make from single stars (page 1 explains the pair-instability gap) and look like the products of earlier mergers, which happen most readily in crowded clusters. Omega Centauri is itself a dense stellar system, probably the stripped core of a small galaxy, hosting an IMBH.</p></details>

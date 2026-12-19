@@ -40,6 +40,7 @@
   .sim .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
   @media (max-width:760px){ .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:340px 220px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
 </style>
+<script defer src="../series.js"></script>
 </head>
 
 <body data-room="laboratory">
@@ -147,7 +148,7 @@
   ====================================================================== -->
   <h2 id="s4">4. Bending light</h2>
   <p>Mass bends light. General relativity predicts that a ray passing a mass \(M\) at distance \(b\) is deflected by an angle \(4GM/c^2b\), twice what you would get by treating light as Newtonian particles; at the edge of the Sun this is 1.75 arcseconds, as Eddington’s 1919 eclipse expedition found. If a black hole lies exactly in front of a distant source, light passing all round it is bent towards us, and we see the source spread into an <b>Einstein ring</b> of angular radius</p>
-  <div class="eq">\( \theta_E = \sqrt{\dfrac{4GM}{c^2}\,\dfrac{D_{LS}}{D_LD_S}} \)</div>
+  <div class="eq">\( \theta_E = \sqrt{\dfrac{4GM}{c^2}\,\dfrac{D_{LS}}{D_LD_S}} \) <a class="drv" href="../derivations/#lensing" title="How this is derived">derivation</a></div>
   <p>where \(D_L\), \(D_S\) and \(D_{LS}\) are the distances to the lens, to the source and between them. For 100 solar masses with \(D_LD_S/D_{LS} = 1\) Gpc, \(\theta_E\) is 0.03 milliarcseconds: a thousand times finer than Hubble can see. If the source is slightly off-centre, the ring breaks into two images, one brighter than the other, and their light takes slightly different times to reach us.</p>
 
   <div class="sim" id="sim">

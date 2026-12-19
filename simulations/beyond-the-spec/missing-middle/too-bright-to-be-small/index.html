@@ -46,6 +46,7 @@
     .sim .sliders{ grid-template-columns:1fr; }
   }
 </style>
+<script defer src="../series.js"></script>
 </head>
 
 <body data-room="laboratory">
@@ -118,7 +119,7 @@
   <p>An electron scatters light as if it were a tiny target of area \(\sigma_T = 6.65\times10^{-29}\ \text{m}^2\), the <b>Thomson cross-section</b>. Each second it intercepts energy \(\sigma_T I\), and so momentum \(\sigma_T I/c\). Force is rate of change of momentum, so the radiation pushes outwards on each electron with a force</p>
   <div class="eq">\( F_{\text{rad}} = \dfrac{\sigma_T L}{4\pi r^2 c} \)</div>
   <p>Gravity pulls inwards. It acts on every particle, but a proton is about 1800 times heavier than an electron, so nearly all the weight is on the protons: \( F_{\text{grav}} = \dfrac{G M m_p}{r^2} \). The electrons and protons cannot separate, because the electric attraction between them is enormously stronger than either force. So the gas falls in only if gravity on the protons beats the push on the electrons. The two balance when</p>
-  <div class="eq">\( \dfrac{\sigma_T L}{4\pi r^2 c} = \dfrac{G M m_p}{r^2} \quad\Rightarrow\quad L_{\text{Edd}} = \dfrac{4\pi G M m_p c}{\sigma_T} \)</div>
+  <div class="eq">\( \dfrac{\sigma_T L}{4\pi r^2 c} = \dfrac{G M m_p}{r^2} \quad\Rightarrow\quad L_{\text{Edd}} = \dfrac{4\pi G M m_p c}{\sigma_T} \) <a class="drv" href="../derivations/#eddington" title="How this is derived">derivation</a></div>
   <p>Both forces fall off as \(1/r^2\), so the distance cancels: the balance holds everywhere at once. Put in the numbers for one solar mass (\(M_\odot = 1.99\times10^{30}\) kg):</p>
   <div class="eq">\( L_{\text{Edd}} \approx 1.26\times10^{31}\ \text{W} \times \dfrac{M}{M_\odot} \quad (1.26\times10^{38}\ \text{erg s}^{-1}) \)</div>
   <p>That is about 33 000 times the Sun’s own luminosity for each solar mass. Brighter than this, and the light would blow away the very gas that is feeding it. So, <b>if an object shines equally in all directions and is fed by falling hydrogen, its brightness gives a minimum mass:</b> \( M \ge L / (1.26\times10^{31}\ \text{W}) \) in solar masses. That one inequality is the backbone of this chapter.</p>
@@ -186,9 +187,9 @@
 
   <details class="lv l2" data-level="2">
     <summary><span class="tag">Going deeper</span> Efficiency, and the Eddington accretion rate</summary>
-    <p>A luminosity \(L\) needs gas to arrive at a rate \( \dot M = L/(\eta c^2) \), where \( \eta \) is the efficiency: 0.057 for a non-spinning black hole, up to 0.42 for one spinning at the maximum rate, whose last stable orbit is much closer in. With \( \eta = 0.1 \), feeding a black hole at its Eddington limit takes</p>
-    <div class="eq">\( \dot M_{\text{Edd}} = \dfrac{L_{\text{Edd}}}{\eta c^2} \approx 1.4\times10^{15}\ \text{kg s}^{-1} \approx 2\times10^{-8}\,M_\odot\ \text{yr}^{-1} \) per solar mass</div>
-    <p>A hole fed at this rate grows exponentially, its mass rising by a factor \(e\) every \( \eta c\sigma_T / [4\pi G m_p(1-\eta)] \approx 5\times10^{7} \) years. Page 4 of this series uses this time to ask whether supermassive black holes could have grown from intermediate-mass seeds.</p>
+    <p>A luminosity \(L\) needs gas to arrive at a rate \( \dot M = L/(\varepsilon c^2) \), where \( \varepsilon \) is the efficiency: 0.057 for a non-spinning black hole, up to 0.42 for one spinning at the maximum rate, whose last stable orbit is much closer in. With \( \varepsilon = 0.1 \), feeding a black hole at its Eddington limit takes</p>
+    <div class="eq">\( \dot M_{\text{Edd}} = \dfrac{L_{\text{Edd}}}{\varepsilon c^2} \approx 1.4\times10^{15}\ \text{kg s}^{-1} \approx 2\times10^{-8}\,M_\odot\ \text{yr}^{-1} \) per solar mass</div>
+    <p>A hole fed at this rate grows exponentially, its mass rising by a factor \(e\) every \( \varepsilon c\sigma_T / [4\pi G m_p(1-\varepsilon)] \approx 5\times10^{7} \) years. Page 4 of this series uses this time to ask whether supermassive black holes could have grown from intermediate-mass seeds.</p>
   </details>
 
   <details class="lv l3" data-level="3">
@@ -270,7 +271,7 @@
   <p>Here is a way to tell a big black hole from a small one using only A-level physics. Treat the hot inner disc as a black body. Stefan’s law says a black body of area \(A\) and temperature \(T\) radiates</p>
   <div class="eq">\( L = \sigma A T^4 \)</div>
   <p>The inner disc’s size scales with the black hole’s mass: its inner edge is at \( 6GM/c^2 \), so its area goes as \( M^2 \). A black hole shining at its Eddington limit has \( L \propto M \). Put these together:</p>
-  <div class="eq">\( T^4 = \dfrac{L}{\sigma A} \propto \dfrac{M}{M^2} = \dfrac{1}{M} \quad\Rightarrow\quad T \propto M^{-1/4} \)</div>
+  <div class="eq">\( T^4 = \dfrac{L}{\sigma A} \propto \dfrac{M}{M^2} = \dfrac{1}{M} \quad\Rightarrow\quad T \propto M^{-1/4} \) <a class="drv" href="../derivations/#disc" title="How this is derived">derivation</a></div>
   <p><b>Heavier black holes have cooler discs.</b> A rough estimate, taking the radiating area as a sphere of radius \(6GM/c^2\), gives for 10 solar masses \( T \approx 1.2\times10^{7} \) K. Wien’s law, \( \lambda_{\max} = 2.9\times10^{-3}\ \text{m K}/T \), puts the peak at 0.24 nm: X-rays. A black hole of 1000 solar masses, a hundred times heavier, has a disc \(100^{1/4} \approx 3.2\) times cooler: about \(3.9\times10^6\) K.</p>
 
   <figure>

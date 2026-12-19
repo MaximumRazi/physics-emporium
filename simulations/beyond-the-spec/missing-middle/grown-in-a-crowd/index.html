@@ -39,6 +39,7 @@
     .sim .sliders{ grid-template-columns:1fr; }
   }
 </style>
+<script defer src="../series.js"></script>
 </head>
 
 <body data-room="laboratory">
@@ -79,7 +80,7 @@
   <p>Why not just let a black hole swallow the thin gas between the stars? A black hole captures gas that passes close enough for its gravity to beat the gas’s thermal motion. Setting the escape speed equal to the speed of sound \(c_s\) in the gas gives a capture radius</p>
   <div class="eq">\( \tfrac12 c_s^2 = \dfrac{GM}{r} \quad\Rightarrow\quad r_{\text{cap}} \approx \dfrac{2GM}{c_s^2} \)</div>
   <p>Gas flowing in at about \(c_s\) through a circle of that radius delivers mass at a rate</p>
-  <div class="eq">\( \dot M \approx \pi r_{\text{cap}}^2\,\rho\,c_s = \dfrac{4\pi G^2M^2\rho}{c_s^3} \)</div>
+  <div class="eq">\( \dot M \approx \pi r_{\text{cap}}^2\,\rho\,c_s = \dfrac{4\pi G^2M^2\rho}{c_s^3} \) <a class="drv" href="../derivations/#bondi" title="How this is derived">derivation</a></div>
   <p>This is <b>Bondi accretion</b>, to within a factor of order one. For a black hole of 100 solar masses in hot gas between the stars (\(T \approx 10^6\) K, \(\rho \approx 10^{-24}\)–\(10^{-23}\ \text{kg m}^{-3}\)) it gives about \(10^{-17}\)–\(10^{-16}\) solar masses a year. Doubling the mass at that rate takes \(10^{18}\) years or more, a hundred million times the age of the Universe. Even in a cold, dense molecular cloud the time is \(10^{10}\)–\(10^{11}\) years, because the black hole’s own radiation heats the nearby gas to about \(10^4\) K.</p>
   <p>So an isolated stellar black hole stays stellar. A black hole that grew from small beginnings must have spent time in a dense crowd of stars.</p>
 
@@ -103,7 +104,7 @@
   <p>A globular cluster holds 10⁵ to 10⁶ stars in a ball a few light-years across. The stars do not collide often, but they constantly tug on each other as they pass. Over time these small nudges share energy out, and they tend to share it equally: a heavy star and a light star end up with similar kinetic energies, \(\tfrac12 mv^2\).</p>
   <p>Equal kinetic energy means a heavy star moves more slowly. A slower star cannot climb as far out of the cluster’s gravitational well, so it settles towards the centre, while light stars are flung outwards. This is <b>mass segregation</b>. The heaviest things in a cluster, massive stars when it is young and black holes when it is old, gather in the core.</p>
   <p>How long does this take? The time for passing encounters to change a star’s motion completely is the <b>relaxation time</b>,</p>
-  <div class="eq">\( t_{\text{relax}} \approx \dfrac{N}{8\ln N}\,t_{\text{cross}} \)</div>
+  <div class="eq">\( t_{\text{relax}} \approx \dfrac{N}{8\ln N}\,t_{\text{cross}} \) <a class="drv" href="../derivations/#relax" title="How this is derived">derivation</a></div>
   <p>where \(t_{\text{cross}}\) is the time a star takes to cross the cluster once and \(N\) is the number of stars. A heavy object of mass \(M\), among stars of average mass \(\bar m\), sinks about \(M/\bar m\) times faster than that. For a globular cluster the relaxation time is around a billion years, so a black hole of 100 solar masses reaches the centre within about ten million years.</p>
 
   <div class="sim" id="sim">
@@ -136,7 +137,7 @@
        SECTION 3
   ====================================================================== -->
   <h2 id="s3">3. A core that collapses</h2>
-  <p>Something strange happens to a ball of stars held together by gravity. The virial theorem says that, on average, its total energy is minus its kinetic energy: \(E = -E_K\). If the cluster loses energy, for example because a fast star escapes and carries energy away, \(E\) becomes more negative, so \(E_K\) <i>increases</i>. The stars move faster.</p>
+  <p>Something strange happens to a ball of stars held together by gravity. The virial theorem says that, on average, its total energy is minus its kinetic energy: \(E = -E_K\). <a class="drv" href="../derivations/#virial" title="How this is derived">derivation</a> If the cluster loses energy, for example because a fast star escapes and carries energy away, \(E\) becomes more negative, so \(E_K\) <i>increases</i>. The stars move faster.</p>
   <p>A system that gets hotter when it loses energy has a <b>negative heat capacity</b>. Now picture the core and the outer halo as two systems in contact. Energy flows outwards from the hotter core, so the core heats up, flows faster, loses more energy, and contracts further. There is no balance to reach. The result is <b>core collapse</b>, the “gravothermal catastrophe”, on a timescale set by the relaxation time. During it the core becomes extraordinarily dense: just the conditions for stars to meet.</p>
 
   <div class="watch"><b>Watch out.</b> “Hotter” here means the stars move faster: the temperature of a star cluster is a way of describing the spread of star speeds, not the temperature inside the stars.</div>
