@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Too bright to be small · The missing middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The missing middle, page 3 (pilot)
+  “Too bright to be small”: ultraluminous X-ray sources and the Eddington limit
+
+  SOURCE
+    S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+    University of London (supervisor Prof. B. J. Carr), 30 August 2006, chapter 4.
+    Later work is marked “Twenty years on” and cited.
+
+  READING LEVELS
+    Every section has three layers:
+      A-level           always shown
+      Going deeper      first-year university (closed by default)
+      The dissertation  the level of the 2006 text (closed by default)
+    The switch at the top opens or closes a whole layer.
+
+  CHECKS
+    Every number on this page is recomputed in pilot_checks.py (kept with the
+    series' working files): L_Edd = 1.26 × 10³¹ W per solar mass; ULX masses at
+    the Eddington limit 16–800 M☉; A-level disc temperature 1.06 keV for 10 M☉
+    against 1.2 keV from the dissertation's equation 4.2.
+
+  FILE LAYOUT
+    1. Styles  2. Page  3. The Eddington balance (simulation)  4. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Long-read frame */
+  body{ margin:0; }
+  .page{ max-width:880px; margin:0 auto; padding:14px 18px 60px; line-height:1.75; font-size:1.04rem; }
+  .crumbs{ font-family:var(--font-ui); font-size:0.8rem; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
+  .crumbs a{ color:var(--muted); text-decoration:none; }
+  .crumbs a:hover{ color:var(--ink); }
+  .series{ font-family:var(--font-ui); font-size:0.78rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--faint); margin-top:18px; }
+  h1{ color:var(--brass); font-size:clamp(1.7rem, 2.4vw + 1rem, 2.5rem); margin:4px 0 4px; line-height:1.2; }
+  .standfirst{ font-size:1.15rem; color:var(--muted); margin:0 0 14px; }
+  h2{ color:var(--brass); margin:2.2em 0 0.4em; font-size:1.5rem; line-height:1.3; }
+  h3{ color:var(--ink); margin:1.6em 0 0.3em; }
+  .byline{ font-family:var(--font-ui); font-size:0.82rem; color:var(--faint); }
+
+  /* 1b. Reading-level switch (sticky) */
+  .levels{ position:sticky; top:0; z-index:5; background:rgba(7,10,20,0.94); backdrop-filter:blur(6px);
+           border-bottom:1px solid var(--border); margin:14px -18px 0; padding:8px 18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .levels span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.84rem; border:0; background:transparent; color:var(--muted); padding:6px 13px; cursor:pointer; }
+  .seg button.on{ background:rgba(103,183,255,0.18); color:var(--ink); }
+  .levels .toc{ margin-left:auto; font-family:var(--font-ui); font-size:0.8rem; }
+  .levels .toc select{ background:#0b0f1c; color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:4px 6px; }
+
+  /* 1c. The two deeper layers */
+  details.lv{ margin:16px 0; border-radius:var(--radius-m); padding:6px 16px; }
+  details.lv > summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.9rem; list-style:none; display:flex; gap:10px; align-items:center; padding:4px 0; }
+  details.lv > summary::-webkit-details-marker{ display:none; }
+  details.lv > summary::before{ content:"▸"; transition:transform 0.15s; }
+  details.lv[open] > summary::before{ transform:rotate(90deg); }
+  details.lv > summary .tag{ font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; padding:2px 8px; border-radius:999px; }
+  details.l2{ border:1px solid rgba(103,183,255,0.35); background:rgba(103,183,255,0.05); }
+  details.l2 > summary{ color:#9cc9ff; }  details.l2 .tag{ background:rgba(103,183,255,0.18); }
+  details.l3{ border:1px solid rgba(212,175,106,0.45); background:rgba(212,175,106,0.06); }
+  details.l3 > summary{ color:var(--brass); }  details.l3 .tag{ background:rgba(212,175,106,0.2); }
+  details.l3 blockquote{ margin:10px 0; padding:4px 14px; border-left:3px solid rgba(212,175,106,0.6); color:var(--muted); font-style:italic; }
+
+  /* 1d. Boxes */
+  .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .try b:first-child{ color:var(--accent2); }
+  .watch{ border-left:3px solid var(--warn); padding:8px 14px; background:rgba(255,204,102,0.06); border-radius:6px; margin:14px 0; }
+  .watch b:first-child{ color:var(--warn); }
+  .then{ border:1px solid rgba(124,255,178,0.4); background:rgba(124,255,178,0.05); border-radius:var(--radius-m); padding:12px 18px; margin:22px 0; }
+  .then > b:first-child{ color:var(--accent2); font-family:var(--font-ui); letter-spacing:0.03em; }
+  .eq{ text-align:center; margin:12px 0; overflow-x:auto; }
+  figure{ margin:18px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  figure svg{ width:100%; height:auto; display:block; max-width:680px; margin:0 auto; }
+  figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; line-height:1.5; }
+  table{ border-collapse:collapse; margin:12px 0; font-size:0.92rem; width:100%; }
+  th, td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+  .q{ margin-top:1.2em; }
+  .q .lvl{ font-family:var(--font-ui); font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--faint); margin-right:6px; }
+  details.ans{ margin:4px 0 14px; }
+  details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .src{ font-size:0.88rem; color:var(--muted); }
+  .src li{ margin:4px 0; }
+  .tw{ font-variant-numeric:tabular-nums; }
+
+  /* 1e. The simulation */
+  .sim{ margin:20px -18px; padding:12px 18px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); background:rgba(255,255,255,0.015); }
+  .sim .stage{ display:grid; grid-template-columns:1.55fr 1fr; gap:10px; height:min(62vh, 470px); min-height:360px; }
+  .sim .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; overflow:hidden; }
+  .sim canvas{ display:block; width:100%; height:100%; }
+  .sim .readout{ font-family:var(--font-ui); font-size:0.86rem; color:var(--muted); margin:8px 0; font-variant-numeric:tabular-nums; }
+  .sim .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 8px; }
+  .sim .readout .val{ color:var(--ink); } .sim .readout .warn{ color:var(--warn); } .sim .readout .good{ color:var(--accent2); }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
+  .sim .slider label{ display:flex; justify-content:space-between; font-family:var(--font-ui); font-size:0.84rem; color:var(--muted); }
+  .sim .slider output{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  .sim .slider input{ width:100%; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px; border:1px solid var(--border);
+         background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .nav{ display:flex; justify-content:space-between; gap:12px; margin-top:40px; font-family:var(--font-ui); font-size:0.9rem; }
+  .nav a{ color:var(--muted); text-decoration:none; } .nav .off{ color:var(--faint); }
+
+  @media (max-width:760px){
+    .page{ font-size:1rem; }
+    .sim .stage{ grid-template-columns:1fr; grid-template-rows:340px 300px; height:auto; }
+    .levels > span:first-child{ display:none; }
+    .seg button{ padding:5px 9px; font-size:0.78rem; }
+    .sim .sliders{ grid-template-columns:1fr; }
+    .levels .toc{ margin-left:0; }
+  }
+</style>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><span>The missing middle</span><span>›</span><span>Page 3</span></div>
+
+  <div class="series">The missing middle: intermediate-mass black holes · page 3 of 8</div>
+  <h1>Too bright to be small</h1>
+  <p class="standfirst">Some X-ray sources in nearby galaxies shine so brightly that, if the usual rules hold, they must be black holes hundreds of times heavier than the Sun. Do the usual rules hold?</p>
+  <div class="byline">From chapter 4 of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels" id="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. The brightest a thing can be</option>
+      <option value="s2">2. Where the light comes from</option>
+      <option value="s3">3. Too bright for a star</option>
+      <option value="s4">4. The best suspect: M82 X-1</option>
+      <option value="s5">5. The temperature test</option>
+      <option value="s6">6. Two ways round the limit</option>
+      <option value="s7">7. Twenty years on</option>
+      <option value="s8">8. Check yourself</option>
+    </select></div>
+  </div>
+
+  <p style="margin-top:18px">In 2006 I wrote a dissertation on the “missing middle” of black holes. Astronomers were sure of two families: black holes of a few to a few tens of solar masses, left by dying stars, and supermassive black holes of millions to billions of solar masses at the centres of galaxies. Nobody had proved that anything lived in between. This page follows one chapter of that dissertation: the case that a class of very bright X-ray sources might be the missing middle, and the reasons for doubt. It is written to be read at three levels. The main text needs only A-level physics. Open <b>Going deeper</b> for first-year university physics, and <b>The dissertation</b> for the argument as I made it in 2006.</p>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. The brightest a thing can be</h2>
+  <p>Light carries momentum. A photon of energy \(E\) has momentum \(p = E/c\), so a beam of light pushes on whatever absorbs or scatters it. Near a very bright object this push can rival gravity, and that sets a limit on how bright an object of a given mass can be. The limit is named after Arthur Eddington.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 250" role="img" aria-label="An electron and a proton near a glowing black hole. Gravity pulls the proton inwards; radiation pushes the electron outwards; the electric force keeps them together.">
+    <defs>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff2c8"/><stop offset="0.35" stop-color="#ffb35a"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient>
+      <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ff9a55"/></marker>
+      <marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#7fb2ff"/></marker>
+      <marker id="ay" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ffd966"/></marker>
+    </defs>
+    <circle cx="110" cy="125" r="95" fill="url(#glow)"/>
+    <circle cx="110" cy="125" r="16" fill="#000" stroke="#555"/>
+    <text x="110" y="235" fill="#ccc" font-size="13" text-anchor="middle">hot gas round a black hole, luminosity L</text>
+    <g stroke="#ffd966" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#ay)">
+      <line x1="205" y1="105" x2="390" y2="105"/><line x1="205" y1="125" x2="390" y2="125"/><line x1="205" y1="145" x2="390" y2="145"/>
+    </g>
+    <text x="300" y="95" fill="#ffd966" font-size="12" text-anchor="middle">photons carry momentum</text>
+    <circle cx="430" cy="105" r="7" fill="#9fd0ff"/><text x="430" y="109" fill="#000" font-size="10" text-anchor="middle">e⁻</text>
+    <circle cx="430" cy="150" r="12" fill="#ff8a7a"/><text x="430" y="154" fill="#000" font-size="11" text-anchor="middle">p⁺</text>
+    <line x1="430" y1="113" x2="430" y2="137" stroke="#aaa" stroke-width="1.2" stroke-dasharray="2 3"/>
+    <text x="440" y="130" fill="#aaa" font-size="11">electric attraction keeps them together</text>
+    <line x1="440" y1="105" x2="560" y2="105" stroke="#ff9a55" stroke-width="3" marker-end="url(#ar)"/>
+    <text x="570" y="101" fill="#ff9a55" font-size="12">radiation push</text><text x="570" y="116" fill="#ff9a55" font-size="12">on the electron</text>
+    <line x1="418" y1="150" x2="298" y2="150" stroke="#7fb2ff" stroke-width="3" marker-end="url(#ag)"/>
+    <text x="300" y="172" fill="#7fb2ff" font-size="12">gravity on the proton</text>
+    <text x="430" y="200" fill="#ddd" font-size="13" text-anchor="middle">at a distance r from the black hole</text>
+  </svg>
+  <figcaption>Radiation pushes mainly on electrons; gravity pulls mainly on protons. The electric force binds them, so the gas moves as one.</figcaption>
+  </figure>
+
+  <p>Imagine hydrogen gas, its atoms split into protons and electrons, at a distance \(r\) from an object of mass \(M\) that shines with power (luminosity) \(L\). The light spreads over a sphere, so its intensity at distance \(r\) is</p>
+  <div class="eq">\( I = \dfrac{L}{4\pi r^2} \)</div>
+  <p>An electron scatters light as if it were a tiny target of area \(\sigma_T = 6.65\times10^{-29}\ \text{m}^2\), the <b>Thomson cross-section</b>. Each second it intercepts energy \(\sigma_T I\), and so momentum \(\sigma_T I/c\). Force is rate of change of momentum, so the radiation pushes outwards on each electron with a force</p>
+  <div class="eq">\( F_{\text{rad}} = \dfrac{\sigma_T L}{4\pi r^2 c} \)</div>
+  <p>Gravity pulls inwards. It acts on every particle, but a proton is about 1800 times heavier than an electron, so nearly all the weight is on the protons: \( F_{\text{grav}} = \dfrac{G M m_p}{r^2} \). The electrons and protons cannot separate, because the electric attraction between them is enormously stronger than either force. So the gas falls in only if gravity on the protons beats the push on the electrons. The two balance when</p>
+  <div class="eq">\( \dfrac{\sigma_T L}{4\pi r^2 c} = \dfrac{G M m_p}{r^2} \quad\Rightarrow\quad L_{\text{Edd}} = \dfrac{4\pi G M m_p c}{\sigma_T} \)</div>
+  <p>Both forces fall off as \(1/r^2\), so the distance cancels: the balance holds everywhere at once. Put in the numbers for one solar mass (\(M_\odot = 1.99\times10^{30}\) kg):</p>
+  <div class="eq">\( L_{\text{Edd}} \approx 1.26\times10^{31}\ \text{W} \times \dfrac{M}{M_\odot} \quad (1.26\times10^{38}\ \text{erg s}^{-1}) \)</div>
+  <p>That is about 33 000 times the Sun’s own luminosity for each solar mass. Brighter than this, and the light would blow away the very gas that is feeding it. So, <b>if an object shines equally in all directions and is fed by falling hydrogen, its brightness gives a minimum mass:</b> \( M \ge L / (1.26\times10^{31}\ \text{W}) \) in solar masses. That one inequality is the backbone of this chapter.</p>
+
+  <div class="watch"><b>Watch out.</b> The Eddington limit is not a limit on how much light a black hole “can make”. It is the brightness at which radiation pressure stops gas falling in, under three assumptions: the light goes out equally in all directions, the gas is ionised hydrogen, and the only thing the light pushes on is free electrons. Section 6 is about what happens when those assumptions fail.</div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Opacity, helium, and why it is electrons that matter</summary>
+    <p><b>Why not the push on the protons?</b> The Thomson cross-section for any charged particle is \( \sigma = \dfrac{8\pi}{3}\left(\dfrac{q^2}{4\pi\varepsilon_0 m c^2}\right)^2 \), so it falls as \(1/m^2\). A proton scatters light \((m_p/m_e)^2 \approx 3.4\times10^{6}\) times less than an electron. Free electrons therefore take almost all the push, and protons carry almost all the weight.</p>
+    <p><b>Opacity.</b> Astronomers write the limit as \( L_{\text{Edd}} = 4\pi G M c/\kappa \), where \( \kappa \) is the opacity: cross-section per unit mass. For pure ionised hydrogen \( \kappa = \sigma_T/m_p = 0.040\ \text{m}^2\,\text{kg}^{-1} \). Gas with a hydrogen mass fraction \(X\) and the rest helium has \( \kappa_{\text{es}} \approx 0.020(1+X)\ \text{m}^2\,\text{kg}^{-1} \), because helium brings two electrons for every four nucleon masses. For \(X = 0.7\) the limit rises by about 18%.</p>
+    <p><b>Anything that adds opacity lowers the limit.</b> Bound electrons in atoms absorb light strongly at the wavelengths of their spectral lines, so partly ionised gas feels a bigger push for the same light, and \( L_{\text{Edd}} \) falls. This is how the winds of very hot stars are driven.</p>
+    <p><b>Hydrostatic equilibrium.</b> The derivation treats one proton–electron pair. For a whole atmosphere, the radiation flux \(F\) exerts a force \( \kappa \rho F / c \) per unit volume, and balance with gravity \( \rho g \) gives the same result: the Eddington luminosity is the largest luminosity that can pass through a layer of gas held up against gravity.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Equation 4.1 and a note on composition</summary>
+    <p>The chapter opens by defining the limit as the largest luminosity that can pass through a layer of gas in hydrostatic equilibrium, assuming isotropic emission (equation 4.1):</p>
+    <div class="eq">\( L_{\text{Edd}} = 4\pi G M m_p c/\sigma_T \approx 1.3\times10^{38}\,(M/M_\odot)\ \text{erg s}^{-1} \)</div>
+    <p>It then notes that for \( M \sim 10^2 \)–\(10^5\,M_\odot\) this corresponds to about \(10^{40}\)–\(10^{43}\ \text{erg s}^{-1}\), the range in which an IMBH shining at its limit would appear. Recomputed: \(1.257\times10^{38}\ \text{erg s}^{-1}\) per solar mass, so the range is \(1.3\times10^{40}\) to \(1.3\times10^{43}\ \text{erg s}^{-1}\). Both agree.</p>
+    <p><b>A correction.</b> The dissertation adds that for more realistic compositions the luminosity is slightly larger, since atomic line transitions can increase the effects of radiation pressure. The conclusion is right for helium-rich gas, for the reason given in “Going deeper”: fewer electrons per unit mass. The stated reason points the other way: extra opacity from line transitions increases the push and so <i>lowers</i> the limit. The errata note for the series lists this.</p>
+  </details>
+
+  <!-- ======================================================================
+       THE SIMULATION
+  ====================================================================== -->
+  <div class="sim" id="sim">
+    <div class="stage">
+      <div class="panel"><canvas id="plot" aria-label="Luminosity against mass, with the Eddington limit"></canvas></div>
+      <div class="panel"><canvas id="pair" aria-label="Forces on a proton and electron, and the disc temperature"></canvas></div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <div class="sliders">
+      <div class="slider"><label>Mass of the black hole <output id="oM"></output></label><input type="range" id="M" min="0" max="6" step="0.01"></div>
+      <div class="slider"><label>Its true luminosity <output id="oL"></output></label><input type="range" id="L" min="29" max="36" step="0.01"></div>
+      <div class="slider"><label>Beaming: light squeezed into 1/b of the sky <output id="oB"></output></label><input type="range" id="B" min="0" max="2.7" step="0.01"></div>
+    </div>
+    <div class="presets" id="presets"><span>Try:</span></div>
+  </div>
+  <div class="try"><b>Try</b> “A typical ULX, if it is an IMBH”, then “The same ULX, beamed from 10 M☉”. Both put the same apparent point on the chart. From far away, a big black hole shining equally in all directions and a small one shining into a narrow cone towards us look the same. That is the whole difficulty of this chapter.</div>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. Where the light comes from</h2>
+  <p>A black hole gives out no light of its own. The light comes from gas falling towards it. As gas falls in, it loses gravitational potential energy, and friction in the swirling gas turns much of that energy into heat. Gas that is hot enough glows in X-rays.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 230" role="img" aria-label="An accretion disc seen at a slant: hottest near the black hole, cooler further out, with an inner edge at three times the event-horizon radius.">
+    <defs><radialGradient id="disc" cx="50%" cy="50%" r="50%">
+      <stop offset="0.12" stop-color="#ffffff"/><stop offset="0.22" stop-color="#cfe2ff"/><stop offset="0.4" stop-color="#ffd27a"/><stop offset="0.7" stop-color="#d4502c"/><stop offset="1" stop-color="rgba(90,20,10,0)"/></radialGradient></defs>
+    <ellipse cx="340" cy="120" rx="300" ry="72" fill="url(#disc)"/>
+    <ellipse cx="340" cy="120" rx="40" ry="10" fill="#04060c"/>
+    <circle cx="340" cy="112" r="14" fill="#000" stroke="#444"/>
+    <path d="M300,120 a40,10 0 0 0 80,0" fill="none" stroke="#7fb2ff" stroke-dasharray="4 3"/>
+    <line x1="380" y1="122" x2="470" y2="200" stroke="#7fb2ff"/><text x="475" y="205" fill="#7fb2ff" font-size="12">inner edge: last stable orbit, 3 × event-horizon radius</text>
+    <text x="80" y="40" fill="#ffd27a" font-size="12">outer disc: cooler, glows in ultraviolet and visible</text>
+    <text x="400" y="40" fill="#cfe2ff" font-size="12">inner disc: millions of kelvin, glows in X-rays</text>
+    <line x1="470" y1="45" x2="375" y2="108" stroke="#cfe2ff"/>
+  </svg>
+  <figcaption>An accretion disc. Gas spirals in, heats up, and glows; most of the light comes from close to the inner edge.</figcaption>
+  </figure>
+
+  <p>How much energy can a kilogram of falling gas release? Falling from far away to a distance \(r\) releases \(GMm/r\). Gas in a disc cannot get closer than about \( r = 6GM/c^2 \) (three times the event-horizon radius) before it plunges in, so the energy available is about \( GMm/(6GM/c^2) = mc^2/6 \). Half of that goes into the gas’s orbital kinetic energy, and the other half can be radiated: roughly \( mc^2/12 \), or 8% of the gas’s rest energy. A full general-relativistic calculation gives 5.7% for a black hole that is not spinning.</p>
+  <p>Compare nuclear fusion, which turns 0.7% of hydrogen’s rest energy into energy. Falling into a black hole is about ten times more efficient than the process that powers the stars, which is why accreting black holes are among the brightest objects in the Universe.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Efficiency, and the Eddington accretion rate</summary>
+    <p>A luminosity \(L\) needs gas to arrive at a rate \( \dot M = L/(\eta c^2) \), where \( \eta \) is the efficiency: 0.057 for a non-spinning black hole, up to 0.42 for one spinning at the maximum rate, whose last stable orbit is much closer in. With \( \eta = 0.1 \), feeding a black hole at its Eddington limit takes</p>
+    <div class="eq">\( \dot M_{\text{Edd}} = \dfrac{L_{\text{Edd}}}{\eta c^2} \approx 1.4\times10^{15}\ \text{kg s}^{-1} \approx 2\times10^{-8}\,M_\odot\ \text{yr}^{-1} \) per solar mass</div>
+    <p>A hole fed at this rate grows exponentially, its mass rising by a factor \(e\) every \( \eta c\sigma_T / [4\pi G m_p(1-\eta)] \approx 5\times10^{7} \) years. Page 4 of this series uses this time to ask whether supermassive black holes could have grown from intermediate-mass seeds.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Why a lone black hole cannot do it</summary>
+    <p>Section 4.1 rules out a black hole simply sweeping up gas from its surroundings (Bondi accretion), even in a dense gas cloud. The light it makes heats the incoming gas out to large distances, which raises its temperature, lowers its density through pressure balance, and so throttles the supply. The chapter quotes a resulting ceiling of about \(10^{36}\ \text{erg s}^{-1}\) even for a \(10^3\,M_\odot\) black hole, far below what ULXs show. The conclusion: ULXs must be fed by a companion star in a close binary, which also fits their variability and the changes between hard and soft X-ray states seen, for example, in two ULXs in IC 342 over seven years.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Too bright for a star</h2>
+  <p>Since the 1980s, X-ray telescopes have found bright X-ray sources in nearby galaxies that are not at the galaxies’ centres. The brightest of them are the <b>ultraluminous X-ray sources</b>, or ULXs.</p>
+  <p>Astronomers measure the X-ray energy arriving per second on each square metre of detector, the flux \(F\). If the source shines equally in all directions, that energy is spread over a sphere of radius \(d\), the distance to the galaxy, so</p>
+  <div class="eq">\( L = 4\pi d^2 F \)</div>
+  <p>For example, a ULX of \(10^{33}\) W (\(10^{40}\ \text{erg s}^{-1}\)) in the galaxy M82, 3.6 megaparsecs away, delivers only about \(6\times10^{-15}\ \text{W m}^{-2}\). Worked out this way, ULXs shine at \(2\times10^{32}\) to \(10^{34}\) W (\(2\times10^{39}\) to \(10^{41}\ \text{erg s}^{-1}\)).</p>
+  <p>Now use the Eddington limit backwards. To shine at \(2\times10^{32}\) W without blowing away its fuel, an object needs at least \(2\times10^{32} / 1.26\times10^{31} \approx 16\) solar masses. The brightest ULXs need about 800. Black holes made by dying stars were thought in 2006 to weigh 3 to 20 solar masses. So <b>if</b> ULXs shine equally in all directions and obey the Eddington limit, many of them must be intermediate-mass black holes.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 200" role="img" aria-label="Light from a source spreads over a sphere of area 4 pi d squared; a detector at distance d catches a small part of it.">
+    <circle cx="140" cy="100" r="10" fill="#ffd27a"/>
+    <circle cx="140" cy="100" r="85" fill="none" stroke="rgba(255,210,122,0.35)" stroke-dasharray="4 4"/>
+    <g stroke="rgba(255,210,122,0.5)">
+      <line x1="140" y1="100" x2="225" y2="100"/><line x1="140" y1="100" x2="200" y2="40"/><line x1="140" y1="100" x2="200" y2="160"/>
+      <line x1="140" y1="100" x2="80" y2="40"/><line x1="140" y1="100" x2="80" y2="160"/><line x1="140" y1="100" x2="55" y2="100"/>
+    </g>
+    <text x="140" y="196" fill="#ccc" font-size="12" text-anchor="middle">luminosity L spread over area 4πd²</text>
+    <line x1="225" y1="100" x2="560" y2="100" stroke="rgba(255,210,122,0.5)" stroke-dasharray="6 6"/>
+    <text x="390" y="92" fill="#ccc" font-size="12" text-anchor="middle">distance d (millions of light years)</text>
+    <rect x="565" y="80" width="10" height="40" fill="#7fb2ff"/>
+    <text x="590" y="96" fill="#7fb2ff" font-size="12">detector:</text><text x="590" y="112" fill="#7fb2ff" font-size="12">measures F</text>
+  </svg>
+  <figcaption>Luminosity from flux: \( L = 4\pi d^2 F \). The hidden assumption is the sphere: the light is taken to go equally in every direction.</figcaption>
+  </figure>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> How big can something be if it flickers?</summary>
+    <p>Many ULXs change brightness by a factor of two over hours. A source cannot vary coherently faster than light can cross it, so a change over a time \( \Delta t \) limits its size to about \( c\,\Delta t \). An hour gives \( 10^{12} \) m, about 7 times the Earth–Sun distance. That rules out a ULX being a whole cluster of ordinary X-ray sources added together, which would average out each other’s flickering, and fits a single compact object.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Ruling out the alternatives</summary>
+    <p>Section 4.1 defines ULXs as sources radiating \( 2\times10^{39} \le L_{\text{ULX}} \le 10^{41}\ \text{erg s}^{-1} \) if isotropic, typically in star-forming regions, and works through the alternatives:</p>
+    <ul>
+      <li><b>Not active galactic nuclei.</b> ROSAT and Chandra place them away from galaxy centres.</li>
+      <li><b>Not groups of fainter sources.</b> They vary, some with a degree of periodicity. Colbert and Ptak’s catalogue of 87 ULXs found that 51% of those observed more than once varied by 50% or more, on timescales from years to under an hour (section 4.3.3).</li>
+      <li><b>Not young supernovae.</b> Most have no radio counterpart, and supernovae fade or hold steady over about a year, while ULXs vary over much longer periods.</li>
+    </ul>
+    <p>Assuming isotropic emission at the Eddington limit, the accretors are black holes of 15–\(10^3\,M_\odot\) (recomputed: 16–800 \(M_\odot\)); sub-Eddington accretion or emission outside the X-ray band would push the masses higher. An upper limit comes from dynamical friction (Appendix A, page 7 of this series): anything heavier than about \( 10^6\,M_\odot \) would have sunk to the galaxy’s centre, and ULXs are not found there.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. The best suspect: M82 X-1</h2>
+  <p>M82 is a nearby galaxy forming stars furiously. Its brightest X-ray source, M82 X-1, reaches about \(10^{34}\) W (\(10^{41}\ \text{erg s}^{-1}\)) and lies about 200 parsecs from the galaxy’s centre. By the argument of section 3 it would need hundreds of solar masses: \(2.4\)–\(16\times10^{40}\ \text{erg s}^{-1}\) gives roughly 190 to 1300 \(M_\odot\) at the Eddington limit.</p>
+  <p>Two clues make it more than a bright dot. Its brightness rises and falls with a period of about 62 days, which looks like an orbit with a companion star. And it flickers with a quasi-periodic oscillation (QPO): a not-quite-regular wobble in brightness at about 54 millihertz, a period of about 18 seconds.</p>
+  <p>The orbit lets us use Kepler’s third law, \( T^2 = \dfrac{4\pi^2 a^3}{G M_{\text{total}}} \). A 62-day orbit around a 1000 \(M_\odot\) black hole with a 25 \(M_\odot\) companion has a separation of about 3 astronomical units; around a 20 \(M_\odot\) black hole it would be about 1 AU. The period alone cannot weigh the black hole without knowing the separation, but it shows the system is a binary, which is what feeds a ULX.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Clocks that scale with mass</summary>
+    <p>Everything near a black hole happens on timescales set by its size. The event-horizon radius is \( R_s = 2GM/c^2 \approx 3\ \text{km} \times (M/M_\odot) \), and the orbital period at a fixed number of \(R_s\) scales as \( \sqrt{r^3/GM} \propto M \). So if a black hole ten times heavier has the same flow of gas, its flickering is ten times slower. Stellar-mass black holes in our Galaxy show QPOs at hertz to hundreds of hertz; a QPO at tens of millihertz in a ULX hinted at a much heavier object. The catch is that QPOs come in several types, and the scaling only works if you compare like with like.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 4.2: two independent mass estimates</summary>
+    <p>M82 X-1 was described as one of the brightest and best studied ULXs, thought by many to be the strongest IMBH candidate. It lies off the galaxy’s centre (which limits its mass to below about \(10^6\,M_\odot\)), has a 54 mHz QPO and an established 62 ± 2.5 day orbital period, and has no bright optical counterpart. Its position coincides with MGG-11, a young dense star cluster that the chapter gives a mass of about \(3.5\times10^{6}\,M_\odot\) and an age of about \(10^7\) years.</p>
+    <p>Two lines of evidence:</p>
+    <ul>
+      <li>N-body simulations of MGG-11 explained the X-ray luminosity, cluster age, orbital period and QPOs with an IMBH of 200–5000 \(M_\odot\) fed by a 22–25 \(M_\odot\) companion, the uncertainty coming mainly from the cluster’s age.</li>
+      <li>Scaling up the correlation between spectral index and low-frequency QPO frequency seen in stellar-mass X-ray binaries gave 25–520 \(M_\odot\).</li>
+    </ul>
+    <p>Together, the chapter concluded, these suggest an object in the intermediate range radiating isotropically, indicating strongly that the flux is driven by accretion onto an IMBH.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. The temperature test</h2>
+  <p>Here is a way to tell a big black hole from a small one using only A-level physics. Treat the hot inner disc as a black body. Stefan’s law says a black body of area \(A\) and temperature \(T\) radiates</p>
+  <div class="eq">\( L = \sigma A T^4 \)</div>
+  <p>The inner disc’s size scales with the black hole’s mass: its inner edge is at \( 6GM/c^2 \), so its area goes as \( M^2 \). A black hole shining at its Eddington limit has \( L \propto M \). Put these together:</p>
+  <div class="eq">\( T^4 = \dfrac{L}{\sigma A} \propto \dfrac{M}{M^2} = \dfrac{1}{M} \quad\Rightarrow\quad T \propto M^{-1/4} \)</div>
+  <p><b>Heavier black holes have cooler discs.</b> A rough estimate, taking the radiating area as a sphere of radius \(6GM/c^2\), gives for 10 solar masses \( T \approx 1.2\times10^{7} \) K. Wien’s law, \( \lambda_{\max} = 2.9\times10^{-3}\ \text{m K}/T \), puts the peak at 0.24 nm: X-rays. A black hole of 1000 solar masses, a hundred times heavier, has a disc \(100^{1/4} \approx 3.2\) times cooler: about \(3.9\times10^6\) K.</p>
+
+  <figure>
+  <svg viewBox="0 0 640 250" role="img" aria-label="Disc temperature against black hole mass at the Eddington limit, falling as mass to the minus one quarter. Observed ULX temperatures of 1 to 2 keV sit where stellar-mass black holes lie, not intermediate-mass ones.">
+    <rect x="70" y="65.8" width="500" height="27.1" fill="rgba(255,204,102,0.15)"/>
+    <text x="566" y="83" fill="#ffcc66" font-size="11" text-anchor="end">what many ULX spectra showed: 1–2 keV</text>
+    <rect x="236.7" y="30" width="250" height="180" fill="rgba(103,183,255,0.06)"/>
+    <text x="361" y="46" fill="#7fb2ff" font-size="11" text-anchor="middle">intermediate masses</text>
+    <line x1="70" y1="63.3" x2="570" y2="198.3" stroke="#fff" stroke-width="2.2"/>
+    <g stroke="#556" stroke-width="1"><line x1="70" y1="210" x2="570" y2="210"/><line x1="70" y1="30" x2="70" y2="210"/></g>
+    <g fill="#99a" font-size="11" text-anchor="middle">
+      <text x="70" y="226">1</text><text x="153.3" y="226">10</text><text x="236.7" y="226">100</text><text x="320" y="226">1000</text><text x="403.3" y="226">10⁴</text><text x="486.7" y="226">10⁵</text><text x="570" y="226">10⁶</text>
+      <text x="320" y="245">black hole mass / solar masses</text>
+    </g>
+    <g fill="#99a" font-size="11" text-anchor="end">
+      <text x="64" y="34">5</text><text x="64" y="70">2</text><text x="64" y="97">1</text><text x="64" y="124">0.5</text><text x="64" y="160">0.2</text><text x="64" y="187">0.1</text><text x="64" y="213">0.05</text>
+    </g>
+    <text x="18" y="120" fill="#99a" font-size="11" transform="rotate(-90 18 120)" text-anchor="middle">inner-disc kT / keV</text>
+    <text x="100" y="125" fill="#fff" font-size="12">kT ∝ M^(−1/4), at the Eddington limit</text>
+  </svg>
+  <figcaption>Inner-disc temperature against mass, from the dissertation’s equation 4.2 at the Eddington limit (\(kT\) in keV; 1 keV corresponds to \(1.16\times10^{7}\) K). An IMBH should have a disc around 0.2–0.6 keV.</figcaption>
+  </figure>
+
+  <p>So the test is: measure the X-ray spectrum, fit a disc temperature, and read off the mass. When astronomers did this for ULXs, many came out at 1–2 keV (about \(10^7\) K or more): <b>as hot as the discs round ordinary stellar-mass black holes, not the cooler discs expected for IMBHs.</b> This was called the <i>high temperature problem</i>.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> The temperature across a disc</summary>
+    <p>A thin disc is not one temperature. Each ring at radius \(r\) radiates away the energy released as gas moves inwards through it. Gravitational energy released per second in a ring of width \(dr\) is about \( G M \dot M\,dr / r^2 \), and the ring radiates from both faces, area \( 4\pi r\,dr \). Setting \( \sigma T^4 \times 4\pi r\,dr \sim GM\dot M\,dr/r^2 \) gives</p>
+    <div class="eq">\( T(r) \propto \left(\dfrac{GM\dot M}{r^3}\right)^{1/4} \propto r^{-3/4} \)</div>
+    <p>The careful result has an extra factor of \(3\) and a term that switches off at the inner edge. The spectrum is a sum of black bodies, one per ring: the <b>multicolour disc</b>. Its hottest part, near the inner edge, sets \(T_{\text{in}}\). Writing \(r_{\text{in}} \propto M\) and \( \dot M \propto M \) at the Eddington rate recovers \( T_{\text{in}} \propto M^{-1/4} \).</p>
+    <p>Real discs are not perfect black bodies: electrons scattering in the disc’s atmosphere make the spectrum look hotter than the true surface temperature, by a “colour correction” factor of about 1.7.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 4.3.2: equation 4.2 and three ways out</summary>
+    <p>ULX spectra were usually modelled as a soft multicolour disc plus a hard power law from a Compton-scattering corona. The inferred inner-disc temperature is (equation 4.2)</p>
+    <div class="eq">\( kT_{\text{in}} \approx 1.2\ \text{keV} \left(\dfrac{\xi}{0.41}\right)^{1/2} \left(\dfrac{\kappa}{1.7}\right) \alpha^{-1/2} \left(\dfrac{\dot M}{\dot M_E}\right)^{1/4} \left(\dfrac{M}{10\,M_\odot}\right)^{-1/4} \)</div>
+    <p>where \( \kappa \approx 1.7 \) is the spectral hardening factor, \( \xi \approx 0.4 \) corrects for the radius of maximum temperature lying beyond the last stable orbit, and \( \alpha = r_{\text{in}}/(6GM/c^2) \) is 1 for a non-rotating black hole and 1/6 for a maximally rotating one. ULX fits gave \(kT_{\text{in}}\) too high and \(r_{\text{in}}\) too small for IMBHs. The chapter weighed three responses:</p>
+    <ul>
+      <li><b>Stellar-mass black holes with beamed emission</b> (section 6), though there was evidence against beaming.</li>
+      <li><b>A rapidly spinning (Kerr) black hole</b> whose disc reaches in to about \(0.5R_s\), and so runs hotter. This fits, but requires the disc to be seen almost edge-on (inclination of 80° or more).</li>
+      <li><b>A different disc.</b> Changing \( \kappa \) and \( \xi \) works, without a clear reason; or at very high accretion rates a “slim disc” naturally gives the observed \( r_{\text{in}} \propto T_{\text{in}}^{-1} \), allowing masses up to about 10–30 \(M_\odot\) but not about 100.</li>
+    </ul>
+    <p><b>Wording note.</b> The dissertation describes the multicolour disc as treating each annulus as a separate blackbody “with temperature independent of radius”. Each annulus has its own temperature, which falls with radius as \( r^{-3/4} \); the phrase is corrected in the errata.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Two ways round the limit</h2>
+  <p>The IMBH argument rests on two assumptions: that the light goes out equally in all directions, and that the Eddington limit holds. Break either, and a small black hole can look like a big one.</p>
+
+  <h3>Beaming</h3>
+  <p>Suppose the light is squeezed into a cone covering only a fraction \(1/b\) of the sky, and we happen to lie in it. Then the flux we receive is \(b\) times bigger than if the same power were spread over a whole sphere, and \( L = 4\pi d^2F \) overestimates the luminosity by a factor \(b\). A 10 \(M_\odot\) black hole at its limit, \( 1.26\times10^{32} \) W, would look like a \(10^{34}\) W ULX if \( b \approx 80 \).</p>
+
+  <figure>
+  <svg viewBox="0 0 680 220" role="img" aria-label="Left: light spread evenly in all directions. Right: the same light squeezed into two narrow cones, one pointing at the observer, who sees it many times brighter.">
+    <circle cx="160" cy="110" r="9" fill="#ffd27a"/>
+    <g stroke="rgba(255,210,122,0.55)" stroke-width="1.5">
+      <line x1="160" y1="110" x2="240" y2="110"/><line x1="160" y1="110" x2="80" y2="110"/><line x1="160" y1="110" x2="160" y2="30"/><line x1="160" y1="110" x2="160" y2="190"/>
+      <line x1="160" y1="110" x2="217" y2="53"/><line x1="160" y1="110" x2="103" y2="53"/><line x1="160" y1="110" x2="217" y2="167"/><line x1="160" y1="110" x2="103" y2="167"/>
+    </g>
+    <text x="160" y="212" fill="#ccc" font-size="12" text-anchor="middle">shining equally in all directions</text>
+    <circle cx="470" cy="110" r="9" fill="#ffd27a"/>
+    <path d="M470,110 L640,85 L640,135 Z" fill="rgba(255,210,122,0.4)"/>
+    <path d="M470,110 L300,85 L300,135 Z" fill="rgba(255,210,122,0.4)"/>
+    <text x="470" y="212" fill="#ccc" font-size="12" text-anchor="middle">the same power in two narrow beams</text>
+    <circle cx="655" cy="110" r="6" fill="#7fb2ff"/><text x="655" y="72" fill="#7fb2ff" font-size="11" text-anchor="middle">us</text>
+  </svg>
+  <figcaption>If a beam points at us, the source looks \(b\) times brighter than it really is, where \(1/b\) is the fraction of the sky the beam covers.</figcaption>
+  </figure>
+
+  <h3>Breaking the limit</h3>
+  <p>The limit assumes the push on each electron is set by \(\sigma_T\). If something reduces how strongly electrons scatter light, more light can get out before it stops the gas falling in. A very strong magnetic field does exactly that: electrons spiralling tightly round field lines respond weakly to the light’s oscillating electric field. Another escape route: if gas falls in along some directions while light escapes along others, the radiation never has to hold up all the gas.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> How strong a field?</summary>
+    <p>Scattering is suppressed for light whose frequency is well below the electron’s cyclotron frequency, \( f_c = eB/(2\pi m_e) \). For X-rays of a few keV, \( f \sim 10^{18} \) Hz, that needs \( B \gtrsim 10^{8} \)–\(10^{9}\) T (\(10^{12}\)–\(10^{13}\) gauss). Such fields exist only at the surfaces of neutron stars. Black holes have no magnetic field of their own.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 4.4: the case against both</summary>
+    <p><b>Beaming (4.4.1).</b> A “funnel” in a thick disc can raise the flux along its axis by a factor up to about 30 over the isotropic Eddington flux, so a 10 \(M_\odot\) black hole could make a typical ULX; the most luminous, above \(10^{41}\ \text{erg s}^{-1}\), would need a factor of about 70 (recomputed: about 80). Against this, two ULXs (in M82 and Holmberg IX) showed QPOs, and the chapter argued that this counted against beaming on three grounds: quasi-periodicity suggests emission from a disc rather than a jet; warped thin discs give only modest collimation; and the M82 source showed a broad iron K line, which comes from X-rays striking cold, dense material, something beams do not generally do. “No known beamed source shows Fe K lines.”</p>
+    <p><b>Super-Eddington emission (4.4.2).</b> Fields above about \(10^{13}\) G could weaken Thomson scattering, but since black holes have no intrinsic field and discs do not generally reach such strengths, the chapter judged it unlikely that a ULX could form this way. Anisotropic accretion onto stellar-mass black holes with massive donors could work with a modest violation of the limit, up to a factor of about 10. Hyper-Eddington emission of about \(10\,L_{\text{Edd}}\) had been proposed for the jet source SS 433, but as a special case.</p>
+    <p>The chapter’s judgement: these alternatives could explain many ULXs, but for M82 X-1 and the Holmberg IX source, if they are not powered by an IMBH, “they require an alternative explanation which has not yet been forthcoming”.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 7: TWENTY YEARS ON
+  ====================================================================== -->
+  <h2 id="s7">7. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <p>In 2006 I set out the case that ultraluminous X-ray sources might be intermediate-mass black holes, and gave reasons to doubt the alternatives. Here is what happened next.</p>
+
+    <h3>The magnetic route turned out to be real, in neutron stars</h3>
+    <p>In 2014 NASA’s NuSTAR telescope found X-ray pulses every 1.37 seconds from M82 X-2, the second-brightest ULX in M82 and a neighbour of M82 X-1 (Bachetti and colleagues, <i>Nature</i>). Regular pulses that fast come from a spinning, magnetised <b>neutron star</b>, about 1.4 solar masses. At up to \(1.8\times10^{40}\ \text{erg s}^{-1}\), it shines at about 100 times its Eddington limit. In 2017 the ULX in NGC 5907 was also found to be a pulsar, with an isotropic peak luminosity of about 1000 times the Eddington limit for a neutron star (Israel and colleagues, <i>Science</i>). Several more pulsing ULXs have been found since.</p>
+    <p>I had argued that super-Eddington emission through strong magnetic fields was unlikely, because black holes have no fields of their own. That reasoning was sound for black holes. What I did not consider was that some ULXs are not black holes at all, and neutron stars do have such fields.</p>
+
+    <h3>Most ULXs are now thought to be small objects feeding very fast</h3>
+    <p>Better X-ray spectra showed that ULXs do not look like any of the standard states of sub-Eddington black holes. Gladstone, Roberts and Done (2009) proposed a new “ultraluminous state”: stellar-mass black holes accreting above the Eddington rate, with a thick wind blowing off the disc. The current consensus, summarised in reviews by Kaaret, Feng and Roberts (2017) and King, Lasota and Middleton (2023), is that most ULXs are stellar-mass black holes or neutron stars accreting above the Eddington rate, with strong outflows, and with some geometric beaming. The high temperature problem was a clue that they are small, not a puzzle about big ones.</p>
+
+    <h3>But M82 X-1 still looks big</h3>
+    <p>In 2014 Pasham, Strohmayer and Mushotzky found a pair of stable oscillations in M82 X-1 at 3.32 and 5.07 hertz, in the 3:2 ratio seen in stellar-mass black holes (<i>Nature</i>). Scaling from those gives a mass of about 430 ± 105 solar masses, and they note that its average luminosity means it is accreting close to its Eddington limit. The source I called the best candidate in 2006 remains one of the best.</p>
+
+    <h3>And brighter still: HLX-1</h3>
+    <p>In 2009 Farrell and colleagues reported HLX-1 in the galaxy ESO 243-49, reaching about \(10^{42}\ \text{erg s}^{-1}\) (<i>Nature</i>): about 400 times the Eddington limit for a 20 \(M_\odot\) black hole. Disc fits later bounded its mass between about 3000 and 300 000 solar masses. Sources this bright are hard to explain without an intermediate-mass black hole.</p>
+
+    <table>
+      <tr><th>The 2006 position</th><th>What we now think</th></tr>
+      <tr><td>Bright, variable, off-centre X-ray sources are compact accretors fed by a companion</td><td>Confirmed</td></tr>
+      <tr><td>Isotropic emission at the Eddington limit implies 15–1000 \(M_\odot\)</td><td>The arithmetic stands; the assumptions often fail</td></tr>
+      <tr><td>Super-Eddington emission via strong magnetic fields is unlikely</td><td>Real, in neutron-star ULXs, by factors of 100–1000</td></tr>
+      <tr><td>The high temperature problem needs explaining</td><td>Explained: most ULXs are small accretors in a super-Eddington state</td></tr>
+      <tr><td>M82 X-1 is the strongest ULX candidate for an IMBH</td><td>Still a strong candidate, at about 400 \(M_\odot\)</td></tr>
+      <tr><td>IMBHs, if seen in X-rays, would shine at \(10^{40}\)–\(10^{43}\ \text{erg s}^{-1}\)</td><td>HLX-1 at about \(10^{42}\ \text{erg s}^{-1}\) is the best example</td></tr>
+    </table>
+    <p>The firmest proof of intermediate-mass black holes came not from X-rays but from gravitational waves, as the dissertation’s last sentence hoped. That story is page 6.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 8: QUESTIONS
+  ====================================================================== -->
+  <h2 id="s8">8. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> Show that the Eddington luminosity for a 100 \(M_\odot\) black hole is about \(1.3\times10^{33}\) W. Use \(G = 6.67\times10^{-11}\), \(m_p = 1.67\times10^{-27}\) kg, \(c = 3.00\times10^8\ \text{m s}^{-1}\), \(\sigma_T = 6.65\times10^{-29}\ \text{m}^2\), \(M_\odot = 1.99\times10^{30}\) kg.</div>
+  <details class="ans"><summary>Answer</summary><p>\( L = \dfrac{4\pi \times 6.67\times10^{-11} \times 1.99\times10^{32} \times 1.67\times10^{-27} \times 3.00\times10^{8}}{6.65\times10^{-29}} = 1.26\times10^{33}\ \text{W} \).</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Explain why the distance \(r\) does not appear in the Eddington luminosity.</div>
+  <details class="ans"><summary>Answer</summary><p>The radiation force depends on intensity, \(L/4\pi r^2\), and gravity on \(1/r^2\). Both fall off as \(1/r^2\), so their ratio is the same at every distance.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> A source in a galaxy 15 Mpc away (\(1\ \text{pc} = 3.09\times10^{16}\) m) produces an X-ray flux of \(3.0\times10^{-16}\ \text{W m}^{-2}\) at Earth. Assuming it shines equally in all directions, find its luminosity and the minimum mass of an accreting black hole that could produce it.</div>
+  <details class="ans"><summary>Answer</summary><p>\(d = 4.6\times10^{23}\) m, so \(L = 4\pi d^2 F = 4\pi(4.6\times10^{23})^2(3.0\times10^{-16}) = 8.1\times10^{32}\) W. Minimum mass \( = 8.1\times10^{32}/1.26\times10^{31} \approx 64\,M_\odot\).</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Using \(T \propto M^{-1/4}\), by what factor is the inner-disc temperature of a 1000 \(M_\odot\) black hole lower than that of a 10 \(M_\odot\) one, if both shine at their Eddington limits? Which has its spectrum peaking at the shorter wavelength?</div>
+  <details class="ans"><summary>Answer</summary><p>\(100^{1/4} = 3.2\). The 10 \(M_\odot\) black hole is hotter, so by Wien’s law its spectrum peaks at the shorter wavelength.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Gas of hydrogen mass fraction 0.7, the rest helium, has electron-scattering opacity \(0.020(1+X)\ \text{m}^2\,\text{kg}^{-1}\). By what factor is its Eddington limit higher than for pure hydrogen? Explain physically.</div>
+  <details class="ans"><summary>Answer</summary><p>\(\kappa\) falls from 0.040 to 0.034, so \(L_{\text{Edd}} \propto 1/\kappa\) rises by \(0.040/0.034 = 1.18\). A helium nucleus brings two electrons with four nucleon masses, while hydrogen brings one electron per nucleon mass: there is less to push per kilogram of weight.</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>6.</b> A ULX varies by 50% in 20 minutes. Estimate the largest size it could have, and compare with the event-horizon radius of a 1000 \(M_\odot\) black hole.</div>
+  <details class="ans"><summary>Answer</summary><p>\(c\,\Delta t = 3.0\times10^8 \times 1200 = 3.6\times10^{11}\) m. \(R_s = 2.95\ \text{km} \times 1000 \approx 3\times10^{6}\) m, so the limit is about \(10^5\) times larger: no contradiction, but a cluster of separate sources spread over light years is ruled out.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>7.</b> In equation 4.2, how does \(kT_{\text{in}}\) change between a non-rotating black hole (\(\alpha = 1\)) and a maximally rotating one (\(\alpha = 1/6\)) of the same mass and accretion rate? How does this bear on the high temperature problem?</div>
+  <details class="ans"><summary>Answer</summary><p>\(kT_{\text{in}} \propto \alpha^{-1/2}\), so it rises by \(\sqrt6 \approx 2.4\). A spinning black hole’s disc reaches closer in and runs hotter, so a heavier black hole could show a high temperature; the dissertation notes this needs a near edge-on view.</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>8.</b> M82 X-2 reaches \(1.8\times10^{40}\ \text{erg s}^{-1}\) and is a 1.4 \(M_\odot\) neutron star. How many times its Eddington limit is this? Which of the dissertation’s arguments in section 4.4.2 does it test, and how?</div>
+  <details class="ans"><summary>Answer</summary><p>\(L_{\text{Edd}} = 1.4 \times 1.26\times10^{38} = 1.8\times10^{38}\ \text{erg s}^{-1}\), so about 100 times. It tests the argument that magnetic suppression of Thomson scattering cannot make ULXs because black holes lack strong fields: the argument holds for black holes, but neutron stars have fields of order \(10^{12}\)–\(10^{14}\) G, and at least some ULXs are neutron stars.</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, chapter 4.</li>
+    <li>M. Bachetti and colleagues (2014), <a href="https://arxiv.org/abs/1410.3590">An ultraluminous X-ray source powered by an accreting neutron star</a>, <i>Nature</i> 514, 202.</li>
+    <li>G. L. Israel and colleagues (2017), <a href="https://arxiv.org/abs/1609.07375">An accreting pulsar with extreme properties drives an ultraluminous x-ray source in NGC 5907</a>, <i>Science</i> 355, 817.</li>
+    <li>D. R. Pasham, T. E. Strohmayer and R. F. Mushotzky (2014), <a href="https://arxiv.org/abs/1501.03180">A 400-solar-mass black hole in the galaxy M82</a>, <i>Nature</i> 513, 74.</li>
+    <li>S. A. Farrell and colleagues (2009), <a href="https://ui.adsabs.harvard.edu/abs/2009Natur.460...73F/abstract">An intermediate-mass black hole of over 500 solar masses in the galaxy ESO 243-49</a>, <i>Nature</i> 460, 73.</li>
+    <li>S. W. Davis and colleagues (2011), <a href="https://arxiv.org/abs/1104.2614">The cool accretion disk in ESO 243-49 HLX-1: further evidence of an intermediate mass black hole</a>, arXiv:1104.2614.</li>
+    <li>J. C. Gladstone, T. P. Roberts and C. Done (2009), <a href="https://arxiv.org/abs/0905.4076">The ultraluminous state</a>, <i>MNRAS</i> 397, 1836.</li>
+    <li>P. Kaaret, H. Feng and T. P. Roberts (2017), <a href="https://arxiv.org/abs/1703.10728">Ultraluminous X-ray sources</a>, <i>Annual Review of Astronomy and Astrophysics</i> 55, 303.</li>
+    <li>A. King, J.-P. Lasota and M. Middleton (2023), <a href="https://arxiv.org/abs/2302.10605">Ultraluminous X-ray sources</a>, <i>New Astronomy Reviews</i> 96, 101672.</li>
+  </ul>
+
+  <div class="nav"><span class="off">← Page 2: Grown in a crowd (coming)</span><span class="off">Page 4: Weighing the invisible (coming) →</span></div>
+</div>
+
+<script>
+/* ============================================================================
+   3. THE EDDINGTON BALANCE (simulation)
+   Left: luminosity against mass (log–log) with the Eddington line, the ULX
+   band and real sources. The black hole you set is a dot; beaming moves the
+   dot we would infer upwards by a factor b.
+   Right: the forces on a proton–electron pair (arrow lengths on a log scale),
+   and the inner-disc temperature from the dissertation's equation 4.2.
+============================================================================ */
+(function(){
+const LE = 1.2566e31;                        // W per solar mass (checked)
+const ERG = 1e7;                             // erg/s per W
+const S = { lgM: 1, lgL: 32.1, lgB: 0 };
+const $ = id => document.getElementById(id);
+const plot = $("plot"), pc = plot.getContext("2d"), pair = $("pair"), qc = pair.getContext("2d");
+const SOURCES = [
+  { name: "M82 X-1", m: [323, 533], L: 5e33, note: "430 ± 105 M☉ (Pasham 2014)" },
+  { name: "M82 X-2", m: [1.4, 1.4], L: 1.8e33, note: "neutron star (Bachetti 2014)" },
+  { name: "NGC 5907 ULX-1", m: [1.4, 1.4], L: 1.76e34, note: "neutron star (Israel 2017)" },
+  { name: "HLX-1", m: [3000, 3e5], L: 1.2e35, note: "3000–300 000 M☉ (Davis 2011)" },
+];
+const xMin = 0, xMax = 6, yMin = 29, yMax = 36;
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2); const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  return [w, h, d]; }
+function sup(n){ return String(n).replace(/-/g, "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); }
+function fmtW(lg){ const e = Math.floor(lg), m = Math.pow(10, lg - e); return `${m.toFixed(1)}×10${sup(e)} W`; }
+function fmtM(lg){ const v = Math.pow(10, lg); return v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-GB"); }
+
+function drawPlot(){
+  const [w, h, d] = fit(plot); const c = pc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 58, R0 = 14, T0 = 26, B0 = 40, pw = w - L0 - R0, ph = h - T0 - B0;
+  const X = lg => L0 + (lg - xMin) / (xMax - xMin) * pw, Y = lg => T0 + (yMax - lg) / (yMax - yMin) * ph;
+  c.font = "11px Inter, system-ui, sans-serif";
+  // ULX band and above
+  c.fillStyle = "rgba(255,204,102,0.10)"; c.fillRect(L0, Y(34), pw, Y(32.3) - Y(34));
+  c.fillStyle = "rgba(255,204,102,0.8)"; c.textAlign = "right"; c.fillText("ULXs (if isotropic)", L0 + pw - 6, Y(32.3) - 6);
+  // super-Eddington region shading
+  c.fillStyle = "rgba(255,120,90,0.07)"; c.beginPath(); c.moveTo(X(0), Y(Math.log10(LE))); c.lineTo(X(6), Y(Math.log10(LE) + 6)); c.lineTo(X(6), Y(yMax)); c.lineTo(X(0), Y(yMax)); c.closePath(); c.fill();
+  // grid
+  c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6"; c.lineWidth = 1;
+  for (let e = xMin; e <= xMax; e++){ c.beginPath(); c.moveTo(X(e), T0); c.lineTo(X(e), T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(e === 0 ? "1" : e === 1 ? "10" : "10" + sup(e), X(e), T0 + ph + 14); }
+  for (let e = yMin; e <= yMax; e++){ c.beginPath(); c.moveTo(L0, Y(e)); c.lineTo(L0 + pw, Y(e)); c.stroke(); c.textAlign = "right"; c.fillText("10" + sup(e), L0 - 6, Y(e) + 4); }
+  c.textAlign = "center"; c.fillText("mass / solar masses", L0 + pw / 2, h - 8);
+  c.save(); c.translate(14, T0 + ph / 2); c.rotate(-Math.PI / 2); c.fillText("luminosity / W   (× 10⁷ for erg s⁻¹)", 0, 0); c.restore();
+  // stellar-mass and IMBH bands on the mass axis
+  c.fillStyle = "rgba(103,183,255,0.10)"; c.fillRect(X(2), T0, X(6) - X(2), ph);
+  c.fillStyle = "rgba(127,178,255,0.75)"; c.textAlign = "left"; c.fillText("intermediate mass", X(2) + 6, T0 + 13);
+  // Eddington line
+  c.strokeStyle = "#ff8a6a"; c.lineWidth = 2; c.beginPath(); c.moveTo(X(0), Y(Math.log10(LE))); c.lineTo(X(6), Y(Math.log10(LE) + 6)); c.stroke();
+  c.save(); c.translate(X(0.7), Y(Math.log10(LE) + 0.7) - 8); c.rotate(-Math.atan2(Y(0) - Y(1), X(1) - X(0)) * 1); c.fillStyle = "#ff8a6a"; c.fillText("Eddington limit", 0, 0); c.restore();
+  c.fillStyle = "rgba(255,138,106,0.7)"; c.fillText("too bright: gas blown away", X(0.2), Y(35.2));
+  // real sources
+  SOURCES.forEach(s => {
+    const y = Y(Math.log10(s.L)), x0 = X(Math.log10(s.m[0])), x1 = X(Math.log10(s.m[1]));
+    c.strokeStyle = "#c9b7ff"; c.fillStyle = "#c9b7ff"; c.lineWidth = 2;
+    if (x1 - x0 > 2){ c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.fillRect(x0 - 1, y - 4, 2, 8); c.fillRect(x1 - 1, y - 4, 2, 8); }
+    else { c.beginPath(); c.arc(x0, y, 4, 0, 7); c.fill(); }
+    c.textAlign = "left"; c.fillText(s.name, Math.max(x0, x1) + 6, y + 4);
+  });
+  // your black hole: true point and the point we would infer
+  const x = X(S.lgM), yT = Y(S.lgL), yA = Y(S.lgL + S.lgB);
+  if (S.lgB > 0.005){
+    c.strokeStyle = "rgba(255,255,255,0.6)"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, yT); c.lineTo(x, yA); c.stroke(); c.setLineDash([]);
+    const mInf = S.lgL + S.lgB - Math.log10(LE);
+    c.strokeStyle = "#ffd966"; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(x, yA); c.lineTo(X(Math.min(6, mInf)), yA); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#ffd966"; c.beginPath(); c.arc(X(Math.min(6, mInf)), yA, 5, 0, 7); c.fill();
+    c.textAlign = "left"; c.fillText("mass we would infer", X(Math.min(6, mInf)) + 7, yA - 6);
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(x, yA, 4, 0, 7); c.fill(); c.fillText("what we see", x + 7, yA + 14);
+  }
+  c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 2; c.beginPath(); c.arc(x, yT, 6, 0, 7); c.fill(); c.stroke();
+  c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText("your black hole", x + 9, yT + 4);
+}
+
+function arrow(c, x0, y0, x1, y1, col, wdt){
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = wdt; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  const a = Math.atan2(y1 - y0, x1 - x0), s = 9; c.beginPath(); c.moveTo(x1, y1);
+  c.lineTo(x1 - s * Math.cos(a - 0.4), y1 - s * Math.sin(a - 0.4)); c.lineTo(x1 - s * Math.cos(a + 0.4), y1 - s * Math.sin(a + 0.4)); c.closePath(); c.fill();
+}
+function drawPair(){
+  const [w, h, d] = fit(pair); const c = qc; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  c.font = "12px Inter, system-ui, sans-serif";
+  const ratio = Math.pow(10, S.lgL - Math.log10(LE) - S.lgM);     // L / L_Edd = F_rad / F_grav
+  // forces: arrow lengths on a log scale, equal when balanced
+  const cx = w * 0.5, cy = Math.max(70, h * 0.26), base = Math.min(w * 0.18, 70);
+  const lenOf = f => base * Math.max(0.15, Math.min(2.4, 1 + Math.log10(f) / 2));
+  const lr = lenOf(ratio), lg = base;
+  c.fillStyle = "#8a93a6"; c.textAlign = "center"; c.fillText("← towards the black hole", cx, 18);
+  arrow(c, cx, cy + 16, cx - lg, cy + 16, "#7fb2ff", 3);
+  arrow(c, cx, cy - 12, cx + lr, cy - 12, "#ff9a55", 3);
+  c.fillStyle = "#9fd0ff"; c.beginPath(); c.arc(cx, cy - 12, 6, 0, 7); c.fill();
+  c.fillStyle = "#ff8a7a"; c.beginPath(); c.arc(cx, cy + 16, 9, 0, 7); c.fill();
+  c.fillStyle = "#7fb2ff"; c.textAlign = "right"; c.fillText("gravity on p⁺", cx - lg - 4, cy + 20);
+  c.fillStyle = "#ff9a55"; c.textAlign = "left"; c.fillText("light on e⁻", cx + lr + 4, cy - 8);
+  const verdict = ratio > 1.02 ? ["Radiation wins: gas is blown away", "#ff9a55"] : ratio < 0.98 ? ["Gravity wins: gas keeps falling in", "#7cffb2"] : ["Balanced: the Eddington limit", "#ffd966"];
+  c.fillStyle = verdict[1]; c.textAlign = "center"; c.font = "13px Inter, system-ui, sans-serif"; c.fillText(verdict[0], cx, cy + 52);
+  c.fillStyle = "#cdd3df"; c.font = "12px Inter, system-ui, sans-serif";
+  c.fillText(`F(light) / F(gravity) = L / L_Edd = ${ratio < 0.01 ? ratio.toExponential(1) : ratio.toPrecision(2)}`, cx, cy + 72);
+  // temperature (eq. 4.2 with the accretion rate scaled to L / L_Edd)
+  const kT = 1.2 * Math.pow(Math.pow(10, S.lgM) / 10, -0.25) * Math.pow(Math.min(ratio, 10), 0.25);
+  const y0 = Math.max(h * 0.70, cy + 132), x0 = w * 0.1, x1 = w * 0.9, kx = v => x0 + (Math.log10(v) + 1.3) / 2 * (x1 - x0);   // 0.05–5 keV
+  c.fillStyle = "#8a93a6"; c.textAlign = "left"; c.fillText("inner-disc temperature, kT / keV", x0, y0 - 30);
+  c.fillStyle = "rgba(255,204,102,0.25)"; c.fillRect(kx(1), y0 - 6, kx(2) - kx(1), 12);
+  c.strokeStyle = "#556"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();
+  c.fillStyle = "#8a93a6"; c.textAlign = "center";
+  [0.05, 0.1, 0.2, 0.5, 1, 2, 5].forEach(v => { c.fillRect(kx(v) - 0.5, y0 - 3, 1, 6); c.fillText(String(v), kx(v), y0 + 18); });
+  c.fillStyle = "#ffcc66"; c.fillText("many ULXs", kx(1.414), y0 - 9);
+  const kc = Math.max(0.05, Math.min(5, kT));
+  c.fillStyle = "#fff"; c.beginPath(); c.moveTo(kx(kc), y0 + 22); c.lineTo(kx(kc) - 6, y0 + 32); c.lineTo(kx(kc) + 6, y0 + 32); c.closePath(); c.fill();
+  c.fillText(`${kT.toFixed(2)} keV ≈ ${(kT * 1.16e7 / 1e6).toFixed(1)} million K`, kx(kc), y0 + 48);
+  return { ratio, kT };
+}
+function update(){
+  const r = drawPair(); drawPlot();
+  $("oM").textContent = fmtM(S.lgM) + " M☉"; $("oL").textContent = fmtW(S.lgL); $("oB").textContent = "b = " + Math.pow(10, S.lgB).toFixed(Math.pow(10, S.lgB) < 10 ? 1 : 0);
+  const app = S.lgL + S.lgB, mInf = Math.pow(10, app - Math.log10(LE));
+  $("readout").innerHTML = [
+    `L_Edd for this mass <span class="val">${fmtW(Math.log10(LE) + S.lgM)}</span>`,
+    `true L is <span class="${r.ratio > 1.02 ? "warn" : "val"}">${r.ratio < 0.01 ? r.ratio.toExponential(1) : r.ratio.toPrecision(2)} × L_Edd</span>`,
+    `we would infer <span class="val">${fmtW(app)}</span> (${fmtW(app + 7).replace(" W", "")} erg s⁻¹)`,
+    `so a mass of at least <span class="${mInf > 100 ? "good" : "val"}">${mInf < 10 ? mInf.toFixed(1) : Math.round(mInf).toLocaleString("en-GB")} M☉</span>`
+  ].map(t => `<span class="item">${t}</span>`).join("");
+  $("M").value = S.lgM; $("L").value = S.lgL; $("B").value = S.lgB;
+}
+$("M").oninput = e => { S.lgM = +e.target.value; update(); };
+$("L").oninput = e => { S.lgL = +e.target.value; update(); };
+$("B").oninput = e => { S.lgB = +e.target.value; update(); };
+const lg = Math.log10;
+[
+  ["A 10 M☉ black hole at its limit", { lgM: 1, lgL: lg(10 * LE), lgB: 0 }],
+  ["A typical ULX, if it is an IMBH", { lgM: lg(800), lgL: lg(1e34), lgB: 0 }],
+  ["The same ULX, beamed from 10 M☉", { lgM: 1, lgL: lg(10 * LE), lgB: lg(1e34 / (10 * LE)) }],
+  ["M82 X-1 at about 430 M☉", { lgM: lg(430), lgL: lg(5e33), lgB: 0 }],
+  ["M82 X-2: a neutron star at 100 × its limit", { lgM: lg(1.4), lgL: lg(1.8e33), lgB: 0 }],
+  ["HLX-1 if it is 10 000 M☉", { lgM: 4, lgL: lg(1.2e35), lgB: 0 }],
+].forEach(([name, s]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = name;
+  b.onclick = () => { Object.assign(S, s); update(); }; $("presets").appendChild(b); });
+window.addEventListener("resize", update);
+update();
+})();
+
+/* ============================================================================
+   4. READING LEVELS
+   Level 1 shows the A-level text; level 2 also opens every “Going deeper”;
+   level 3 also opens every “The dissertation”. Readers can still open or
+   close any single box. The choice is remembered on this device.
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>

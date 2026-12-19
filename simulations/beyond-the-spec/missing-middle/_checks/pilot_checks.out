@@ -1,0 +1,30 @@
+L_Edd per solar mass = 1.257e+31 W = 1.257e+38 erg/s   (diss eq 4.1: 1.3e38)
+  M=1e+02: 1.3e+40 erg/s
+  M=1e+05: 1.3e+43 erg/s
+  ULX 2e+39 erg/s -> M at Eddington = 16 Msun
+  ULX 1e+41 erg/s -> M at Eddington = 795 Msun
+  M82 X-1 2.4e+40 -> 191 Msun
+  M82 X-1 1.6e+41 -> 1272 Msun
+  beaming needed for 1e41 from 10 Msun: 80  (diss: ~70)
+  M82 X-2 1.8e40 vs 1.4 Msun: 102 x L_Edd
+  HLX-1 1.2e42 vs 20 Msun: 477 x L_Edd; mass at Eddington 9543 Msun
+  NGC5907 ~1000 x L_Edd(1.4) = 1.76e+34 W = 1.8e+41 erg/s
+  M82 X-1 at 415 Msun: L_Edd = 5.22e+40 erg/s; average 5e40 -> ratio 0.96
+kappa_es = sigma_T/m_p = 0.0398 m^2/kg;  0.02(1+X) for X=0.7: 0.034
+  L_Edd(X=0.7)/L_Edd(X=1) = 1.176
+  r=1e+05 m: Frad/Fg = 1.000
+  r=1e+09 m: Frad/Fg = 1.000
+  m_e/m_p = 5.45e-04; Thomson on proton = sT*(me/mp)^2 = 2.0e-35
+  M=    10: r_isco=89 km, T=1.22e+07 K, kT=1.06 keV, Wien peak 0.24 nm;  eq4.2 kTin = 1.20 keV
+  M=   100: r_isco=886 km, T=6.89e+06 K, kT=0.59 keV, Wien peak 0.42 nm;  eq4.2 kTin = 0.67 keV
+  M=  1000: r_isco=8862 km, T=3.87e+06 K, kT=0.33 keV, Wien peak 0.75 nm;  eq4.2 kTin = 0.38 keV
+  M= 10000: r_isco=88615 km, T=2.18e+06 K, kT=0.19 keV, Wien peak 1.33 nm;  eq4.2 kTin = 0.21 keV
+  1 keV = 1.160e+07 K
+accretion to r=6GM/c^2: GMm/r per kg = c^2/6 -> 0.167; half radiated (virial) -> 0.083; GR Schwarzschild 1-sqrt(8/9) = 0.0572; fusion H->He 0.007
+Eddington accretion rate per Msun (eta=0.1): 1.40e+15 kg/s = 2.22e-08 Msun/yr
+Salpeter (e-folding) time eta=0.1: 5.01e+07 yr  (diss ch5: 4e7)
+flux of 1e40 erg/s at 3.6 Mpc = 6.45e-15 W/m^2
+1e13 G = 1e+09 T
+62 d orbit around 1025 Msun: a = 4.62e+11 m = 3.09 AU
+62 d orbit around 45 Msun: a = 1.63e+11 m = 1.09 AU
+Rs per solar mass = 2.95 km
