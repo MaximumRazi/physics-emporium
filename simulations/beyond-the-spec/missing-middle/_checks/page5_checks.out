@@ -21,3 +21,7 @@ instantaneous reionisation at z=15: tau = 0.139
 instantaneous reionisation at z=17: tau = 0.167
 3.8e4 / SMBH density ~4e5 Msun/Mpc^3 = 0.10
 M(<8 kpc) from v=220 km/s: 9.00e+10 Msun; at 50 kpc if flat: 5.63e+11
+M=1e+04: f from 6.2 (linear in f) < 1.00e+00;  eq 6.3 gives < 3.00e-01
+M=1e+05: f from 6.2 (linear in f) < 3.33e-01;  eq 6.3 gives < 3.00e-02
+M=1e+06: f from 6.2 (linear in f) < 3.33e-03;  eq 6.3 gives < 3.00e-03
+6.2 linear-f limit crosses f=1 at M = 5.77e+04 Msun; Carr et al 2021 middle regime (M/4e4)^-2

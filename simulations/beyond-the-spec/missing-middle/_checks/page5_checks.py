@@ -32,3 +32,9 @@ for zr in (6,7.7,10,15,17):
 print(f"3.8e4 / SMBH density ~4e5 Msun/Mpc^3 = {3.8e4/4e5:.2f}")
 # rotation-curve example: flat 220 km/s at 8 kpc -> enclosed mass
 kpc=3.086e19; v=220e3; print(f"M(<8 kpc) from v=220 km/s: {v*v*8*kpc/G/Ms:.2e} Msun; at 50 kpc if flat: {v*v*50*kpc/G/Ms:.2e}")
+# Equations 6.2 and 6.3 (from Razi's screenshot of the PDF)
+def MN(M,t=10,a=2): return 9e8*(M/1e6)**2*(t/10)**2*(a/2)**-2
+for M in (1e4,1e5,1e6):
+    f_lin=min(1,3e6/MN(M)); f63=min(1,(M/3e3)**-1)
+    print(f"M={M:.0e}: f from 6.2 (linear in f) < {f_lin:.2e};  eq 6.3 gives < {f63:.2e}")
+print(f"6.2 linear-f limit crosses f=1 at M = {1e6*math.sqrt(3e6/9e8):.2e} Msun; Carr et al 2021 middle regime (M/4e4)^-2")
