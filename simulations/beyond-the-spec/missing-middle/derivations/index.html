@@ -12,7 +12,7 @@
   panel (series.js) without leaving the page.
 
   ANCHORS   escape · kepler · virial · eddington · efold · disc · jeans ·
-            influence · relax · bondi · lensing · dynfric
+            influence · relax · bondi · lensing · chirp · isco · dynfric
   CHECKS    _checks/derivations_checks.py recomputes every numerical result.
 ============================================================================ -->
 
@@ -58,6 +58,8 @@
     <li><a href="#relax">The relaxation time</a></li>
     <li><a href="#bondi">Bondi accretion</a></li>
     <li><a href="#lensing">Light bending and the Einstein ring</a></li>
+    <li><a href="#chirp">The gravitational-wave chirp</a></li>
+    <li><a href="#isco">The last stable orbit: 4.4 kHz × M☉/M</a></li>
     <li><a href="#dynfric">Dynamical friction</a></li>
   </ol>
 
@@ -237,6 +239,43 @@
         <div class="eq">\( \theta_\pm = \tfrac12\left(\beta \pm \sqrt{\beta^2 + 4\theta_E^2}\right) \)</div></li>
       <li>Numbers: for 100 solar masses and \(D_LD_S/D_{LS} = 1\) Gpc, \(\theta_E = \sqrt{5.9\times10^5\ \text{m}/3.09\times10^{25}\ \text{m}} = 1.38\times10^{-10}\) rad \(= 28\) microarcseconds.</li>
     </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="chirp">
+    <h2>The gravitational-wave chirp</h2>
+    <p class="gives">Gives \( \dfrac{df}{dt} = \dfrac{96}{5}\pi^{8/3}\left(\dfrac{G\mathcal M}{c^3}\right)^{5/3}f^{11/3} \) with chirp mass \( \mathcal M = (m_1m_2)^{3/5}/(m_1+m_2)^{1/5} \). Used on page 6.</p>
+    <ol class="steps">
+      <li><b>The orbit.</b> Two masses \(m_1\), \(m_2\) (total \(M\)) in a circular orbit of separation \(a\) obey Kepler’s third law in the form \(\omega^2 = GM/a^3\), where \(\omega\) is the orbital angular frequency. The mass pattern repeats every half orbit, so the gravitational waves have frequency \(f = 2\times\omega/2\pi = \omega/\pi\).</li>
+      <li><b>The energy.</b> As for a single orbit (see the virial theorem above), the total energy is \(E = -Gm_1m_2/2a\).</li>
+      <li><b>The power radiated.</b> <span class="beyond">beyond A-level</span> Einstein’s quadrupole formula gives the gravitational-wave power of a circular binary:
+        <div class="eq">\( P = \dfrac{32}{5}\,\dfrac{G^4}{c^5}\,\dfrac{(m_1m_2)^2M}{a^5} \)</div>
+        The steep \(a^{-5}\) is why the end comes so suddenly.</li>
+      <li><b>The orbit shrinks.</b> Energy lost as waves comes out of the orbit: \(dE/dt = -P\). Since \(dE/dt = (Gm_1m_2/2a^2)\,da/dt\):
+        <div class="eq">\( \dfrac{da}{dt} = -\dfrac{64}{5}\,\dfrac{G^3m_1m_2M}{c^5a^3} \)</div></li>
+      <li><b>The frequency rises.</b> From \(\omega^2 = GM/a^3\), \(d\omega/dt = -\tfrac32(\omega/a)\,da/dt\). Substituting, and writing \(a\) in terms of \(\omega\) (\(a^4 = (GM)^{4/3}\omega^{-8/3}\)):
+        <div class="eq">\( \dfrac{d\omega}{dt} = \dfrac{96}{5}\,\dfrac{G^{5/3}}{c^5}\,\dfrac{m_1m_2}{M^{1/3}}\,\omega^{11/3} \)</div></li>
+      <li><b>One mass combination.</b> The masses appear only as \(m_1m_2M^{-1/3} = \mathcal M^{5/3}\), which defines the chirp mass \(\mathcal M = (m_1m_2)^{3/5}/M^{1/5}\). Using \(\omega = \pi f\):
+        <div class="eq">\( \dfrac{df}{dt} = \dfrac{96}{5}\,\pi^{8/3}\left(\dfrac{G\mathcal M}{c^3}\right)^{5/3}f^{11/3} \)</div></li>
+      <li><b>Time left.</b> <span class="beyond">beyond A-level</span> Separating variables and integrating from \(f\) to infinity gives the time before the merger:
+        <div class="eq">\( \tau = \dfrac{5}{256}\left(\dfrac{G\mathcal M}{c^3}\right)^{-5/3}(\pi f)^{-8/3} \)</div></li>
+      <li>Numbers: for 36 and 29 solar masses, \(\mathcal M = 28.1\,M_\odot\) and \(G\mathcal M/c^3 = 1.38\times10^{-4}\) s, so from 35 Hz the time left is 0.19 s.</li>
+    </ol>
+  </section>
+
+  <!-- ===================================================================== -->
+  <section class="drv-item" id="isco">
+    <h2>The last stable orbit: \(f \approx 4.4\ \text{kHz}\times M_\odot/M\)</h2>
+    <p class="gives">Gives \( f_{\text{ISCO}} = c^3/(6^{3/2}\pi GM) \), the dissertation’s equation 6.6. Used on page 6.</p>
+    <ol class="steps">
+      <li><span class="beyond">beyond A-level</span> General relativity predicts that circular orbits round a non-spinning black hole are stable only outside \(r = 6GM/c^2\), three times the Schwarzschild radius. Inside it, a small inward nudge leads to a plunge.</li>
+      <li>Kepler’s third law (which happens to hold exactly for circular orbits in Schwarzschild’s solution, with the right choice of radius and time) gives the orbital angular frequency there:
+        <div class="eq">\( \omega = \sqrt{\dfrac{GM}{r^3}} = \sqrt{\dfrac{GM\,c^6}{216\,G^3M^3}} = \dfrac{c^3}{6^{3/2}\,GM} \)</div></li>
+      <li>The waves have twice the orbital frequency, \(f = \omega/\pi\):
+        <div class="eq">\( f_{\text{ISCO}} = \dfrac{c^3}{6^{3/2}\,\pi\,GM} \)</div></li>
+      <li>Numbers: \(c^3/GM_\odot = 2.03\times10^5\ \text{s}^{-1}\), and \(6^{3/2}\pi = 46.2\), so \(f_{\text{ISCO}} = 4.40\ \text{kHz}\times M_\odot/M\). The inspiral leaves the ground-based band (below 10 Hz) for \(M \gtrsim 440\,M_\odot\).</li>
+    </ol>
+    <p>Strictly this holds for a small body orbiting a much heavier one; for comparable masses the signal climbs further, to roughly twice this, before the merger.</p>
   </section>
 
   <!-- ===================================================================== -->

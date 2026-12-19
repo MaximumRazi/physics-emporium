@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Listening for them · The Missing Middle</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: The Missing Middle, page 6
+  “Listening for them”, from chapter 6, section 6.3 (Gravitational Radiation)
+  of S. R. Hassan, Intermediate Mass Black Holes, MSc dissertation, Queen Mary,
+  University of London, 2006 (supervisor Prof. B. J. Carr).
+
+  READING LEVELS   A-level (always shown) · Going deeper · The dissertation
+  SIMULATION       The chirp: leading-order (quadrupole) inspiral of two masses,
+                   f(τ) = (1/π)(5/256τ)^{3/8}(GM_c/c³)^{−5/8}, ending at the
+                   test-particle ISCO frequency c³/(6^{3/2}πGM) (equation 6.6),
+                   followed by an approximate ringdown; detector bands for LIGO
+                   (10 Hz–5 kHz) and LISA (0.1 mHz–1 Hz); audible playback.
+  CHECKS           _checks/page6_checks.py: f_ISCO = 4.40 kHz (M☉/M); GW150914
+                   M_c = 28.1 M☉, 0.19 s and 10.6 cycles from 35 Hz.
+
+  FILE LAYOUT      1. Styles  2. Page  3. The chirp  4. Reading levels
+============================================================================ -->
+
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="../series.css" />
+<style>
+  .sim{ scroll-margin-top:70px; }
+  figure svg{ font-family:Inter, system-ui, sans-serif; }
+  .sim .stage.two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; height:min(58vh, 420px); min-height:320px; }
+  .sim .stage .panel{ height:100%; }
+  .sim .sliders{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 16px; }
+  @media (max-width:760px){ .sim .stage.two{ grid-template-columns:1fr; grid-template-rows:240px 320px; height:auto; } .sim .sliders{ grid-template-columns:1fr; } }
+</style>
+<script defer src="../series.js"></script>
+</head>
+
+<body data-room="laboratory">
+<div class="page">
+  <div class="crumbs"><a href="../../">Beyond the spec</a><span>›</span><a href="../">The Missing Middle</a><span>›</span><span>Page 6</span></div>
+
+  <div class="series">The Missing Middle · page 6 of 8</div>
+  <h1>Listening for them</h1>
+  <p class="standfirst">Two black holes orbiting each other shake space itself. The ripples carry away energy, so the pair spirals together faster and faster until they merge, sending out a rising “chirp”. Its pitch tells you their mass, and intermediate-mass black holes chirp in a range of pitches that no detector could hear in 2006.</p>
+  <div class="byline">From chapter 6 (section 6.3) of S. R. Hassan, <i>Intermediate Mass Black Holes</i> (MSc dissertation, Queen Mary, University of London, 2006; supervisor Prof. Bernard Carr), with later work marked.</div>
+
+  <div class="levels">
+    <span>Reading level</span>
+    <div class="seg" id="segLevel">
+      <button data-v="1" class="on">A-level</button>
+      <button data-v="2">+ Going deeper</button>
+      <button data-v="3">+ The dissertation</button>
+    </div>
+    <div class="toc"><select id="toc" aria-label="Jump to a section">
+      <option value="">Jump to…</option>
+      <option value="s1">1. Ripples in space</option>
+      <option value="s2">2. The chirp</option>
+      <option value="s3">3. Where the song ends</option>
+      <option value="s4">4. What IMBHs would sound like</option>
+      <option value="s5">5. Twenty years on</option>
+      <option value="s6">6. Check yourself</option>
+    </select></div>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 1
+  ====================================================================== -->
+  <h2 id="s1">1. Ripples in space</h2>
+  <p>General relativity describes gravity as the curving of space and time by mass. When masses accelerate, the curvature changes, and the change spreads outwards at the speed of light as a <b>gravitational wave</b>. A passing wave stretches space in one direction while squeezing it in the perpendicular direction, then the other way round, once per wave cycle.</p>
+  <p>The size of the effect is the <b>strain</b> \(h = \Delta L/L\): the fractional change in a length. Waves from merging black holes a billion light-years away reach Earth with \(h \sim 10^{-21}\). A detector arm 4 km long changes in length by about \(2\times10^{-18}\) m, a thousandth of the width of a proton.</p>
+  <p>Detectors such as LIGO measure this with a Michelson interferometer: laser light is split down two perpendicular arms, reflected, and recombined. Normally the waves meet out of phase and cancel. A passing gravitational wave lengthens one arm and shortens the other, changing the path difference, so some light reaches the detector, flickering at the wave’s frequency.</p>
+
+  <div class="watch"><b>Watch out.</b> A gravitational wave is not sound, even though its frequencies can fall in the range we can hear and astronomers often play them as audio. It is a stretching of space travelling at the speed of light through a vacuum. “Listening” means turning the measured strain into a sound with the same frequency.</div>
+
+  <!-- ======================================================================
+       SECTION 2
+  ====================================================================== -->
+  <h2 id="s2">2. The chirp</h2>
+  <p>Two black holes in orbit have a changing mass arrangement that repeats twice every orbit (the pair looks the same after half a turn), so they radiate gravitational waves at <b>twice the orbital frequency</b>.</p>
+  <p>The waves carry energy away. The orbit’s total energy \(E = -Gm_1m_2/2a\) becomes more negative, so the separation \(a\) shrinks. By Kepler’s third law a tighter orbit is a faster one, so the frequency rises; and faster, closer orbits radiate more strongly, so the shrinking speeds up. The result is a signal whose frequency and loudness both sweep upwards: a <b>chirp</b>. To leading order, the rate at which the frequency rises depends on the masses only through one combination, the <b>chirp mass</b>:</p>
+  <div class="eq">\( \dfrac{df}{dt} = \dfrac{96}{5}\,\pi^{8/3}\left(\dfrac{G\mathcal M}{c^3}\right)^{5/3} f^{11/3}, \qquad \mathcal M = \dfrac{(m_1m_2)^{3/5}}{(m_1+m_2)^{1/5}} \) <a class="drv" href="../derivations/#chirp" title="How this is derived">derivation</a></div>
+  <p>Measure the frequency and how fast it rises, and you have weighed the pair. For the first detection, GW150914, black holes of 36 and 29 solar masses had \(\mathcal M = 28\) solar masses, and swept from 35 Hz to merger in about 0.2 seconds, in roughly ten cycles.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Time left before the merger</summary>
+    <p>Integrating the chirp equation from a frequency \(f\) up to the merger (where \(f\) becomes very large) gives the time remaining:</p>
+    <div class="eq">\( \tau = \dfrac{5}{256}\left(\dfrac{G\mathcal M}{c^3}\right)^{-5/3}(\pi f)^{-8/3} \)</div>
+    <p>Two features matter for intermediate-mass black holes. First, \(\tau \propto \mathcal M^{-5/3}\): heavier pairs sweep through a given frequency much faster. Second, \(\tau \propto f^{-8/3}\): at low frequencies the time stretches enormously. A pair of 1000-solar-mass black holes passing 1 millihertz still has 26 years left, and will make over a million cycles before it merges: exactly the kind of long, clean signal a space detector can follow.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 3
+  ====================================================================== -->
+  <h2 id="s3">3. Where the song ends</h2>
+  <p>The inspiral cannot continue all the way down. General relativity predicts an <b>innermost stable circular orbit</b> at \(r = 6GM/c^2\), three Schwarzschild radii; inside it, the pair plunges together. The gravitational-wave frequency there is</p>
+  <div class="eq">\( f_{\text{ISCO}} = \dfrac{c^3}{6^{3/2}\pi GM} \approx 4.4\ \text{kHz}\times\dfrac{M_\odot}{M} \) <a class="drv" href="../derivations/#isco" title="How this is derived">derivation</a></div>
+  <p>where \(M\) is the total mass. After the plunge comes the <b>merger</b>, when the two horizons join, and the <b>ringdown</b>, as the new black hole shakes off its distortions like a struck bell, at a frequency set by the light-crossing time of its horizon. Everything scales as \(1/M\): <b>heavier black holes sing lower</b>.</p>
+  <p>That simple scaling decides which detector can hear what. Ground-based detectors work from about 10 Hz up to a few kilohertz; below 10 Hz the Earth’s own seismic shaking swamps them. The end of the inspiral drops below 10 Hz for a total mass of about 440 solar masses. A space detector with arms millions of kilometres long, free of seismic noise, works from about 0.1 millihertz to 1 Hz, ideal for the long inspirals of intermediate-mass and supermassive pairs.</p>
+
+  <div class="sim" id="sim">
+    <div class="stage two">
+      <div class="panel"><canvas id="wave" aria-label="The last cycles of the gravitational-wave signal"></canvas></div>
+      <div class="panel"><canvas id="track" aria-label="Frequency against time left before merger, with detector bands"></canvas></div>
+    </div>
+    <div class="readout" id="ro"></div>
+    <div class="sliders">
+      <div class="slider"><label>Mass of the first black hole <output id="o1"></output></label><input type="range" id="m1" min="0.5" max="7" step="0.01" value="1.556"></div>
+      <div class="slider"><label>Mass of the second black hole <output id="o2"></output></label><input type="range" id="m2" min="0.5" max="7" step="0.01" value="1.462"></div>
+    </div>
+    <div class="presets" id="pr"><span>Try:</span></div>
+  </div>
+  <div class="try"><b>Try</b> GW150914 and press “Hear it”: that rising whoop is played at its real frequencies, from 20 Hz to the merger in about a second. Then try GW190521 and GW231123: lower, shorter, ending in a deeper ringdown. Now a pair of 1000-solar-mass black holes: the track on the right ends below the ground-based band and spends decades crossing the space band. <i>Leading-order inspiral, ending at the test-particle ISCO frequency; the ringdown frequency is approximate (non-spinning). Masses are as measured at the source; redshift is ignored.</i></div>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Why 4.4 kHz underestimates the peak for equal masses</summary>
+    <p>Equation 6.6 is exact only for a tiny body orbiting a much heavier one. For two comparable black holes, the signal keeps rising past this frequency through the plunge, and peaks near merger at roughly twice it: GW150914’s \(f_{\text{ISCO}}\) is 68 Hz, while its signal peaked near 150–250 Hz. Spin matters too: a black hole spinning in the same sense as the orbit lets the companion orbit closer, raising the final frequency. Modern waveform models, calibrated on supercomputer simulations of merging black holes, include all of this.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Section 6.3.1: IMBH signals from dense stellar systems</summary>
+    <p>An IMBH sinking to the centre of a cluster by dynamical friction is likely to acquire a binary companion; further interactions harden the binary until it coalesces by gravitational radiation. The signal has three phases: inspiral (from the initial separation to the innermost stable circular orbit), merger (when the horizons coalesce) and ringdown (as the new black hole settles into the Kerr spacetime). For a test particle inspiralling into a Schwarzschild black hole the highest inspiral frequency is \(f_{\text{inspiral}} = 2\omega\) at the ISCO (equation 6.6):</p>
+    <div class="eq">\( f_{\text{inspiral}} = \dfrac{c^3}{6^{3/2}\pi GM} \approx 4.4\times10^3\left(\dfrac{M_\odot}{M}\right)\ \text{Hz} \)</div>
+    <p>(recomputed: 4.40 kHz). Merger and ringdown frequencies are of the order of \(c^3/GM \approx 2\times10^5(M_\odot/M)\) Hz, so ground-based detectors (10 to \(10^4\) Hz) could detect merger and ringdown of IMBHs, and the inspiral only for lower-mass IMBHs; LISA (\(10^{-4}\) to 1 Hz, then scheduled for 2015) suits IMBH inspirals. The LISA detection rate for IMBH binaries (equation 6.7) scales with the fraction \(f_{\text{tot}}\) of dense clusters hosting IMBHs, the biggest uncertainty; clusters with central densities \(\sim10^5\ \text{pc}^{-3}\) can produce IMBHs of \(10^2\)–\(10^4\,M_\odot\), suggesting 40% of Milky Way globulars might host one, and tens of inspiral and merger events in LISA’s planned 2–3 year lifetime. Eccentric orbits would raise the rate.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 4
+  ====================================================================== -->
+  <h2 id="s4">4. What IMBHs would sound like</h2>
+  <p>The dissertation picked out three kinds of signal:</p>
+  <ul>
+    <li><b>An IMBH and a companion in a dense cluster.</b> The binary built up in the cluster’s core (page 2) eventually merges, chirping through the space band and, for the lighter IMBHs, finishing in the ground-based band.</li>
+    <li><b>An IMBH falling into a supermassive black hole.</b> Dragged to a galaxy’s centre by dynamical friction (page 7), an IMBH spirals into the central giant over years, making hundreds of thousands of orbits. Each orbit traces the shape of space around the big black hole, so the signal is a map of it.</li>
+    <li><b>IMBHs merging with each other</b> as a supermassive black hole is assembled. How the mergers happen, many equal pairs or one hole eating small ones in turn, leaves different patterns in the masses and frequencies of the bursts.</li>
+  </ul>
+  <p>The second kind offers a sharp test of general relativity. The theory says that a black hole has no features except its mass and its spin: its shape, and every detail of the space around it, is fixed by those two numbers. This is the <b>no-hair theorem</b>. A long, precisely measured inspiral can check it.</p>
+
+  <details class="lv l2" data-level="2">
+    <summary><span class="tag">Going deeper</span> Testing the no-hair theorem</summary>
+    <p>A spinning (Kerr) black hole is flattened by its rotation, and so has a quadrupole moment \(Q\). If it is really a Kerr black hole, \(Q\) is not free: \(Q = -S^2/Mc^2\) (in magnitude \(S^2/M\) in the units relativists use), where \(S\) is its spin angular momentum. A small body orbiting it for hundreds of thousands of cycles picks up the mass, the spin and the quadrupole moment separately from how its frequency drifts. If the measured \(Q\) differed from \(S^2/M\), the central object would not be a black hole as general relativity describes it.</p>
+  </details>
+
+  <details class="lv l3" data-level="3">
+    <summary><span class="tag">The dissertation</span> Sections 6.3.2 and 6.3.3: IMBH–SMBH and IMBH–IMBH mergers</summary>
+    <p>IMBHs near a galactic nucleus fall towards the central SMBH by dynamical friction; mergers a few times a year would be seen at high signal-to-noise. In general relativity the only astrophysical black hole is a Kerr black hole, fixed by mass and spin, with quadrupole moment of magnitude \(S^2/M\). IMBH–SMBH inspirals are strong throughout, unlike stellar inspirals, which are detectable only near the last stable orbit; since theory is best justified early in an inspiral, these events offer a unique test. The chirp’s frequency evolution function can be followed by LISA over millions of cycles to better than one part in \(10^5\)–\(10^6\), and Ryan showed it determines mass, spin and higher multipole moments, so testing \(Q = S^2/M\) (Ryan’s test); such signals lie near LISA’s best sensitivity and would be seen within three years if IMBHs are at least ten times as abundant as SMBHs.</p>
+    <p>If SMBHs form by a runaway, many IMBH–IMBH mergers come first. Assuming every galaxy has an SMBH built from \(10^3\) IMBH mergers, Matsubayashi and colleagues estimated 22–67 merger events per year, and contrasted hierarchical growth (equal-mass IMBHs pairing up, the last merger between two halves) with runaway growth (one hole swallowing IMBHs one at a time); the two give very different distributions of final-burst frequency. The event rate is \(\nu = \int_0^{c/H_0}4\pi R^2Nn_m(R)\,dR\) (equation 6.8). LISA was expected to see tens of IMBH–IMBH inspirals a year, and LIGO about 10 merger and ringdown events a year.</p>
+  </details>
+
+  <!-- ======================================================================
+       SECTION 5
+  ====================================================================== -->
+  <h2 id="s5">5. Twenty years on</h2>
+  <div class="then"><b>Twenty years on</b>
+    <h3>The waves were heard</h3>
+    <p>On 14 September 2015 the two LIGO detectors recorded GW150914: black holes of 36 and 29 solar masses merging 1.3 billion light-years away into one of 62, with about 3 solar masses converted into gravitational-wave energy in a fraction of a second. LIGO, Virgo and KAGRA have since detected hundreds of mergers.</p>
+
+    <h3>The first intermediate-mass black holes made in front of us</h3>
+    <p>GW190521 (2020) produced a black hole of about 142 solar masses, the first clear intermediate-mass black hole, and in 2025 GW231123 produced one of about 225. Both had parents in the pair-instability gap (page 1), and both are short signals that end low in the ground-based band, as the chirp above shows. A dedicated search of the third observing run found no further confident IMBH mergers, putting an upper limit of 0.056 mergers per cubic gigaparsec per year on equal-mass, spinning pairs of 200 solar masses, and an estimated rate for GW190521-like events of about 0.08.</p>
+
+    <h3>LISA is coming, twenty years late</h3>
+    <p>In 2006 I wrote that LISA was scheduled for 2015. ESA formally adopted the mission on 25 January 2024, with launch planned for 2035. Its three spacecraft, 2.5 million km apart, will hear the inspirals of intermediate-mass black holes into supermassive ones, the signals that could test the no-hair theorem.</p>
+  </div>
+
+  <!-- ======================================================================
+       SECTION 6
+  ====================================================================== -->
+  <h2 id="s6">6. Check yourself</h2>
+
+  <div class="q"><span class="lvl">A-level</span><b>1.</b> A gravitational wave of strain \(h = 1.0\times10^{-21}\) passes a detector arm 4.0 km long. Calculate the change in length, taking \(\Delta L \approx hL/2\). How does it compare with the diameter of a proton (\(1.7\times10^{-15}\) m)?</div>
+  <details class="ans"><summary>Answer</summary><p>\(\Delta L = (1.0\times10^{-21})(4.0\times10^3)/2 = 2.0\times10^{-18}\) m, about 850 times smaller than a proton.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>2.</b> Using \(f_{\text{ISCO}} \approx 4.4\ \text{kHz}\times M_\odot/M\), find the total mass for which the inspiral ends at 10 Hz, the bottom of the ground-based band.</div>
+  <details class="ans"><summary>Answer</summary><p>\(M = 4400/10 = 440\,M_\odot\). Heavier pairs end their inspiral below the band; only their merger and ringdown can be heard from the ground.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>3.</b> GW150914 radiated about 3.0 solar masses as gravitational waves. Calculate the energy in joules, and compare it with the Sun’s total output over 10 billion years (\(1.2\times10^{44}\) J).</div>
+  <details class="ans"><summary>Answer</summary><p>\(E = mc^2 = (3.0\times1.99\times10^{30})(3.00\times10^8)^2 = 5.4\times10^{47}\) J, about 4500 times the Sun’s lifetime output, in a fraction of a second.</p></details>
+
+  <div class="q"><span class="lvl">A-level</span><b>4.</b> Explain why a binary radiating energy moves faster, using \(E = -Gm_1m_2/2a\) and Kepler’s third law.</div>
+  <details class="ans"><summary>Answer</summary><p>Losing energy makes \(E\) more negative, so \(a\) must decrease. By Kepler’s third law \(T^2 \propto a^3\), so a smaller orbit has a shorter period: the frequency rises. (The kinetic energy, \(+Gm_1m_2/2a\), increases.)</p></details>
+
+  <div class="q"><span class="lvl">Going deeper</span><b>5.</b> Calculate the chirp mass of black holes of 36 and 29 solar masses, and of two of 1000 solar masses.</div>
+  <details class="ans"><summary>Answer</summary><p>\((36\times29)^{0.6}/65^{0.2} = 1044^{0.6}/65^{0.2} = 64.9/2.30 = 28.1\,M_\odot\). Equal masses \(m\): \(\mathcal M = m^{1.2}/(2m)^{0.2} = m/2^{0.2} = 0.871m = 871\,M_\odot\).</p></details>
+
+  <div class="q"><span class="lvl">The dissertation</span><b>6.</b> Show that equation 6.6 follows from an orbit at \(r = 6GM/c^2\), and evaluate it for \(M = 10^4\,M_\odot\). Which detector would hear this inspiral?</div>
+  <details class="ans"><summary>Answer</summary><p>Orbital angular frequency \(\omega = \sqrt{GM/r^3} = c^3/(6^{3/2}GM)\); gravitational waves at twice the orbital frequency: \(f = 2\times\omega/2\pi = c^3/(6^{3/2}\pi GM)\). For \(10^4\,M_\odot\): \(4400/10^4 = 0.44\) Hz, inside LISA’s band and far below LIGO’s.</p></details>
+
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>S. R. Hassan (2006), <i>Intermediate Mass Black Holes</i>, MSc dissertation, Queen Mary, University of London, section 6.3.</li>
+    <li>LIGO Scientific Collaboration and Virgo Collaboration (2016), <a href="https://arxiv.org/abs/1602.03840">Properties of the binary black hole merger GW150914</a>, <i>Physical Review Letters</i> 116, 241102.</li>
+    <li>LIGO, Virgo and KAGRA Collaborations (2022), <a href="https://arxiv.org/abs/2105.15120">Search for intermediate-mass black hole binaries in the third observing run of Advanced LIGO and Advanced Virgo</a>, <i>Astronomy &amp; Astrophysics</i> 659, A84.</li>
+    <li>LIGO, <a href="https://www.ligo.caltech.edu/news/ligo20250715">LIGO-Virgo-KAGRA detect most massive black hole merger to date</a> (GW231123), July 2025.</li>
+    <li>ESA, <a href="https://www.esa.int/Science_Exploration/Space_Science/LISA/Capturing_the_ripples_of_spacetime_LISA_gets_go-ahead">Capturing the ripples of spacetime: LISA gets go-ahead</a>, 25 January 2024.</li>
+  </ul>
+
+  <div class="nav"><a href="../dark-matter-and-first-light/">← Page 5: Dark matter and the first light</a><span class="off">Page 7: Sinking to the centre (coming) →</span></div>
+</div>
+
+<script>
+/* ============================================================================
+   3. THE CHIRP
+   Units: T☉ = GM☉/c³ = 4.926e-6 s. Leading-order inspiral:
+     f(τ) = (1/π) (5/(256 τ))^{3/8} (M_c T☉)^{−5/8},  τ = time before coalescence
+     cycles from f to coalescence N(f) = (M_c T☉)^{−5/3} f^{−5/3} / (32 π^{8/3})
+   The inspiral is stopped at f_ISCO = 1/(6^{3/2} π M T☉) (equation 6.6).
+   Ringdown (approximate, non-spinning l=m=2 mode): f_rd ≈ 1.2e4 Hz × (M☉/M_f),
+   damping time ≈ 5.5e-5 s × (M_f/M☉), M_f ≈ 0.95 M.
+============================================================================ */
+(function(){
+const $ = id => document.getElementById(id);
+const TS = 4.9264e-6, YR = 3.156e7;
+const PRE = [ ["GW150914 (36 + 29)", 36, 29], ["GW190521 (85 + 66)", 85, 66], ["GW231123 (137 + 103)", 137, 103],
+              ["Two 1000 M☉ IMBHs", 1000, 1000], ["1000 M☉ into 10⁶ M☉", 1000, 1e6], ["Two 10⁵ M☉ black holes", 1e5, 1e5] ];
+const BANDS = [ { n: "ground (LIGO, Virgo, KAGRA)", lo: 10, hi: 5000, col: "rgba(124,255,178,0.12)", tx: "#7cffb2" },
+                { n: "space (LISA)", lo: 1e-4, hi: 1, col: "rgba(127,178,255,0.12)", tx: "#7fb2ff" } ];
+const P = () => { const m1 = Math.pow(10, +$("m1").value), m2 = Math.pow(10, +$("m2").value), M = m1 + m2, mc = Math.pow(m1 * m2, 0.6) / Math.pow(M, 0.2);
+  return { m1, m2, M, mc, fis: 1 / (Math.pow(6, 1.5) * Math.PI * M * TS), frd: 1.2e4 / (0.95 * M), trd: 5.5e-5 * 0.95 * M }; };
+const tauOf = (f, mc) => 5 / 256 * Math.pow(mc * TS, -5 / 3) * Math.pow(Math.PI * f, -8 / 3);
+const fOf = (tau, mc) => Math.pow(5 / (256 * tau), 3 / 8) * Math.pow(mc * TS, -5 / 8) / Math.PI;
+const cyc = (f, mc) => Math.pow(mc * TS, -5 / 3) * Math.pow(f, -5 / 3) / (32 * Math.pow(Math.PI, 8 / 3));
+function fit(cv){ const d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+const fmtM = m => { if (m < 1e4) return Math.round(m).toLocaleString("en-GB"); const e = Math.floor(Math.log10(m)), a = m / Math.pow(10, e); return a.toFixed(1) + "×10" + String(e).replace(/\d/g, ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[ch]); };
+const fmtF = f => f >= 1000 ? (f / 1000).toPrecision(3) + " kHz" : f >= 1 ? f.toPrecision(3) + " Hz" : f >= 1e-3 ? (f * 1e3).toPrecision(3) + " mHz" : (f * 1e6).toPrecision(3) + " μHz";
+const fmtT = t => t < 1 ? (t * 1000).toPrecision(3) + " ms" : t < 120 ? t.toPrecision(3) + " s" : t < 7200 ? (t / 60).toPrecision(3) + " min" : t < 2 * 86400 ? (t / 3600).toPrecision(3) + " h" : t < YR ? (t / 86400).toPrecision(3) + " days" : t < 1e4 * YR ? (t / YR).toPrecision(3) + " years" : t < 1e6 * YR ? Math.round(t / YR / 1000).toLocaleString("en-GB") + " thousand years" : (t / YR / 1e6).toPrecision(2) + " million years";
+
+// waveform panel: the last ~30 cycles before ISCO, then the ringdown
+function drawWave(p){
+  const cv = $("wave"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = "#04060c"; c.fillRect(0, 0, w, h);
+  const N0 = 30, fe = p.fis, fs = Math.pow((cyc(fe, p.mc) + N0) * 32 * Math.pow(Math.PI, 8 / 3) * Math.pow(p.mc * TS, 5 / 3), -3 / 5);
+  const t0 = tauOf(fs, p.mc), t1 = tauOf(fe, p.mc), span = t0 - t1, rdSpan = 4 * p.trd, total = span + rdSpan;
+  const L0 = 10, pw = w - 20, mid = h / 2 + 6, A = h * 0.34;
+  c.strokeStyle = "rgba(255,255,255,0.08)"; c.beginPath(); c.moveTo(L0, mid); c.lineTo(L0 + pw, mid); c.stroke();
+  c.strokeStyle = "#ffd27a"; c.lineWidth = 1.6; c.beginPath();
+  const n = 1400; let ph = 0, tPrev = t0, amp0 = Math.pow(fe, 2 / 3);
+  for (let i = 0; i <= n; i++){
+    const tt = i / n * total;                     // time since the start of the window
+    let y;
+    if (tt <= span){ const tau = t0 - tt, f = fOf(tau, p.mc); ph += 2 * Math.PI * f * (tt - (i ? (i - 1) / n * total : 0)); y = Math.pow(f, 2 / 3) / amp0 * Math.cos(ph); }
+    else { const tr = tt - span; ph += 2 * Math.PI * p.frd * (total / n); y = Math.exp(-tr / p.trd) * Math.cos(ph); }
+    const x = L0 + tt / total * pw, yy = mid - A * y; i ? c.lineTo(x, yy) : c.moveTo(x, yy);
+  }
+  c.stroke();
+  const xm = L0 + span / total * pw; c.strokeStyle = "rgba(255,138,122,0.6)"; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(xm, 22); c.lineTo(xm, h - 22); c.stroke(); c.setLineDash([]);
+  c.font = "11px Inter, system-ui, sans-serif"; c.fillStyle = "#8a93a6"; c.textAlign = "left";
+  c.fillText(`last ${N0} inspiral cycles (${fmtT(span)}), then the ringdown`, L0, 16);
+  c.fillStyle = "#ff8a7a"; c.textAlign = "right"; c.fillText("ISCO →", xm - 4, h - 10); c.textAlign = "left"; c.fillText("ringdown", xm + 4, h - 10);
+}
+// track panel: log frequency against log time-to-merger
+function drawTrack(p){
+  const cv = $("track"), [w, h, d] = fit(cv), c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  const L0 = 50, R0 = 12, T0 = 22, B0 = 40, pw = w - L0 - R0, ph = h - T0 - B0;
+  const xmin = -3, xmax = 10.5, ymin = -5, ymax = 4;     // log10 seconds, log10 Hz
+  const X = lt => L0 + (xmax - lt) / (xmax - xmin) * pw, Y = lf => T0 + (ymax - lf) / (ymax - ymin) * ph;   // time runs left→right towards merger
+  BANDS.forEach(b => { c.fillStyle = b.col; c.fillRect(L0, Y(Math.log10(b.hi)), pw, Y(Math.log10(b.lo)) - Y(Math.log10(b.hi))); c.fillStyle = b.tx; c.font = "11px Inter, system-ui, sans-serif"; c.textAlign = "left"; c.fillText(b.n, L0 + 6, Y(Math.log10(b.hi)) + 13); });
+  c.strokeStyle = "rgba(255,255,255,0.07)"; c.fillStyle = "#8a93a6"; c.font = "11px Inter, system-ui, sans-serif";
+  [[-3, "1 ms"], [0, "1 s"], [Math.log10(86400), "1 day"], [Math.log10(YR), "1 yr"], [Math.log10(100 * YR), "100 yr"]].forEach(([lt, t]) => { const x = X(lt); c.beginPath(); c.moveTo(x, T0); c.lineTo(x, T0 + ph); c.stroke(); c.textAlign = "center"; c.fillText(t, x, T0 + ph + 14); });
+  [[-4, "0.1 mHz"], [-2, "10 mHz"], [0, "1 Hz"], [2, "100 Hz"], [4, "10 kHz"]].forEach(([lf, t]) => { const y = Y(lf); c.beginPath(); c.moveTo(L0, y); c.lineTo(L0 + pw, y); c.stroke(); c.textAlign = "right"; c.fillText(t, L0 - 4, y + 4); });
+  c.textAlign = "center"; c.fillText("time left before the merger (log scale) →", L0 + pw / 2, h - 6);
+  // track up to ISCO
+  const tIs = tauOf(p.fis, p.mc); c.strokeStyle = "#ffd27a"; c.lineWidth = 2.5; c.beginPath(); let on = false;
+  for (let lt = xmax; lt >= Math.log10(tIs); lt -= 0.02){ const f = fOf(Math.pow(10, lt), p.mc), lf = Math.log10(f); if (lf < ymin){ continue; } const x = X(lt), y = Y(Math.min(lf, ymax)); on ? c.lineTo(x, y) : c.moveTo(x, y); on = true; }
+  c.stroke();
+  const xe = X(Math.max(Math.log10(tIs), xmin)), ye = Y(Math.log10(p.fis)); c.fillStyle = "#ff8a7a"; c.beginPath(); c.arc(xe, ye, 5, 0, 7); c.fill();
+  const yr = Y(Math.log10(p.frd)); c.fillStyle = "#ffb066"; c.beginPath(); c.arc(X(xmin) - 2, yr, 4, 0, 7); c.fill();
+  c.textAlign = "right"; c.fillStyle = "#ff8a7a"; c.fillText("end of inspiral", xe - 8, ye + 16); c.fillStyle = "#ffb066"; c.fillText("ringdown", X(xmin) - 8, yr - 8);
+}
+function readout(p){
+  const inG = p.fis > 10, tg = inG ? tauOf(10, p.mc) - tauOf(p.fis, p.mc) : 0, fsL = Math.max(1e-4, 1e-4), tL = p.fis > 1e-4 ? tauOf(1e-4, p.mc) - tauOf(Math.min(p.fis, 1), p.mc) : 0;
+  const items = [`chirp mass <span class="val">${fmtM(p.mc)} M☉</span>`, `inspiral ends at <span class="val">${fmtF(p.fis)}</span>`, `ringdown ≈ <span class="val">${fmtF(p.frd)}</span>`,
+    inG ? `in the ground band for the last <span class="good">${fmtT(tg)}</span> of the inspiral` : `inspiral ends <span class="warn">below</span> the ground band`,
+    p.fis > 1e-4 ? `in the space band for <span class="val">${fmtT(tL)}</span>` : `too heavy for the space band`];
+  $("ro").innerHTML = items.map(s => `<span class="item">${s}</span>`).join("");
+}
+function update(){ const p = P(); $("o1").textContent = fmtM(p.m1) + " M☉"; $("o2").textContent = fmtM(p.m2) + " M☉"; drawWave(p); drawTrack(p); readout(p); }
+
+// audio: real frequencies if the signal ends above 40 Hz, otherwise sped up so the inspiral ends at 250 Hz
+let actx = null;
+function play(){
+  const p = P(); actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume();
+  const sr = actx.sampleRate, k = p.fis >= 40 ? 1 : 250 / p.fis;   // speed-up factor
+  const fe = p.fis * k, mcs = p.mc / k;                                // equivalent chirp mass for the sped-up signal
+  const fs = Math.max(20, fe / 6), dur = Math.min(4, tauOf(fs, mcs) - tauOf(fe, mcs)), tStart = tauOf(fe, mcs) + dur;
+  const rdT = p.trd / k, rdF = p.frd * k, n = Math.floor((dur + 6 * rdT + 0.05) * sr), buf = actx.createBuffer(1, n, sr), data = buf.getChannelData(0);
+  let ph = 0; const a0 = Math.pow(fe, 2 / 3);
+  for (let i = 0; i < n; i++){ const t = i / sr; let y;
+    if (t < dur){ const f = fOf(tStart - t, mcs); ph += 2 * Math.PI * f / sr; y = Math.pow(f, 2 / 3) / a0 * Math.sin(ph) * Math.min(1, t / 0.05); }
+    else { const tr = t - dur; ph += 2 * Math.PI * rdF / sr; y = Math.exp(-tr / rdT) * Math.sin(ph); }
+    data[i] = 0.35 * y; }
+  const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start();
+  flash(k === 1 ? `Playing at the real frequencies (${fmtF(fs)} to ${fmtF(fe)}).` : `Too low to hear: playing ${Math.round(k).toLocaleString("en-GB")} times faster, so every frequency is raised by that factor.`);
+}
+function flash(t){ const el = document.createElement("span"); el.className = "item"; el.innerHTML = `<span class="good">${t}</span>`; $("ro").appendChild(el); }
+const pr = $("pr");
+PRE.forEach(([n, a, b]) => { const btn = document.createElement("button"); btn.className = "chip"; btn.textContent = n; btn.onclick = () => { $("m1").value = Math.log10(a); $("m2").value = Math.log10(b); update(); }; pr.appendChild(btn); });
+const hb = document.createElement("button"); hb.className = "chip"; hb.textContent = "▶ Hear it"; hb.style.borderColor = "#7cffb2"; hb.onclick = play; pr.appendChild(hb);
+$("m1").oninput = update; $("m2").oninput = update; window.addEventListener("resize", update); update();
+})();
+
+/* ============================================================================
+   4. READING LEVELS (shared choice across the series, remembered on this device)
+============================================================================ */
+(function(){
+  function setLevel(n){
+    document.querySelectorAll("details.lv").forEach(d => { d.open = +d.dataset.level <= n; });
+    document.querySelectorAll("#segLevel button").forEach(b => b.classList.toggle("on", +b.dataset.v === n));
+    try { localStorage.setItem("mm-level", String(n)); } catch (e) {}
+  }
+  document.querySelectorAll("#segLevel button").forEach(b => b.onclick = () => setLevel(+b.dataset.v));
+  let start = 1; try { start = +(localStorage.getItem("mm-level") || 1); } catch (e) {}
+  setLevel(start >= 1 && start <= 3 ? start : 1);
+  document.getElementById("toc").onchange = e => { const id = e.target.value; if (id){ document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" }); e.target.value = ""; } };
+})();
+</script>
+</body>
+</html>
