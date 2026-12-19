@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr Hassan’s Geiger–Müller Tube</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: the Geiger–Müller tube
+
+  WHAT IT SHOWS
+    Ten steps through a cut-away GM tube: the parts; the radial field
+    E = V / (r ln(b/a)); primary ionisation by α, β and γ; drift of electrons
+    and (much slower) positive ions; the Townsend avalanche near the wire;
+    the discharge spreading along the wire by UV photons; the ion sheath
+    ending the pulse; quenching; dead time; the plateau. A counter and an
+    oscilloscope trace show every count. Two graph tasks: measured against
+    true count rate (dead time), and count rate against p.d. (plateau).
+
+  PHYSICS MODEL (visual, not to scale)
+    Electron drift speed ∝ 1/r near the wire; ions drift far slower (about
+    10 times here, about 1000 times in reality). Avalanche growth within a few
+    wire radii. A discharge is counted once; the tube is then dead until the
+    sheath clears. Quench off: ions reaching the wall free electrons, giving
+    false counts. Dead-time task: non-paralysable, τ = 100 µs,
+    m = n / (1 + nτ). Plateau: threshold about 360–420 V, plateau to about
+    620 V (slope about 5% per 100 V), continuous discharge above.
+
+  SPEC LINKS
+    AQA 7408 3.8.1.2 (detecting α, β, γ; RP12 with a GM tube and counter).
+    Avalanche, quenching and the plateau are context beyond the specification.
+
+  FILE LAYOUT
+    1. Step content  2. State  3. Navigation  4. Firing  5. Physics
+    6. Drawing  7. Sound  8. Graph helper  9. Dead time  10. Plateau
+    11. Loop and start-up
+============================================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+:root{--card:rgba(255,255,255,0.04);--line:var(--border);--soft:var(--muted);--acc:var(--brass);--ctx:rgba(124,255,178,0.10);--ctxink:var(--accent2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font-family:var(--font-ui);overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+h1{font-family:var(--font-display);color:var(--brass)}
+h2,h3{font-family:var(--font-ui);color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);background:var(--card);border-radius:999px;min-height:44px;padding:8px 16px}
+button:hover{border-color:var(--border2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:rgba(103,183,255,0.18);border-color:var(--accent)}
+[hidden]{display:none!important}
+.wrap{max-width:1400px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-room="laboratory">
+
+<style>
+header{padding:24px 0 12px}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{margin:6px 0 0;color:var(--soft);max-width:70ch}
+.steps{display:flex;gap:6px;overflow-x:auto;padding:10px 0 6px;scroll-snap-type:x mandatory}
+.steps button{flex:none;scroll-snap-align:start;min-width:44px;font-weight:600}
+.steps button.ctx{border-color:var(--ctxink)}
+</style>
+<header class="wrap">
+<h1>Mr Hassan’s Geiger–Müller Tube</h1>
+<p>Ten steps, from an empty tube to a click on the counter. Fire radiation into the tube and watch what happens inside.</p>
+<nav class="steps" id="steps" aria-label="Steps"></nav>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0b111c;border-radius:14px;overflow:hidden}
+#tube{display:block;width:100%;height:clamp(260px,38vw,430px)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrls label{display:flex;gap:8px;align-items:center;color:var(--soft)}
+.ctrls input[type=range]{width:150px;height:44px}
+.count{margin-left:auto;font-family:'Space Grotesk',Inter;font-size:24px;font-weight:700;background:var(--card);border-radius:10px;padding:6px 14px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
+.panel .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--ctx);color:var(--ctxink);margin-bottom:8px}
+.panel .tag.core{background:transparent;color:var(--brass);padding:0}
+.panel h2{font-size:26px;margin-bottom:10px}
+.panel p{margin:0 0 10px}
+.panel .key{border-left:3px solid var(--acc);padding-left:12px;font-weight:600}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button{flex:1}
+</style>
+<main class="wrap main">
+<div>
+<div class="stage"><canvas id="tube" aria-label="Cut-away Geiger–Müller tube showing electrons, ions and photons"></canvas></div>
+<div class="ctrls" id="ctrls">
+<span id="fireGroup" style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="fa" aria-pressed="true">α</button><button id="fb" aria-pressed="false">β</button><button id="fg" aria-pressed="false">γ</button>
+<button id="fire" style="background:var(--brass);color:#14110a;border-color:var(--brass);font-weight:700">Fire one</button>
+<button id="auto" aria-pressed="false">Source on</button>
+<button id="clear">Clear</button>
+</span>
+<label>Slow motion <input id="slow" type="range" min="0.1" max="1" step="0.05" value="0.5"></label>
+<label id="qWrap" hidden><input id="quench" type="checkbox" checked style="width:22px;height:22px"> Quench gas</label>
+<span class="count" id="count">Counts: 0</span>
+</div>
+</div>
+<aside class="panel" aria-live="polite">
+<span class="tag" id="tag"></span>
+<h2 id="st"></h2>
+<div id="sb"></div>
+<div class="nav"><button id="prev">Previous</button><button id="next">Next</button></div>
+</aside>
+</main>
+
+<style>
+.extra{margin:24px auto 40px}
+.extra h3{font-size:22px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.plot{width:100%;height:320px;display:block;background:var(--card);border-radius:12px}
+.timeline{width:100%;height:90px;display:block;background:var(--card);border-radius:12px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.note{color:var(--soft);font-size:14px}
+.warn{color:var(--acc);font-weight:600}
+</style>
+<section class="wrap extra" id="dead" hidden>
+<h3>Dead time: measured rate against true rate</h3>
+<div class="grid2">
+<div>
+<p>Set the true rate of particles entering the tube, then measure for one second. The tube's dead time here is τ = 100 µs.</p>
+<div class="ctrls"><label>True rate <input id="nRate" type="range" min="2" max="4.3" step="0.05" value="3"></label><b id="nOut"></b><button id="measure">Measure for 1 s</button></div>
+<p id="dtRes" class="note"></p>
+<canvas class="timeline" id="tl" aria-label="Timeline of the first 5 ms: counted particles, missed particles and dead time"></canvas>
+<p class="note">The start of the run, about 40 particles. Orange: counted. Grey: arrived during dead time (shaded) and missed.</p>
+</div>
+<canvas class="plot" id="dtPlot" aria-label="Graph of measured count rate against true count rate"></canvas>
+</div>
+</section>
+
+<section class="wrap extra" id="plateau" hidden>
+<h3>The plateau experiment</h3>
+<div class="grid2">
+<div>
+<p>A source sits a fixed distance from the tube. Set the p.d. across the tube, count for 10 s, and record. Take at least six readings across the range, then decide where to operate the tube.</p>
+<div class="ctrls"><label>p.d. <input id="volt" type="range" min="250" max="700" step="10" value="300"></label><b id="vOut"></b><button id="rec">Count for 10 s</button><button id="reset">Reset</button></div>
+<p id="pMsg" class="note"></p>
+<table><thead><tr><th>p.d. / V</th><th>counts in 10 s</th><th>count rate / s⁻¹</th></tr></thead><tbody id="tbody"></tbody></table>
+</div>
+<canvas class="plot" id="pPlot" aria-label="Graph of count rate against p.d."></canvas>
+</div>
+</section>
+
+<script>
+{
+/* ---------- 1. Step content ---------- */
+const S=[
+{t:'The tube',c:0,h:`<p>A metal cylinder, the <b>cathode</b>, is connected to 0 V. A thin wire along its axis, the <b>anode</b>, is held at about +400 V through a large resistor.</p><p>Inside is a noble gas such as neon or argon at low pressure, with a little halogen gas (bromine or chlorine). One end has a very thin mica <b>window</b> so that α and β particles can get in.</p><p class="key">Nothing conducts: the gas is an insulator until something ionises it.</p>`},
+{t:'The electric field',c:0,h:`<p>The field between a wire and a cylinder is radial, and it is far stronger close to the thin wire:</p><p class="key">E = V / (r ln(b/a))</p><p>For a 0.05 mm wire inside a 10 mm tube at 400 V, E is about 1.5 × 10⁶ V m⁻¹ at the wire but only 7.5 × 10³ V m⁻¹ at the wall: 200 times weaker. The end-on view shows this. Everything that follows depends on that strong field near the wire.</p>`},
+{t:'Radiation gets in',c:0,h:`<p>Choose α, β or γ and fire. Each particle ionises gas atoms along its path, leaving <b>ion pairs</b>: a free electron (blue) and a positive ion (orange).</p><p>α ionises strongly, so it leaves many pairs in a short track. β leaves a few pairs spread along a longer track.</p><p>γ is weakly ionising and mostly passes straight through. Occasionally it knocks an electron out of the metal wall. A GM tube detects only about 1 in 100 γ photons; here it is about 1 in 4 so that you see it happen.</p>`},
+{t:'Drift',c:0,h:`<p>The field pulls the electrons towards the anode wire and pushes the positive ions towards the wall.</p><p class="key">The light electrons move fast; the heavy ions crawl, about 1000 times slower.</p><p>Here the ions are slowed only about 10 times, so you can watch both. Look at the trace below the tube: a handful of electrons arriving at the wire gives a pulse far too small to count.</p>`},
+{t:'The avalanche',c:1,h:`<p>Close to the wire the field is so strong that an electron gains enough kinetic energy between collisions to ionise another atom. Now there are two electrons, then four, then eight.</p><p class="key">One electron becomes millions within a fraction of a millimetre of the wire.</p><p>This is called a Townsend avalanche. Fire a particle and watch the avalanche build where each electron reaches the wire.</p>`},
+{t:'The discharge spreads',c:1,h:`<p>Excited atoms in the avalanche emit ultraviolet photons (violet). These ionise atoms further along the wire and start new avalanches, until the whole length of the wire is discharging.</p><p class="key">So one ion pair or a thousand gives the same size pulse.</p><p>A GM tube counts particles. It cannot tell you their energy, or whether they were α, β or γ. Try each one and compare the trace, then press Source on and watch the counter.</p>`},
+{t:'The pulse and the click',c:0,h:`<p>The slow positive ions form a sheath around the wire. Their charge weakens the field there, so no new avalanches can start and the discharge stops by itself.</p><p>The burst of electrons arriving at the anode is a current pulse through the resistor, which appears as a voltage pulse of a few volts. The counter registers one count and the speaker clicks.</p><p class="key">One particle in, one pulse out.</p>`},
+{t:'Quenching',c:1,h:`<p>When the positive ions finally reach the metal wall, they can knock out new electrons, which would start another discharge: one particle, a string of false counts.</p><p>The halogen <b>quench gas</b> prevents this. The ions pass their charge to halogen molecules, which use up the energy by splitting apart rather than freeing electrons from the wall.</p><p class="key">Untick "Quench gas" and fire one particle.</p>`},
+{t:'Dead time',c:0,h:`<p>Until the ion sheath has moved away from the wire, the field is too weak for a new avalanche. Any particle arriving in this time is simply not counted.</p><p class="key">The dead time τ is about 100 µs.</p><p>At low count rates this hardly matters. At high count rates the tube misses a large fraction, and the measured rate m is less than the true rate n:</p><p class="key">n = m / (1 − mτ)</p><p>Use the graph below to see this.</p>`},
+{t:'The plateau',c:1,h:`<p>Below a threshold p.d. the avalanche never spreads, so nothing is counted. Above it, every particle gives a full pulse, so the count rate hardly changes with p.d.: the <b>plateau</b>.</p><p>Far above the plateau the tube goes into continuous discharge, which damages it.</p><p class="key">Operate the tube in the middle of the plateau, where a small change in p.d. makes almost no difference.</p><p>Take your readings in the task below.</p>`}
+];
+
+/* ---------- 2. Elements and state ---------- */
+const $=i=>document.getElementById(i);
+const cv=$('tube'),cx=cv.getContext('2d');
+const st={mode:'idle',t:0,i:0,pt:'a',slow:0.5,quench:true,e:[],ions:[],ph:[],tr:[],sig:0,hist:[],n:0,up:false,flash:0,readings:[],dt:[]};
+let W=0,H=0,DPR=1,audio=null;
+
+/* ---------- 3. Step navigation ---------- */
+$('steps').innerHTML=S.map((s,k)=>`<button class="${s.c?'ctx':''}" data-k="${k}" aria-label="Step ${k+1}: ${s.t}">${k+1}</button>`).join('');
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.k)});
+$('prev').onclick=()=>go(st.i-1);$('next').onclick=()=>go(st.i+1);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')go(st.i+1);if(e.key==='ArrowLeft')go(st.i-1)});
+function go(k){
+  if(k<0||k>=S.length)return;st.i=k;const s=S[k];
+  $('st').textContent=s.t;$('sb').innerHTML=s.h;
+  $('tag').textContent=s.c?'Context':`Step ${k+1} of 10`;$('tag').className='tag'+(s.c?'':' core');
+  [...$('steps').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+  $('fireGroup').style.display=k>=2?'flex':'none';
+  $('qWrap').hidden=k!==7;if(k!==7){st.quench=true;$('quench').checked=true}
+  $('dead').hidden=k!==8;$('plateau').hidden=k!==9;
+  $('prev').disabled=k===0;$('next').disabled=k===S.length-1;
+  clearAll();if(k===8)drawDead();if(k===9)drawPlateau();save();
+}
+
+/* ---------- 4. Firing radiation ---------- */
+['a','b','g'].forEach(p=>$('f'+p).onclick=()=>{st.pt=p;['a','b','g'].forEach(q=>$('f'+q).setAttribute('aria-pressed',q===p))});
+$('fire').onclick=()=>{ensureAudio();fire(st.pt)};
+$('clear').onclick=clearAll;
+$('auto').onclick=()=>{ensureAudio();st.auto=!st.auto;$('auto').setAttribute('aria-pressed',st.auto);$('auto').textContent=st.auto?'Source off':'Source on'};
+$('slow').oninput=e=>st.slow=+e.target.value;
+$('quench').onchange=e=>st.quench=e.target.checked;
+function clearAll(){st.mode='idle';st.t=0;st.pulse=0;st.e=[];st.ions=[];st.ph=[];st.tr=[];st.sig=0;st.hist=[];st.n=0;st.up=false;$('count').textContent='Counts: 0'}
+function pair(u,r){st.e.push({u,r});st.ions.push({u,r})}
+function fire(p){
+  if(p==='a'){const r=(Math.random()-.5)*.6,L=.13;st.tr.push({p,u0:0,r0:r,u1:L,r1:r,life:90});for(let k=0;k<26;k++)pair(Math.random()*L,r+(Math.random()-.5)*.04)}
+  if(p==='b'){const r0=(Math.random()-.5)*.8,ang=(Math.random()-.5)*1.2,L=.55,u1=L*Math.cos(ang)*.9,r1=Math.max(-.95,Math.min(.95,r0+L*Math.sin(ang)));st.tr.push({p,u0:0,r0,u1,r1,life:90});for(let k=0;k<6;k++){const f=Math.random();pair(u1*f,r0+(r1-r0)*f)}}
+  if(p==='g'){const u=.15+Math.random()*.75;const hit=Math.random()<.25;st.tr.push({p,u0:u,r0:1.3,u1:u+.05,r1:-1.3,life:90,hit});if(hit){const s=Math.random()<.5?1:-1;st.e.push({u,r:.97*s});st.flash=20}}
+}
+
+/* ---------- 5. Physics, one frame ---------- */
+const NB=40,sheath=new Array(NB).fill(0);
+const bin=u=>Math.max(0,Math.min(NB-1,Math.floor(u*NB)));
+function step(){
+  const s=st.slow,i=st.i,drift=i>=3,aval=i>=4,spread=i>=5;
+  if(st.auto&&i>=2&&Math.random()<s/80)fire(st.pt);
+  sheath.fill(0);for(const o of st.ions)if(o.a&&Math.abs(o.r)<.3)sheath[bin(o.u)]++;
+  const ok=u=>sheath[bin(u)]<12,was=sheath.some(v=>v>0);let born=0;
+  let cur=0;const ne=[];
+  for(const o of st.e){
+    if(drift){const a=Math.abs(o.r),sg=Math.sign(o.r)||1;o.r-=sg*Math.min(aval&&a<.2?.02:.05,.012/Math.max(a,.02))*s;o.u+=(Math.random()-.5)*.002*s;
+      if(Math.abs(o.r)<.015||Math.sign(o.r)!==sg){cur++;continue}
+      if(aval&&st.mode!=='dead'&&Math.abs(o.r)<.2&&ok(o.u)&&st.e.length+ne.length<1400&&st.ions.length<4000&&Math.random()<Math.min(1,.7*s)){const u=o.u+(Math.random()-.5)*.006;ne.push({u,r:o.r*(.9+Math.random()*.2)});st.ions.push({u,r:o.r,a:1});born++
+        if(spread&&Math.random()<.18*s)st.ph.push({u:o.u,v:(Math.random()<.5?-1:1)*(.01+Math.random()*.015),life:10+Math.random()*14,r:o.r})}}
+    ne.push(o);
+  }
+  st.e=ne;
+  const ni=[];
+  for(const o of st.ions){
+    if(drift){const a=Math.abs(o.r),sg=Math.sign(o.r)||1;o.r+=sg*(.003+.003*a)*s;
+      if(Math.abs(o.r)>=1){if(i===7&&!st.quench&&Math.random()<.03)st.e.push({u:o.u,r:.97*sg});continue}}
+    ni.push(o);
+  }
+  st.ions=ni;
+  st.ph=st.ph.filter(p=>{p.u+=p.v*s;p.life-=s;if(p.u<0||p.u>1)return false;if(p.life<=0){if(ok(p.u))st.e.push({u:p.u,r:(Math.random()<.5?1:-1)*.11});return false}return true});
+  st.tr.forEach(t=>t.life-=s);st.tr=st.tr.filter(t=>t.life>0);
+  st.sig=st.sig*Math.pow(.93,s)+cur*.3;
+  if(st.t>0){st.t-=s;if(st.t<=0){if(st.mode==='dis'){st.mode='dead';st.t=120}else st.mode='idle'}}if(born&&st.mode==='idle'){st.mode='dis';st.t=45;st.n++;st.pulse=30;$('count').textContent='Counts: '+st.n;if(i>=6)click()}if(st.pulse>0)st.pulse-=s;
+  st.hist.push(st.sig);if(st.hist.length>320)st.hist.shift();
+  if(st.flash>0)st.flash-=s;
+}
+
+/* ---------- 6. Drawing the tube ---------- */
+function size(){DPR=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+new ResizeObserver(size).observe(cv);
+function draw(){
+  const i=st.i,scopeH=i>=3?Math.min(90,H*.22):0,x0=W*.08,x1=W*(i===1?.66:.9),cy=(H-scopeH)*.5+(i>=2?24:0),R=(H-scopeH)*(i>=2?.3:.34);
+  const X=u=>x0+u*(x1-x0),Y=r=>cy-r*R;
+  cx.clearRect(0,0,W,H);cx.fillStyle='#0b111c';cx.fillRect(0,0,W,H);
+  // gas
+  cx.fillStyle='#121b2b';cx.fillRect(x0,Y(1),x1-x0,2*R);
+  if(i===1){const g=cx.createLinearGradient(0,Y(1),0,Y(-1));g.addColorStop(0,'rgba(255,154,92,0.05)');g.addColorStop(.47,'rgba(255,154,92,0.25)');g.addColorStop(.5,'rgba(255,154,92,0.55)');g.addColorStop(.53,'rgba(255,154,92,0.25)');g.addColorStop(1,'rgba(255,154,92,0.05)');cx.fillStyle=g;cx.fillRect(x0,Y(1),x1-x0,2*R);
+    cx.strokeStyle='rgba(255,200,160,.6)';cx.lineWidth=1.2;for(let u=.06;u<1;u+=.08)for(const sg of[1,-1]){cx.beginPath();cx.moveTo(X(u),Y(.04*sg));cx.lineTo(X(u),Y(.96*sg));cx.stroke();const yy=Y(.55*sg);cx.beginPath();cx.moveTo(X(u)-4,yy+4*sg);cx.lineTo(X(u),yy);cx.lineTo(X(u)+4,yy+4*sg);cx.stroke()}}
+  // walls
+  cx.fillStyle='#8b95a5';cx.fillRect(x0,Y(1)-7,x1-x0,7);cx.fillRect(x0,Y(-1),x1-x0,7);cx.fillRect(x1,Y(1)-7,7,2*R+14);
+  // window
+  cx.fillStyle='#d9c27a';cx.fillRect(x0-3,Y(1)-7,3,2*R+14);
+  // wire
+  cx.strokeStyle='#f2f2f2';cx.lineWidth=2;cx.beginPath();cx.moveTo(X(.02),cy);cx.lineTo(x1+30,cy);cx.stroke();
+  // sheath glow
+  if(i>=6){for(let b=0;b<NB;b++)if(sheath[b]>0){cx.fillStyle=`rgba(255,138,61,${Math.min(.35,sheath[b]*.03)})`;cx.fillRect(X(b/NB),cy-R*.3,(x1-x0)/NB,R*.6)}}
+  // tracks
+  for(const t of st.tr){const a=Math.min(1,t.life/40);cx.strokeStyle=t.p==='g'?`rgba(140,255,170,${a})`:`rgba(255,240,160,${a})`;cx.lineWidth=t.p==='a'?4:2;cx.setLineDash(t.p==='g'?[6,5]:[]);cx.beginPath();cx.moveTo(t.p==='g'?X(t.u0):X(t.u0)-40,Y(t.r0));cx.lineTo(X(t.u1),Y(t.r1));cx.stroke();cx.setLineDash([])}
+  if(st.flash>0){cx.fillStyle=`rgba(140,255,170,${st.flash/20})`;cx.beginPath();cx.arc(X(st.tr.at(-1)?.u0||.5),Y(1),8,0,7);cx.fill();cx.beginPath();cx.arc(X(st.tr.at(-1)?.u0||.5),Y(-1),8,0,7);cx.fill()}
+  // particles
+  cx.fillStyle='#ff8a3d';for(const o of st.ions)cx.fillRect(X(o.u)-1.5,Y(o.r)-1.5,3,3);
+  cx.fillStyle='#4fd1ff';for(const o of st.e){cx.beginPath();cx.arc(X(o.u),Y(o.r),2,0,7);cx.fill()}
+  cx.strokeStyle='#c39bff';cx.lineWidth=2;for(const p of st.ph){cx.beginPath();cx.moveTo(X(p.u),Y(p.r));cx.lineTo(X(p.u-p.v*3),Y(p.r));cx.stroke()}
+  // labels
+  cx.font='13px Inter,sans-serif';cx.textAlign='left';cx.fillStyle='#c9d1dc';
+  if(i===0){cx.fillText('cathode: metal wall, 0 V',X(.3),Y(1)-14);cx.fillText('anode: thin wire, +400 V',X(.45),cy-8);cx.fillText('low-pressure gas + a little halogen',X(.3),Y(.5));cx.textAlign='left';cx.fillText('mica window',x0-2,Y(-1)+26);cx.textAlign='right';cx.fillText('to resistor and counter →',W-8,cy-8);cx.textAlign='left'}
+  else{cx.fillText('window',x0-2,Y(-1)+24);cx.fillText('+400 V',x1+12,cy-8);cx.fillText('0 V',X(.5),Y(1)-12)}
+  if(i>=2){cx.fillStyle=st.pulse>0?'#ff9a5c':'#0e1726';cx.fillRect(10,10,150,58);cx.strokeStyle='#3a4a60';cx.strokeRect(10,10,150,58);cx.fillStyle='#7f8ea3';cx.font='12px Inter,sans-serif';cx.fillText('COUNTER',20,28);cx.fillStyle='#fff';cx.font='bold 30px Space Grotesk,Inter,sans-serif';cx.fillText(st.n,20,60);cx.font='13px Inter,sans-serif';if(i===3&&st.hist.length&&!st.n){cx.fillStyle='#c9d1dc';cx.fillText('pulse too small to count',170,44)}}
+  if(i===1)endOn(W*.83,cy,Math.min(R*1.05,W*.13));
+  if(i>=2){cx.fillStyle='#4fd1ff';cx.fillText('● electron',W-180,20);cx.fillStyle='#ff8a3d';cx.fillText('■ positive ion',W-100,20);if(i>=5){cx.fillStyle='#c39bff';cx.fillText('— UV photon',W-180,38)}}
+  // scope
+  if(scopeH){const y0=H-10,y1=H-scopeH;cx.fillStyle='#070b12';cx.fillRect(0,y1-6,W,scopeH+6);cx.strokeStyle='#2c3a4d';cx.beginPath();cx.moveTo(10,y0);cx.lineTo(W-10,y0);cx.stroke();
+    const hh=y0-y1-14,thr=6/60*hh;cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(10,y0-thr);cx.lineTo(W-10,y0-thr);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#7f8ea3';cx.fillText('voltage across resistor',12,y1+8);cx.textAlign='right';cx.fillText('counter threshold',W-12,y0-thr-4);cx.textAlign='left';
+    cx.strokeStyle='#7dffa0';cx.lineWidth=2;cx.beginPath();st.hist.forEach((v,k)=>{const x=10+k/320*(W-20),y=y0-Math.min(v/60,1)*hh;k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}
+}
+function endOn(ox,oy,rad){
+  const g=cx.createRadialGradient(ox,oy,2,ox,oy,rad);g.addColorStop(0,'rgba(255,154,92,.9)');g.addColorStop(.12,'rgba(255,154,92,.45)');g.addColorStop(.4,'rgba(255,154,92,.12)');g.addColorStop(1,'rgba(255,154,92,.03)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(ox,oy,rad,0,7);cx.fill();cx.strokeStyle='#8b95a5';cx.lineWidth=6;cx.stroke();
+  cx.strokeStyle='rgba(255,220,190,.7)';cx.lineWidth=1.2;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,c=Math.cos(a),s=Math.sin(a);cx.beginPath();cx.moveTo(ox+c*5,oy+s*5);cx.lineTo(ox+c*(rad-4),oy+s*(rad-4));cx.stroke()}
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(ox,oy,3,0,7);cx.fill();
+  cx.fillStyle='#c9d1dc';cx.textAlign='center';cx.fillText('end-on view',ox,oy-rad-14);cx.fillText('lines crowd at the wire: strong field',ox,oy+rad+22);cx.textAlign='left';
+}
+
+/* ---------- 7. Sound ---------- */
+function ensureAudio(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+function click(){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(.15,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.03);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.04)}catch(e){}}
+
+/* ---------- 8. Graph helper (quantity / unit on both axes) ---------- */
+function plot(c,o){
+  const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const cs=getComputedStyle(document.body),ink=cs.color,soft=getComputedStyle($('sb')).color;
+  const L=64,Rt=16,T=16,B=48,px=v=>L+(v-o.x0)/(o.x1-o.x0)*(w-L-Rt),py=v=>h-B-(v-o.y0)/(o.y1-o.y0)*(h-T-B);
+  g.clearRect(0,0,w,h);g.font='12px Inter,sans-serif';g.strokeStyle='rgba(128,128,128,.25)';g.fillStyle=ink;g.lineWidth=1;
+  for(const v of o.xt){g.beginPath();g.moveTo(px(v),T);g.lineTo(px(v),h-B);g.stroke();g.textAlign='center';g.fillText(v,px(v),h-B+16)}
+  for(const v of o.yt){g.beginPath();g.moveTo(L,py(v));g.lineTo(w-Rt,py(v));g.stroke();g.textAlign='right';g.fillText(v,L-6,py(v)+4)}
+  g.strokeStyle=ink;g.beginPath();g.moveTo(L,T);g.lineTo(L,h-B);g.lineTo(w-Rt,h-B);g.stroke();
+  g.textAlign='center';g.fillText(o.xl,(L+w-Rt)/2,h-10);g.save();g.translate(14,(T+h-B)/2);g.rotate(-Math.PI/2);g.fillText(o.yl,0,0);g.restore();
+  for(const l of o.lines||[]){g.strokeStyle=l.c;g.lineWidth=2;g.setLineDash(l.dash||[]);g.beginPath();l.pts.forEach(([a,b],k)=>k?g.lineTo(px(a),py(b)):g.moveTo(px(a),py(b)));g.stroke();g.setLineDash([]);if(l.label){g.fillStyle=l.c;g.textAlign='left';const [a,b]=l.pts.at(-1);g.fillText(l.label,Math.min(px(a),w-150),py(b)-8)}}
+  g.fillStyle=o.pc||'#D4AF6A';for(const [a,b] of o.pts||[]){g.beginPath();g.arc(px(a),py(b),4.5,0,7);g.fill()}
+}
+
+/* ---------- 9. Dead time task ---------- */
+const TAU=1e-4;
+const nVal=()=>Math.round(Math.pow(10,+$('nRate').value)/10)*10;
+$('nRate').oninput=()=>$('nOut').textContent=nVal().toLocaleString('en-GB')+' s⁻¹';$('nRate').oninput();
+let lastRun=null,lastWin=.005;
+$('measure').onclick=()=>{
+  const n=nVal(),win=Math.min(.05,40/n);let t=0,last=-1,m=0;const ev=[];
+  while(true){t+=-Math.log(1-Math.random())/n;if(t>1)break;const ok=t>=last+TAU;if(ok){m++;last=t}if(t<win)ev.push([t,ok])}
+  lastRun=ev;lastWin=win;st.dt.push([n,m]);
+  $('dtRes').innerHTML=`True rate ${n.toLocaleString('en-GB')} s⁻¹. Measured ${m.toLocaleString('en-GB')} s⁻¹, so ${Math.round((1-m/n)*100)}% missed. Correction: n = m / (1 − mτ) = ${Math.round(m/(1-m*TAU)).toLocaleString('en-GB')} s⁻¹.`;
+  drawDead();save();
+};
+function drawDead(){
+  const xm=20000,th=[];for(let n=0;n<=xm;n+=500)th.push([n,n/(1+n*TAU)]);
+  plot($('dtPlot'),{x0:0,x1:xm,y0:0,y1:xm,xt:[0,5000,10000,15000,20000],yt:[0,5000,10000,15000,20000],xl:'true count rate / s⁻¹',yl:'measured count rate / s⁻¹',pts:st.dt,lines:[{c:'rgba(128,128,128,.8)',dash:[5,5],pts:[[0,0],[xm,xm]],label:'no dead time'},{c:'#2a8fbf',pts:th,label:'m = n / (1 + nτ)'}]});
+  const c=$('tl'),d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  const X=t=>10+t/lastWin*(w-20);g.fillStyle=getComputedStyle(document.body).color;g.font='12px Inter,sans-serif';g.fillText('0',10,h-6);g.textAlign='right';g.fillText((lastWin*1000).toFixed(lastWin<.01?1:0)+' ms',w-10,h-6);g.textAlign='left';
+  if(!lastRun){g.fillText('Press "Measure for 1 s".',10,30);return}
+  for(const [t,ok] of lastRun)if(ok){g.fillStyle='rgba(128,128,128,.22)';g.fillRect(X(t),12,X(t+TAU)-X(t),h-36)}
+  for(const [t,ok] of lastRun){g.fillStyle=ok?'#D4AF6A':'#8a8f98';g.fillRect(X(t)-1,ok?12:30,2,ok?h-36:h-54)}
+}
+
+/* ---------- 10. Plateau task ---------- */
+const rate=V=>V<360?0:V<420?50*(1-Math.cos((V-360)/60*Math.PI))/2:V<=620?50*(1+.0005*(V-420)):Math.min(6000,55*Math.exp((V-620)/14));
+$('volt').oninput=()=>$('vOut').textContent=$('volt').value+' V';$('volt').oninput();
+$('rec').onclick=()=>{const V=+$('volt').value,mu=rate(V)*10;let N=mu<30?pois(mu):Math.max(0,Math.round(mu+Math.sqrt(mu)*gauss()));st.readings=st.readings.filter(r=>r[0]!==V);st.readings.push([V,N]);st.readings.sort((a,b)=>a[0]-b[0]);drawPlateau();save()};
+$('reset').onclick=()=>{st.readings=[];drawPlateau();save()};
+function pois(mu){let L=Math.exp(-mu),k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+function gauss(){return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random())}
+function drawPlateau(){
+  $('tbody').innerHTML=st.readings.map(([V,N])=>`<tr><td>${V}</td><td>${N}</td><td>${(N/10).toFixed(1)}</td></tr>`).join('');
+  const pts=st.readings.map(([V,N])=>[V,Math.min(N/10,100)]);if(st.readings.some(r=>r[1]>1000))pts.off=1;
+  plot($('pPlot'),{x0:250,x1:700,y0:0,y1:100,xt:[300,400,500,600,700],yt:[0,20,40,60,80,100],xl:'p.d. / V',yl:'count rate / s⁻¹',pts});
+  const n=st.readings.length,hot=st.readings.some(r=>r[0]>620),flat=st.readings.filter(r=>r[0]>=430&&r[0]<=610).length;
+  let m=n<6?`${n} reading${n===1?'':'s'} so far. Take at least six.`:flat<3?'Take more readings between about 400 V and 600 V to find the flat part.':'You have found the plateau. Choose an operating p.d. in its middle, about 500 V here, so a drift in the supply makes almost no difference to the count rate.';
+  if(hot)m+=' <span class="warn">Points above 100 s⁻¹ are drawn at the top edge. Above about 620 V the tube is in continuous discharge: in a real tube this damages it, so stop there.</span>';
+  $('pMsg').innerHTML=m;
+}
+
+/* ---------- 11. Loop, saving, start ---------- */
+function loop(){step();if(W)draw();requestAnimationFrame(loop)}
+function save(){window.claude?.hot?.snapshot?.(()=>({i:st.i,readings:st.readings,dt:st.dt}))}
+function start(d){d=d||{};st.readings=d.readings||[];st.dt=d.dt||[];size();go(d.i|0);loop()}
+addEventListener('resize',()=>{if(st.i===8)drawDead();if(st.i===9)drawPlateau()});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
