@@ -1,0 +1,66 @@
+<div class="content">
+<h2>How a Geiger–Müller tube works</h2>
+
+<p>A Geiger–Müller (GM) tube turns one ionising particle into one pulse that a counter can register. You use one in required practical 12 and whenever you measure a count rate. The specification asks you to <i>use</i> it; this page explains what happens inside, so that you know what the count rate does and does not tell you.</p>
+
+<h3>1. What is inside</h3>
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Side view of a GM tube: a metal cylinder with a thin central wire, a mica window at the left end and a lead to a resistor and counter at the right">
+  <rect x="80" y="50" width="440" height="130" fill="#121b2b" stroke="#8b95a5" stroke-width="8"/>
+  <rect x="74" y="46" width="6" height="138" fill="#d9c27a"/>
+  <line x1="90" y1="115" x2="600" y2="115" stroke="#f2f2f2" stroke-width="2"/>
+  <rect x="560" y="100" width="40" height="30" fill="none" stroke="#c9d1dc" stroke-width="2"/>
+  <g fill="#c9d1dc" font-family="Inter,sans-serif" font-size="14">
+    <text x="190" y="36">cathode: metal tube, 0 V</text>
+    <text x="250" y="106">anode: thin wire, about +400 V</text>
+    <text x="150" y="160">neon or argon at low pressure + a little halogen</text>
+    <text x="20" y="210">mica window</text>
+    <text x="545" y="152">resistor</text>
+    <text x="552" y="88">to counter</text>
+  </g>
+</svg>
+<figcaption>The gas is an insulator. Nothing flows until something ionises it.</figcaption>
+</figure>
+<p>The thin mica window lets α particles in; they would be stopped by the metal wall. β particles can get in through the window or the wall. γ photons pass through almost anything.</p>
+
+<h3>2. Why the wire is so thin</h3>
+<p>The field between a wire and a cylinder points radially, and its strength falls off as 1/r. For a wire of radius a inside a tube of radius b:</p>
+<div class="callout"><p>E = V / (r ln(b/a))</p></div>
+<p>With a 0.05 mm wire inside a 10 mm tube at 400 V, E is about 1.5 × 10<sup>6</sup> V m<sup>−1</sup> at the surface of the wire but only about 7.5 × 10<sup>3</sup> V m<sup>−1</sup> at the wall. A thin wire concentrates a very strong field into a tiny region, which is what makes the avalanche possible. (You don't need this formula for the exam: the idea that the field is strongest near the wire is what matters.)</p>
+<div class="try"><b>Try it.</b> Step 2 of the simulation shows the field lines crowding together at the wire.</div>
+
+<h3>3. From one ion pair to one pulse</h3>
+<ol>
+<li><b>Ionisation.</b> The particle ionises gas atoms along its path, leaving ion pairs: free electrons and positive ions.</li>
+<li><b>Drift.</b> The electrons are pulled towards the wire; the positive ions move towards the wall, about a thousand times more slowly.</li>
+<li><b>Avalanche.</b> Close to the wire, an electron gains enough kinetic energy between collisions to ionise another atom. Two electrons become four, then eight: one electron becomes millions.</li>
+<li><b>Spreading.</b> Excited atoms emit ultraviolet photons, which start new avalanches along the wire until the whole wire is discharging.</li>
+<li><b>Stopping.</b> The slow positive ions form a sheath around the wire. Their charge weakens the field there, so no new avalanche can start, and the discharge stops by itself.</li>
+<li><b>Counting.</b> The electrons collected by the wire flow through the resistor as a short current pulse, a voltage pulse of a few volts. The counter registers one count.</li>
+</ol>
+<p>Because the discharge always spreads along the whole wire, every pulse is about the same size. <b>A GM tube counts particles; it cannot measure their energy or tell α from β from γ.</b> To identify the radiation you use absorbers (paper, aluminium, lead) and watch how the count rate changes.</p>
+<div class="try"><b>Try it.</b> Steps 3 to 7: fire α, then β, then γ, and compare the pulses on the trace.</div>
+
+<h3>4. How well does it detect each radiation?</h3>
+<p>An α or β particle that gets into the gas leaves plenty of ion pairs, so almost every one is counted. α must reach the window, so the source has to be within a few centimetres. γ photons are weakly ionising and usually pass straight through the gas; one is counted only if it happens to knock an electron out of the wall or the gas. Only about 1 in 100 γ photons is detected. This does not spoil RP12, because you only need the count rate to be <i>proportional</i> to the intensity.</p>
+
+<h3>5. Quenching</h3>
+<p>When the positive ions finally reach the metal wall, they could knock out new electrons, which would start a second discharge, then a third: one particle, a string of false counts. A little halogen gas (bromine or chlorine) prevents this. The ions pass their charge to halogen molecules, which use up the energy by splitting apart instead of releasing electrons from the wall. The halogen atoms later recombine, so the quench gas is not used up.</p>
+<div class="try"><b>Try it.</b> Step 8: untick "Quench gas" and fire one α particle.</div>
+
+<h3>6. Dead time</h3>
+<p>Until the positive-ion sheath has moved away from the wire, the field is too weak for a new avalanche. A particle that arrives in this time is not counted. This <b>dead time</b>, τ, is about 100 µs for a typical tube.</p>
+<p>If the tube records m counts per second, it is dead for a fraction mτ of each second, so it only counts during the fraction (1 − mτ). The true rate n is therefore</p>
+<div class="callout"><p>n = m / (1 − mτ)</p></div>
+<p><b>Example.</b> A tube with τ = 100 µs records 5000 counts per second. Then mτ = 5000 × 1.0 × 10<sup>−4</sup> = 0.50, so n = 5000 / 0.50 = 10 000 s<sup>−1</sup>. Half the particles are being missed.</p>
+<p>At the count rates in a school laboratory (tens per second) mτ is about 0.001–0.01, so dead time hardly matters. It becomes important when the source is very close to the tube or very active, which is one reason not to put the source right against the window in RP12.</p>
+<div class="try"><b>Try it.</b> Step 9: measure at several true rates and see the points fall below the line m = n.</div>
+
+<h3>7. The plateau and the operating voltage</h3>
+<p>Below a threshold p.d., the avalanche does not spread along the wire, and the pulses are too small to count. Above the threshold, every particle gives a full discharge, so the count rate stays almost constant as the p.d. rises: the <b>plateau</b>. Far above it, the tube discharges continuously, which damages it. A tube is operated in the middle of its plateau, so that small drifts in the supply p.d. make almost no difference to the count rate.</p>
+<div class="try"><b>Try it.</b> Step 10: take at least six readings and plot count rate / s<sup>−1</sup> against p.d. / V.</div>
+
+<div class="further"><b>Going further</b>
+<p>Hans Geiger and Walther Müller built the tube in this form in 1928, building on Geiger's earlier counter from his work with Rutherford in Manchester. Run the same tube at a lower p.d. and the avalanche stays local: the pulse size is then proportional to the number of ion pairs, and the tube becomes a <i>proportional counter</i>, which can measure the particle's energy. Lower still, with no avalanche at all, it is an <i>ionisation chamber</i>, which measures a tiny steady current. Smoke alarms use an ionisation chamber. A GM tube gives up energy information in exchange for a huge, easily counted pulse. Older tubes used an organic quench gas (such as ethanol vapour), whose molecules break apart for good, so they wore out after about 10<sup>9</sup> counts; halogen-quenched tubes last far longer.</p>
+</div>
+</div>
