@@ -1,37 +1,374 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="utf-8">
-  <title>Under construction</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Learning Resources - Sanctum Arcanum</title>
 
-  <!--
-    Canonical redirect to the Physics Emporium under-construction page.
-    This is relative to /simulations/<topic>/index.html
-  -->
-  <meta http-equiv="refresh" content="0; url=../../under-construction.html">
+  <!-- =============================================================================
+       0) FONTS (house style)
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-  <!-- Accessibility + no-JS fallback -->
   <style>
+    /* =============================================================================
+       1) DESIGN TOKENS (match Sanctum)
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0a1230;
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.40);
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
     body{
       margin:0;
-      min-height:100vh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK (image + grid + motes)
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(34,211,238,0.16), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.14), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.62)),
+        url("assets/learning-bg.png");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.06) contrast(1.06);
+      opacity: 0.96;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.22;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(34,211,238,0.28) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.18) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT (glass panel)
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    .panel{
+      width: min(980px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(167,139,250,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(34,211,238,0.14), transparent 55%),
+        rgba(0,0,0,0.26);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 40px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(167,139,250,0.14);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 86ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR (nav pills)
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      white-space:nowrap;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(167,139,250,0.88);
+      text-shadow: 0 0 10px rgba(167,139,250,0.22);
+    }
+
+    /* =============================================================================
+       5) CARDS
+       ============================================================================= */
+    .body{ padding: 18px 22px 22px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 680px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      text-decoration:none;
+      color: inherit;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 160px;
+    }
+
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(167,139,250,0.36), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(34,211,238,0.24), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+      flex: 0 0 auto;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.soon{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 72ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
       display:flex;
       align-items:center;
-      justify-content:center;
-      font-family: system-ui, sans-serif;
-      background:#040611;
-      color:#e6edf7;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
     }
-    a{ color:#67b7ff; }
+
+    /* small helper for subtle “tool type” text */
+    .meta{
+      display:inline-flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 6px;
+      color: rgba(230,237,247,0.62);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+    .dot{ opacity:0.55; }
   </style>
 </head>
 
 <body>
-  <p>
-    This topic is under construction.<br>
-    <a href="../../under-construction.html">
-      Click here if you are not redirected.
-    </a>
-  </p>
+  <!-- Background layers -->
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Learning Resources">
+
+      <section class="header">
+        <div class="kicker">Sanctum Arcanum • Learning Resources</div>
+        <h1>Learning resources</h1>
+        <p class="sub">
+          Student-facing materials for practice and revision.
+        </p>
+      </section>
+
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
+          <a class="pill" href="../../simulations/index.html">Back to the Laboratory</a>
+          <a class="pill" href="../index.html">Back to the Sanctum</a>
+        </div>
+      </section>
+
+      <section class="body">
+        <div class="grid">
+
+          <!-- ESAT Superstars (live) -->
+          <a class="card" href="./esat-superstars/">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">ESAT Superstars</div>
+              <div class="badge live">Live</div>
+            </div>
+
+            <div class="cardDesc">
+              Build the numerical fluency, mathematical recognition and calculation speed needed for the ESAT. Practise without a calculator, earn medals and unlock badges as your accuracy and speed improve.
+            </div>
+
+            <div class="cardFoot"><span>Enter</span><span>→</span></div>
+          </a>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
 </body>
 </html>
