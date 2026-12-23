@@ -1,0 +1,3 @@
+# ESAT Superstars moved from Teaching to Learning resources (December 2026)
+/sanctum/teaching/esat-superstars    /sanctum/learning/esat-superstars/    301
+/sanctum/teaching/esat-superstars/*  /sanctum/learning/esat-superstars/:splat  301
