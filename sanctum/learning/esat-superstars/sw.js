@@ -1,9 +1,20 @@
-const CACHE="esat-superstars-v1-a8e86f40a891";
+const CACHE="esat-superstars-v1-a8e86f40a891-r2";
 const FILES=["./index.html", "./manifest.webmanifest", "./pwa.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 // Keep this cache isolated from other Emporium apps.
 const PREFIX='esat-superstars-v1-';
+const clean=async r=>r.redirected?new Response(await r.blob(),{status:200,headers:{'Content-Type':r.headers.get('Content-Type')||'text/html; charset=utf-8'}}):r;
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))));
+  // Cloudflare redirects index.html to the folder address. A browser refuses to open a page from a
+  // saved redirected response ("This site can't be reached"), so save a clean copy of each file instead.
+  e.waitUntil((async()=>{
+    const c=await caches.open(CACHE);
+    await Promise.all(FILES.map(async p=>{
+      const url=new URL(p,self.registration.scope),r=await fetch(new Request(url,{cache:'reload'}));
+      if(!r.ok)throw Error('Could not save '+p);
+      await c.put(url,await clean(r));
+    }));
+    await self.skipWaiting(); // replace a broken earlier version straight away
+  })());
 });
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
