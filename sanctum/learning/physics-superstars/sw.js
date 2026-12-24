@@ -1,6 +1,6 @@
 // Physics Superstars: works offline. Only this folder is touched.
 // The cache name changes whenever a file changes (written by build/build_site.py).
-const PREFIX = "physics-superstars-", CACHE = PREFIX + "dc0cb669c2d8";
+const PREFIX = "physics-superstars-", CACHE = PREFIX + "15d097d48510";
 const FILES = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./background.webp"];
 // A browser refuses to open a page from a saved redirected response, so always save a clean copy.
 const clean = async r => r.redirected ? new Response(await r.blob(), { status: 200, headers: { "Content-Type": r.headers.get("Content-Type") || "text/html; charset=utf-8" } }) : r;
