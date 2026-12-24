@@ -325,11 +325,11 @@ function drawLens(Z, dt) {
     txt(g, title, gx, y0 - 4, col, 11.5, "left", 600);
     return Y;
   };
-  plot(ga, lo, hi, v => v, "#67B7FF", w < 420 ? "Pressure" : "Pressure inside, above atmospheric");
-  const Y = plot(gb, ql, qh, flow, "#FFB347", w < 420 ? "Flow" : "Flow out of the hole");
+  plot(ga, lo, hi, v => v, "#67B7FF", gw < 330 ? "Pressure" : "Pressure inside, above atmospheric");
+  const Y = plot(gb, ql, qh, flow, "#FFB347", gw < 330 ? "Flow" : "Flow out of the hole");
   g.strokeStyle = Z.col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(gx, Y(mean)); g.lineTo(gx + gw, Y(mean)); g.stroke();
   txt(g, `average for flame: ${Math.round(mean * 100)}%`, gx + gw, gb - 4, Z.col, 11.5, "right", 700);
-  txt(g, w < 420 ? "dashed: no sound" : "dashed: with no sound", gx + gw, ga - 4, "#AAB7DF", 11, "right");
+  txt(g, gw < 330 ? "dashed: no sound" : "dashed: with no sound", gx + gw, ga - 4, "#AAB7DF", 11, "right");
   txt(g, "time (slowed down)", gx + gw, h - 3, "#8892B0", 10, "right");
 }
 
