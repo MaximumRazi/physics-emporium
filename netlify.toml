@@ -1,0 +1,6 @@
+# The live site is built by Cloudflare (December 2026).
+# Netlify is kept only for the contact form at physicsemporium.netlify.app/contact.html.
+# Exit code 0 tells Netlify to cancel every build, so merges no longer use credits.
+# To publish to Netlify again, delete the "ignore" line.
+[build]
+  ignore = "exit 0"
