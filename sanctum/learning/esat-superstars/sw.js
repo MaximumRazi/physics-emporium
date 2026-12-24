@@ -1,5 +1,5 @@
-const CACHE="esat-superstars-v1-a8e86f40a891-r2";
-const FILES=["./index.html", "./manifest.webmanifest", "./pwa.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE="esat-superstars-v1-a8e86f40a891-r3";
+const FILES=["./index.html", "./manifest.webmanifest", "./pwa.js", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./background.webp"];
 // Keep this cache isolated from other Emporium apps.
 const PREFIX='esat-superstars-v1-';
 const clean=async r=>r.redirected?new Response(await r.blob(),{status:200,headers:{'Content-Type':r.headers.get('Content-Type')||'text/html; charset=utf-8'}}):r;

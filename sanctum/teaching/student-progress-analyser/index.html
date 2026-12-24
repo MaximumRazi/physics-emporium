@@ -67,6 +67,11 @@
 </script>
   <script type="module" crossorigin src="./assets/index-c6oaeg_4.js"></script>
 <link rel="stylesheet" href="/assets/way-back.css">
+<style>
+/* The picture sits still behind the page, dimmed so that the words stay easy to read */
+html{ background:#070a12; } body{ background:transparent !important; }
+body::before{ content:"" !important; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:1; animation:none; background:linear-gradient(rgba(5,8,18,0.76), rgba(5,8,18,0.86)), url("assets/progress-analyser-bg.webp") 54% 40% / cover no-repeat; }
+</style>
 </head>
 <body>
     <div class="way-back-bar"><a class="way-back" href="../">← Teaching tools</a></div>
