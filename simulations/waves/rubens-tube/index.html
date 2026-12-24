@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Mr Hassan’s Rubens Tube</title>
+<title>Mr Hassan’s Rubens Tube Laboratory</title>
 
 <!-- ============================================================================
   Mr Hassan’s Physics Emporium: the Rubens tube (v1)
@@ -51,6 +51,7 @@
   /* 1a. Page frame */
   body{ margin:0; }
   .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar{ display:flex; gap:12px; flex-wrap:wrap; }
   .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }
   .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
   .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
@@ -132,10 +133,11 @@
     .tab{ white-space:nowrap; }
   }
 </style>
+<link rel="stylesheet" href="/assets/way-back.css">
 </head>
 <body data-room="laboratory">
 <div class="page">
-  <div class="topbar"><h1>Mr Hassan’s Rubens Tube</h1></div>
+  <div class="topbar"><a class="way-back" href="../">← Waves</a><h1>Mr Hassan’s Rubens Tube Laboratory</h1></div>
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="sim">Simulation</button>
     <button class="tab" data-tab="how">How it works</button>
