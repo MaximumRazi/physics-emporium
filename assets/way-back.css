@@ -1,0 +1,22 @@
+/* ==========================================================================
+   Mr Hassan’s Physics Emporium: the way back
+   One link, top left, on every simulation, game and tool.
+   .way-back            the link itself, beside or above the page title
+   .way-back-bar        a slim bar for the older apps that fill the whole page
+   ========================================================================== */
+a.way-back{
+  display:inline-flex; align-items:center; box-sizing:border-box; flex:none;
+  min-height:32px; padding:4px 12px; border-radius:999px;
+  border:1px solid rgba(170,183,223,0.30); background:rgba(11,18,32,0.72);
+  font:500 0.82rem/1.2 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  letter-spacing:0.01em; text-transform:none; text-shadow:none; white-space:nowrap;
+  color:#C9D4F5; text-decoration:none;
+}
+a.way-back:hover{ color:#fff; border-color:rgba(212,175,106,0.75); }
+a.way-back:focus-visible{ outline:2px solid #D4AF6A; outline-offset:2px; }
+.way-back-line{ margin:0 0 8px; line-height:1; text-align:left; }
+.way-back-bar{ box-sizing:border-box; height:44px; padding:6px 12px; display:flex; align-items:center; background:#070A12; }
+.topbar:has(> a.way-back){ justify-content:flex-start; align-items:center; }
+@media (pointer:coarse){ a.way-back{ min-height:40px; } .way-back-bar{ height:52px; } }
+@media (max-width:640px){ .topbar > a.way-back + h1{ flex-basis:100%; } }
+@media print{ a.way-back, .way-back-bar{ display:none; } }
