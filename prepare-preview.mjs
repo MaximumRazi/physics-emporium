@@ -1,0 +1,34 @@
+// Cloudflare asset preparation. Run from the repository root with node prepare-preview.mjs.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync, statSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+const output = 'preview-dist';
+mkdirSync(output); // Refuse to mix in any previous build.
+let files = 0;
+function include(path) {
+  if (statSync(path).size > 25 * 1024 * 1024) throw Error('Oversized file: ' + path);
+  const target = join(output, path);
+  mkdirSync(dirname(target), {recursive:true});
+  if (path === 'contact.html') {
+    const source = readFileSync(path,'utf8');
+    const preview = source.replace(/<form\b[^>]*data-netlify="true"[^>]*>[\s\S]*?<\/form>/i,
+      '<p style="padding:20px"><a href="https://physicsemporium.netlify.app/contact.html">Continue to the contact form</a>. Messages are handled through our existing contact service while we migrate.</p>');
+    if (preview === source || /<form\b/i.test(preview)) throw Error('Review contact form before publishing');
+    writeFileSync(target, preview);
+  } else copyFileSync(path,target);
+  files++;
+}
+function walk(dir) {
+  for (const entry of readdirSync(dir,{withFileTypes:true})) {
+    if (entry.name.startsWith('.') || entry.name === '_checks') continue;
+    const path = join(dir,entry.name);
+    if (entry.isDirectory()) walk(path);
+    else if (entry.isFile() && /\.(html|css|js|webmanifest|ico|svg|png|jpe?g|webp|gif|woff2?|mp4|pdf|csv|txt|md)$/i.test(path)) include(path);
+  }
+}
+for (const dir of ['assets','sanctum','simulations']) walk(dir);
+for (const file of ['index.html','about.html','archive.html','contact.html','laboratory.html','thanks.html','under-construction.html','_redirects']) include(file);
+for (const file of ['index.html','sw.js','manifest.webmanifest']) {
+  if (!existsSync(join(output,'sanctum/learning/esat-superstars',file))) throw Error('Missing ' + file);
+}
+writeFileSync(join(output,'_headers'),'https://physics-emporium-preview.physics-emporium-arena.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n');
+console.log('Cloudflare build:',files,'site files plus _headers');
