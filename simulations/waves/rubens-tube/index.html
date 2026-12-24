@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Rubens Tube</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: the Rubens tube (v1)
+
+  WHAT IT SHOWS
+    A gas-filled tube, closed at both ends, with a line of small holes along the
+    top and a flame on each. A loudspeaker drives a stationary sound wave in the
+    gas. Pure tones: two magnified cutaways show the inside of the tube at a
+    pressure antinode and at a pressure node. Music: the reader's own file (or a
+    built-in tune) drives the flames, with a real equaliser underneath.
+
+  PHYSICS MODEL
+    Stationary wave:   p(x) = P ε cos(k̃(L − x)) / sin(k̃L),  k̃ = 2πf/c − iε/L.
+                       Resonances at f_n = n c / 2L; pressure antinodes at the ends.
+    Hole:              steady Bernoulli flow, q ∝ √Δp outwards, −√|Δp| inwards,
+                       where Δp = gas pressure + sound pressure.
+    Fuel for flame:    mean(outflow) − β mean(inflow), β = 0.6: part of the air that
+                       is gulped in goes straight back out, the rest mixes with the gas.
+                       β is a CHOSEN value. It sets where the pattern reverses; the
+                       reversal itself is observed (Ficken & Stephenson 1979) but has
+                       not been fully explained (Gardner, Gee & Dix 2009).
+    Flame height:      Roper's formula for a round laminar jet flame, h ∝ fuel flow.
+    Music:             the audio samples are sent through the tube directly, as waves
+                       travelling to and fro (a delay line of 2L/c with losses), and the
+                       same hole law is averaged at every hole. No equaliser trick.
+
+  LEFT OUT
+    The holes raise the lowest resonances of a real tube (Gardner, Gee & Dix 2009);
+    inertia of the gas in the holes; gas pressure falling along the tube.
+
+  SPEC LINK   AQA 7408 section 3.3.1.3 (stationary waves). The hole flow is beyond it.
+
+  FILE LAYOUT
+    1. Styles  2. Page  3. Constants  4. State  5. Physics  6. Flames (WebGL)
+    7. Tube drawing  8. Inside views  9. Music  10. Equaliser  11. Readout
+    12. Controls  13. Explainer tabs  14. Loop
+============================================================================ -->
+<script>
+  window.MathJax = { tex:{ inlineMath:[['\\(','\\)']] },
+    options:{ skipHtmlTags:['script','noscript','style','textarea','pre','code'] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<style>
+  /* 1a. Page frame */
+  body{ margin:0; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; }
+  .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }
+  .tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px; }
+  .tab{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 12px; border-radius:999px;
+        border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted); cursor:pointer; }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,0.12); }
+  button:focus-visible, input:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  [hidden]{ display:none !important; }
+
+  /* 1b. Stage: flames above, inside views (or equaliser) below */
+  .stage{ height:max(440px, calc(100vh - 232px)); display:grid; grid-template-rows:minmax(0,56fr) minmax(0,44fr); gap:8px; }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; overflow:hidden; min-width:0; min-height:0; }
+  .panel canvas{ position:absolute; inset:0; display:block; width:100%; height:100%; }
+  #tube{ touch-action:pan-y; }
+  .inside{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; min-height:0; }
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-family:var(--font-ui); font-size:0.85rem;
+            color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; text-shadow:0 0 6px #000; }
+  .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
+  .readout .val{ color:var(--ink); } .readout .good{ color:var(--accent2); } .readout .warn{ color:var(--warn); }
+
+  /* 1c. Controls */
+  .controls{ margin-top:10px; display:grid; gap:10px; }
+  .switchRow{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  .seg{ display:inline-flex; border:1px solid rgba(212,175,106,0.6); border-radius:999px; overflow:hidden; }
+  .seg button{ font-family:var(--font-ui); font-size:0.85rem; border:0; background:transparent; color:var(--muted); padding:7px 16px; cursor:pointer; }
+  .seg button.on{ background:rgba(212,175,106,0.22); color:#fff; }
+  .act{ font-family:var(--font-ui); font-size:0.85rem; padding:6px 14px; border-radius:999px; cursor:pointer;
+        border:1px solid var(--border); background:rgba(255,255,255,0.04); color:var(--ink); }
+  .act.on{ background:rgba(124,255,178,0.16); border-color:rgba(124,255,178,0.45); }
+  .act.main{ border-color:rgba(212,175,106,0.6); font-weight:600; }
+  .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 16px; }
+  .slider label{ display:flex; justify-content:space-between; gap:8px; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  .slider output{ font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap; }
+  .slider input{ width:100%; }
+  .slider.off{ opacity:0.4; }
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .presets span{ font-family:var(--font-ui); font-size:0.8rem; color:var(--faint); margin-right:4px; }
+  .chip{ font-family:var(--font-ui); font-size:0.8rem; padding:5px 10px; border-radius:999px;
+         border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--ink); cursor:pointer; }
+  .chip:hover{ border-color:var(--border2); }
+  .track{ color:var(--ink); max-width:40ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:6px 12px; background:rgba(255,255,255,0.02); }
+  details.drawer summary{ cursor:pointer; font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); }
+  .info{ font-size:0.92rem; line-height:1.6; }
+  .info table{ border-collapse:collapse; } .info td{ padding:3px 14px 3px 0; vertical-align:top; }
+
+  /* 1d. Explainer tabs (content loaded from content/*.html) */
+  .tabPanel{ display:none; }
+  .tabPanel.active{ display:block; }
+  .content{ max-width:900px; line-height:1.7; }
+  .content .callout{ border-left:3px solid var(--accent); padding:6px 12px; background:rgba(103,183,255,0.06); border-radius:6px; }
+  .content h2{ color:var(--brass); margin-top:0.2em; }
+  .content h3{ color:var(--ink); margin-top:1.6em; }
+  .content figure{ margin:14px 0; padding:10px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ width:100%; height:auto; display:block; max-width:640px; margin:0 auto; }
+  .content figcaption{ font-family:var(--font-ui); font-size:0.85rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,0.06); border-radius:6px; margin:14px 0; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,0.45); padding:10px 16px; background:rgba(212,175,106,0.06); border-radius:var(--radius-m); margin:18px 0; }
+  .content .further > b:first-child{ color:var(--brass); font-family:var(--font-ui); letter-spacing:0.02em; }
+  .content details.ans{ margin:6px 0 18px; }
+  .content details.ans summary{ cursor:pointer; color:var(--accent); font-family:var(--font-ui); font-size:0.9rem; }
+  .content .q{ margin-top:1.4em; }
+  .content .marks{ color:var(--faint); font-family:var(--font-ui); font-size:0.85rem; }
+  .content ol li, .content ul li{ margin:4px 0; }
+  .content table{ border-collapse:collapse; margin:10px 0; font-size:0.92rem; }
+  .content th, .content td{ border:1px solid var(--border); padding:7px 10px; vertical-align:top; text-align:left; }
+  .content th{ color:var(--brass); font-family:var(--font-ui); font-weight:600; }
+
+
+  @media (max-width:760px){
+    .stage{ height:auto; grid-template-rows:auto auto; }
+    .stage > .panel{ height:310px; }
+    .inside{ grid-template-columns:minmax(0,1fr); }
+    .inside .panel{ height:205px; }
+    #eqPanel{ height:230px; }
+    .readout{ font-size:0.7rem; }
+    .sliders{ grid-template-columns:minmax(0,1fr); gap:6px; }
+    .tabs{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tab{ white-space:nowrap; }
+  }
+</style>
+</head>
+<body data-room="laboratory">
+<div class="page">
+  <div class="topbar"><h1>Mr Hassan’s Rubens Tube</h1></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="how">How it works</button>
+    <button class="tab" data-tab="music">Playing music</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel" id="flamePanel">
+        <canvas id="flames"></canvas>
+        <canvas id="tube" role="img" aria-label="A Rubens tube: a line of flames above a gas-filled tube with a loudspeaker at the left end"></canvas>
+        <div class="readout" id="readout"></div>
+      </div>
+      <div class="inside" id="insideRow">
+        <div class="panel"><canvas id="lensA" role="img" aria-label="Inside the tube at the first lens"></canvas></div>
+        <div class="panel"><canvas id="lensB" role="img" aria-label="Inside the tube at the second lens"></canvas></div>
+      </div>
+      <div class="panel" id="eqPanel" hidden><canvas id="eq" role="img" aria-label="Strength of each harmonic of the tube"></canvas></div>
+    </div>
+
+    <div class="controls">
+      <div class="switchRow">
+        <div class="seg" id="mode"><button data-mode="tone" class="on">Pure tone</button><button data-mode="music">Your music</button></div>
+        <span id="toneRow" class="switchRow">
+          <button class="act" id="btnSound">Sound off</button>
+          <button class="act" id="btnSweep">Sweep the frequency</button>
+        </span>
+        <span id="musicRow" class="switchRow" hidden>
+          <button class="act main" id="btnFile">Choose a music file</button>
+          <button class="act" id="btnDemo">Play the built-in tune</button>
+          <button class="act" id="btnPlay" hidden>Pause</button>
+          <span class="track" id="trackName">Your file stays on this device.</span>
+          <input type="file" id="file" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.ogg,.flac" hidden>
+        </span>
+        <button class="act on" id="btnInside">See inside the tube</button>
+      </div>
+      <div class="sliders">
+        <div class="slider" id="fWrap"><label for="f">Frequency f <output id="oF"></output></label><input type="range" id="f" min="60" max="1600" step="1"></div>
+        <div class="slider"><label for="db">Loudness inside the tube <output id="oDb"></output></label><input type="range" id="db" min="105" max="148" step="0.5"></div>
+        <div class="slider"><label for="ps">Gas pressure above atmospheric <output id="oPs"></output></label><input type="range" id="ps" min="8" max="100" step="1"></div>
+      </div>
+      <div class="presets" id="presets"><span>Try:</span></div>
+      <details class="drawer">
+        <summary>Equations and model</summary>
+        <div class="info">
+          <table>
+            <tr><td>Resonances (closed at both ends)</td><td>\( f_n = \dfrac{nc}{2L} \)</td></tr>
+            <tr><td>Spacing of neighbouring pressure nodes</td><td>\( \dfrac{\lambda}{2} \)</td></tr>
+            <tr><td>Flow through a hole</td><td>\( q \propto \sqrt{\Delta p} \)</td></tr>
+          </table>
+          <p><b>The tube.</b> 1.50 m long, filled with methane (speed of sound 450 m s<sup>−1</sup>), with 64 holes of diameter 1.0 mm. Flame heights are calculated, then drawn about 2.5 times too tall compared with the length of the tube (about 4 times for music), so that you can see them.</p>
+          <p><b>Slowed down.</b> The gas inside is shown in extreme slow motion, with its movement exaggerated. The flames are not: each one shows the average flow, which is what your eye sees.</p>
+          <p><b>What is chosen, not calculated.</b> When air is gulped in through a hole, the model sends 60% of it straight back out and mixes the rest with the gas. That number decides exactly where the pattern reverses. The reversal is seen in real tubes, but the published papers say it hasn’t been fully explained.</p>
+          <p><b>Left out.</b> The holes themselves raise the lowest resonant frequencies of a real tube, so your own tube’s first harmonic will not sit exactly at <i>c</i>/2<i>L</i>.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="tabPanel" id="tab-how"></section>
+  <section class="tabPanel" id="tab-music"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+<script src="rubens.js?v=1"></script>
+</body>
+</html>
