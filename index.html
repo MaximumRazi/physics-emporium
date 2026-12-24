@@ -100,6 +100,7 @@
       position:relative;
       width:min(1400px, 100vw);
       height:min(760px, 100vh);
+      height:min(760px, 100dvh);   /* allows for a phone's address bar */
 
       border-radius: 22px;
       overflow:hidden;
@@ -195,7 +196,7 @@
     .orbHint{
       position:absolute;
       left: var(--orb-x);
-      top: calc(var(--orb-y) + 90px);
+      top: calc(var(--orb-y) + var(--orb-size) / 2 + 20px);
       transform: translate(-50%,0);
 
       padding: 9px 12px;
@@ -261,6 +262,7 @@
       gap: 14px;
 
       opacity: 0;
+      visibility: hidden;
       pointer-events:none;
 
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -269,6 +271,7 @@
 
     .collapsed .choiceRow{
       opacity:1;
+      visibility: visible;
       pointer-events:auto;
       transform: translate(-50%,-50%) scale(1.0);
     }
@@ -389,8 +392,38 @@
         grid-template-columns: 1fr;
         top: 60%;
       }
-      .orbHint{ display:none; }
     }
+
+    /* Phones, tablets and touch screens: nothing can hover, so the way in is always on show.
+       A tap anywhere on the picture works too (see the script). */
+    @media (max-width: 900px), (hover: none){
+      .hero img{ object-position: 77% 50%; }        /* the wizard and his orb, not half of the sign */
+      .hero:not(.collapsed) .orbHotspot{
+        opacity:1;
+        border:2px solid rgba(103,232,249,0.85);
+        animation: orbPulse 2s ease-out infinite;
+      }
+      .orbHint{ opacity:0.98; font-size:15px; padding:12px 18px; background:rgba(0,0,0,0.72); color:#fff; }
+      .collapsed .orbHint, .collapsed .orbHotspot{ display:none; }
+      .choice{ min-height:140px; background:rgba(10,16,32,0.74); }
+      .plaque{ background:rgba(4,8,20,0.70); }
+      .collapsed .plaque p{ display:none; }
+    }
+    @keyframes orbPulse{
+      from{ box-shadow:0 0 0 0 rgba(34,211,238,0.55); }
+      to  { box-shadow:0 0 0 26px rgba(34,211,238,0); }
+    }
+    /* A phone on its side: two compact cards next to each other */
+    @media (max-height: 500px){
+      .choiceRow{ grid-template-columns:1fr 1fr; top:56%; }
+      .choice{ min-height:0; padding:12px 14px; }
+      .choice p{ font-size:12.5px; }
+      .plaque{ max-width:44vw; }
+      .collapsed .plaque{ display:none; }
+      .orbHint{ left:calc(var(--orb-x) + var(--orb-size) / 2 + 14px); top:var(--orb-y); transform:translate(0,-50%); }
+    }
+    @media (prefers-reduced-motion: reduce){ .orbHotspot, .energy-field{ animation:none !important; } }
+    .orbHotspot:focus-visible, .choice:focus-visible{ outline:3px solid #67e8f9; outline-offset:3px; opacity:1; }
 
     /* ==========================================================
        9) FOOTER (ABOUT / KO-FI) - ALWAYS VISIBLE
@@ -449,17 +482,17 @@
         <p>Choose a lens. Either <b>laboratory precision</b> or <b>grimoire-style guidance</b>.</p>
       </div>
 
-      <div class="orbHotspot" id="orb" aria-label="Choose a path" title="Click the orb"></div>
+      <div class="orbHotspot" id="orb" role="button" tabindex="0" aria-label="Enter: choose a path" title="Click the orb"></div>
 
       <div class="orbHint">
         <span class="sparkDot"></span>
-        Click the orb to collapse the superposition
+        <span id="orbHintText">Click the orb to collapse the superposition</span>
       </div>
 
       <div class="veil"></div>
 
       <div class="choiceRow" role="navigation" aria-label="Choose destination">
-        <div class="choice physics" id="goPhysics">
+        <div class="choice physics" id="goPhysics" role="link" tabindex="0">
           <div class="energy-field"></div>
           <div class="glyphRow">
             <div class="glyph">⚗️</div>
@@ -469,7 +502,7 @@
           <p>Phenomena made visible. Controls, fields, waves, particles - run the experiments.</p>
         </div>
 
-        <div class="choice magic" id="goMagic">
+        <div class="choice magic" id="goMagic" role="link" tabindex="0">
           <div class="energy-field"></div>
           <div class="glyphRow">
             <div class="glyph">📜</div>
@@ -515,7 +548,34 @@
   function collapse(){ hero.classList.add("collapsed"); }
   function uncollapse(){ hero.classList.remove("collapsed"); }
 
-  orb.addEventListener("click", collapse);
+  orb.addEventListener("click", (e) => { e.stopPropagation(); hero.classList.toggle("collapsed"); });
+
+  // Touch screens: change the hint, and let a tap anywhere on the picture open the choices.
+  const touchLayout = matchMedia("(max-width: 900px), (hover: none)");
+  const setHint = () => {
+    document.getElementById("orbHintText").textContent =
+      touchLayout.matches ? "Tap the orb to enter" : "Click the orb to collapse the superposition";
+  };
+
+  // Keep the hotspot on the drawn orb, however the picture is cropped.
+  const picture = hero.querySelector("img");
+  const ORB = { x: 948 / 1536, y: 583 / 1024, size: 0.215 };   // measured on wizard-banner.png
+  function placeOrb(){
+    const w = hero.clientWidth, h = hero.clientHeight, scale = Math.max(w / 1536, h / 1024);
+    const iw = 1536 * scale, ih = 1024 * scale;
+    const pos = getComputedStyle(picture).objectPosition.split(" ").map(v => parseFloat(v) / 100);
+    hero.style.setProperty("--orb-x", (w - iw) * pos[0] + ORB.x * iw + "px");
+    hero.style.setProperty("--orb-y", (h - ih) * pos[1] + ORB.y * ih + "px");
+    hero.style.setProperty("--orb-size", Math.max(96, ORB.size * ih) + "px");
+    setHint();
+  }
+  placeOrb();
+  addEventListener("resize", placeOrb);
+
+  // Keyboard: Enter or Space works on the orb and on both cards.
+  for (const el of [orb, goPhysics, goMagic]) el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
+  });
 
   function discharge(card){
     card.animate(
@@ -539,7 +599,10 @@
   });
 
   hero.addEventListener("click", (e) => {
-    if(!hero.classList.contains("collapsed")) return;
+    if(!hero.classList.contains("collapsed")){
+      if(touchLayout.matches) collapse();
+      return;
+    }
 
     const clickedChoice = e.target.closest(".choice");
     const clickedOrb = e.target === orb;
