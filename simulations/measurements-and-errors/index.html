@@ -57,7 +57,7 @@
       pointer-events:none;
       background:
         linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.65)),
-        url("assets/measurements-and-errors-bg.png"); /* ← CHANGE FILENAME HERE IF NEEDED */
+        url("assets/measurements-and-errors-bg.webp"); /* ← CHANGE FILENAME HERE IF NEEDED */
       background-size: cover;
       background-position: center;
       filter: saturate(1.05) contrast(1.05);
@@ -273,6 +273,7 @@
       line-height:1.45;
     }
   </style>
+<link rel="stylesheet" href="/assets/hub.css">
 </head>
 
 <body>
@@ -284,7 +285,7 @@
     <main class="panel">
 
       <section class="header">
-        <div class="kicker">Laboratory • Measurements & Errors</div>
+        <div class="kicker">Simulation Deck • Measurements & Errors</div>
         <h1>Measurements & errors</h1>
         <p class="sub">
           This topic quietly determines grades.
@@ -294,9 +295,9 @@
 
       <section class="toolbar">
         <div class="pills">
-          <a class="pill" href="../index.html">Back to simulations</a>
-          <a class="pill" href="../../laboratory.html">Laboratory hub</a>
-          <a class="pill" href="../../index.html">Emporium</a>
+          <a class="pill" href="../index.html">Back to Simulation Deck</a>
+          <a class="pill" href="../../laboratory.html">Back to the Laboratory</a>
+          <a class="pill" href="../../index.html">Return to the Emporium</a>
         </div>
 
         <div class="searchWrap">
@@ -317,6 +318,7 @@
             <div class="cardDesc">
               Understand the logic of the vernier scale, not just the algorithm.
             </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
           </a>
 
           <a class="card" href="micrometer/index.html"
@@ -328,17 +330,19 @@
             <div class="cardDesc">
               Clean readings, sensible uncertainty, and examiner-safe language.
             </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
           </a>
 
           <a class="card" href="../../under-construction.html"
              data-title="uncertainty" data-tags="uncertainty percentage combine">
             <div class="cardTop">
               <div class="cardTitle">Uncertainties toolkit</div>
-              <div class="badge build">Under construction</div>
+              <div class="badge soon">Coming soon</div>
             </div>
             <div class="cardDesc">
               Absolute, percentage, and combined uncertainty - built properly.
             </div>
+            <div class="cardFoot"><span>Under construction</span><span>→</span></div>
           </a>
 
         </div>

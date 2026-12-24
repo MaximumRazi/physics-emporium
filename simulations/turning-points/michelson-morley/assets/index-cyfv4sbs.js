@@ -56,7 +56,7 @@ Error generating stack: `+e.message+`
     
     Sound waves need air; water waves need water. It was assumed light waves needed a medium called the **ether** (or aether) to permeate all space.
     
-    If Earth orbits the sun, it must be moving through this ether, creating an "ether wind."`,hinterland:"Think of riding a bike. Even on a calm day, you feel wind in your face because you are moving through the air. Physicists expected to measure this 'wind' for light.",imageUrl:"./assets/michelson-colour.png",imageCaption:"Albert A. Michelson (pictured) and Edward Morley collaborated in 1887 to detect the ether wind."},[it.SETUP]:{title:"The Interferometer",body:`Michelson designed an interferometer to detect tiny differences in the speed of light.
+    If Earth orbits the sun, it must be moving through this ether, creating an "ether wind."`,hinterland:"Think of riding a bike. Even on a calm day, you feel wind in your face because you are moving through the air. Physicists expected to measure this 'wind' for light.",imageUrl:"./assets/michelson-colour.webp",imageCaption:"Albert A. Michelson (pictured) and Edward Morley collaborated in 1887 to detect the ether wind."},[it.SETUP]:{title:"The Interferometer",body:`Michelson designed an interferometer to detect tiny differences in the speed of light.
     
     How it works:
     1. A light source emits a beam.
@@ -64,7 +64,7 @@ Error generating stack: `+e.message+`
     3. Mirrors reflect the beams back to the center.
     4. The beams recombine and travel to a telescope/detector.
     
-    If the beams arrive out of step (phase difference), they create interference fringes (light and dark bands).`,hinterland:"The device was so sensitive that passing horse carriages blocks away caused vibrations that ruined the readings. Michelson floated the apparatus on a pool of mercury to dampen vibrations.",imageUrl:"./assets/mm-apparatus-colour.png",imageCaption:"A colourised reconstruction of the Michelson interferometer."},[it.PREDICTION]:{title:"What Did They Expect?",body:`Using Newtonian physics:
+    If the beams arrive out of step (phase difference), they create interference fringes (light and dark bands).`,hinterland:"The device was so sensitive that passing horse carriages blocks away caused vibrations that ruined the readings. Michelson floated the apparatus on a pool of mercury to dampen vibrations.",imageUrl:"./assets/mm-apparatus-colour.webp",imageCaption:"A colourised reconstruction of the Michelson interferometer."},[it.PREDICTION]:{title:"What Did They Expect?",body:`Using Newtonian physics:
     
     - **Path A (Parallel to Ether Wind):** Light travels against the wind then with it. Time taken: t₁ = L/(c-v) + L/(c+v) = 2Lc/(c²-v²).
     - **Path B (Perpendicular to Ether Wind):** Light must aim 'upstream' to cross straight. Time taken: t₂ = 2L / √(c²-v²).
