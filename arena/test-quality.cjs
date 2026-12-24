@@ -1,0 +1,58 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+let source=fs.readFileSync('arena-beta-worker.mjs','utf8').replace(/^import[^\n]+\n/gm,'').replace('export default','const handler=').replace('export class','class');
+const roomLimit=process.argv.includes('--stress')?30:8;
+// Larger rooms are tested only through a modified in-memory Worker, never a public setting.
+if(roomLimit===30)source=source.replace('const PUBLIC_ROOM_LIMIT=8','const PUBLIC_ROOM_LIMIT=30');
+const packed=JSON.parse(fs.readFileSync('arena-bank.mjs','utf8').trim().slice(15,-1));
+const {ArenaRoom,handler,isCorrect,getBank}=new Function('const packed='+JSON.stringify(packed)+';class DurableObject{constructor(ctx){this.ctx=ctx}};class WebSocketRequestResponsePair{};'+source+';return {ArenaRoom,handler,isCorrect,getBank}')();
+let row;
+const room=new ArenaRoom({storage:{sql:{exec(sql,...args){if(sql.startsWith('INSERT'))row=args[0];if(sql.startsWith('DELETE'))row=null;return {toArray:()=>sql.startsWith('SELECT')&&row?[{data:row}]:[]}}},setAlarm:async()=>{}},setWebSocketAutoResponse(){},getWebSockets:()=>[]},{});
+const tokens=Array.from({length:roomLimit},(_,i)=>i.toString(16).padStart(32,'0'));
+const seq=tokens.map(()=>0);
+const action=(i,type,extra={})=>room.action({token:tokens[i],type,...(type==='join'||type==='state'?{}:{seq:++seq[i]}),...extra});
+(async()=>{
+ const bank=await getBank();
+ assert(bank.every(q=>q.method.split('Related skill')[0].trim().length>0));
+ assert(!bank.some(q=>/workbook|related skill|book\s+\d|see question/i.test(q.method.split('Related skill')[0])));
+ assert(isCorrect('3',{answer:'3',format:'int'}));
+ assert(!isCorrect('3.0',{answer:'3',format:'int'}));
+ assert(isCorrect('3/8',{answer:'3/8',format:'frac'}));
+ assert(!isCorrect('6/16',{answer:'3/8',format:'frac'}));
+ assert(isCorrect('2sqrt(2)',{answer:'2sqrt(2)',format:'surd'}));
+ assert(!isCorrect('sqrt(8)',{answer:'2sqrt(2)',format:'surd'}));
+ assert(isCorrect('2e3',{answer:'2e3',format:'std'}));
+ assert(!isCorrect('20e2',{answer:'2e3',format:'std'}));
+ assert(await room.init({deck:'Mixed',tier:3,len:5}));
+ await Promise.all(tokens.map((_,i)=>action(i,'join',{mult:[1,1.25,1.5,2][i%4]})));
+ assert.equal(room.load().players.length,roomLimit);
+ assert.equal(new Set(room.load().players.map(p=>p.alias)).size,roomLimit);
+ assert.equal((await room.action({token:'f'.repeat(32),type:'join',mult:1})).type,'error');
+ assert.equal((await action(0,'join',{mult:1})).number,1);
+ const before=await action(0,'state');
+ await action(0,'start');
+ const q=room.load().questions;
+ for(let index=0;index<5;index++){
+  const views=await Promise.all(tokens.map((_,i)=>action(i,'show',{index})));
+  assert(views.every(v=>v.question===q[index].q));
+  await Promise.all(tokens.map((_,i)=>action(i,'answer',{index,answer:q[index].answer})));
+ }
+ const after=await action(0,'state');
+ assert.equal(after.phase,'finished');
+ assert.equal(after.score,600);
+ assert.equal(after.rank,1);
+ assert.equal(after.table.length,roomLimit);
+ assert(after.revision>before.revision);
+ assert(after.table.every(p=>p.score===600&&p.rank===1));
+ assert(!JSON.stringify(after).includes(tokens[1]));
+ assert(!JSON.stringify(after.table).includes('mult'));
+ const duplicate=await room.action({token:tokens[0],type:'answer',seq:seq[0],index:4,answer:q[4].answer});
+ assert.equal(duplicate.score,600);assert.equal(duplicate.revision,after.revision);
+ const url='https://local.test/create';
+ const request=(body)=>new Request(url,{method:'POST',headers:{Origin:'https://local.test'},body});
+ const env={ROOMS:{getByName(){throw Error('Invalid input must not create a room')}}};
+ assert.equal((await handler.fetch(request(JSON.stringify({deck:'unknown',len:10,tier:1})),env)).status,400);
+ assert.equal((await handler.fetch(request('x'.repeat(1025)),env)).status,413);
+ assert.equal((await handler.fetch(request('{oops'),env)).status,400);
+ assert.equal((await handler.fetch(new Request('https://local.test/health'),env)).status,200);
+ console.log('PASS: '+roomLimit+'-player simultaneous mock actions, all ties, same questions, revision/duplicate safety, privacy, invalid and oversized creation requests.');
+})().catch(e=>{console.error(e);process.exitCode=1});

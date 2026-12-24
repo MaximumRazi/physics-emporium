@@ -1,0 +1,35 @@
+#prestige{background:linear-gradient(135deg,#1c2634,#111823);border:1px solid #79633b}
+#prestige .prestige-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#prestigeTitle{font:700 23px/1.2 Georgia,serif;color:#f4d99b;margin:0}
+#prestigeXP{color:#e5cd96;font-size:14px;font-weight:700}
+#prestigeMeter{width:100%;height:9px;accent-color:#d9ac58}
+#prestigeNext{margin:4px 0 10px}
+#prestige details{border-top:1px solid #a1855144;padding-top:10px}
+#prestige details summary{cursor:pointer;color:#e7c785}
+#prestigeGallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px;margin:12px 0}
+.prestige-rank{display:flex;align-items:center;gap:8px;padding:7px;border-radius:8px}
+.prestige-rank.current{background:#d9b36818;outline:1px solid #ba955f}
+.prestige-rank b{font-size:13px;display:block}.prestige-rank small{display:block;color:#a8b6c7;font-size:11px}
+.prestige-emblem{display:inline-grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#26384f,#10151f);color:#f5e5ba;font:25px Georgia,serif}
+.prestige-rank .prestige-emblem{width:32px;height:32px;font-size:18px}
+.frame-iron{border:2px solid #84909f}
+.frame-copper{border:2px solid #d78c58;box-shadow:0 0 0 2px #643b29}
+.frame-silver{border:2px solid #d6e3ed;box-shadow:0 0 0 2px #758397,0 0 8px #a1c7e064}
+.frame-jade{border:2px solid #9bf3bc;box-shadow:0 0 0 2px #346e58,0 0 8px #6de9a375}
+.frame-amethyst{border:2px solid #e0b5ff;box-shadow:0 0 0 3px #7943a4,0 0 11px #be83ff9c}
+.frame-brass{border:2px solid #ffe4a0;box-shadow:0 0 0 3px #876129,0 0 0 4px #d9ae50,0 0 12px #ffcf7180}
+.frame-sapphire{border:2px solid #b5e3ff;box-shadow:0 0 0 3px #3268a4,0 0 0 4px #7dceff,0 0 14px #36aaffb0}
+.frame-ruby{border:2px solid #ffd1a2;box-shadow:0 0 0 3px #a33850,0 0 0 4px #ff8d91,0 0 15px #ff4869a0}
+.frame-astral{border:2px solid #ffde97;box-shadow:0 0 0 3px #7340a4,0 0 0 5px #bd91ed,0 0 16px #b05df5b5}
+.frame-celestial{border:2px solid #fff3b0;box-shadow:0 0 0 3px #a77a29,0 0 0 5px #ffeba1,0 0 19px #f9d569d0,0 0 25px #a27aff99}
+#identity .coin[class*="frame-"]{border-width:2px}
+#identity .coin[class*="frame-"]:not(.frame-iron){outline:none}
+#xpReceipt{color:#f4d99b;font-weight:700;margin:8px 0}
+body.inBattle #prestige{display:none}
+
+/* Reserve the whole award receipt so the rematch button never moves while typing. */
+#won{position:relative;cursor:auto;overflow-wrap:anywhere}
+#won[hidden]{display:none!important}
+#wonReserve{visibility:hidden}
+#wonText{position:absolute;inset:0;overflow-wrap:anywhere}
+.awards-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

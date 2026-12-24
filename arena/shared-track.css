@@ -1,0 +1,64 @@
+/* A shared score axis saves vertical room; nearby tokens form a visible pack. */
+#duo:not(:empty){display:block;margin-top:5px}
+.sharedRace{padding:7px 24px 5px;border:1px solid #48566c;border-radius:8px;background:#101a28}
+.course{position:relative;height:52px;background:repeating-linear-gradient(90deg,#53657c70 0 1px,transparent 1px 25%);border-top:1px solid #6d7b8a;border-bottom:1px solid #53657c}
+.course:before{content:'';position:absolute;top:50%;left:0;right:0;border-top:2px dashed #b8b7aa70}
+.finishFlag{position:absolute;right:-9px;height:100%;width:12px;background:repeating-conic-gradient(#f3eddb 0 25%,#172131 0 50%) 0 0/8px 8px}
+/* All tokens occupy one numerical axis. Vertical offsets prevent overlap, not separate tracks. */
+.course{height:calc(var(--rows,6)*28px + 4px);background:repeating-linear-gradient(90deg,#53657c70 0 1px,transparent 1px 25%)}
+.course:before{display:none}
+.racer{position:absolute;transform:translate(-50%,-50%);z-index:2;transition:left .45s ease,top .3s ease;display:flex;align-items:center}
+.racer.mine{z-index:4}
+#duo .racer .coin{width:24px;height:24px;min-width:24px;font-size:14px}
+#duo .racer.mine .coin{outline:2px solid #fff;outline-offset:1px}
+.gapLabel{position:absolute;left:calc(100% + 7px);white-space:nowrap;color:#e6dfca;font:700 10px/1 system-ui;font-variant-numeric:tabular-nums;background:#101a28d9;padding:2px;border-radius:3px}
+.racer.gapLeft .gapLabel{left:auto;right:calc(100% + 7px)}
+.leadProgress{height:4px;background:#303b4c;border-radius:5px;margin-top:4px;overflow:hidden}
+.leadProgress span{display:block;height:100%;background:#d5b477;transition:width .45s}
+#leadCaption{justify-content:center;margin-top:2px}
+.trackLegend{display:flex;justify-content:space-between;align-items:center;color:#aebacf;font-size:10px;margin:3px 0 0;gap:4px}
+#raceCaption{margin:0;font-size:10px;text-align:center}
+#pin{overflow:visible;max-height:none}
+body.inBattle #scores{padding:8px 12px;margin:8px 0}
+body.inBattle #scores h2{font:700 14px system-ui;margin:0}
+#standingsToggle{width:100%;text-align:left;min-height:40px;background:none;color:var(--brass);border:0;padding:2px 0;font-size:14px}
+body.inBattle #scores:not(.expanded) #table{display:none}
+body:not(.inBattle) #standingsToggle{display:none}
+body.inBattle #tableTitle{display:none}
+#keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}
+#keys button{min-width:0;min-height:44px;padding:3px 0;font-size:19px;font-weight:750;border-radius:7px;touch-action:manipulation}
+#keys .minor{font-size:13px}
+#keys #submit{grid-column:span 2;background:#d5b477;color:#14171e;font-size:15px}
+#answer{font:700 22px/1.1 ui-monospace,monospace;min-height:42px;padding:6px 11px;caret-color:#e7ce9a}
+body.inBattle #game>.row{display:none}
+body.inBattle header{display:none}
+body.inBattle #game{margin:6px 0;padding:12px}
+body.inBattle main{padding:6px 10px}
+body.inBattle #society{margin:0 0 6px;padding:7px 9px}
+body.inBattle #society .tag,body.inBattle #society .tiny{display:none}
+body.inBattle #society label{font-size:11px}
+body.inBattle #society select,body.inBattle #society button{min-height:32px;font-size:12px;padding:3px 8px}
+body.inBattle #game .question{font-size:clamp(18px,4.8vw,25px);line-height:1.28}
+body.inBattle #answerForm label{font-size:12px;margin:2px 0}
+body.inBattle #game #skip{min-height:36px;font-size:13px;padding:3px 8px}
+@media(prefers-reduced-motion:reduce){.racer,.leadProgress span{transition:none}}
+
+#keys #ready{grid-column:span 2;min-width:0;align-self:stretch}
+#keys #showQuestion{width:100%;height:100%;background:#d5b477;color:#14171e;font-size:13px;line-height:1.1;white-space:normal;padding:3px}
+#play.reviewing #answer,#play.reviewing [data-key],#play.reviewing #skip{opacity:.35}
+#play .question{min-height:3.85em}
+#play #instruction{min-height:2.6em}
+#play #timer{min-height:1.3em;font-variant-numeric:tabular-nums}
+@media(min-width:650px){#play .question{min-height:2.6em}#play #instruction{min-height:1.4em}}
+
+/* Keep the question and main action within the viewport without sticky overlap. */
+body.inBattle{overflow-anchor:none}
+body.inBattle #pin{position:relative;top:auto;max-height:none;overflow:visible}
+body.inBattle #society{display:none}
+#keys{position:relative}
+#play.reviewing [data-key]{visibility:hidden}
+#play.reviewing #keys #feedback{position:absolute;inset:0 0 auto;min-height:0;height:calc(3 * 44px + 8px);overflow:auto;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;padding:12px;background:#172130;border:1px solid #695638;border-radius:8px;font-size:clamp(15px,2.5vw,20px);line-height:1.4;overflow-wrap:anywhere}
+#play.reviewing #keys #feedback.hidden{display:none!important}
+
+.course{height:calc(var(--rows,6)*var(--racerStep,28px) + 4px)}
+@media(max-width:480px){.course{--racerStep:24px;--racerInset:13px}#duo .racer .coin{width:21px;height:21px;min-width:21px;font-size:13px}#play .question{min-height:3em}#play #instruction{min-height:2.2em}}

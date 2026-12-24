@@ -1,0 +1,53 @@
+/* The DOM and mobile layout remain unchanged in reading order. */
+.arena-board{display:contents}
+@media (min-width:900px) and (min-aspect-ratio:6/5){
+  main:has(.arena-board #game:not(.hidden)),body.inBattle main{max-width:1240px;padding:16px 24px}
+  header>div{max-width:1240px;padding:12px 24px}
+  .arena-board:has(#game:not(.hidden)){
+    display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);
+    grid-template-areas:"game pin" "game podium" "game scores";
+    column-gap:20px;align-items:start;align-content:start;
+  }
+  .arena-board>*{min-width:0}
+  .arena-board #game{grid-area:game;margin:0 0 12px;align-self:start;padding:24px;scroll-margin-top:16px}
+  .arena-board #pin{grid-area:pin;position:relative;top:auto;max-height:none;overflow:visible;margin:0 0 12px;padding:14px}
+  .arena-board #podium{grid-area:podium;margin:0 0 12px}
+  .arena-board #scores{grid-area:scores;margin:0 0 12px;padding:14px}
+  .arena-board #identity strong{font-size:15px}
+  .arena-board #identity span:last-child{font-size:14px}
+  body.inBattle .arena-board #game{padding:22px 24px;margin:0}
+  body.inBattle .arena-board #scores{margin:0;padding:14px}
+  body.inBattle .arena-board #tableTitle{display:block;font:700 18px Georgia,serif;margin:0 0 7px}
+  body.inBattle .arena-board #standingsToggle{display:none}
+  body.inBattle .arena-board #scores:not(.expanded) #table{display:block}
+  .arena-board #scores #table{max-height:clamp(145px,36vh,340px);overflow:auto;scrollbar-gutter:stable}
+  .arena-board #scores .lane{padding:7px 9px}
+  .arena-board #scores .lane .track{display:none}
+  .arena-board #scores .runner{gap:6px;flex-wrap:nowrap;font-size:13px}
+  .arena-board #scores .runner b{overflow-wrap:anywhere;min-width:0}
+  .arena-board #scores .runner strong{white-space:nowrap}
+  body.inBattle .arena-board #game .question{font-size:clamp(22px,2.1vw,28px);line-height:1.32;margin:12px 0}
+  #play .question{min-height:3.96em}
+  #play #instruction{min-height:2.6em}
+  #keys{gap:7px}
+  #keys button{min-height:47px}
+  #play.reviewing #keys #feedback{height:calc(3 * 47px + 14px)}
+  #keys #showQuestion{font-size:14px}
+  #answer{min-height:46px;font-size:24px}
+  #duo .course{--racerStep:32px;--racerInset:17px}
+  #duo .racer .coin{width:27px;height:27px;min-width:27px;font-size:16px}
+  .trackLegend,#raceCaption{font-size:12px}
+  body.inBattle #transfer{display:none}
+  #prestige{max-width:none}
+  body.inBattle .arena-board #pin #duo{margin-top:12px}
+}
+@media (min-width:900px) and (min-aspect-ratio:6/5) and (max-height:650px){
+  body.inBattle main{padding:8px 16px}
+  body.inBattle .arena-board #game{padding:14px 18px}
+  #play .question{min-height:2.64em}
+  #play #instruction{min-height:1.4em}
+  #keys button{min-height:42px}
+  #play.reviewing #keys #feedback{height:calc(3 * 42px + 14px)}
+}
+
+@media (min-width:900px) and (min-aspect-ratio:6/5){#play #timer{min-height:1.5em}}

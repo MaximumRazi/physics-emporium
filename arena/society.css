@@ -1,0 +1,43 @@
+#identity strong{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#identity span:last-child{margin-left:auto}
+#identity .coin small{color:white;font-size:9px}
+.winner{display:flex;flex-direction:column;align-items:center;min-width:0}.place b{max-width:100%}
+#podium .podnote{font:17px/1.3 Georgia,serif;color:#ffffed}
+#society{padding:14px;margin:4px 0 12px;background:#101825;border:1px solid #695638;border-radius:12px}
+#society div{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#society button,#society select{min-height:42px;font-size:14px;padding:7px 10px}
+#society .tiny{margin:6px 0 0}
+#society label{margin:0;display:flex;align-items:center;gap:5px}
+#society .tag{margin-bottom:7px}
+#pin{max-height:46vh;overflow:auto}
+@media(max-height:590px){#pin{position:relative}}
+body.inBattle #status:not(.live){display:block}
+#again[hidden]{display:none}
+#scores #table{max-height:none}
+#society button:disabled{display:none}
+#alias{overflow-wrap:anywhere}
+#finalReceipt{border:1px solid #ae8849;background:linear-gradient(125deg,#41331d,#1b2434);border-radius:12px;padding:14px;margin:14px 0;text-align:left}
+#finalAward{font:700 clamp(21px,5vw,32px)/1.25 Georgia,serif;color:#f9df9b;margin:5px 0}
+#finalMethod{font-size:14px;color:#e3e0d5}
+#game{scroll-margin-top:80px}
+
+/* The gold medallist alone commands the arcane light. */
+#podium .gold .winner{position:relative;isolation:isolate;padding-top:14px;z-index:2}
+#podium .gold .winner::before{content:'';position:absolute;z-index:-1;pointer-events:none;top:-12px;left:50%;width:126px;height:126px;transform:translateX(-50%);background:radial-gradient(ellipse at center,#fff2b6b0 0%,#e6b75975 25%,#9b58de65 43%,#64189f32 58%,transparent 73%);filter:blur(3px);animation:arcaneBreath 2.6s ease-in-out infinite}
+#podium .gold .winner .coin{width:57px;height:57px;font-size:32px;border:2px solid #ffeb9e;box-shadow:0 0 0 3px #2e173e,0 0 0 5px #ffe4a4a0,0 0 20px 8px #f8bf5baf,0 0 35px 12px #9c4eea8c;position:relative}
+#podium .gold .winner .coin::before{content:'';position:absolute;inset:-11px;border-radius:50%;border:1px dashed #ffe2a9bf;box-shadow:0 0 8px #fbbf54a0;animation:arcaneOrbit 12s linear infinite;pointer-events:none}
+#podium .gold .winner .coin::after{content:'✦';position:absolute;top:-17px;left:50%;color:#fff7d2;font-size:17px;text-shadow:0 0 8px #fff,0 0 18px #e2b255;transform:translateX(-50%);pointer-events:none}
+#podium .gold .winner b{color:#fff0be;text-shadow:0 2px 5px #0a0617,0 0 8px #a763e7;position:relative}
+#podium .gold .plinth{border-color:#ffe7a5;box-shadow:inset 0 2px 0 #fff5,0 0 14px #dfab584f,0 6px 16px #0004}
+@keyframes arcaneBreath{0%,100%{opacity:.72;transform:translateX(-50%) scale(.92)}50%{opacity:1;transform:translateX(-50%) scale(1.1)}}
+@keyframes arcaneOrbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#podium .gold .winner::before,#podium .gold .winner .coin::before{animation:none}}
+
+#podium .gold .winner::before{top:-28px;width:150px;height:150px;background:radial-gradient(ellipse at center,#ffedbac9 0%,#f0be6f9c 24%,#9f4bd994 38%,#5d12a559 52%,transparent 72%);filter:blur(5px)}
+#podium .gold .winner::after{content:'';pointer-events:none;position:absolute;z-index:-1;left:50%;top:-17px;width:116px;height:116px;border-radius:50%;transform:translateX(-50%);background:repeating-conic-gradient(from 20deg,#e8bc6a42 0deg 2deg,transparent 2deg 30deg);mask-image:radial-gradient(circle,transparent 30%,black 38%,transparent 72%);animation:arcaneRays 16s linear infinite}
+@keyframes arcaneRays{to{transform:translateX(-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#podium .gold .winner::after{animation:none}}
+
+#instruction.retry{color:#ffc3a4;font-weight:700}
+
+#restoreArena[hidden],#undoArena[hidden]{display:none!important}

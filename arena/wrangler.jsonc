@@ -1,0 +1,11 @@
+{
+  // The live Arena. Keep the name, the ROOMS binding, the class and the migration tag as they are:
+  // they connect this code to the existing rooms.
+  "name": "esat-superstars-arena-beta",
+  "main": "arena-beta-worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ArenaRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ArenaRoom"] }]
+}
