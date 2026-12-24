@@ -600,8 +600,8 @@
     function norm(s){ return (s || "").toLowerCase().trim(); }
 
     function rippleThenGo(el, e, href){
-      // Future-proof: if something else prevented default, don’t double-handle.
-      if(e.defaultPrevented) return;
+      // The menu buttons cancel the normal click first, so that the ripple can be seen.
+      // Never give up because of that: it left all three buttons dead.
 
       const rect = el.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -645,7 +645,7 @@
     document.querySelectorAll(".pill").forEach(pill => {
       pill.addEventListener("click", (e) => {
         const href = pill.getAttribute("href");
-        if(!href) return;
+        if(!href || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
         rippleThenGo(pill, e, href);
       });
