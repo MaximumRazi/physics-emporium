@@ -4,7 +4,7 @@ Edit server-core.mjs, client-core.js, arena-shell.html, review.js or the
 named JS/CSS fragments. Generated HTML/Worker/client files are not sources.
 The bank is the existing packed local question bank, not rebuilt here.
 """
-import json,re
+import base64,json,re
 from pathlib import Path
 from html.parser import HTMLParser
 
@@ -52,7 +52,10 @@ def main():
     write('live-client.js',live);write('review-client.js',demo)
     (ROOT/'view').mkdir(exist_ok=True)
     write('Arena-Rehearsal.html',preview);write('view/index.html',preview)
-    duel=fill(fill(read('duel-shell.html'),'@DUEL_CSS@',fragments(read('base.css'))+'\n'+read('duel.css')),'@DUEL_CLIENT@',read('duel-client.js'))
+    duel=fill(fill(read('duel-shell.html'),'@DUEL_CSS@',fragments(read('base.css'))+'\n'+read('duel.css')),'@DUEL_CLIENT@',fragments(read('duel-client.js')))
     parser=IDs();parser.feed(duel)
+    # Pictures travel inside the Worker as base64 and are served from /art/.
+    art={p.name:base64.b64encode(p.read_bytes()).decode() for p in sorted((ROOT/'art').glob('*.webp'))}
+    write('arena-art.mjs','export default '+json.dumps(art)+';\n')
     write('arena-beta-worker.mjs',server+'const HTML='+json.dumps(html,ensure_ascii=False)+';\nconst PREVIEW='+json.dumps(preview,ensure_ascii=False)+';\nconst DUEL_HTML='+json.dumps(duel,ensure_ascii=False)+';\n')
 if __name__=='__main__': main()

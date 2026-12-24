@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id),show=(id,v)=>$(id).hidden=!v;
+const DEMO=false,$=id=>document.getElementById(id),show=(id,v)=>$(id).hidden=!v;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let pin='',token='',state=null,pending=null,busy=false,socket=null,transport='',generation=0,pollTimer=null,sendTimer=null,clockOffset=Date.now()-performance.now(),clockGood=false,clockSync=null,lastQuestion='',retryDelay=0,lastSignal=0,view='';
 const SESSION='esat-duel-v2-session',forcedPoll=new URLSearchParams(location.search).get('transport')==='poll';
@@ -28,6 +28,25 @@ function enter(code,t=makeToken()){stop();pin=code;token=t;lastQuestion='';remem
 // Tell the server this device is still here, and switch connection if the socket has gone quiet.
 setInterval(()=>{if(transport!=='ws'||socket?.readyState!==1||state?.phase==='finished')return;if(Date.now()-lastSignal>25000){fallback(generation);return;}try{socket.send('ping');}catch{fallback(generation);}},10000);
 function sendAction(type,more={}){if(!state||pending)return;pending={type,token,seq:state.ack+1,index:state.index,...more};if(transport==='ws'&&socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify(pending));const g=generation;sendTimer=setTimeout(()=>fallback(g),2500);}else if(!busy){clearTimeout(pollTimer);poll(pending);}render();}
+/* @FRAGMENT:prestige.js@ */
+/* @FRAGMENT:honours.js@ */
+// Turn a finished duel into the shared record. The winner is whoever the match was awarded to.
+let shownDuel='';
+function duelAwards(s){
+ if(!s.roundId||shownDuel===s.roundId)return;
+ shownDuel=s.roundId;$('xpReceipt').textContent='';
+ const forfeited=!!s.outcome,completed=!forfeited||s.outcome.result==='win';let result=null;
+ if(completed&&s.right>0){
+  let run=0,low=0;for(const r of s.results){if(r.winner!==null)run+=r.winner===s.number?1:-1;low=Math.min(low,run);}
+  // After a forfeit, the match counts as won unless you were behind. The special wins need a match played out.
+  const won=forfeited?s.lead>=0:s.lead>0,played=won&&!forfeited;
+  result=credit(pin+'-'+s.roundId,{duels:1,duelWins:+won,duelSeals:s.players[s.number].wins,duelRight:s.right,duelClean:s.clean,duelPerfect:+(!forfeited&&s.clean===s.results.length),duelEarly:+(played&&s.remaining>0),duelComebacks:+(played&&low<=-2),duelSudden:+(played&&s.results.length>s.settings.len),duelBrutal:+(won&&s.settings.tier===3)},{duelBest:s.best},s.settings.tier);
+  if(result)$('xpReceipt').textContent=result.receipt;
+ }
+ const unlocked=result?.unlocked||[];
+ announceAwards(unlocked.length?'New awards • '+unlocked.join('  /  '):!completed?'A forfeited duel earns no progress.':!s.right?'Finish a duel with at least one correct answer to earn progress.':'',unlocked.length>0);
+ renderHonours();
+}
 function subtitle(len){return `Two scholars. ${Number(len)===18?'Eighteen':'Nine'} seals. One victor.`;}
 function text(id,value){$(id).textContent=value??'';}
 function render(){if(!state)return;const s=state,other=s.players[1-s.number],me=s.players[s.number],lead=s.lead,finished=s.phase==='finished',sudden=s.index>=s.settings.len;
@@ -46,19 +65,22 @@ function render(){if(!state)return;const s=state,other=s.players[1-s.number],me=
  if(finished&&gone){text('headline',gone.result==='win'?'Supreme Archmage!':gone.result==='loss'?'The duel is forfeit.':'The duel was abandoned.');text('waiting',gone.result==='win'?(gone.reason==='withdrew'?'Thy rival withdrew. The match is yours.':'Thy rival did not return in time. The match is yours.'):gone.result==='loss'?'You were away for more than 60 seconds, so the match went to your rival.':'Neither scholar returned in time. No victor.');}
  else if(finished){text('headline',lead>0?'Supreme Archmage!':lead<0?'Thy rival has prevailed.':'An honourable draw.');text('waiting',lead===0?'Neither scholar could break the equilibrium.':s.remaining>0?`${Math.abs(lead)} & ${s.remaining} · Unassailable lead.`:'Match complete.');}
  else if(s.phase==='between')text('headline','The seal is settled.');else if(s.phase==='loading')text('headline','Preparing the spell…');else if(s.phase!=='scheduled')text('headline',s.players.length===2?'The duel awaits.':'Awaiting your rival.');
+ show('xpReceipt',finished);if(finished)duelAwards(s);else{shownDuel='';announceAwards('');}
+ document.body?.classList.toggle('duelling',s.phase!=='finished');
  show('rematch',finished&&!s.rivalLeft);$('rematch').disabled=s.rematch?.mine||!!pending;
  text('rematch',s.rematch?.mine?'Awaiting your rival’s answer':s.rematch?.theirs?'Accept the rematch':'Demand a rematch');
  text('leave',finished?'Leave the duel':'Withdraw with dignity');
  // On a phone, only what is needed for the current stage stays on screen (see duel.css).
  const sealing=['loading','scheduled'].includes(s.phase),next=sealing?'sealing':s.phase;
  document.body?.classList.toggle('matched',s.phase!=='lobby');document.body?.classList.toggle('sealing',sealing);
+ if(!sealing)document.body?.classList.remove('counting');
  if(next!==view){view=next;globalThis.scrollTo?.(0,0);}
  tick();
 }
 function tick(){if(!state)return;const s=state,awayFor=s.rivalAwayUntil?Math.max(0,Math.ceil((s.rivalAwayUntil-now())/1000)):null;
  show('rival',awayFor!==null||s.phase==='finished'&&s.rivalLeft&&!s.outcome);
  text('rival',awayFor===null?'Thy rival has left.':s.phase==='lobby'?`Thy rival has lost connection. Their seat reopens in ${awayFor} s.`:`Thy rival has lost connection. The match is yours in ${awayFor} s unless they return.`);
- const scheduled=s.phase==='scheduled',t=now(),pre=scheduled&&t<s.revealAt,active=scheduled&&!pre;show('countdown',pre);show('qPanel',active);if(pre){text('headline','Ready thy mind.');text('countdown',Math.max(1,Math.ceil((s.revealAt-t)/1000)));}if(active){text('headline','Claim the seal!');text('question',s.question);text('instruction',s.instruction);const left=Math.max(0,s.deadline-t);text('timer',Math.ceil(left/1000)+' s');$('timebar').value=100*left/(s.deadline-s.revealAt);const locked=s.locked||!!pending||left<=0;for(const id of ['answer','submit','pass'])$(id).disabled=locked;for(const k of $('keys').children)k.disabled=locked;}}
+ const scheduled=s.phase==='scheduled',t=now(),pre=scheduled&&t<s.revealAt,active=scheduled&&!pre;document.body?.classList.toggle('counting',pre);show('countdown',pre);show('qPanel',active);if(pre){text('headline','Ready thy mind.');text('countdown',Math.max(1,Math.ceil((s.revealAt-t)/1000)));}if(active){text('headline','Claim the seal!');text('question',s.question);text('instruction',s.instruction);const left=Math.max(0,s.deadline-t);text('timer',Math.ceil(left/1000)+' s');$('timebar').value=100*left/(s.deadline-s.revealAt);const locked=s.locked||!!pending||left<=0;for(const id of ['answer','submit','pass'])$(id).disabled=locked;for(const k of $('keys').children)k.disabled=locked;}}
 setInterval(tick,35);
 for(const key of ['7','8','9','/','⌫','4','5','6','√','(', '1','2','3',')','−','0','.','×10^','Clear']){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=key;b.onclick=()=>{const a=$('answer');if(key==='Clear')a.value='';else if(key==='⌫')a.value=a.value.slice(0,-1);else if(a.value.length<32)a.value+=(key==='√'?'sqrt(':key==='×10^'?'e':key==='−'?'-':key);};$('keys').append(b);}
 $('create').onclick=async()=>{if($('create').disabled)return;$('create').disabled=true;try{const v=await api('/duel/create',{deck:$('deck').value,tier:Number($('tier').value),len:Number($('len').value),pace:Number($('pace').value)});if(v.code)enter(v.code);else note(v.error||'Unable to create duel.');}catch{note('Unable to connect.');}finally{$('create').disabled=false;}};
@@ -75,3 +97,5 @@ $('leave').onclick=async()=>{
  location.reload();
 };
 try{const saved=JSON.parse(sessionStorage.getItem(SESSION)||'null');if(saved&&/^[A-Z2-9]{6}$/.test(saved.pin)&&/^[a-f0-9]{32}$/.test(saved.token))enter(saved.pin,saved.token);}catch{}
+renderHonours();
+globalThis.addEventListener?.('storage',e=>{if(e.key===key&&storageOK){try{profile=readProfile()}catch{storageOK=false}renderHonours();}});
