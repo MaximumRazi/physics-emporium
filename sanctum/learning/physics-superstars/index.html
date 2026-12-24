@@ -178,6 +178,13 @@ textarea.code{ width:100%; min-height:90px; background:rgba(7,10,18,.6); color:v
 .link b{ color:var(--accent2); }
 @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
 </style>
+<style>
+/* The picture sits still behind the page, dimmed so that the words stay easy to read */
+html{ background:#070a12; } body{ background:transparent !important; }
+body::before{ content:"" !important; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:1; animation:none; background:linear-gradient(rgba(5,8,18,0.42), rgba(5,8,18,0.66)), url("background.webp") 56% center / cover no-repeat; }
+/* away from the home screen (questions, answers, settings) the picture almost goes dark */
+body:not(:has(nav.trail))::before{ background:linear-gradient(rgba(5,8,18,.84), rgba(5,8,18,.88)), url("background.webp") 56% center / cover no-repeat; }
+</style>
 </head>
 <body>
 <div class="wrap" id="app" aria-live="polite"></div>
