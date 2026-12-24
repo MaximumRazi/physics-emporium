@@ -395,7 +395,7 @@
     }
 
     /* Phones, tablets and touch screens: nothing can hover, so the way in is always on show.
-       A tap anywhere on the picture works too (see the script). */
+       A tap elsewhere on the picture makes the orb flare, as a nudge (see the script). */
     @media (max-width: 900px), (hover: none){
       .hero img{ object-position: 77% 50%; }        /* the wizard and his orb, not half of the sign */
       .hero:not(.collapsed) .orbHotspot{
@@ -403,12 +403,13 @@
         border:2px solid rgba(103,232,249,0.85);
         animation: orbPulse 2s ease-out infinite;
       }
-      .orbHint{ opacity:0.98; font-size:15px; padding:12px 18px; background:rgba(0,0,0,0.72); color:#fff; }
+      .orbHint{ opacity:0.98; font-size:14px; padding:11px 15px; left:clamp(172px, var(--orb-x), calc(100% - 172px)); background:rgba(0,0,0,0.72); color:#fff; }
       .collapsed .orbHint, .collapsed .orbHotspot{ display:none; }
       .choice{ min-height:140px; background:rgba(10,16,32,0.74); }
       .plaque{ background:rgba(4,8,20,0.70); }
       .collapsed .plaque p{ display:none; }
     }
+    @media (max-width: 350px){ .orbHint{ left:50%; font-size:12.5px; padding:10px 12px; } }
     @keyframes orbPulse{
       from{ box-shadow:0 0 0 0 rgba(34,211,238,0.55); }
       to  { box-shadow:0 0 0 26px rgba(34,211,238,0); }
@@ -420,7 +421,7 @@
       .choice p{ font-size:12.5px; }
       .plaque{ max-width:44vw; }
       .collapsed .plaque{ display:none; }
-      .orbHint{ left:calc(var(--orb-x) + var(--orb-size) / 2 + 14px); top:var(--orb-y); transform:translate(0,-50%); }
+      .orbHint{ font-size:13px; left:calc(var(--orb-x) - var(--orb-size) / 2 - 14px); top:var(--orb-y); transform:translate(-100%,-50%); }
     }
     @media (prefers-reduced-motion: reduce){ .orbHotspot, .energy-field{ animation:none !important; } }
     .orbHotspot:focus-visible, .choice:focus-visible{ outline:3px solid #67e8f9; outline-offset:3px; opacity:1; }
@@ -550,11 +551,23 @@
 
   orb.addEventListener("click", (e) => { e.stopPropagation(); hero.classList.toggle("collapsed"); });
 
-  // Touch screens: change the hint, and let a tap anywhere on the picture open the choices.
+  // Only the orb opens the choices. A tap or click elsewhere makes it flare, as a nudge.
+  function flareOrb(){
+    orb.animate(
+      [
+        { opacity:1, transform:"translate(-50%,-50%) scale(1)",    boxShadow:"0 0 0 0 rgba(34,211,238,0.9)" },
+        { opacity:1, transform:"translate(-50%,-50%) scale(1.18)", boxShadow:"0 0 70px 30px rgba(103,232,249,0.75)" },
+        { opacity:1, transform:"translate(-50%,-50%) scale(1)",    boxShadow:"0 0 0 50px rgba(34,211,238,0)" }
+      ],
+      { duration: 700, easing: "ease-out" }
+    );
+  }
+
+  // Touch screens: change the hint.
   const touchLayout = matchMedia("(max-width: 900px), (hover: none)");
   const setHint = () => {
     document.getElementById("orbHintText").textContent =
-      touchLayout.matches ? "Tap the orb to enter" : "Click the orb to collapse the superposition";
+      touchLayout.matches ? "Tap the orb to collapse the superposition" : "Click the orb to collapse the superposition";
   };
 
   // Keep the hotspot on the drawn orb, however the picture is cropped.
@@ -600,7 +613,7 @@
 
   hero.addEventListener("click", (e) => {
     if(!hero.classList.contains("collapsed")){
-      if(touchLayout.matches) collapse();
+      flareOrb();
       return;
     }
 
