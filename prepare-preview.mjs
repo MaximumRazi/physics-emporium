@@ -1,4 +1,4 @@
-// Staging only. Run from the repository root with node prepare-preview.mjs.
+// Cloudflare asset preparation. Run from the repository root with node prepare-preview.mjs.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, copyFileSync, statSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 const output = 'preview-dist';
@@ -11,7 +11,7 @@ function include(path) {
   if (path === 'contact.html') {
     const source = readFileSync(path,'utf8');
     const preview = source.replace(/<form\b[^>]*data-netlify="true"[^>]*>[\s\S]*?<\/form>/i,
-      '<p style="padding:20px">Contact is disabled on this test site. <a href="https://physicsemporium.com/contact.html">Use the live contact form</a>.</p>');
+      '<p style="padding:20px"><a href="https://physicsemporium.netlify.app/contact.html">Continue to the contact form</a>. Messages are handled through our existing contact service while we migrate.</p>');
     if (preview === source || /<form\b/i.test(preview)) throw Error('Review contact form before publishing');
     writeFileSync(target, preview);
   } else copyFileSync(path,target);
@@ -30,5 +30,5 @@ for (const file of ['index.html','about.html','archive.html','contact.html','lab
 for (const file of ['index.html','sw.js','manifest.webmanifest']) {
   if (!existsSync(join(output,'sanctum/learning/esat-superstars',file))) throw Error('Missing ' + file);
 }
-writeFileSync(join(output,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n');
-console.log('Preview only:',files,'site files plus _headers');
+writeFileSync(join(output,'_headers'),'https://physics-emporium-preview.physics-emporium-arena.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n');
+console.log('Cloudflare build:',files,'site files plus _headers');
