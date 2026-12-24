@@ -182,6 +182,8 @@ textarea.code{ width:100%; min-height:90px; background:rgba(7,10,18,.6); color:v
 /* The picture sits still behind the page, dimmed so that the words stay easy to read */
 html{ background:#070a12; } body{ background:transparent !important; }
 body::before{ content:"" !important; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:1; animation:none; background:linear-gradient(rgba(5,8,18,0.42), rgba(5,8,18,0.66)), url("background.webp") 56% center / cover no-repeat; }
+#installBox{ text-align:center; } .btn.install{ min-height:44px; padding:8px 16px; font-size:.95rem; font-weight:600; color:var(--brass); border-color:rgba(212,175,106,.7); background:rgba(17,29,48,.92); }
+.steps{ text-align:left; font-size:.95rem; } .steps ol{ margin:6px 0 10px; padding-left:22px; } .steps li{ margin:4px 0; }
 /* away from the home screen (questions, answers, settings) the picture almost goes dark */
 body:not(:has(nav.trail))::before{ background:linear-gradient(rgba(5,8,18,.84), rgba(5,8,18,.88)), url("background.webp") 56% center / cover no-repeat; }
 </style>
@@ -763,6 +765,7 @@ function home() {
   app.innerHTML = `
     <nav class="trail" aria-label="Physics Emporium"><a href="../">‹ Sanctum Arcanum · Learning resources</a></nav>
     <div class="brand"><h1>Physics Superstars</h1><div class="sub">A little physics, most days.</div></div>
+    <div id="installBox"></div>
     ${dailyPanel()}
     <div class="panel">
       <h2>If you want more</h2>
@@ -770,8 +773,7 @@ function home() {
       ${lastRoundLine()}
       <button class="btn wide" id="trophies" style="margin-top:10px">Stars and badges${total + nb ? ` <span class="faint">${total ? `${total} star${total === 1 ? "" : "s"}` : ""}${total && nb ? ", " : ""}${nb ? `${nb} badge${nb === 1 ? "" : "s"}` : ""}</span>` : ""}</button>
     </div>
-    <div class="row"><button class="btn ghost" id="settings">Topics</button><button class="btn ghost" id="how">How it works</button><button class="btn ghost" id="wcode">Weekly code</button></div>
-    <div id="installBox"></div>`;
+    <div class="row"><button class="btn ghost" id="settings">Topics</button><button class="btn ghost" id="how">How it works</button><button class="btn ghost" id="wcode">Weekly code</button></div>`;
   on("daily", () => startDaily(!!(ST.daily && ST.daily.done && ST.daily.date === today()))); on("play", roundSetup); on("train", trainingSetup); on("trophies", trophies); on("settings", settingsScreen); on("how", howItWorks); on("wcode", progressCode);
   installPrompt();
 }
@@ -800,6 +802,7 @@ function firstRun() {
   app.innerHTML = `
     <nav class="trail" aria-label="Physics Emporium"><a href="../">‹ Sanctum Arcanum · Learning resources</a></nav>
     <div class="brand"><h1>Physics Superstars</h1><div class="sub">A little physics, most days.</div></div>
+    <div id="installBox"></div>
     <div class="panel">
       <h2>Which year are you in?</h2>
       <div class="seg" id="yr">${YEARS.map(y => `<button class="btn" data-v="${esc(y)}" aria-pressed="false">${esc(y)}</button>`).join("")}</div>
@@ -812,6 +815,7 @@ function firstRun() {
       <p class="faint">Your answers and progress stay on this phone. Nothing is sent anywhere.</p>
       <button class="btn primary wide" id="go">Start</button>
     </div>`;
+  installPrompt();
   segment("yr", y => {
     // Lower Sixth: Lower Sixth topics ticked; Upper Sixth: everything ticked
     const upto = YEARS.indexOf(y);
@@ -1146,7 +1150,7 @@ function howItWorks() {
     <p><b>The ones you miss come back,</b> the next day and again a few days later. Getting one right the second time round is a comeback.</p>
     <p><b>Five days out of seven</b> is the target. Miss a day and you lose nothing.</p>
     <p><b>"How sure are you?"</b> Three times in each ten we ask before you answer. It never affects anything you earn. It's there so that you find out which topics you know better, or less well, than you thought.</p>
-    <p><b>Put it on your phone.</b> On Android, open the menu in Chrome and choose to add or install it. On iPhone, open it in Safari, tap Share, then Add to Home Screen. It then works without a signal. On an iPhone, installing it also stops Safari clearing your progress if you're away for a while.</p>
+    <p><b>Put it on your phone.</b> Tap <b>Install Physics Superstars</b> on the home screen. It then works without a signal. On an iPhone, installing it also stops Safari clearing your progress if you're away for a while.</p>
     <div class="rule"></div>
     <p>Each question asks for one number in a stated form: an integer, a decimal, a fraction in its simplest form, or standard form. The unit is shown beside the box, so you never type it.</p>
     <p><b>Strict forms.</b> If the question asks for a fraction in its simplest form, 3/8 is right and 6/16 or 0.375 is not. A decimal can have trailing zeros: 2.5 and 2.50 are both right.</p>
@@ -1568,11 +1572,25 @@ function progressCode() {
    8. Installing, working offline, starting up
    -------------------------------------------------------------------------- */
 let installEvent = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; installPrompt(); });
+// The button is always there until the app is installed. Where the browser can install it
+// directly, one tap does it; everywhere else (every iPhone) it shows the steps instead.
+let installed = false, installHelp = false;
+const isApp = () => installed || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; });
+window.addEventListener("appinstalled", () => { installed = true; installEvent = null; installPrompt(); });
+function installSteps() {
+  const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  if (apple) return `<b>On your iPhone or iPad</b><ol><li>Open this page in Safari.</li><li>Tap <b>Share</b> (the square with an arrow). It may be behind the <b>⋯</b> button.</li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>${ST.firstRunDone ? "Your progress here won't move across: the app starts fresh. So it's best to install it early on." : "Do this first, then start in the app: progress made here won't move across."}`;
+  if (/Android/.test(ua)) return `<b>On your Android phone</b><ol><li>Open this page in Chrome.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>Your progress in Chrome comes with you.`;
+  return `<b>On your phone</b><br>Open <b>physicsemporium.com</b>, go to Learning resources, then Physics Superstars, and tap this button there.<br><br><b>On this computer</b><br>In Chrome or Edge, look for an install icon in the address bar.`;
+}
 function installPrompt() {
   const b = document.getElementById("installBox"); if (!b) return;
-  b.innerHTML = installEvent ? `<button class="btn ghost wide" id="inst" style="margin-top:6px">Put Physics Superstars on this phone</button>` : "";
-  on("inst", async () => { const e = installEvent; installEvent = null; b.innerHTML = ""; e.prompt(); });
+  b.innerHTML = isApp() ? "" : `<button class="btn install" id="inst" aria-expanded="${installHelp}">Install Physics Superstars</button>${installHelp ? `<div class="panel steps">${installSteps()}</div>` : ""}`;
+  on("inst", async () => {
+    if (installEvent) { const e = installEvent; installEvent = null; try { await e.prompt(); return; } catch (x) {} }
+    installHelp = !installHelp; installPrompt();
+  });
 }
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

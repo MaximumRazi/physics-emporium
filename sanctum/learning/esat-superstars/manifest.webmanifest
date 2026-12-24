@@ -1,7 +1,7 @@
 {
   "id": "/sanctum/learning/esat-superstars/",
   "name": "ESAT Superstars",
-  "short_name": "Superstars",
+  "short_name": "ESAT",
   "description": "Daily numerical fluency practice for ESAT. Accuracy first, then speed.",
   "start_url": "./",
   "scope": "./",

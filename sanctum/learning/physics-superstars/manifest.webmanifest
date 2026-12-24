@@ -1,7 +1,7 @@
 {
   "id": "/sanctum/learning/physics-superstars/",
   "name": "Physics Superstars",
-  "short_name": "Superstars",
+  "short_name": "Physics",
   "description": "Ten physics questions a day. No clock, and the ones you miss come back.",
   "start_url": "./",
   "scope": "./",
