@@ -28,7 +28,7 @@ function walk(dir) {
 for (const dir of ['assets','sanctum','simulations']) walk(dir);
 for (const file of ['index.html','about.html','archive.html','contact.html','laboratory.html','thanks.html','under-construction.html','_redirects']) include(file);
 for (const file of ['index.html','sw.js','manifest.webmanifest']) {
-  if (!existsSync(join(output,'sanctum/learning/esat-superstars',file))) throw Error('Missing ' + file);
+  for (const app of ['esat-superstars','physics-superstars']) if (!existsSync(join(output,'sanctum/learning',app,file))) throw Error('Missing ' + app + '/' + file);
 }
 writeFileSync(join(output,'_headers'),'https://physics-emporium-preview.physics-emporium-arena.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n');
 console.log('Cloudflare build:',files,'site files plus _headers');
