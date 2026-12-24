@@ -343,7 +343,7 @@ function rmsAt(x) { const u = x / L * NT, i = Math.min(NT - 1, Math.floor(u)); r
 function audio() {
   if (!M.ctx) {
     M.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    M.an = M.ctx.createAnalyser(); M.an.fftSize = 8192; M.an.connect(M.ctx.destination);
+    M.an = M.ctx.createAnalyser(); M.an.fftSize = 8192; M.spk = M.ctx.createGain(); M.an.connect(M.spk).connect(M.ctx.destination);
     M.last = M.ctx.currentTime; setupTube(M.ctx.sampleRate);
   }
   if (M.ctx.state === "suspended") M.ctx.resume();
@@ -358,19 +358,20 @@ function setupTube(rate) {
 function tubeStep(s, from, n) {
   const N = M.ring.length, r = Math.exp(-2 * EPS), sum = new Float64Array(NH), hpK = Math.exp(-2 * Math.PI * 120 / M.rate);
   const sq = new Float64Array(NT + 1), mo = new Float64Array(17); let e = 0, cnt = 0;
-  const target = peakPa() / Math.SQRT2 * 1.5, gain = target / M.level;
+  const target = peakPa() / Math.SQRT2 * 1.5; let gain = target / M.level;
   for (let i = 0; i < n; i++) {
     const inp = s[from + i]; M.hp = hpK * (M.hp + inp - M.hpIn); M.hpIn = inp;         // a small loudspeaker is weak below about 120 Hz
     const p = M.pos = (M.pos + 1) % N;
     M.ring[p] = M.hp + r * M.ring[(p - M.D2 + N) % N];
     const end = M.ring[p] + M.ring[(p - M.D2 + N) % N]; e += end * end;
+    if (Math.abs(end) > 4 * M.level) { M.level = Math.abs(end) / 4; gain = target / M.level; }   // a sudden start: turn down at once
     if (i % 2 === 0) for (let j = 0; j < NH; j++) { const t = M.taps[j]; sum[j] += fuel(1 + gain * (M.ring[(p - t[0] + N) % N] + M.ring[(p - t[1] + N) % N]) / S.ps); }
     if (i % 6 === 0) { cnt++;
       for (let j = 0; j <= NT; j++) { const t = M.eqTaps[j]; tapv[j] = M.ring[(p - t[0] + N) % N] + M.ring[(p - t[1] + N) % N]; sq[j] += tapv[j] ** 2; }
       for (let m = 1; m <= 16; m++) { let a = 0; for (let j = 0; j <= NT; j++) a += tapv[j] * COS[m][j]; mo[m] += a * a; } }
   }
   // slow volume control, so quiet and loud tracks both work but beats still show
-  const rms = Math.sqrt(e / n), k = Math.min(1, n / M.rate / (rms > M.level ? 0.3 : 1.2));
+  const rms = Math.sqrt(e / n); const k = Math.min(1, n / M.rate / (rms > M.level ? 0.3 : 1.2));
   M.level = Math.max(0.004, M.level + (rms - M.level) * k); M.drive = gain * M.hp / S.ps / 2;
   const kk = Math.min(1, n / M.rate / 0.07);
   for (let j = 0; j <= NT; j++) M.rms[j] += (gain * Math.sqrt(sq[j] / cnt) - M.rms[j]) * kk;
@@ -387,13 +388,13 @@ function musicFrame() {
   return tubeStep(M.buf, M.buf.length - n, n);
 }
 function playFile(file) {
-  const c = audio(); stopDemo();
+  const c = audio(); stopDemo(); stopLive();
   if (!M.el) { M.el = new Audio(); M.el.loop = true; M.src = c.createMediaElementSource(M.el); M.src.connect(M.an);
     M.el.onerror = () => { if (M.el.src) { M.playing = false; $("trackName").textContent = "This browser can’t play that file. MP3, M4A and WAV usually work."; $("btnPlay").hidden = true; } }; }
   if (M.url) URL.revokeObjectURL(M.url); M.url = URL.createObjectURL(file); M.el.src = M.url; M.name = file.name; M.level = 0.02;
   M.el.play().then(() => setPlaying(true)).catch(() => {});
 }
-function setPlaying(on) { M.playing = on; $("btnPlay").hidden = false; $("btnPlay").textContent = on ? "Pause" : "Play"; $("trackName").textContent = (on ? "Playing: " : "Paused: ") + M.name; }
+function setPlaying(on) { M.playing = on; $("btnPlay").hidden = false; $("btnPlay").textContent = !on ? "Play" : M.live ? "Stop listening" : "Pause"; $("trackName").textContent = (!on ? "Paused: " : M.live ? "Listening to " : "Playing: ") + M.name; readout(); }
 
 /* A short original tune, made here rather than downloaded. Every note is a harmonic of the tube
    (a multiple of 150 Hz), like a bugle call, so each one draws a clear pattern. */
@@ -401,7 +402,7 @@ const TUNE = [ // [harmonic, length in beats]
   [3, 1], [4, 1], [5, 1], [6, 2], [5, 1], [4, 2],  [2, 1], [3, 1], [4, 1], [5, 2], [4, 1], [3, 2],
   [4, 1], [5, 1], [6, 1], [8, 2], [6, 1], [5, 2],  [9, 1], [8, 1], [6, 1], [5, 1], [3, 1], [4, 1], [2, 2] ];
 function startDemo() {
-  const c = audio(); if (M.el) M.el.pause(); stopDemo();
+  const c = audio(); if (M.el) M.el.pause(); stopDemo(); stopLive();
   const out = c.createGain(); out.gain.value = 0.5; out.connect(M.an); const beat = 0.42; let i = 0, b = 0, next = c.currentTime + 0.05;
   const voice = (t, f, d, ty, v, cut) => { const o = c.createOscillator(), g = c.createGain(), l = c.createBiquadFilter(); o.type = ty; o.frequency.value = f; l.frequency.value = cut;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.setValueAtTime(v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d); o.connect(l).connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); };
@@ -414,7 +415,35 @@ function startDemo() {
   tick(); M.demo = { id: setInterval(tick, 60), out }; M.name = "the built-in tune"; M.level = 0.1; setPlaying(true);
 }
 function stopDemo() { if (M.demo) { clearInterval(M.demo.id); M.demo.out.disconnect(); M.demo = null; } }
-function pauseMusic() { if (!M.playing) return; if (M.demo) stopDemo(); else if (M.el) M.el.pause(); setPlaying(false); }
+
+/* Live sound: another browser tab (Chrome and Edge on a computer) or, elsewhere, the microphone.
+   It is analysed here and never recorded or sent anywhere. It isn't played again, which would echo. */
+const CAN_SHARE = !!(navigator.userAgentData && !navigator.userAgentData.mobile && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const CAN_MIC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+async function startLive() {
+  const c = audio(); let st;
+  try {
+    if (CAN_SHARE) {
+      const opt = { video: { frameRate: 1 }, audio: RAW, selfBrowserSurface: "exclude", systemAudio: "include" };
+      if (window.CaptureController) { opt.controller = new CaptureController(); }
+      const ask = navigator.mediaDevices.getDisplayMedia(opt); st = await ask;
+      try { if (opt.controller) opt.controller.setFocusBehavior("no-focus-change"); } catch { /* a whole screen has no tab to switch to */ }
+    } else st = await navigator.mediaDevices.getUserMedia({ audio: RAW });
+  } catch (e) {
+    $("trackName").textContent = e.name === "NotAllowedError" ? "Nothing was shared." : "This device couldn’t give the page any sound."; return;
+  }
+  const au = st.getAudioTracks()[0];
+  if (!au) { st.getTracks().forEach(t => t.stop()); $("trackName").textContent = "No sound was shared. Try again: pick a tab, and switch on “Also share tab audio”."; return; }
+  if (S.mode !== "music") { st.getTracks().forEach(t => t.stop()); return; }
+  if (M.el) M.el.pause(); stopDemo(); stopLive();
+  M.spk.gain.value = 0; M.live = { st, node: c.createMediaStreamSource(new MediaStream([au])) }; M.live.node.connect(M.an);
+  au.onended = () => { if (M.live && M.live.st === st) pauseMusic(); };
+  M.name = CAN_SHARE ? "the shared sound" : "the microphone"; M.level = 0.05; setPlaying(true);
+}
+function stopLive() { if (!M.live) return; M.live.node.disconnect(); M.live.st.getTracks().forEach(t => { t.onended = null; t.stop(); }); M.live = null; M.spk.gain.value = 1; }
+function pauseMusic() { if (!M.playing) return; if (M.live) { stopLive(); setPlaying(false); $("btnPlay").hidden = true; $("trackName").textContent = "Stopped listening."; return; }
+  if (M.demo) stopDemo(); else if (M.el) M.el.pause(); setPlaying(false); }
 
 /* Pure-tone sound */
 let osc = null, og = null;
@@ -487,6 +516,7 @@ $("btnInside").onclick = () => { S.inside = !S.inside; $("btnInside").classList.
 $("btnFile").onclick = () => $("file").click();
 $("file").onchange = e => { if (e.target.files[0]) playFile(e.target.files[0]); e.target.value = ""; };
 $("btnDemo").onclick = startDemo;
+$("btnLive").onclick = startLive; $("btnLive").hidden = !CAN_SHARE && !CAN_MIC; $("btnLive").textContent = CAN_SHARE ? "Use sound from another tab" : "Use the microphone";
 $("btnPlay").onclick = () => { if (M.playing) pauseMusic(); else if (M.el && M.url && M.name !== "the built-in tune") { audio(); M.el.play().then(() => setPlaying(true)).catch(() => {}); } else startDemo(); };
 const panel = $("flamePanel");
 document.addEventListener("dragover", e => e.preventDefault());
