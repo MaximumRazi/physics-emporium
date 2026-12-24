@@ -6,3 +6,5 @@ Source for the live multiplayer Arena, a Cloudflare Worker named `esat-superstar
 - **Do not edit** `arena-beta-worker.mjs`: `python3 build.py` writes it. Commit it after each build, because it is the file that gets deployed.
 - **Test** from this folder: run `python3 build.py`, then every `test-*.cjs` file and `verify-names.cjs` with Node.
 - **Release:** raise the version in `server-core.mjs`, build, test and merge. Check `/health` for the new version afterwards.
+
+Merging a change to `main` deploys the Arena automatically (Cloudflare Workers Builds, path `/arena`).
