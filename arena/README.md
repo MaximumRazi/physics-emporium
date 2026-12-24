@@ -8,3 +8,7 @@ Source for the live multiplayer Arena, a Cloudflare Worker named `esat-superstar
 - **Release:** raise the version in `server-core.mjs`, build, test and merge. Check `/health` for the new version afterwards.
 
 Merging a change to `main` deploys the Arena automatically (Cloudflare Workers Builds, path `/arena`).
+
+## The Eldritch Duel
+
+Two-player match play at `/duel`, linked from the Arena menu by `build.py`. Sources: `duel-core.js` (rules), `duel-client.js`, `duel-shell.html`, `duel.css`. Its rooms share the Arena's storage class but use the prefix `duel:`, so the two never mix. Withdrawing forfeits; a lost connection forfeits after 60 seconds; a rematch needs both players.

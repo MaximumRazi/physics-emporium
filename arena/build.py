@@ -37,6 +37,8 @@ def make_html(client,demo):
     page=read('arena-shell.html')
     for key,value in {'STYLES':fragments(read('base.css')),'CLIENT':client,'DEMO_CSP':csp if demo else '', 'NAV':nav,'REHEARSAL':rehearsal if demo else ''}.items():
         page=fill(page,'@'+key+'@',value)
+    if not demo:
+        page=page.replace('<h2>Enter the Arena</h2>','<h2>Enter the Arena</h2><p><a href="/duel" class="secondary" style="display:block;text-align:center;padding:12px;border:1px solid #8d754b;border-radius:12px">The Eldritch Duel · 2 scholars</a></p>')
     verify(page)
     return page
 def main():
@@ -50,5 +52,7 @@ def main():
     write('live-client.js',live);write('review-client.js',demo)
     (ROOT/'view').mkdir(exist_ok=True)
     write('Arena-Rehearsal.html',preview);write('view/index.html',preview)
-    write('arena-beta-worker.mjs',server+'const HTML='+json.dumps(html,ensure_ascii=False)+';\nconst PREVIEW='+json.dumps(preview,ensure_ascii=False)+';\n')
+    duel=fill(fill(read('duel-shell.html'),'@DUEL_CSS@',fragments(read('base.css'))+'\n'+read('duel.css')),'@DUEL_CLIENT@',read('duel-client.js'))
+    parser=IDs();parser.feed(duel)
+    write('arena-beta-worker.mjs',server+'const HTML='+json.dumps(html,ensure_ascii=False)+';\nconst PREVIEW='+json.dumps(preview,ensure_ascii=False)+';\nconst DUEL_HTML='+json.dumps(duel,ensure_ascii=False)+';\n')
 if __name__=='__main__': main()
