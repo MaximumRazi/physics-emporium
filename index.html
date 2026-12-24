@@ -424,6 +424,7 @@
       .orbHint{ font-size:13px; left:calc(var(--orb-x) - var(--orb-size) / 2 - 14px); top:var(--orb-y); transform:translate(-100%,-50%); }
     }
     @media (prefers-reduced-motion: reduce){ .orbHotspot, .energy-field{ animation:none !important; } }
+    .hero.instant, .hero.instant *{ transition:none !important; }   /* returning visitors: no opening animation */
     .orbHotspot:focus-visible, .choice:focus-visible{ outline:3px solid #67e8f9; outline-offset:3px; opacity:1; }
 
     /* ==========================================================
@@ -549,7 +550,22 @@
   function collapse(){ hero.classList.add("collapsed"); }
   function uncollapse(){ hero.classList.remove("collapsed"); }
 
-  orb.addEventListener("click", (e) => { e.stopPropagation(); hero.classList.toggle("collapsed"); });
+  // The orb is a surprise for first-time visitors. Once someone has opened it on this device,
+  // the page comes back with both doors already open. Clicking the picture closes them again,
+  // for anyone who wants another go. Where storage is blocked, coming from another page of the
+  // site counts as having opened it.
+  const SEEN = "emporium.orb.opened";
+  function seenOrb(){
+    try { return localStorage.getItem(SEEN) === "1"; }
+    catch (e) { return document.referrer.startsWith(location.origin + "/"); }
+  }
+  function rememberOrb(){ try { localStorage.setItem(SEEN, "1"); } catch (e) {} }
+  if (seenOrb()) {
+    hero.classList.add("instant"); collapse();
+    requestAnimationFrame(() => requestAnimationFrame(() => hero.classList.remove("instant")));
+  }
+
+  orb.addEventListener("click", (e) => { e.stopPropagation(); hero.classList.toggle("collapsed"); rememberOrb(); });
 
   // Only the orb opens the choices. A tap or click elsewhere makes it flare, as a nudge.
   function flareOrb(){
