@@ -19,3 +19,31 @@
  .sealing .question{font-size:17px;line-height:1.25}.sealing .duel-timer{margin:3px 0}.sealing .duel-play #answer{height:38px;font-size:19px;padding:3px 10px}
  .sealing .duel-keys{gap:4px;margin:5px 0}.sealing .duel-keys button{min-height:36px;font-size:17px}.sealing .duel-actions button{min-height:40px}.sealing .seal{min-height:16px}
 }
+.duelling #prestige,.duelling #awards{display:none}.duel-main #duelBackup{margin:10px 0 0}.duel-main #feedback:empty,.duel-main #waiting:empty{display:none}
+/* The duelling hall. The picture stays still behind the page; cards are dark enough to read over it. */
+.duel-page{background:#0b0d12}
+.duel-page:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(#05070c59,#05070c2e 35%,#05070c8c),url(/art/duel-hall-wide.webp) 50% 30%/cover no-repeat}
+.duel-page header{background:#0a0d14cc}
+.duel-page .card{background:#101722eb}.duel-page #prestige{background:#121a27eb}
+.duel-page .duel-score{background:radial-gradient(ellipse at 50% 5%,#43325aeb 0%,#182030eb 45%,#0f1622eb 90%)}
+.duel-page .hero{background:linear-gradient(125deg,#201d2dcc,#121c2ccc)}
+.duel-page.counting .duel-play{background:#0a0d1473;border-color:#8d754b99}.duel-page.counting .countdown{text-shadow:0 0 12px #000,0 0 34px #b696e8}
+@media(max-aspect-ratio:1/1){.duel-page:before{background-image:linear-gradient(#05070c40,#05070c1f 40%,#05070ca6),url(/art/duel-hall-tall.webp);background-position:50% 0}}
+/* Phones: a compact title, with the hall and its duellist showing beneath it. */
+@media(max-width:760px){
+ .duel-page:before{top:72px}
+ .duel-page .hero{margin:0;padding:10px 14px}.duel-page .hero h1{font-size:29px;line-height:1.15;margin:2px 0}.duel-page .hero .subtitle{margin:2px 0;font-size:14px}.duel-page .hero #room{margin-top:4px}.duel-page .hero .code{font-size:24px;line-height:1.2}
+ .duel-page .duel-main #notice:empty{display:none}
+ .duel-page:not(.matched) #home{margin-top:min(38vh,320px)}.duel-page:not(.matched) .duel-board{margin-top:min(24vh,200px)}
+ .duel-page:not(.matched) :is(.crest,.vs,#settings,.lead,.seals,.big,#roundLabel){display:none}.duel-page:not(.matched) .duel-board .card{margin:0 0 8px;padding:12px 14px}.duel-page:not(.matched) .combatants{margin:0;grid-template-columns:1fr 1fr}.duel-page:not(.matched) .duel-play h2{margin:4px 0}
+ .sealing.duel-page:before{top:0}.counting #leave,.counting .duel-right{display:none}
+ .counting.duel-page:before{top:72px}
+}
+/* Wide screens: score and question either side, the rival between them. */
+@media(min-width:1180px){
+ .duel-main{max-width:1640px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
+ .duel-main #notice{grid-column:1/-1;grid-row:1}.duel-left{grid-column:1;grid-row:2}.duel-right{grid-column:3;grid-row:2/span 2}
+ .duel-board{display:contents}.duel-score{grid-column:1;grid-row:3}.duel-play{grid-column:3;grid-row:2/span 2}
+ .matched .duel-left{display:none}.matched .duel-score{grid-row:2/span 2}
+ .duelling .duel-right,.matched .duel-right{grid-row:4}
+}

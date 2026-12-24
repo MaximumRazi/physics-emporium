@@ -3,7 +3,8 @@ const ranks=[
 ];
 function baseArenaXP(p){
  const count=k=>Number.isSafeInteger(p[k])&&p[k]>=0? p[k]:0;
- return 5*count('rounds')+10*count('right')+5*count('clean')+25*count('perfect');
+ // The same rates for both games: 5 to finish, 10 a correct answer, 5 more on the first try, 25 for a flawless result.
+ return 5*(count('rounds')+count('duels'))+10*(count('right')+count('duelRight'))+5*(count('clean')+count('duelClean'))+25*(count('perfect')+count('duelPerfect'));
 }
 function arenaXP(p){
  const bonus=Number.isSafeInteger(p.difficultyXP)&&p.difficultyXP>=0?p.difficultyXP:0;

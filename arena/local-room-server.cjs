@@ -4,7 +4,8 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'arena-beta-worker.mjs'),'utf8').replace(/^import[^\n]+\n/gm,'').replace('export default','const handler=').replace('export class','class');
 const packed=JSON.parse(fs.readFileSync(path.join(__dirname,'arena-bank.mjs'),'utf8').trim().slice(15,-1));
-const {ArenaRoom,handler}=new Function('const packed='+JSON.stringify(packed)+';class DurableObject{constructor(ctx){this.ctx=ctx}};class WebSocketRequestResponsePair{};'+source+';return {ArenaRoom,handler}')();
+const art=JSON.parse(fs.readFileSync(path.join(__dirname,'arena-art.mjs'),'utf8').trim().slice(15,-1));
+const {ArenaRoom,handler}=new Function('const art='+JSON.stringify(art)+';const packed='+JSON.stringify(packed)+';class DurableObject{constructor(ctx){this.ctx=ctx}};class WebSocketRequestResponsePair{};'+source+';return {ArenaRoom,handler}')();
 const rooms=new Map();
 function getRoom(code){
  if(rooms.has(code))return rooms.get(code);

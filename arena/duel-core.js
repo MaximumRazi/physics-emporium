@@ -12,8 +12,9 @@ async function newDuel(settings, now=Date.now()){
  return {kind:'duel',phase:'lobby',revision:0,roundId:crypto.randomUUID(),settings:{deck,tier,len,pace},company:drawCompany(2),questions,players:[],index:0,results:[],revealAt:null,deadline:null,first:null,expires:now+TTL};
 }
 const duelWins=(r,n)=>r.results.filter(x=>x.winner===n).length;
-const duelPlayer=(token,alias)=>({token,alias,ack:0,ready:false,loaded:false,wrong:0,passed:false,correctAt:null,right:0,clean:0,feedback:''});
+const duelPlayer=(token,alias)=>({token,alias,ack:0,ready:false,loaded:false,wrong:0,passed:false,correctAt:null,right:0,clean:0,run:0,best:0,feedback:''});
 function duelSettle(r,winner,now,reason){
+ for(const p of r.players){p.run=p.correctAt!==null&&!p.wrong?(p.run||0)+1:0;p.best=Math.max(p.best||0,p.run);}
  const q=r.questions[r.index];r.results.push({winner,reason,question:q.q,answer:q.answer,method:q.method.split('Related skill')[0].trim()});
  const lead=duelWins(r,0)-duelWins(r,1),remaining=Math.max(0,r.settings.len-r.results.length);
  if(Math.abs(lead)>remaining||r.results.length>=r.questions.length){r.phase='finished';r.expires=now+FINISH_TTL;}
@@ -63,8 +64,7 @@ function duelAlarmAt(r){return r.phase==='scheduled'?Math.min(r.expires,r.deadli
 function duelView(r,p,now=Date.now()){
  const n=r.players.indexOf(p),preloaded=['loading','scheduled'].includes(r.phase),q=r.questions[r.index],lead=duelWins(r,n)-duelWins(r,1-n);
  const remaining=Math.max(0,r.settings.len-r.results.length);
- const xp=Math.round((5+10*p.right+5*p.clean)*[0,1,1.5,2][r.settings.tier]);
- return {type:'state',roundId:r.roundId,revision:r.revision,phase:r.phase,serverNow:now,number:n,alias:p.alias,ack:p.ack,index:r.index,settings:r.settings,players:r.players.map((v,i)=>({alias:v.alias,wins:duelWins(r,i),ready:v.ready,loaded:v.loaded})),results:r.results.map(v=>({winner:v.winner,reason:v.reason})),last:r.results.at(-1)??null,lead,remaining,revealAt:r.revealAt,deadline:r.deadline,question:preloaded?q.q:null,instruction:preloaded?q.instruction:null,ready:p.ready,loaded:p.loaded,wrong:p.wrong,locked:p.passed||p.correctAt!==null,feedback:p.feedback,xp:r.phase==='finished'?xp:null,outcome:r.outcome?{reason:r.outcome.reason,result:r.outcome.loser===null?'void':r.outcome.loser===n?'loss':'win'}:null,rivalAwayUntil:r.players[1-n]?.awayUntil??null,rivalLeft:!!r.players[1-n]?.left,rematch:{mine:!!p.rematch,theirs:!!r.players[1-n]?.rematch}};
+ return {type:'state',roundId:r.roundId,revision:r.revision,phase:r.phase,serverNow:now,number:n,alias:p.alias,ack:p.ack,index:r.index,settings:r.settings,players:r.players.map((v,i)=>({alias:v.alias,wins:duelWins(r,i),ready:v.ready,loaded:v.loaded})),results:r.results.map(v=>({winner:v.winner,reason:v.reason})),last:r.results.at(-1)??null,lead,remaining,revealAt:r.revealAt,deadline:r.deadline,question:preloaded?q.q:null,instruction:preloaded?q.instruction:null,ready:p.ready,loaded:p.loaded,wrong:p.wrong,locked:p.passed||p.correctAt!==null,feedback:p.feedback,right:p.right,clean:p.clean,best:p.best||0,outcome:r.outcome?{reason:r.outcome.reason,result:r.outcome.loser===null?'void':r.outcome.loser===n?'loss':'win'}:null,rivalAwayUntil:r.players[1-n]?.awayUntil??null,rivalLeft:!!r.players[1-n]?.left,rematch:{mine:!!p.rematch,theirs:!!r.players[1-n]?.rematch}};
 }
 // Only server receipt time is authoritative; client timestamps are never accepted.
 function duelApply(r,a,now){

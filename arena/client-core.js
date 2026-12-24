@@ -33,51 +33,21 @@ const palette=['#65ddff','#ff977c','#b6ee76','#e0a6ff','#ffd568','#6befbe','#ffa
 const colour=n=>palette[n-1]||'hsl('+Math.round((n*137.508)%360)+' 86% 73%)';
 function oldTokenHTML(n){return '<span class="coin" style="--paint:'+colour(n)+'">'+n+'</span>'}
 /* @FRAGMENT:prestige.js@ */
-const goals=[
- ['thousand','Rounds scoring 1,000+','Order of the Thousand',[1,5,10,25,50,100]],
- ['bestScore','Best 10-question score','High honours',[1000,1050,1100]],
- ['rounds','Rounds completed','Contender',[1,5,10,25,50,100,250,500,1000]],
- ['right','Correct answers','Scholar',[10,50,100,250,500,1000,2500,5000,10000]],
- ['clean','First-try answers','Sharpshooter',[5,25,100,250,500,1000]],
- ['points','Points earned','Supernova',[100,500,1000,2500,5000,10000,25000,50000,100000]],
- ['perfect','All correct on first try','Flawless',[1,5,10,25,50,100]],
- ['recover','Correct after a retry','Second wind',[1,5,20,50,100]],
- ['final','Final questions solved','Finisher',[1,10,25,50,100]],
- ['wins','Outright wins','Champion',[1,5,10,25,50,100,250,500,1000]],
- ['podium','Top three with 4+ players','Podium',[1,5,10,25,50,100]],
- ['brutal','Brutal rounds with at least half correct','Titan',[1,5,10,25,50]],
- ['best','Best first-try streak in one round','On fire',[3,5,8,10]]
-];
-const winNames={1:'First Blood',5:'Contender',10:'Gladiator',25:'Challenger',50:'Veteran',100:'Centurion',250:'Arena Elite',500:'Grandmaster',1000:'Immortal'};
-const key=(DEMO?'rehearsal.':'')+'superstars.arena.medals.1';
-let profile={},storageOK=true,shownRound='';
-try{profile=readProfile()}catch{storageOK=false}
+/* @FRAGMENT:honours.js@ */
+let shownRound='';
 function awards(v){
  if(v&&shownRound===room+v.roundId)return;
- let unlocked=[];
  if(v){
- shownRound=room+v.roundId;
- const id=room+'-'+v.roundId;
- if(v.completed===v.total&&v.right>0&&v.roundId&&!profile.done?.includes(id)){
- if(storageOK)refreshArena();if(profile.done?.includes(id))return;const before=arenaRank(profile);const delta={thousand:+(v.total===10&&v.score>=1000),rounds:1,right:v.right,clean:v.clean,points:v.score,perfect:+(v.clean===v.total),recover:v.right-v.clean,final:+v.finalRight,wins:+(v.rank===1&&v.table.filter(p=>p.rank===1).length===1),podium:+(v.playerCount>=4&&v.rank<=3),brutal:+(v.settings.tier===3&&2*v.right>=v.total)};
- for(const [k,,name,marks] of goals){
- const prev=profile[k]||0,next=k==='best'?Math.max(prev,v.best):k==='bestScore'?Math.max(prev,v.total===10?v.score:0):prev+delta[k];
- for(const m of marks)if(prev<m&&next>=m)unlocked.push((k==='wins'?winNames[m]:name)+' · '+m);
- profile[k]=next
+  shownRound=room+v.roundId;
+  let result=null;
+  if(v.completed===v.total&&v.right>0&&v.roundId){
+   result=credit(room+'-'+v.roundId,{thousand:+(v.total===10&&v.score>=1000),rounds:1,right:v.right,clean:v.clean,points:v.score,perfect:+(v.clean===v.total),recover:v.right-v.clean,final:+v.finalRight,wins:+(v.rank===1&&v.table.filter(p=>p.rank===1).length===1),podium:+(v.playerCount>=4&&v.rank<=3),brutal:+(v.settings.tier===3&&2*v.right>=v.total)},{best:v.best,bestScore:v.total===10?v.score:0},v.settings.tier);
+   if(result)$('xpReceipt').textContent=result.receipt;
+  }
+  const unlocked=result?.unlocked||[];
+  announceAwards(unlocked.length?'New awards • '+unlocked.join('  /  '):v.completed!==v.total||!v.right?'Finish the round with a correct answer to earn progress.':'',unlocked.length>0);
  }
- profile.difficultyXP=(profile.difficultyXP||0)+xpBonus(delta,v.settings.tier);const after=arenaRank(profile);$('xpReceipt').textContent='+'+(after.xp-before.xp)+' XP · '+['','Novice','Challenger','Brutal'][v.settings.tier]+' ×'+xpMultiplier(v.settings.tier)+(after.level>before.level?' · Promoted to Level '+after.level+' '+after.title+'!':'');profile.done=[...(profile.done||[]).slice(-199),id];
- if(storageOK)try{localStorage.setItem(key,JSON.stringify(profile))}catch{storageOK=false}
- }
- announceAwards(unlocked.length?'New awards • '+unlocked.join('  /  '):v.completed!==v.total||!v.right?'Finish the round with a correct answer to earn progress.':'',unlocked.length>0);
- }
- renderPrestige();let count=0,total=0;
- $('collection').innerHTML=goals.map(([k,label,name,marks])=>{
- const n=profile[k]||0,goal=marks.find(x=>x>n)||marks.at(-1);
- count+=marks.filter(m=>m<=n).length; total+=marks.length;
- return '<article><b>'+name+'</b> · '+label+'<div class="meter"><progress max="'+goal+'" value="'+n+'"></progress> '+n.toLocaleString()+' / '+goal.toLocaleString()+'</div><div class="medals">'+marks.map(m=>'<span class="'+(n>=m?'earned':'')+(k==='wins'?' honour':'')+'">'+(k==='wins'?'<i>'+winNames[m]+'</i>':'')+(n>=m?'✓ ':'')+m.toLocaleString()+'</span>').join('')+'</div></article>'
- }).join('');
- $('tally').textContent='Arena awards · '+count+' / '+total;
- $('storeInfo').textContent=storageOK?'Saved in this browser. Complete a round with at least one correct answer to earn progress.':'Saved progress is unavailable. Existing storage has not been overwritten; new progress may be lost when you leave.';
+ renderHonours();
 }
 awards();
 /* @FRAGMENT:words.js@ *//* @FRAGMENT:tokens.js@ */function moveLane(row,p,max){
@@ -233,36 +203,15 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(room);status
  location.reload()};
 try{let p=JSON.parse(sessionStorage.getItem("arenaBeta"));if(!DEMO&&p?.room&&p?.token){mult=p.mult||1;connect(p.room,p.token)}}catch{}
 const undoKey=key+'.undo';
-function totals(p){
- const out={};
- for(const [k] of goals){
- const n=p[k]??0;
- if(!Number.isSafeInteger(n)||n<0||n>1e12)throw Error('Invalid Arena totals.');
- out[k]=n;
- }
- out.difficultyXP=p.difficultyXP??0;
- if(!Number.isSafeInteger(out.difficultyXP)||out.difficultyXP<0||out.difficultyXP>baseArenaXP(out))throw Error('Invalid difficulty XP.');
- const {rounds,right,clean,points,perfect,recover,final,wins,podium,brutal,best}=out;
- if(right>10*rounds||right<rounds||clean+recover!==right||points>1100*rounds||out.thousand>rounds||out.bestScore>1100||out.bestScore>points||best>10||best>clean||perfect*5>clean||[final,perfect,wins,podium,brutal].some(n=>n>rounds))throw Error('Inconsistent Arena totals.');
- return out
-}
 function packArena(p){
  return {format:'esat-superstars-arena',version:1,saved:new Date().toISOString(),totals:totals(p)}
 }
 function parseArena(raw){
- if(raw?.format!=='esat-superstars-arena'||raw.version!==1||!raw.totals||!goals.every(([k])=>Number.isSafeInteger(raw.totals[k])||(["thousand","bestScore"].includes(k)&&raw.totals[k]===undefined))||typeof raw.saved!=='string'||!Number.isFinite(Date.parse(raw.saved)))throw Error('Choose an Arena backup file. Solo backups belong in Solo progress.');
+ if(raw?.format!=='esat-superstars-arena'||raw.version!==1||!raw.totals||!raceTotals.every(k=>Number.isSafeInteger(raw.totals[k])||(["thousand","bestScore"].includes(k)&&raw.totals[k]===undefined))||typeof raw.saved!=='string'||!Number.isFinite(Date.parse(raw.saved)))throw Error('Choose an Arena backup file. Solo backups belong in Solo progress.');
  return totals(raw.totals)
 }
-function summaryArena(p){return (p.rounds||0)+' rounds, '+(p.wins||0)+' wins, '+(p.points||0)+' points, '+arenaXP(p)+' XP'}
+function summaryArena(p){return (p.rounds||0)+' rounds, '+(p.wins||0)+' wins, '+(p.points||0)+' points, '+(p.duels||0)+' duels, '+(p.duelWins||0)+' duels won, '+arenaXP(p)+' XP'}
 function reportArena(t){$('backupMsg').textContent=t}
-function readProfile(){
- const raw=JSON.parse(localStorage.getItem(key)||'{}');
- if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid saved Arena profile.');
- const checked=totals(raw);
- const done=raw.done??[];
- if(!Array.isArray(done)||!done.every(x=>typeof x==='string'&&x.length<=120))throw Error('Invalid round history.');
- return {...checked,done:done.slice(-200)};
-}
 function refreshArena(){
  if(storageOK)try{profile=readProfile()}catch{storageOK=false}
  awards();
@@ -287,7 +236,7 @@ $('saveArena').onclick=async()=>{
  try{
  refreshArena();
  const data=packArena(profile);
- if(!data.totals.rounds)throw Error('Complete a scored round before saving a backup.');
+ if(!data.totals.rounds&&!data.totals.duels)throw Error('Complete a scored round or duel before saving a backup.');
  const file=new File([JSON.stringify(data,null,2)],'Superstars-Arena-'+data.saved.slice(0,10)+'-'+data.totals.wins+'-wins.json',{type:'application/json'});
  if(navigator.canShare?.({files:[file]})&&navigator.share){
  try{await navigator.share({files:[file]});reportArena('Keep the file somewhere you can reach from your new phone.');return}catch(e){if(e.name==='AbortError')return}

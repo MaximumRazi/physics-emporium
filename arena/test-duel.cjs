@@ -14,8 +14,8 @@ async function fixture(len=9,tier=1){let now=start,r=await newDuel({deck:'Arithm
  f.now+=500;answer=f.prepare();for(let i=0;i<3;i++)f.act(0,'answer',{answer:'impossible'},f.now+100+i);assert(f.r.players[0].passed);f.act(0,'answer',{answer},f.now+150);assert.equal(f.r.first,null);f.act(1,'answer',{answer},f.now+200);assert.equal(f.r.results[2].winner,1);
  f.now+=500;f.prepare();f.act(0,'pass',{},f.now+100);f.act(1,'pass',{},f.now+200);assert.equal(f.r.results[3].reason,'yield');
  f.now+=500;f.prepare();assert(duelTick(f.r,f.r.deadline));assert.equal(f.r.results[4].reason,'time');
- f=await fixture();for(let i=0;i<5;i++)f.finish(0);assert.equal(f.r.phase,'finished');assert.equal(f.r.results.length,5);let v=duelView(f.r,f.r.players[0],f.now);assert.equal(v.lead,5);assert.equal(v.remaining,4);assert.equal(v.xp,80);
- f=await fixture(9,3);for(let i=0;i<9;i++)f.halve();assert.equal(f.r.phase,'between');assert.equal(f.r.index,9);f.finish(1);assert.equal(f.r.phase,'finished');v=duelView(f.r,f.r.players[1],f.now);assert.equal(v.lead,1);assert.equal(v.xp,310);
+ f=await fixture();for(let i=0;i<5;i++)f.finish(0);assert.equal(f.r.phase,'finished');assert.equal(f.r.results.length,5);let v=duelView(f.r,f.r.players[0],f.now);assert.equal(v.lead,5);assert.equal(v.remaining,4);assert.deepEqual([v.right,v.clean,v.best],[5,5,5]);
+ f=await fixture(9,3);for(let i=0;i<9;i++)f.halve();assert.equal(f.r.phase,'between');assert.equal(f.r.index,9);f.finish(1);assert.equal(f.r.phase,'finished');v=duelView(f.r,f.r.players[1],f.now);assert.equal(v.lead,1);assert(!('xp' in v));assert.equal(v.right,v.clean);
  f=await fixture(18);for(let i=0;i<21;i++)f.halve();assert.equal(f.r.phase,'finished');assert.equal(f.r.results.length,21);assert.equal(duelView(f.r,f.r.players[0],f.now).lead,0);
  // Exercise real Worker route and storage adapter using the same class and namespaced key.
  let row=null;const room=new ArenaRoom({storage:{sql:{exec(sql,...args){if(sql.startsWith('INSERT'))row=args[0];if(sql.startsWith('DELETE'))row=null;return {toArray:()=>sql.startsWith('SELECT')&&row?[{data:row}]:[]}}},setAlarm:async()=>{}},setWebSocketAutoResponse(){},getWebSockets:()=>[]},{});

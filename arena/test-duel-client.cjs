@@ -1,6 +1,6 @@
 // Lightweight DOM contract test; not a substitute for a physical browser.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync('duel-shell.html','utf8'),source=fs.readFileSync('duel-client.js','utf8');
+const html=fs.readFileSync('duel-shell.html','utf8'),source=fs.readFileSync('duel-client.js','utf8').replace(/\/\* @FRAGMENT:([\w.-]+)@ \*\//g,(_,f)=>fs.readFileSync(f,'utf8'));
 function fixture(){let time=0;class Element{constructor(){this.children=[];this.hidden=false;this.textContent='';this.value='';this.disabled=false;this.classList={add(){}};}append(v){this.children.push(v)}replaceChildren(){this.children=[]}setAttribute(){}click(){this.onclick?.();}}
  const els=Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Element()]));const document={getElementById:id=>{assert(els[id],`Unknown element ${id}`);return els[id]},createElement:()=>new Element()};
  const ui=new Function('document','location','performance','sessionStorage','setInterval',source+';return {set(v,t){state=v;clockOffset=0;render();},tick,now:()=>now()}')(document,{search:'?transport=poll'},{now:()=>time},{getItem:()=>null},()=>{});

@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import packed from "./arena-bank.mjs";
+import art from "./arena-art.mjs";
 let bankPromise;
 function getBank(){return bankPromise??=new Response(new Blob([Uint8Array.from(atob(packed),x=>x.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -52,8 +53,9 @@ async function boundedJSON(req){
 }
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(req.method==="GET"&&["/","/preview","/duel"].includes(u.pathname))return new Response(u.pathname==="/duel"?DUEL_HTML:u.pathname==="/preview"?PREVIEW:HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' wss:; base-uri 'none'; frame-ancestors 'none'"}});
- if(req.method==="GET"&&u.pathname==="/health")return json({ok:true,version:"arena-beta-13"});
+ if(req.method==="GET"&&["/","/preview","/duel"].includes(u.pathname))return new Response(u.pathname==="/duel"?DUEL_HTML:u.pathname==="/preview"?PREVIEW:HTML,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' wss:; base-uri 'none'; frame-ancestors 'none'"}});
+ if(req.method==="GET"&&u.pathname.startsWith("/art/")){const name=u.pathname.slice(5);if(Object.hasOwn(art,name))return new Response(Uint8Array.from(atob(art[name]),x=>x.charCodeAt(0)),{headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"}});}
+ if(req.method==="GET"&&u.pathname==="/health")return json({ok:true,version:"arena-beta-14"});
  if(req.method==="GET"&&u.pathname==="/duel/time")return json({serverNow:Date.now()});
  if(req.method==="POST"&&u.pathname==="/duel/create"){
   if(req.headers.get("Origin")!==u.origin)return json({error:"Invalid origin"},403);
