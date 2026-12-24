@@ -154,7 +154,7 @@ const TABS = { how: "how-it-works", light: "laser-light", misconceptions: "misco
 $("tabs").onclick = async e => {
   const b = e.target.closest(".tab"); if (!b) return; const id = b.dataset.tab, p = $("tab-" + id);
   document.querySelectorAll(".tab").forEach(q => q.classList.toggle("active", q === b)); document.querySelectorAll(".tabPanel").forEach(q => q.classList.toggle("active", q === p));
-  if (TABS[id] && !p.dataset.loaded) { p.dataset.loaded = 1; try { const r = await fetch(`content/${TABS[id]}.html?v=1`); if (!r.ok) throw 0; p.innerHTML = await r.text(); if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([p]); } catch (_) { p.dataset.loaded = ""; p.textContent = "This page didn’t load. Check your connection and open the tab again."; } }
+  if (TABS[id] && !p.dataset.loaded) { p.dataset.loaded = 1; try { const r = await fetch(`content/${TABS[id]}.html?v=2`); if (!r.ok) throw 0; p.innerHTML = await r.text(); if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([p]); } catch (_) { p.dataset.loaded = ""; p.textContent = "This page didn’t load. Check your connection and open the tab again."; } }
 };
 /* 9. Loop ------------------------------------------------------------------ */
 let last = 0, wayT = 0;
