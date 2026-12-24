@@ -57,7 +57,7 @@
         radial-gradient(800px 420px at 30% 15%, rgba(125,211,252,0.18), transparent 60%),
         radial-gradient(800px 420px at 70% 25%, rgba(192,132,252,0.14), transparent 60%),
         linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.10)),
-        url("assets/quantum-bg.png");
+        url("assets/quantum-bg.webp");
       background-size: cover;
       background-position: center;
       filter: saturate(1.08) contrast(1.1);
@@ -257,6 +257,7 @@
       to{ transform: scale(12); opacity:0; }
     }
   </style>
+<link rel="stylesheet" href="/assets/hub.css">
 </head>
 
 <body>
@@ -283,43 +284,55 @@
         </div>
         <div class="searchWrap">
           <div class="searchLabel">Search</div>
-          <input placeholder="e.g. photoelectric, wavefunction…" />
+          <input id="searchBox" type="text" placeholder="e.g. photoelectric, wavefunction…" />
         </div>
       </section>
 
       <section class="body">
         <div class="grid">
 
-          <div class="card" data-target="photoelectric-effect/photoelectric-effect.html">
-            <div class="badge">Live</div>
-            <div class="cardTitle">Photoelectric effect</div>
+          <div class="card" data-target="photoelectric-effect/photoelectric-effect.html" data-tags="photoelectric photon work function threshold frequency electron planck" role="button" tabindex="0">
+            <div class="cardTop">
+              <div class="cardTitle">Photoelectric effect</div>
+              <div class="badge live">Live</div>
+            </div>
             <div class="cardDesc">
               When energy arrives in indivisible packets, intensity alone is powerless.
             </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
           </div>
 
-          <div class="card" data-target="laser/index.html">
-            <div class="badge">Live</div>
-            <div class="cardTitle">How a laser works</div>
+          <div class="card" data-target="laser/index.html" data-tags="laser photon stimulated emission energy levels mirror neon helium" role="button" tabindex="0">
+            <div class="cardTop">
+              <div class="cardTitle">How a laser works</div>
+              <div class="badge live">Live</div>
+            </div>
             <div class="cardDesc">
               One photon becomes two, two become four. Then add mirrors.
             </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
           </div>
 
-          <div class="card" data-target="../../under-construction.html">
-            <div class="badge">Coming soon</div>
-            <div class="cardTitle">Wave–particle duality</div>
+          <div class="card" data-target="../../under-construction.html" data-tags="wave particle duality diffraction electron de broglie wavefunction" role="button" tabindex="0">
+            <div class="cardTop">
+              <div class="cardTitle">Wave–particle duality</div>
+              <div class="badge soon">Coming soon</div>
+            </div>
             <div class="cardDesc">
               Not a paradox - a limitation of classical categories.
             </div>
+            <div class="cardFoot"><span>Under construction</span><span>→</span></div>
           </div>
 
-          <div class="card" data-target="../../under-construction.html">
-            <div class="badge">Coming soon</div>
-            <div class="cardTitle">Tunnelling</div>
+          <div class="card" data-target="../../under-construction.html" data-tags="tunnelling barrier wavefunction alpha decay" role="button" tabindex="0">
+            <div class="cardTop">
+              <div class="cardTitle">Tunnelling</div>
+              <div class="badge soon">Coming soon</div>
+            </div>
             <div class="cardDesc">
               Forbidden classically. Inevitable quantum mechanically.
             </div>
+            <div class="cardFoot"><span>Under construction</span><span>→</span></div>
           </div>
 
         </div>
@@ -329,7 +342,18 @@
   </div>
 
   <script>
+    // Search: by title or tag
+    const searchBox = document.getElementById("searchBox");
+    searchBox.addEventListener("input", ()=>{
+      const q = searchBox.value.toLowerCase().trim();
+      document.querySelectorAll(".card").forEach(c=>{
+        const text = (c.querySelector(".cardTitle").textContent + " " + c.dataset.tags).toLowerCase();
+        c.style.display = text.includes(q) ? "" : "none";
+      });
+    });
+
     document.querySelectorAll(".card").forEach(card=>{
+      card.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); location.href = card.dataset.target; } });
       card.addEventListener("click",e=>{
         // collapse
         card.classList.add("collapse");
