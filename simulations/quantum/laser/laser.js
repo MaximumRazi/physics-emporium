@@ -168,4 +168,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 M.reset(); S.R = 0.8; S.W = w; for (let i = 0; i < 1500; i++) M.step(1 / 60);   // open with the laser already running
+gAvg = M.gainRT(); cAvg = M.fieldPhase().coh; glow = Math.min(1, S.on.length / 200); beam = Math.min(1, S.rate.out / 24);
 sync(); requestAnimationFrame(frame);
