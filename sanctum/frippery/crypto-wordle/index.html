@@ -44,7 +44,11 @@
       letter-spacing:0.02em;
       font-family:"Cinzel Decorative","Uncial Antiqua",serif;
       text-shadow: 0 0 14px rgba(103,183,255,0.25);
+      /* a panel behind the title, because the picture has a sign with writing there */
+      max-width:min(500px,100%); padding:6px 14px; border-radius:8px; text-align:center;
+      background:var(--panel); border:1px solid rgba(255,255,255,0.10);
     }
+    @media (max-width:640px){ h1{ font-size:1.15rem; } }
 
     #scorebar{
       width:min(500px,100%);
@@ -113,10 +117,12 @@
     }
     .row{ display:grid; grid-gap:5px; }
     .tile{
-      width:48px; height:48px;
+      /* --n is the word length; tiles shrink so that 13 letters fit on a phone */
+      --tile: min(48px, calc((min(500px, 100vw - 24px) - 22px - (var(--n, 5) - 1) * 5px) / var(--n, 5)));
+      width:var(--tile); height:var(--tile);
       border:2px solid var(--tile-border);
       display:flex; justify-content:center; align-items:center;
-      font-size:1.6rem; font-weight:bold;
+      font-size:calc(var(--tile) * 0.55); font-weight:bold;
       text-transform:uppercase;
       background: rgba(0,0,0,0.3);
     }
@@ -124,7 +130,7 @@
     .tile.correct{ background:var(--correct); border-color:var(--correct); }
     .tile.present{ background:var(--present); border-color:var(--present); }
     .tile.absent{ background:var(--absent); border-color:var(--absent); }
-    .tile.skipped{ background:var(--skipped); border-color:var(--skipped); font-size: 0.8rem; color: #aaa; }
+    .tile.skipped{ background:var(--skipped); border-color:var(--skipped); font-size: calc(var(--tile) * 0.36); color: #aaa; }
     
     .flip { animation: flip 0.5s ease forwards; }
     @keyframes flip { 0%{transform:rotateX(0)} 50%{transform:rotateX(90deg)} 100%{transform:rotateX(0)} }
@@ -213,7 +219,7 @@
 
 /* ===================== v5: Emporium background behind a dark solid panel ===================== */
 body{
-  background-image: url("assets/crypto-wordle-bg.png");
+  background-image: url("assets/crypto-wordle-bg.webp");
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -271,6 +277,7 @@ body::before{ display:none !important; }
     let currentGuess = 0;
     let currentEntry = "";
     let gameOver = false;
+    let revealing = false;   // true while tiles are flipping: input is ignored
     let usedLetters = new Set();
     let keyState = {}; // char -> 'correct'|'present'|'absent'
 
@@ -312,6 +319,7 @@ body::before{ display:none !important; }
     }
 
     function initGame(userClickedNew=false){
+        if(revealing) return;
         gameOver = false;
         currentGuess = 0;
         currentEntry = "";
@@ -336,6 +344,7 @@ body::before{ display:none !important; }
         if(userClickedNew) showMessage("New round conjured.");
 
         board.innerHTML = "";
+        board.style.setProperty("--n", target.w.length);
         board.style.gridTemplateRows = `repeat(${MAX_GUESSES}, 1fr)`;
         
         for(let r=0; r<MAX_GUESSES; r++){
@@ -355,7 +364,7 @@ body::before{ display:none !important; }
     }
 
     function buyUnitHint(){
-        if(gameOver) return;
+        if(gameOver || revealing) return;
         if(currentGuess >= MAX_GUESSES - 1) {
             showMessage("Not enough lives left!");
             return;
@@ -367,7 +376,7 @@ body::before{ display:none !important; }
     }
 
     function buyCrypticHint(){
-        if(gameOver) return;
+        if(gameOver || revealing) return;
         if(!target.cryptic || target.cryptic.toLowerCase().includes("not available")){
             showMessage("No cryptic clue for this word yet.");
             return;
@@ -392,11 +401,10 @@ body::before{ display:none !important; }
             else tile.innerText = "-";
         }
         currentEntry = "";
-        updateGrid();
     }
 
     function handleKey(key){
-        if(gameOver) return;
+        if(gameOver || revealing) return;
 
         if(key === "⌫" || key === "BACKSPACE"){
             currentEntry = currentEntry.slice(0, -1);
@@ -425,13 +433,15 @@ body::before{ display:none !important; }
     }
 
     function submitGuess(){
-        if(gameOver) return;
+        if(gameOver || revealing) return;
         if(currentEntry.length !== target.w.length){
             showMessage("Not enough letters");
             return;
         }
+        revealing = true;
+        const guess = currentEntry;          // a fixed copy: typing cannot change it part-way
 
-        let guessArr = currentEntry.split("");
+        let guessArr = guess.split("");
         let targetArr = target.w.split("");
         let letterCounts = {};
 
@@ -453,8 +463,7 @@ body::before{ display:none !important; }
         });
 
         setTimeout(() => {
-            let originalGuess = currentEntry;
-            let tempArr = originalGuess.split("");
+            let tempArr = guess.split("");
 
             tempArr.forEach((l, i) => {
                 let tile = document.getElementById(`tile-${currentGuess}-${i}`);
@@ -466,18 +475,22 @@ body::before{ display:none !important; }
                     } else {
                         tile.classList.add("absent");
                         updateKey(l, "absent");
-                        usedLetters.add(l);
                     }
                 }
             });
 
-            checkWinLoss();
+            // Block a letter only if it is nowhere in the word. A repeated letter
+            // (LEVEL against FIELD) used to block L and E, so the word could not be typed.
+            tempArr.forEach(l => { if(keyState[l] === "absent") usedLetters.add(l); });
+
+            revealing = false;
+            checkWinLoss(guess);
 
         }, target.w.length * 150 + 100);
     }
 
-    function checkWinLoss(){
-        if(currentEntry === target.w){
+    function checkWinLoss(guess){
+        if(guess === target.w){
             const pts = computeWinPoints();
             showMessage(`Correct! +${pts} points`);
             endGame(true, pts);
@@ -511,7 +524,7 @@ body::before{ display:none !important; }
     }
 
     function giveUp(){
-      if(gameOver) return;
+      if(gameOver || revealing) return;
       openGiveUp();
     }
 
@@ -567,6 +580,11 @@ body::before{ display:none !important; }
     }
 
     document.addEventListener("keydown", (e) => {
+        if(e.ctrlKey || e.metaKey || e.altKey) return;      // leave browser shortcuts alone
+        const open = document.querySelector(".modal:not([hidden])");
+        if(open){ if(e.key === "Escape") open.hidden = true; return; }   // no typing behind a window
+        // Enter submits the word, rather than pressing whichever button was clicked last
+        if(e.key === "Enter" && currentEntry) e.preventDefault();
         if(e.key === "Enter") handleKey("ENTER");
         else if(e.key === "Backspace") handleKey("⌫");
         else if(/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
@@ -621,7 +639,7 @@ renderStats(loadStats());
       </div>
 
       <div class="modal-foot">
-        <button onclick="closeRules()">Got it!</button>
+        <button onclick="closeRules()" style="background:#1a73e8;">Got it!</button>
       </div>
     </div>
   </div>
