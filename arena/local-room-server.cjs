@@ -24,14 +24,14 @@ function getRoom(code){
 const env={ROOMS:{getByName:getRoom}};
 const server=http.createServer(async(req,res)=>{
  try{
-   if(req.headers.host!=='127.0.0.1:8766'){res.writeHead(403).end();return}
+   if(req.headers.host!=='127.0.0.1:8767'){res.writeHead(403).end();return}
    let input;
    if(req.method!=='GET'&&req.method!=='HEAD'){
      const chunks=[];let n=0;
      for await(const chunk of req){n+=chunk.length;if(n>16384){res.writeHead(413).end();return}chunks.push(chunk)}
      input=Buffer.concat(chunks);
    }
-   const url='http://127.0.0.1:8766'+req.url;
+   const url='http://127.0.0.1:8767'+req.url;
    const response=await handler.fetch(new Request(url,{method:req.method,headers:req.headers,body:input}),env);
    let bytes=Buffer.from(await response.arrayBuffer());
    if(response.headers.get('content-type')?.includes('text/html')){
@@ -43,4 +43,5 @@ const server=http.createServer(async(req,res)=>{
  }catch(e){console.error(e);res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({type:'error',message:'Local playtest error'}))}
 });
 server.on('upgrade',(req,socket)=>socket.destroy());
-server.listen(8766,'127.0.0.1',()=>console.log('Local Arena room playtest: http://127.0.0.1:8766/?transport=poll'));
+if(require.main===module)server.listen(8767,'127.0.0.1',()=>console.log('Local Duel playtest: http://127.0.0.1:8767/duel?transport=poll'));
+module.exports=server;
