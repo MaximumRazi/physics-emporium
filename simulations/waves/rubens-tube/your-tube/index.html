@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Drive a Real Rubens Tube</title>
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: drive a real Rubens tube (v1)
+  Plays pure tones through the headphone socket or Bluetooth, to the tube’s
+  amplifier. The teacher finds the tube’s own resonances once and saves them;
+  after that, one tap (or one key) makes any pattern.
+    1. Styles  2. Page  3. Saved settings  4. Sound  5. Patterns  6. Tuning
+    7. Finding a resonance  8. Shows  9. Set-up and sharing  10. Start
+  Starting guesses: closed at both ends, f_n = n c / 2L = n f_1. A real tube is a
+  little off this (the holes raise the lowest ones), so every one can be tuned.
+  Everything is kept on the device. Nothing is sent anywhere.
+============================================================================ -->
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="/assets/way-back.css">
+<style>
+  /* 1. Styles */
+  body{ margin:0; padding-bottom:150px; } [hidden]{ display:none !important; }
+  .page{ max-width:900px; margin:0 auto; padding:10px 14px 28px; font-family:var(--font-ui); }
+  .topbar{ display:flex; gap:12px; flex-wrap:wrap; } .topbar h1{ margin:0; font-size:clamp(1.1rem, 1vw + 0.8rem, 1.6rem); color:var(--brass); }
+  p{ line-height:1.55; margin:0.5em 0; } .soft{ color:var(--muted); font-size:0.92rem; }
+  h2{ font-size:1.05rem; color:var(--brass); margin:1.5em 0 0.5em; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
+  #nudge{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); max-width:460px; gap:6px; } #nudge .btn{ padding:8px 0; }
+  .tile{ text-align:left; border:1px solid var(--border); border-radius:14px; background:#04060c; color:var(--ink); padding:8px 11px 10px; cursor:pointer; font-family:var(--font-ui); }
+  .tile svg{ display:block; width:100%; height:40px; } .tile b{ font-size:1.1rem; margin-right:6px; } .tile span{ font-size:0.88rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .tile .st{ display:block; font-size:0.76rem; margin-top:2px; color:var(--faint); } .tile.saved .st{ color:var(--accent2); }
+  .tile.on{ border-color:#ffb057; background:rgba(255,150,50,0.14); box-shadow:0 0 0 1px #ffb057; }
+  .btn{ font-family:var(--font-ui); font-size:0.95rem; min-height:44px; padding:8px 15px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.05); color:var(--ink); cursor:pointer; }
+  .btn.main{ border-color:rgba(212,175,106,0.7); background:rgba(212,175,106,0.16); font-weight:600; } .btn.on{ background:rgba(124,255,178,0.16); border-color:rgba(124,255,178,0.45); }
+  .btn:disabled{ opacity:0.4; } button:focus-visible, input:focus-visible, summary:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; } .row label{ color:var(--muted); font-size:0.92rem; }
+  input[type=number]{ width:6.2em; min-height:42px; font-size:1rem; padding:4px 8px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--ink); }
+  input[type=range]{ flex:1; min-width:150px; height:36px; }
+  .big{ font-size:1.9rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .box{ border:1px solid var(--border); border-radius:14px; padding:10px 14px; background:rgba(255,255,255,0.02); margin:12px 0; }
+  .care{ border-left:4px solid var(--warn, #ffb86b); padding:8px 14px; background:rgba(255,184,107,0.08); border-radius:8px; margin:12px 0; font-size:0.94rem; }
+  details summary{ cursor:pointer; min-height:32px; color:var(--accent); }
+  .bar{ position:fixed; left:0; right:0; bottom:0; z-index:5; font-family:var(--font-ui); background:#070A12; border-top:1px solid var(--border); padding:9px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .bar > div{ max-width:900px; margin:0 auto; display:grid; grid-template-columns:1fr auto; gap:4px 12px; align-items:center; }
+  .bar .now{ font-size:0.98rem; font-variant-numeric:tabular-nums; } .bar .vol{ grid-column:1 / 2; display:flex; gap:10px; align-items:center; color:var(--muted); font-size:0.88rem; }
+  .stop{ grid-row:1 / 3; grid-column:2; min-width:104px; min-height:74px; border-radius:16px; border:0; background:#d5342b; color:#fff; font:700 1.25rem var(--font-ui); cursor:pointer; } .stop.quiet{ background:#3a4056; }
+</style>
+</head>
+<body data-room="laboratory">
+<!-- 2. Page -->
+<div class="page">
+  <div class="topbar"><a class="way-back" href="../">← Rubens tube</a><h1>Drive a real Rubens tube</h1></div>
+  <p>Find your own tube’s frequencies once, and save them here. After that, one tap makes the pattern.</p>
+  <div class="care"><b>For teachers, with your own risk assessment.</b> Start quietly. Loud sound or low gas can put flames out, and the holes then leak unlit gas: if any go out, turn the gas off first. Turn the gas down and the sound off before you walk away.</div>
+
+  <h2>Patterns</h2>
+  <div class="grid" id="tiles"></div>
+  <div class="row"><button class="btn" id="mix" aria-pressed="false">Play two or more together</button><span class="soft" id="keysHint">Keyboard: 1 to 9 and 0 play a pattern, space stops.</span></div>
+
+  <div class="box" id="tune" hidden>
+    <div class="row"><b id="tuneName"></b><span class="big" id="tuneF"></span></div>
+    <div class="row" id="nudge"><button class="btn" data-d="-10">−10</button><button class="btn" data-d="-1">−1</button><button class="btn" data-d="-0.1">−0.1</button><button class="btn" data-d="0.1">+0.1</button><button class="btn" data-d="1">+1</button><button class="btn" data-d="10">+10</button></div>
+    <div class="row"><button class="btn main" id="save">Save this frequency</button><button class="btn" id="sweep">Sweep slowly through it</button><button class="btn" id="forget">Back to the estimate</button></div>
+    <p class="soft" id="tuneHelp">Nudge it until the pattern is strongest, then save it.</p>
+  </div>
+
+  <h2>Put on a show</h2>
+  <p class="soft">Tap <b>Add</b> to add the pattern that’s playing. The tube then steps through your list.</p>
+  <div class="row" id="list"></div>
+  <div class="row"><button class="btn main" id="play">Start the show</button><button class="btn" id="add">Add</button><button class="btn" id="undo">Remove last</button><button class="btn" id="updown">Up and down</button></div>
+  <div class="row"><label for="secs">Seconds on each</label><input type="range" id="secs" min="0.5" max="10" step="0.5"><b id="secsOut"></b></div>
+
+  <h2>Your tube</h2>
+  <div class="box">
+    <p class="soft">These only give the starting estimates. Tuning by eye is what counts.</p>
+    <div class="row"><label>Length / m <input type="number" id="len" min="0.2" max="5" step="0.01" inputmode="decimal"></label><label>Speed of sound in the gas / m s<sup>−1</sup> <input type="number" id="c" min="150" max="1300" step="1" inputmode="numeric"></label></div>
+    <div class="row"><button class="btn" id="gasM">Methane or natural gas: 450</button><button class="btn" id="gasP">Propane: 250</button></div>
+    <p class="soft" id="est"></p>
+    <p class="soft">Already found one? Save it above, and the estimates for the rest will use it.</p>
+  </div>
+  <div class="row"><button class="btn" id="share">Copy a link with my frequencies</button><button class="btn" id="wipe">Clear everything</button></div>
+  <p class="soft" id="msg" role="status">Saved on this device only. The link lets you open the same frequencies on another one.</p>
+
+  <details><summary>Connecting it up, and what to expect</summary>
+    <p><b>Connect</b> your phone or laptop to the amplifier that drives the tube’s loudspeaker, by cable if you can. Switch an iPhone off silent. Set the device’s volume to about three quarters, the amplifier low, and then bring up the loudness here.</p>
+    <p><b>Find a pattern:</b> tap it, then press <i>Sweep slowly through it</i>. The tone glides from 8% below to 8% above in 30 seconds. Press <i>That’s it!</i> when the pattern is strongest. Then nudge it by 1 Hz or 0.1 Hz and save.</p>
+    <p><b>They drift.</b> The speed of sound changes as the gas warms and as the mixture changes, so check the tuning again once the tube has been alight for a few minutes. <i>Sweep</i> is the quick way.</p>
+    <p><b>They won’t be exact multiples.</b> The holes raise the lowest resonances of a real tube, so tune each one separately.</p>
+    <p><b>The little pictures</b> show the usual pattern, with the tallest flames at the pressure nodes. With low gas or loud sound, it can reverse.</p>
+  </details>
+</div>
+<div class="bar"><div>
+  <div class="now" id="now" aria-live="polite">Silent</div>
+  <label class="vol">Loudness <input type="range" id="vol" min="0" max="100" step="1"><b id="volOut"></b></label>
+  <button class="stop quiet" id="stop">Stop</button>
+</div></div>
+<script>
+"use strict";
+/* 3. Saved settings -------------------------------------------------------- */
+const $ = id => document.getElementById(id), KEY = "emporium.rubens.v1", COUNT = 12;
+const blank = () => ({ L: 1.5, c: 450, f: {}, show: [1, 2, 3, 4, 5, 6], secs: 2 });
+function clean(o) {                       // never trust what comes in a link
+  const b = blank(), n = (x, lo, hi, d) => typeof x === "number" && x >= lo && x <= hi ? x : d; if (!o || typeof o !== "object") return b;
+  b.L = n(o.L, 0.2, 5, b.L); b.c = n(o.c, 150, 1300, b.c); b.secs = n(o.secs, 0.5, 10, b.secs);
+  for (let i = 1; i <= COUNT; i++) { const v = n(o.f && o.f[i], 20, 5000, 0); if (v) b.f[i] = v; }
+  if (Array.isArray(o.show)) b.show = o.show.filter(i => Number.isInteger(i) && i >= 1 && i <= COUNT).slice(0, 40); return b;
+}
+let D = blank(), linked = false; const raw = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+try { if (raw()) D = clean(JSON.parse(raw())); } catch (e) {}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+/* Estimates: from the nearest saved pattern if there is one, otherwise from L and c */
+function estimate(n) { const have = Object.keys(D.f).map(Number); if (have.length) { const k = have.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); return D.f[k] * n / k; } return n * D.c / (2 * D.L); }
+let live = {};                            // unsaved nudges
+const freq = n => live[n] || D.f[n] || estimate(n), show1 = f => f.toFixed(1) + " Hz";
+/* 4. Sound ----------------------------------------------------------------- */
+let ctx = null, master = null, voices = {}, on = [], vol = 15, lock = null;
+function sound() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); }
+  if (ctx.state !== "running") ctx.resume(); return ctx;
+}
+const level = () => (vol / 100) ** 2 / Math.max(1, on.length);       // tones added together never overload
+function setTones() {                     // glide, never click: a sudden jump can put flames out
+  if (!ctx && !on.length) return; const c = sound(), t = c.currentTime;
+  for (const n of Object.keys(voices)) if (!on.includes(+n)) { const v = voices[n]; v.g.gain.setTargetAtTime(0, t, 0.05); v.o.stop(t + 0.5); delete voices[n]; }
+  for (const n of on) { if (!voices[n]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = freq(n); g.gain.value = 0; o.connect(g).connect(master); o.start(); g.gain.setTargetAtTime(1, t, 0.08); voices[n] = { o, g }; } else voices[n].o.frequency.setTargetAtTime(freq(n), t, 0.02); }
+  master.gain.setTargetAtTime(on.length ? level() : 0, t, 0.08);
+  if (on.length && !lock && navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { if (on.length) lock = l; else l.release(); }, () => {}); if (!on.length && lock) { lock.release(); lock = null; }
+}
+function stopAll() { endShow(); endSweep(); on = []; setTones(); draw(); }
+/* 5. Patterns -------------------------------------------------------------- */
+let sel = 0, mixing = false;
+function flames(n) { let s = ""; for (let i = 0; i < 40; i++) { const x = (i + 0.5) / 40, h = 34 * (1 - 0.68 * Math.cos(n * Math.PI * x) ** 2); s += `<path d="M${3 + i * 3.6} 42 q1.8 ${-h * 0.6} 1.5 ${-h} q1.8 ${h * 0.4} 1.5 ${h}z"/>`; } return `<svg viewBox="0 0 150 46" preserveAspectRatio="none" aria-hidden="true"><g fill="#ff9a3d">${s}</g><rect x="0" y="42" width="150" height="3" fill="#D4AF6A"/></svg>`; }
+function build() { $("tiles").innerHTML = ""; for (let n = 1; n <= COUNT; n++) { const b = document.createElement("button"); b.className = "tile"; b.dataset.n = n; b.innerHTML = `${flames(n)}<b>${n}</b><span class="f"></span><span class="st"></span>`; b.onclick = () => tap(n); $("tiles").append(b); } }
+function tap(n) {
+  endShow(); endSweep();
+  if (mixing) on = on.includes(n) ? on.filter(k => k !== n) : on.concat(n); else on = on.length === 1 && on[0] === n ? [] : [n];
+  sel = n; setTones(); draw();
+}
+function draw() {
+  document.querySelectorAll(".tile").forEach(b => { const n = +b.dataset.n, a = on.includes(n); b.classList.toggle("on", a); b.setAttribute("aria-pressed", a); b.classList.toggle("saved", !!D.f[n]); b.querySelector(".f").textContent = show1(freq(n)); b.querySelector(".st").textContent = live[n] ? "not saved yet" : D.f[n] ? "saved" : "estimate"; });
+  $("tune").hidden = !sel || !!showing; if (sel) { $("tuneName").textContent = "Pattern " + sel; $("tuneF").textContent = show1(freq(sel)); }
+  $("save").textContent = sweeping ? "That’s it!" : "Save this frequency"; $("sweep").textContent = sweeping ? "Stop sweeping" : "Sweep slowly through it"; $("sweep").classList.toggle("on", !!sweeping); $("forget").disabled = !D.f[sel] && !live[sel];
+  $("now").innerHTML = on.length ? `<b>Playing ${on.map(n => n + " (" + show1(freq(n)) + ")").join(" + ")}</b>` : "Silent"; $("stop").classList.toggle("quiet", !on.length);
+  $("volOut").textContent = vol + "%"; $("vol").value = vol; $("mix").classList.toggle("on", mixing); $("mix").setAttribute("aria-pressed", mixing);
+  $("list").innerHTML = D.show.length ? D.show.map((n, i) => `<span class="btn ${showing && i === step ? "on" : ""}" style="min-height:0;padding:6px 12px">${n}</span>`).join("") : '<span class="soft">Nothing in the list yet.</span>';
+  $("play").textContent = showing ? "Stop the show" : "Start the show"; $("play").disabled = !D.show.length; $("secs").value = D.secs; $("secsOut").textContent = D.secs + " s"; $("add").disabled = on.length !== 1 && !sel;
+  $("est").textContent = `Lowest resonance, estimated from these: ${show1(D.c / (2 * D.L))}. The next ones are at 2, 3, 4… times that.`;
+}
+/* 6. Tuning ---------------------------------------------------------------- */
+function setLive(n, f) { live[n] = Math.max(20, Math.min(5000, Math.round(f * 10) / 10)); setTones(); draw(); }
+$("nudge").onclick = e => { const b = e.target.closest("button"); if (!b) return; endSweep(); setLive(sel, freq(sel) + Number(b.dataset.d)); };
+$("save").onclick = () => { const f = freq(sel); endSweep(); D.f[sel] = Math.round(f * 10) / 10; delete live[sel]; store(); setTones(); draw(); $("tuneHelp").textContent = `Pattern ${sel} saved at ${show1(D.f[sel])}.`; };
+$("forget").onclick = () => { endSweep(); delete live[sel]; delete D.f[sel]; store(); setTones(); draw(); };
+/* 7. Finding a resonance: glide from 8% below to 8% above in 30 s ----------- */
+let sweeping = null;
+function endSweep() { if (sweeping) { clearInterval(sweeping.id); sweeping = null; } }
+$("sweep").onclick = () => { if (sweeping) { endSweep(); return draw(); } on = [sel]; const f0 = freq(sel), t0 = performance.now(); $("tuneHelp").textContent = "Watch the flames. Press “That’s it!” when the pattern is strongest.";
+  sweeping = { id: setInterval(() => { const u = (performance.now() - t0) / 30000; if (u >= 1) { endSweep(); live[sel] = Math.round(f0 * 10) / 10; setTones(); draw(); $("tuneHelp").textContent = "Finished, and back where it started."; } else setLive(sel, f0 * (0.92 + 0.16 * u)); }, 50) }; setLive(sel, f0 * 0.92); };
+/* 8. Shows ----------------------------------------------------------------- */
+let showing = null, step = 0;
+function endShow() { if (showing) { clearTimeout(showing); showing = null; } }
+function nextStep() { on = [D.show[step]]; setTones(); showing = setTimeout(() => { step = (step + 1) % D.show.length; nextStep(); }, D.secs * 1000); draw(); }
+$("play").onclick = () => { if (showing) return stopAll(); endSweep(); step = 0; nextStep(); };
+const edit = f => () => { endShow(); f(); D.show = D.show.slice(0, 40); store(); draw(); };
+$("add").onclick = edit(() => D.show.push(sel || on[0])); $("undo").onclick = edit(() => D.show.pop());
+$("updown").onclick = edit(() => { const s = Object.keys(D.f).map(Number).sort((a, b) => a - b), u = s.length > 1 ? s : [1, 2, 3, 4, 5, 6]; D.show = u.concat(u.slice(1, -1).reverse()); });
+$("secs").oninput = e => { D.secs = Number(e.target.value); store(); draw(); };
+/* 9. Set-up and sharing ---------------------------------------------------- */
+const setup = () => { store(); setTones(); draw(); };
+$("len").onchange = e => { const v = Number(e.target.value); if (v >= 0.2 && v <= 5) D.L = v; e.target.value = D.L; setup(); }; $("c").onchange = e => { const v = Number(e.target.value); if (v >= 150 && v <= 1300) D.c = v; e.target.value = D.c; setup(); };
+for (const [id, v] of [["gasM", 450], ["gasP", 250]]) $(id).onclick = () => { D.c = v; $("c").value = v; setup(); };
+$("share").onclick = async () => { const u = location.href.split("#")[0] + "#t=" + btoa(JSON.stringify(D)).replace(/=+$/, ""); try { await navigator.clipboard.writeText(u); $("msg").textContent = "Copied. Send it to yourself and open it on the other device."; } catch (e) { prompt("Copy this link:", u); } };
+$("wipe").onclick = () => { if (!confirm("Clear every saved frequency on this device?")) return; stopAll(); D = blank(); live = {}; sel = 0; store(); $("len").value = D.L; $("c").value = D.c; draw(); };
+$("vol").oninput = e => { vol = Number(e.target.value); if (ctx) setTones(); draw(); }; $("stop").onclick = stopAll; $("mix").onclick = () => { mixing = !mixing; if (!mixing && on.length > 1) { on = [on[on.length - 1]]; setTones(); } draw(); };
+document.addEventListener("keydown", e => { if (e.target.matches("input[type=number]") || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === " ") { e.preventDefault(); stopAll(); } else if (/^[0-9]$/.test(e.key)) tap(e.key === "0" ? 10 : +e.key); });
+document.addEventListener("keyup", e => { if (e.key === " ") e.preventDefault(); });
+/* 10. Start ---------------------------------------------------------------- */
+const m = location.hash.match(/^#t=([\w+/]+)$/);
+if (m) { try { const got = clean(JSON.parse(atob(m[1]))); if (!Object.keys(D.f).length || confirm("Replace the frequencies saved on this device with the ones in this link?")) { D = got; store(); $("msg").textContent = "Frequencies loaded from the link."; } } catch (e) { $("msg").textContent = "That link was incomplete, so nothing was changed."; } history.replaceState(null, "", location.pathname); }
+$("len").value = D.L; $("c").value = D.c; build(); draw();
+</script>
+</body>
+</html>
