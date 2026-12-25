@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Slide decks - Physics Emporium</title>
+
+  <!-- =============================================================================
+       0) FONTS (house style)
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS (match Sanctum)
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0a1230;
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.40);
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK (image + grid + motes)
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(34,211,238,0.16), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.14), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.62)),
+        url("../assets/learning-bg.webp");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.06) contrast(1.06);
+      opacity: 0.96;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.22;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(34,211,238,0.28) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.18) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT (glass panel)
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    .panel{
+      width: min(980px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(167,139,250,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(34,211,238,0.14), transparent 55%),
+        rgba(0,0,0,0.26);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 40px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(167,139,250,0.14);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 86ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR (nav pills)
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      white-space:nowrap;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(167,139,250,0.88);
+      text-shadow: 0 0 10px rgba(167,139,250,0.22);
+    }
+
+    /* =============================================================================
+       5) CARDS
+       ============================================================================= */
+    .body{ padding: 18px 22px 22px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 680px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      text-decoration:none;
+      color: inherit;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 160px;
+    }
+
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(167,139,250,0.36), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(34,211,238,0.24), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+      flex: 0 0 auto;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.soon{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 72ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    /* small helper for subtle “tool type” text */
+    .meta{
+      display:inline-flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 6px;
+      color: rgba(230,237,247,0.62);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+    .dot{ opacity:0.55; }
+  </style>
+<link rel="stylesheet" href="/assets/hub.css">
+<style>
+/* course menu: one block per topic */
+.wrap .panel{ width:min(1120px,96vw); }
+.find{ flex:1 1 260px; max-width:420px; min-height:44px; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.22); background:rgba(0,0,0,0.40); color:#e6edf7; font:400 16px Inter,system-ui,sans-serif; }
+.find:focus-visible, .deck:focus-visible, .guide:focus-visible, .jumps a:focus-visible{ outline:3px solid #67B7FF; outline-offset:2px; }
+.jumps{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px; }
+.jumps a{ color:#e6edf7; text-decoration:none; font-size:14px; font-weight:600; padding:9px 12px; min-height:40px; border-radius:999px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.28); }
+.jumps a:hover{ background:rgba(167,139,250,0.22); }
+.jumps b{ flex:1 0 100%; font:500 12px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:rgba(230,237,247,0.7); margin-top:6px; }
+h2.part{ font-family:Cinzel,serif; font-size:clamp(20px,2.4vw,28px); margin:30px 0 6px; color:#f4dfae; }
+.partnote{ margin:0 0 8px; color:rgba(230,237,247,0.78); font-size:14.5px; line-height:1.5; }
+.topic{ border-top:1px solid rgba(255,255,255,0.14); padding:18px 0 20px; scroll-margin-top:12px; }
+.thead{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; }
+.thead h3{ margin:0; font-size:19px; font-weight:800; }
+.thead span{ color:rgba(230,237,247,0.66); font-size:13px; }
+.guide{ margin-left:auto; color:#0a1230; background:#f4dfae; text-decoration:none; font-weight:800; font-size:14px; padding:10px 14px; min-height:40px; border-radius:999px; }
+.guide:hover{ filter:brightness(1.08); }
+.decks{ list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); }
+.deck{ display:flex; gap:12px; height:100%; min-height:48px; align-items:flex-start; padding:12px 14px; border-radius:14px; text-decoration:none; color:#e6edf7; font-size:15px; font-weight:600; line-height:1.35; border:1px solid rgba(255,255,255,0.15); background:rgba(10,16,32,0.55); }
+.deck:hover{ border-color:rgba(34,211,238,0.6); background:rgba(34,211,238,0.10); }
+.deck b{ flex:none; min-width:1.2em; color:#67e8f9; font-family:"JetBrains Mono",ui-monospace,monospace; }
+.none{ padding:18px 0; color:rgba(230,237,247,0.8); }
+[hidden]{ display:none !important; }
+@media (max-width:620px){ .guide{ margin-left:0; } }
+</style>
+</head>
+
+<body>
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Slide decks">
+      <section class="header">
+        <div class="kicker">Learning Resources • The course</div>
+        <h1>Slide decks</h1>
+        <p class="sub">The whole A-level course in 126 slide decks: every core topic and all five options. Each topic has its knowledge guide beside it.</p>
+      </section>
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Learning resources</a>
+          <a class="pill" href="../revision/index.html">Revision</a>
+          <a class="pill" href="../../index.html">The Sanctum</a>
+          <a class="pill" href="../../../index.html">Return to the Emporium</a>
+        </div>
+        <input class="find" id="q" type="search" placeholder="Search, e.g. projectile, capacitor" aria-label="Search the decks" autocomplete="off">
+      </section>
+      <section class="body">
+        <nav class="jumps" aria-label="Topics"><b>Lower Sixth</b><a href="#getting-started">Getting started</a><a href="#mechanics-1">Mechanics 1</a><a href="#mechanics-2">Mechanics 2</a><a href="#materials">Materials</a><a href="#waves">Waves</a><a href="#quantum-phenomena">Quantum phenomena</a><a href="#particles">Particles</a><a href="#electricity">Electricity</a><a href="#circular-motion-and-shm">Circular motion and SHM</a><b>Upper Sixth</b><a href="#gravitational-fields">Gravitational fields</a><a href="#thermal-physics">Thermal physics</a><a href="#electric-fields">Electric fields</a><a href="#capacitance">Capacitance</a><a href="#magnetic-fields">Magnetic fields</a><a href="#electromagnetic-induction">Electromagnetic induction</a><a href="#nuclear-physics">Nuclear physics</a><b>Options</b><a href="#astrophysics">Astrophysics</a><a href="#medical-physics">Medical physics</a><a href="#engineering-physics">Engineering physics</a><a href="#turning-points">Turning points</a><a href="#electronics">Electronics</a></nav>
+        <div class="partwrap"><h2 class="part">Lower Sixth</h2>
+        <p class="partnote">The first year of the course.</p>
+        <section class="topic" id="getting-started" data-t="getting started">
+          <div class="thead"><h3>Getting started</h3><span>AQA 3.1 · 6 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#meas">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="getting-started/1-welcome-to-physics.html"><b>1</b><span>Welcome to physics</span></a></li>
+            <li><a class="deck" href="getting-started/2-numbers-and-units.html"><b>2</b><span>Numbers and units</span></a></li>
+            <li><a class="deck" href="getting-started/3-equations-and-ratios.html"><b>3</b><span>Equations and ratios</span></a></li>
+            <li><a class="deck" href="getting-started/4-measuring-things.html"><b>4</b><span>Measuring things</span></a></li>
+            <li><a class="deck" href="getting-started/5-glass-and-sand.html"><b>5</b><span>Glass and sand</span></a></li>
+            <li><a class="deck" href="getting-started/6-graphs-and-good-experiments.html"><b>6</b><span>Graphs and good experiments</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="mechanics-1" data-t="mechanics 1">
+          <div class="thead"><h3>Mechanics 1</h3><span>AQA 3.4.1 · 9 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#mech">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="mechanics-1/1-describing-motion.html"><b>1</b><span>Describing motion</span></a></li>
+            <li><a class="deck" href="mechanics-1/2-acceleration-and-motion-graphs.html"><b>2</b><span>Acceleration and motion graphs</span></a></li>
+            <li><a class="deck" href="mechanics-1/3-the-suvat-equations-and-free-fall.html"><b>3</b><span>The suvat equations and free fall</span></a></li>
+            <li><a class="deck" href="mechanics-1/4-adding-vectors.html"><b>4</b><span>Adding vectors</span></a></li>
+            <li><a class="deck" href="mechanics-1/5-resolving-vectors.html"><b>5</b><span>Resolving vectors</span></a></li>
+            <li><a class="deck" href="mechanics-1/6-projectile-motion.html"><b>6</b><span>Projectile motion</span></a></li>
+            <li><a class="deck" href="mechanics-1/7-forces-in-equilibrium.html"><b>7</b><span>Forces in equilibrium</span></a></li>
+            <li><a class="deck" href="mechanics-1/8-moments.html"><b>8</b><span>Moments</span></a></li>
+            <li><a class="deck" href="mechanics-1/9-centre-of-mass-and-couples.html"><b>9</b><span>Centre of mass and couples</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="mechanics-2" data-t="mechanics 2">
+          <div class="thead"><h3>Mechanics 2</h3><span>AQA 3.4.1 · 9 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#mech">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="mechanics-2/1-newtons-first-and-second-laws.html"><b>1</b><span>Newton’s first and second laws</span></a></li>
+            <li><a class="deck" href="mechanics-2/2-newtons-third-law-and-connected-objects.html"><b>2</b><span>Newton’s third law and connected objects</span></a></li>
+            <li><a class="deck" href="mechanics-2/3-lifts-drag-and-terminal-velocity.html"><b>3</b><span>Lifts, drag and terminal velocity</span></a></li>
+            <li><a class="deck" href="mechanics-2/4-work-and-energy.html"><b>4</b><span>Work and energy</span></a></li>
+            <li><a class="deck" href="mechanics-2/5-conservation-of-energy.html"><b>5</b><span>Conservation of energy</span></a></li>
+            <li><a class="deck" href="mechanics-2/6-power-and-efficiency.html"><b>6</b><span>Power and efficiency</span></a></li>
+            <li><a class="deck" href="mechanics-2/7-momentum-and-impulse.html"><b>7</b><span>Momentum and impulse</span></a></li>
+            <li><a class="deck" href="mechanics-2/8-collisions-and-conservation-of-momentum.html"><b>8</b><span>Collisions and conservation of momentum</span></a></li>
+            <li><a class="deck" href="mechanics-2/9-flows-explosions-and-p2-over-2m.html"><b>9</b><span>Flows, explosions and p²/2m</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="materials" data-t="materials">
+          <div class="thead"><h3>Materials</h3><span>AQA 3.4.2 · 3 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#mech">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="materials/1-density-and-hookes-law.html"><b>1</b><span>Density and Hooke’s law</span></a></li>
+            <li><a class="deck" href="materials/2-springs-stored-energy-and-rubber.html"><b>2</b><span>Springs, stored energy and rubber</span></a></li>
+            <li><a class="deck" href="materials/3-the-young-modulus-and-stress-strain-graphs.html"><b>3</b><span>The Young modulus and stress–strain graphs</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="waves" data-t="waves">
+          <div class="thead"><h3>Waves</h3><span>AQA 3.3 · 5 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#waves">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="waves/1-introduction-to-waves.html"><b>1</b><span>Introduction to waves</span></a></li>
+            <li><a class="deck" href="waves/2-superposition-and-interference.html"><b>2</b><span>Superposition and interference</span></a></li>
+            <li><a class="deck" href="waves/3-stationary-waves.html"><b>3</b><span>Stationary waves</span></a></li>
+            <li><a class="deck" href="waves/4-diffraction.html"><b>4</b><span>Diffraction</span></a></li>
+            <li><a class="deck" href="waves/5-refraction-and-optical-fibres.html"><b>5</b><span>Refraction and optical fibres</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="quantum-phenomena" data-t="quantum phenomena">
+          <div class="thead"><h3>Quantum phenomena</h3><span>AQA 3.2.2 · 3 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#quantum">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="quantum-phenomena/1-photons-and-the-photoelectric-effect.html"><b>1</b><span>Photons and the photoelectric effect</span></a></li>
+            <li><a class="deck" href="quantum-phenomena/2-energy-levels-and-spectra.html"><b>2</b><span>Energy levels and spectra</span></a></li>
+            <li><a class="deck" href="quantum-phenomena/3-wave-particle-duality.html"><b>3</b><span>Wave–particle duality</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="particles" data-t="particles">
+          <div class="thead"><h3>Particles</h3><span>AQA 3.2.1 · 3 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#particles">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="particles/1-particles-and-antiparticles.html"><b>1</b><span>Particles and antiparticles</span></a></li>
+            <li><a class="deck" href="particles/2-the-particle-zoo-and-the-four-forces.html"><b>2</b><span>The particle zoo and the four forces</span></a></li>
+            <li><a class="deck" href="particles/3-quarks-and-conservation-laws.html"><b>3</b><span>Quarks and conservation laws</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="electricity" data-t="electricity">
+          <div class="thead"><h3>Electricity</h3><span>AQA 3.5 · 5 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#elec">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="electricity/1-charge-current-and-potential-difference.html"><b>1</b><span>Charge, current and potential difference</span></a></li>
+            <li><a class="deck" href="electricity/2-resistance-and-i-v-characteristics.html"><b>2</b><span>Resistance and I–V characteristics</span></a></li>
+            <li><a class="deck" href="electricity/3-circuit-laws-combinations-and-resistivity.html"><b>3</b><span>Circuit laws, combinations and resistivity</span></a></li>
+            <li><a class="deck" href="electricity/4-potential-dividers-sensors-and-real-meters.html"><b>4</b><span>Potential dividers, sensors and real meters</span></a></li>
+            <li><a class="deck" href="electricity/5-emf-and-internal-resistance.html"><b>5</b><span>EMF and internal resistance</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="circular-motion-and-shm" data-t="circular motion and shm">
+          <div class="thead"><h3>Circular motion and SHM</h3><span>AQA 3.6.1 · 4 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#circular">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="circular-motion-and-shm/1-describing-circular-motion.html"><b>1</b><span>Describing circular motion</span></a></li>
+            <li><a class="deck" href="circular-motion-and-shm/2-centripetal-force.html"><b>2</b><span>Centripetal force</span></a></li>
+            <li><a class="deck" href="circular-motion-and-shm/3-simple-harmonic-motion.html"><b>3</b><span>Simple harmonic motion</span></a></li>
+            <li><a class="deck" href="circular-motion-and-shm/4-oscillating-systems-damping-and-resonance.html"><b>4</b><span>Oscillating systems, damping and resonance</span></a></li>
+          </ul>
+        </section>
+        </div>
+        <div class="partwrap"><h2 class="part">Upper Sixth</h2>
+        <p class="partnote">The second year of the course.</p>
+        <section class="topic" id="gravitational-fields" data-t="gravitational fields">
+          <div class="thead"><h3>Gravitational fields</h3><span>AQA 3.7.2 · 4 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#grav">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="gravitational-fields/1-newtons-law-of-gravitation.html"><b>1</b><span>Newton’s law of gravitation</span></a></li>
+            <li><a class="deck" href="gravitational-fields/2-gravitational-field-strength.html"><b>2</b><span>Gravitational field strength</span></a></li>
+            <li><a class="deck" href="gravitational-fields/3-gravitational-potential-and-escape.html"><b>3</b><span>Gravitational potential and escape</span></a></li>
+            <li><a class="deck" href="gravitational-fields/4-orbits-and-satellites.html"><b>4</b><span>Orbits and satellites</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="thermal-physics" data-t="thermal physics">
+          <div class="thead"><h3>Thermal physics</h3><span>AQA 3.6.2 · 6 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#thermal">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="thermal-physics/1-heat-temperature-and-internal-energy.html"><b>1</b><span>Heat, temperature and internal energy</span></a></li>
+            <li><a class="deck" href="thermal-physics/2-specific-heat-capacity-and-calorimetry.html"><b>2</b><span>Specific heat capacity and calorimetry</span></a></li>
+            <li><a class="deck" href="thermal-physics/3-latent-heat-and-changes-of-state.html"><b>3</b><span>Latent heat and changes of state</span></a></li>
+            <li><a class="deck" href="thermal-physics/4-the-gas-laws.html"><b>4</b><span>The gas laws</span></a></li>
+            <li><a class="deck" href="thermal-physics/5-the-ideal-gas-equation.html"><b>5</b><span>The ideal gas equation</span></a></li>
+            <li><a class="deck" href="thermal-physics/6-kinetic-theory.html"><b>6</b><span>Kinetic theory</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="electric-fields" data-t="electric fields">
+          <div class="thead"><h3>Electric fields</h3><span>AQA 3.7.3 · 3 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#efields">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="electric-fields/1-coulombs-law-and-field-strength.html"><b>1</b><span>Coulomb’s law and field strength</span></a></li>
+            <li><a class="deck" href="electric-fields/2-field-lines-uniform-fields-and-moving-charges.html"><b>2</b><span>Field lines, uniform fields and moving charges</span></a></li>
+            <li><a class="deck" href="electric-fields/3-electric-potential-and-energy.html"><b>3</b><span>Electric potential and energy</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="capacitance" data-t="capacitance">
+          <div class="thead"><h3>Capacitance</h3><span>AQA 3.7.4 · 3 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#efields">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="capacitance/1-what-a-capacitor-does.html"><b>1</b><span>What a capacitor does</span></a></li>
+            <li><a class="deck" href="capacitance/2-energy-and-what-stays-constant.html"><b>2</b><span>Energy, and what stays constant</span></a></li>
+            <li><a class="deck" href="capacitance/3-charging-and-discharging.html"><b>3</b><span>Charging and discharging</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="magnetic-fields" data-t="magnetic fields">
+          <div class="thead"><h3>Magnetic fields</h3><span>AQA 3.7.5 · 4 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#em">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="magnetic-fields/1-magnets-and-the-fields-of-currents.html"><b>1</b><span>Magnets and the fields of currents</span></a></li>
+            <li><a class="deck" href="magnetic-fields/2-the-force-on-a-current.html"><b>2</b><span>The force on a current</span></a></li>
+            <li><a class="deck" href="magnetic-fields/3-charges-moving-in-magnetic-fields.html"><b>3</b><span>Charges moving in magnetic fields</span></a></li>
+            <li><a class="deck" href="magnetic-fields/4-putting-the-force-to-work.html"><b>4</b><span>Putting the force to work</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="electromagnetic-induction" data-t="electromagnetic induction">
+          <div class="thead"><h3>Electromagnetic induction</h3><span>AQA 3.7.5 · 4 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#em">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="electromagnetic-induction/1-inducing-an-emf.html"><b>1</b><span>Inducing an emf</span></a></li>
+            <li><a class="deck" href="electromagnetic-induction/2-lenzs-law-and-eddy-currents.html"><b>2</b><span>Lenz’s law and eddy currents</span></a></li>
+            <li><a class="deck" href="electromagnetic-induction/3-generators-and-alternating-current.html"><b>3</b><span>Generators and alternating current</span></a></li>
+            <li><a class="deck" href="electromagnetic-induction/4-transformers-and-the-national-grid.html"><b>4</b><span>Transformers and the National Grid</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="nuclear-physics" data-t="nuclear physics">
+          <div class="thead"><h3>Nuclear physics</h3><span>AQA 3.8 · 6 decks</span><a class="guide" href="../revision/core-knowledge-guide.html#nuclear">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="nuclear-physics/1-nuclear-size.html"><b>1</b><span>Nuclear size</span></a></li>
+            <li><a class="deck" href="nuclear-physics/2-radioactivity.html"><b>2</b><span>Radioactivity</span></a></li>
+            <li><a class="deck" href="nuclear-physics/3-radioactive-decay.html"><b>3</b><span>Radioactive decay</span></a></li>
+            <li><a class="deck" href="nuclear-physics/4-nuclear-instability.html"><b>4</b><span>Nuclear instability</span></a></li>
+            <li><a class="deck" href="nuclear-physics/5-nuclear-energy.html"><b>5</b><span>Nuclear energy</span></a></li>
+            <li><a class="deck" href="nuclear-physics/6-nuclear-reactors.html"><b>6</b><span>Nuclear reactors</span></a></li>
+          </ul>
+        </section>
+        </div>
+        <div class="partwrap"><h2 class="part">Options</h2>
+        <p class="partnote">You need only one: the option your class has chosen for Paper 3.</p>
+        <section class="topic" id="astrophysics" data-t="astrophysics">
+          <div class="thead"><h3>Astrophysics</h3><span>AQA 3.9 · 11 decks</span><a class="guide" href="../revision/astrophysics-knowledge-guide.html">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="astrophysics/1-the-refracting-telescope.html"><b>1</b><span>The refracting telescope</span></a></li>
+            <li><a class="deck" href="astrophysics/2-mirrors-instead-of-lenses.html"><b>2</b><span>Mirrors instead of lenses</span></a></li>
+            <li><a class="deck" href="astrophysics/3-detail-and-light.html"><b>3</b><span>Detail and light</span></a></li>
+            <li><a class="deck" href="astrophysics/4-seeing-the-invisible.html"><b>4</b><span>Seeing the invisible</span></a></li>
+            <li><a class="deck" href="astrophysics/5-how-bright-and-how-far.html"><b>5</b><span>How bright and how far?</span></a></li>
+            <li><a class="deck" href="astrophysics/6-the-temperature-and-size-of-a-star.html"><b>6</b><span>The temperature and size of a star</span></a></li>
+            <li><a class="deck" href="astrophysics/7-sorting-the-stars.html"><b>7</b><span>Sorting the stars</span></a></li>
+            <li><a class="deck" href="astrophysics/8-how-massive-stars-die.html"><b>8</b><span>How massive stars die</span></a></li>
+            <li><a class="deck" href="astrophysics/9-red-shift-binary-stars-and-exoplanets.html"><b>9</b><span>Red shift, binary stars and exoplanets</span></a></li>
+            <li><a class="deck" href="astrophysics/10-the-expanding-universe.html"><b>10</b><span>The expanding Universe</span></a></li>
+            <li><a class="deck" href="astrophysics/11-the-big-bang-and-quasars.html"><b>11</b><span>The Big Bang and quasars</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="medical-physics" data-t="medical physics">
+          <div class="thead"><h3>Medical physics</h3><span>AQA 3.10 · 10 decks</span><a class="guide" href="../revision/medical-physics-knowledge-guide.html">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="medical-physics/1-how-the-eye-sees.html"><b>1</b><span>How the eye sees</span></a></li>
+            <li><a class="deck" href="medical-physics/2-lenses-and-correcting-vision.html"><b>2</b><span>Lenses and correcting vision</span></a></li>
+            <li><a class="deck" href="medical-physics/3-the-ear-and-hearing-loss.html"><b>3</b><span>The ear and hearing loss</span></a></li>
+            <li><a class="deck" href="medical-physics/4-the-ecg-and-the-endoscope.html"><b>4</b><span>The ECG and the endoscope</span></a></li>
+            <li><a class="deck" href="medical-physics/5-ultrasound.html"><b>5</b><span>Ultrasound</span></a></li>
+            <li><a class="deck" href="medical-physics/6-making-x-rays-and-what-the-body-absorbs.html"><b>6</b><span>Making X-rays, and what the body absorbs</span></a></li>
+            <li><a class="deck" href="medical-physics/7-a-sharp-image-and-a-low-dose.html"><b>7</b><span>A sharp image and a low dose</span></a></li>
+            <li><a class="deck" href="medical-physics/8-tracers-and-three-half-lives.html"><b>8</b><span>Tracers and three half-lives</span></a></li>
+            <li><a class="deck" href="medical-physics/9-gamma-cameras-pet-scans-and-treating-tumours.html"><b>9</b><span>Gamma cameras, PET scans and treating tumours</span></a></li>
+            <li><a class="deck" href="medical-physics/10-ct-mr-and-choosing-a-scan.html"><b>10</b><span>CT, MR and choosing a scan</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="engineering-physics" data-t="engineering physics">
+          <div class="thead"><h3>Engineering physics</h3><span>AQA 3.11 · 8 decks</span><a class="guide" href="../revision/engineering-physics-knowledge-guide.html">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="engineering-physics/1-describing-rotation-and-moment-of-inertia.html"><b>1</b><span>Describing rotation and moment of inertia</span></a></li>
+            <li><a class="deck" href="engineering-physics/2-torque-work-and-power.html"><b>2</b><span>Torque, work and power</span></a></li>
+            <li><a class="deck" href="engineering-physics/3-flywheels-and-rolling.html"><b>3</b><span>Flywheels and rolling</span></a></li>
+            <li><a class="deck" href="engineering-physics/4-angular-momentum.html"><b>4</b><span>Angular momentum</span></a></li>
+            <li><a class="deck" href="engineering-physics/5-the-first-law-and-changes-to-a-gas.html"><b>5</b><span>The first law and changes to a gas</span></a></li>
+            <li><a class="deck" href="engineering-physics/6-p-v-diagrams-and-the-four-stroke-engine.html"><b>6</b><span>p-V diagrams and the four-stroke engine</span></a></li>
+            <li><a class="deck" href="engineering-physics/7-real-engines-power-and-efficiency.html"><b>7</b><span>Real engines: power and efficiency</span></a></li>
+            <li><a class="deck" href="engineering-physics/8-the-second-law-heat-pumps-and-refrigerators.html"><b>8</b><span>The second law, heat pumps and refrigerators</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="turning-points" data-t="turning points">
+          <div class="thead"><h3>Turning points</h3><span>AQA 3.12 · 10 decks</span><a class="guide" href="../revision/turning-points-knowledge-guide.html">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="turning-points/1-cathode-rays-and-the-electron-gun.html"><b>1</b><span>Cathode rays and the electron gun</span></a></li>
+            <li><a class="deck" href="turning-points/2-the-specific-charge-of-the-electron.html"><b>2</b><span>The specific charge of the electron</span></a></li>
+            <li><a class="deck" href="turning-points/3-millikan-and-the-charge-on-the-electron.html"><b>3</b><span>Millikan and the charge on the electron</span></a></li>
+            <li><a class="deck" href="turning-points/4-newton-against-huygens.html"><b>4</b><span>Newton against Huygens</span></a></li>
+            <li><a class="deck" href="turning-points/5-light-as-an-electromagnetic-wave.html"><b>5</b><span>Light as an electromagnetic wave</span></a></li>
+            <li><a class="deck" href="turning-points/6-the-ultraviolet-catastrophe-and-photons.html"><b>6</b><span>The ultraviolet catastrophe and photons</span></a></li>
+            <li><a class="deck" href="turning-points/7-electron-waves-and-electron-microscopes.html"><b>7</b><span>Electron waves and electron microscopes</span></a></li>
+            <li><a class="deck" href="turning-points/8-einsteins-two-postulates.html"><b>8</b><span>Einstein’s two postulates</span></a></li>
+            <li><a class="deck" href="turning-points/9-moving-clocks-and-moving-rulers.html"><b>9</b><span>Moving clocks and moving rulers</span></a></li>
+            <li><a class="deck" href="turning-points/10-mass-energy-and-the-speed-limit.html"><b>10</b><span>Mass, energy and the speed limit</span></a></li>
+          </ul>
+        </section>
+        <section class="topic" id="electronics" data-t="electronics">
+          <div class="thead"><h3>Electronics</h3><span>AQA 3.13 · 10 decks</span><a class="guide" href="../revision/electronics-knowledge-guide.html">Knowledge guide</a></div>
+          <ul class="decks">
+            <li><a class="deck" href="electronics/1-the-mosfet-and-the-zener-diode.html"><b>1</b><span>The MOSFET and the Zener diode</span></a></li>
+            <li><a class="deck" href="electronics/2-sensing-light-and-magnetism.html"><b>2</b><span>Sensing light and magnetism</span></a></li>
+            <li><a class="deck" href="electronics/3-turning-a-signal-into-numbers.html"><b>3</b><span>Turning a signal into numbers</span></a></li>
+            <li><a class="deck" href="electronics/4-noise-and-tuned-circuits.html"><b>4</b><span>Noise and tuned circuits</span></a></li>
+            <li><a class="deck" href="electronics/5-the-operational-amplifier.html"><b>5</b><span>The operational amplifier</span></a></li>
+            <li><a class="deck" href="electronics/6-amplifier-circuits.html"><b>6</b><span>Amplifier circuits</span></a></li>
+            <li><a class="deck" href="electronics/7-logic-gates.html"><b>7</b><span>Logic gates</span></a></li>
+            <li><a class="deck" href="electronics/8-counters-and-clocks.html"><b>8</b><span>Counters and clocks</span></a></li>
+            <li><a class="deck" href="electronics/9-sending-signals.html"><b>9</b><span>Sending signals</span></a></li>
+            <li><a class="deck" href="electronics/10-sharing-the-link.html"><b>10</b><span>Sharing the link</span></a></li>
+          </ul>
+        </section>
+        </div>
+        <p class="none" id="none" hidden>No deck matches that search.</p>
+        <p class="partnote">In a deck, move on with a tap, a swipe, the right arrow or the mouse wheel. Press F for full screen. On a phone, turn it sideways.</p>
+      </section>
+    </main>
+  </div>
+  <script>
+  // Search: keep the decks whose title or topic contains every word typed
+  const q = document.getElementById('q'), none = document.getElementById('none');
+  const run = () => {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let any = false;
+    document.querySelectorAll('.topic').forEach(t => {
+      let show = false;
+      t.querySelectorAll('li').forEach(li => { const s = (t.dataset.t + ' ' + li.textContent).toLowerCase(); const ok = words.every(w => s.includes(w)); li.hidden = !ok; show = show || ok; });
+      t.hidden = !show; any = any || show;
+    });
+    document.querySelectorAll('.partwrap').forEach(p => { p.hidden = !p.querySelector('.topic:not([hidden])'); });
+    document.querySelector('.jumps').hidden = words.length > 0; none.hidden = any;
+  };
+  q.addEventListener('input', run); run();
+  </script>
+</body>
+</html>

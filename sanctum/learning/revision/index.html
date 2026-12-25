@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Revision - Physics Emporium</title>
+
+  <!-- =============================================================================
+       0) FONTS (house style)
+       ============================================================================= -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* =============================================================================
+       1) DESIGN TOKENS (match Sanctum)
+       ============================================================================= */
+    :root{
+      --bg0:#040611;
+      --bg1:#0a1230;
+      --text:#e6edf7;
+      --muted:rgba(230,237,247,0.74);
+      --border:rgba(255,255,255,0.14);
+      --panel:rgba(0,0,0,0.40);
+      --cyan:#22d3ee;
+      --violet:#a78bfa;
+      --amber:#fbbf24;
+      --good:#22c55e;
+      --warn:#fbbf24;
+      --shadow: 0 20px 55px rgba(0,0,0,0.55);
+      --radius: 22px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(34,211,238,0.14), transparent 55%),
+        radial-gradient(1000px 650px at 80% 20%, rgba(167,139,250,0.12), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* =============================================================================
+       2) BACKGROUND STACK (image + grid + motes)
+       ============================================================================= */
+    .bgArt{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+      background:
+        radial-gradient(900px 520px at 20% 15%, rgba(34,211,238,0.16), transparent 60%),
+        radial-gradient(900px 520px at 80% 25%, rgba(167,139,250,0.14), transparent 62%),
+        linear-gradient(180deg, rgba(0,0,0,0.20), rgba(0,0,0,0.62)),
+        url("../assets/learning-bg.webp");
+      background-size: cover;
+      background-position: center;
+      filter: saturate(1.06) contrast(1.06);
+      opacity: 0.96;
+    }
+
+    .gridOverlay{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:1;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+      opacity:0.10;
+      mix-blend-mode: overlay;
+    }
+
+    .motes{
+      position:fixed;
+      inset:0;
+      z-index:1;
+      pointer-events:none;
+      opacity:0.22;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.35) 0 1px, transparent 2px),
+        radial-gradient(circle at 35% 70%, rgba(34,211,238,0.28) 0 1px, transparent 2px),
+        radial-gradient(circle at 75% 30%, rgba(167,139,250,0.22) 0 1px, transparent 2px),
+        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.25) 0 1px, transparent 2px),
+        radial-gradient(circle at 55% 15%, rgba(251,191,36,0.18) 0 1px, transparent 2px);
+      animation: motesDrift 14s linear infinite;
+      filter: blur(0.2px);
+    }
+    @keyframes motesDrift{
+      from{ transform: translateY(0px); }
+      to{ transform: translateY(-26px); }
+    }
+
+    /* =============================================================================
+       3) MAIN LAYOUT (glass panel)
+       ============================================================================= */
+    .wrap{
+      min-height:100%;
+      padding: 26px 18px 40px;
+      position:relative;
+      z-index:2;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    .panel{
+      width: min(980px, 96vw);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow:hidden;
+    }
+
+    .header{
+      padding: 22px 22px 18px;
+      background:
+        radial-gradient(900px 260px at 20% 0%, rgba(167,139,250,0.16), transparent 55%),
+        radial-gradient(900px 260px at 80% 0%, rgba(34,211,238,0.14), transparent 55%),
+        rgba(0,0,0,0.26);
+      border-bottom:1px solid rgba(255,255,255,0.10);
+    }
+
+    .kicker{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: rgba(230,237,247,0.78);
+    }
+
+    h1{
+      margin: 10px 0 6px;
+      font-family: Cinzel, serif;
+      font-size: clamp(22px, 2.9vw, 40px);
+      line-height:1.05;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 22px rgba(167,139,250,0.14);
+    }
+
+    .sub{
+      margin:0;
+      color: rgba(230,237,247,0.86);
+      line-height: 1.55;
+      max-width: 86ch;
+      font-size: 14.5px;
+    }
+
+    /* =============================================================================
+       4) TOOLBAR (nav pills)
+       ============================================================================= */
+    .toolbar{
+      padding: 14px 22px;
+      display:flex;
+      gap: 12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+    }
+
+    .pills{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .pill{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      border-radius: 999px;
+      padding: 10px 12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: rgba(230,237,247,0.90);
+      text-decoration:none;
+      font-weight: 800;
+      letter-spacing:-0.01em;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+      white-space:nowrap;
+    }
+
+    .pill::before{
+      content:"✦";
+      font-size: 12px;
+      color: rgba(167,139,250,0.88);
+      text-shadow: 0 0 10px rgba(167,139,250,0.22);
+    }
+
+    /* =============================================================================
+       5) CARDS
+       ============================================================================= */
+    .body{ padding: 18px 22px 22px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 680px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      position:relative;
+      display:block;
+      border:1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px 16px 14px;
+      overflow:hidden;
+      cursor:pointer;
+      text-decoration:none;
+      color: inherit;
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      min-height: 160px;
+    }
+
+    .card:hover{
+      transform: translateY(-3px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.10),
+        0 25px 70px rgba(0,0,0,0.55);
+    }
+
+    .glow{
+      position:absolute;
+      inset:-35%;
+      opacity:0.18;
+      filter: blur(18px);
+      pointer-events:none;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(167,139,250,0.36), transparent 60%),
+        radial-gradient(circle at 70% 60%, rgba(34,211,238,0.24), transparent 65%);
+      animation: drift 14s linear infinite;
+    }
+
+    @keyframes drift{
+      from { transform: rotate(0deg) scale(1); }
+      to   { transform: rotate(360deg) scale(1.05); }
+    }
+
+    .cardTop{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .cardTitle{
+      font-weight: 900;
+      letter-spacing:-0.01em;
+      font-size: 16.5px;
+    }
+
+    .badge{
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      padding: 7px 9px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.30);
+      white-space:nowrap;
+      flex: 0 0 auto;
+    }
+    .badge.live{ color: rgba(34,197,94,0.92); border-color: rgba(34,197,94,0.35); }
+    .badge.soon{ color: rgba(251,191,36,0.92); border-color: rgba(251,191,36,0.35); }
+
+    .cardDesc{
+      position:relative;
+      z-index:2;
+      color: rgba(230,237,247,0.78);
+      font-size: 13.5px;
+      line-height: 1.45;
+      max-width: 72ch;
+    }
+
+    .cardFoot{
+      position:relative;
+      z-index:2;
+      margin-top: 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      color: rgba(230,237,247,0.65);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+
+    /* small helper for subtle “tool type” text */
+    .meta{
+      display:inline-flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 6px;
+      color: rgba(230,237,247,0.62);
+      font-family: JetBrains Mono, ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+    }
+    .dot{ opacity:0.55; }
+  </style>
+<link rel="stylesheet" href="/assets/hub.css">
+<style>
+/* course menu: one block per topic */
+.wrap .panel{ width:min(1120px,96vw); }
+.find{ flex:1 1 260px; max-width:420px; min-height:44px; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.22); background:rgba(0,0,0,0.40); color:#e6edf7; font:400 16px Inter,system-ui,sans-serif; }
+.find:focus-visible, .deck:focus-visible, .guide:focus-visible, .jumps a:focus-visible{ outline:3px solid #67B7FF; outline-offset:2px; }
+.jumps{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px; }
+.jumps a{ color:#e6edf7; text-decoration:none; font-size:14px; font-weight:600; padding:9px 12px; min-height:40px; border-radius:999px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.28); }
+.jumps a:hover{ background:rgba(167,139,250,0.22); }
+.jumps b{ flex:1 0 100%; font:500 12px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:rgba(230,237,247,0.7); margin-top:6px; }
+h2.part{ font-family:Cinzel,serif; font-size:clamp(20px,2.4vw,28px); margin:30px 0 6px; color:#f4dfae; }
+.partnote{ margin:0 0 8px; color:rgba(230,237,247,0.78); font-size:14.5px; line-height:1.5; }
+.topic{ border-top:1px solid rgba(255,255,255,0.14); padding:18px 0 20px; scroll-margin-top:12px; }
+.thead{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; }
+.thead h3{ margin:0; font-size:19px; font-weight:800; }
+.thead span{ color:rgba(230,237,247,0.66); font-size:13px; }
+.guide{ margin-left:auto; color:#0a1230; background:#f4dfae; text-decoration:none; font-weight:800; font-size:14px; padding:10px 14px; min-height:40px; border-radius:999px; }
+.guide:hover{ filter:brightness(1.08); }
+.decks{ list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); }
+.deck{ display:flex; gap:12px; height:100%; min-height:48px; align-items:flex-start; padding:12px 14px; border-radius:14px; text-decoration:none; color:#e6edf7; font-size:15px; font-weight:600; line-height:1.35; border:1px solid rgba(255,255,255,0.15); background:rgba(10,16,32,0.55); }
+.deck:hover{ border-color:rgba(34,211,238,0.6); background:rgba(34,211,238,0.10); }
+.deck b{ flex:none; min-width:1.2em; color:#67e8f9; font-family:"JetBrains Mono",ui-monospace,monospace; }
+.none{ padding:18px 0; color:rgba(230,237,247,0.8); }
+[hidden]{ display:none !important; }
+@media (max-width:620px){ .guide{ margin-left:0; } }
+</style>
+</head>
+
+<body>
+  <div class="bgArt"></div>
+  <div class="gridOverlay"></div>
+  <div class="motes"></div>
+
+  <div class="wrap">
+    <main class="panel" aria-label="Revision">
+      <section class="header">
+        <div class="kicker">Learning Resources • Revision</div>
+        <h1>Revision</h1>
+        <p class="sub">Knowledge guides for the whole A-level. Every card starts covered: explain the idea from its title, then tap to check. Each guide also has the definitions to learn word for word, and the mistakes examiners see most often.</p>
+      </section>
+      <section class="toolbar" aria-label="Navigation">
+        <div class="pills">
+          <a class="pill" href="../index.html">Back to Learning resources</a>
+          <a class="pill" href="../course/index.html">Slide decks</a>
+          <a class="pill" href="../../index.html">The Sanctum</a>
+          <a class="pill" href="../../../index.html">Return to the Emporium</a>
+        </div>
+      </section>
+      <section class="body">
+        <h2 class="part" style="margin-top:4px">Everything in one guide</h2>
+        <div class="grid">
+          <a class="card" href="full-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Full knowledge guide</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              The core course and all five options together. 424 cards, 244 definitions and 597 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+        </div>
+        <h2 class="part">The core course</h2>
+        <div class="grid">
+          <a class="card" href="core-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Core physics</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Everything in Papers 1 and 2, and the practical skills. 152 cards, 128 definitions and 258 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+        </div>
+        <h2 class="part">The options</h2>
+        <p class="partnote">You need only the one your class has chosen for Paper 3.</p>
+        <div class="grid">
+          <a class="card" href="astrophysics-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Astrophysics</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Telescopes, stars, black holes and the Big Bang. 39 cards, 17 definitions and 77 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+          <a class="card" href="medical-physics-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Medical physics</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              The eye, the ear, scanners and radiotherapy. 58 cards, 19 definitions and 92 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+          <a class="card" href="engineering-physics-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Engineering physics</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Rotation, flywheels, engines and heat pumps. 64 cards, 23 definitions and 67 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+          <a class="card" href="turning-points-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Turning points</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              The electron, the nature of light, and special relativity. 33 cards, 13 definitions and 61 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+          <a class="card" href="electronics-knowledge-guide.html">
+            <div class="glow"></div>
+            <div class="cardTop">
+              <div class="cardTitle">Electronics</div>
+              <div class="badge live">Live</div>
+            </div>
+            <div class="cardDesc">
+              Semiconductors, op-amps, logic and communications. 78 cards, 44 definitions and 42 exam traps.
+            </div>
+            <div class="cardFoot"><span>Open</span><span>→</span></div>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -481,7 +481,7 @@
       <div class="plaque">
         <div class="kicker">Mr Hassan’s Teaching Hub</div>
         <h1>Not-So-Magical Physics Emporium</h1>
-        <p>Choose a lens. Either <b>laboratory precision</b> or <b>grimoire-style guidance</b>.</p>
+        <p>Choose a lens. Either <b>grimoire-style guidance</b> or <b>laboratory precision</b>.</p>
       </div>
 
       <div class="orbHotspot" id="orb" role="button" tabindex="0" aria-label="Enter: choose a path" title="Click the orb"></div>
@@ -494,6 +494,16 @@
       <div class="veil"></div>
 
       <div class="choiceRow" role="navigation" aria-label="Choose destination">
+        <div class="choice magic" id="goMagic" role="link" tabindex="0">
+          <div class="energy-field"></div>
+          <div class="glyphRow">
+            <div class="glyph">📜</div>
+            <div class="whisper">The Archive</div>
+          </div>
+          <h2>The Sanctum Arcanum</h2>
+          <p>Slide decks, knowledge guides, practice games and tools - where understanding is forged.</p>
+        </div>
+
         <div class="choice physics" id="goPhysics" role="link" tabindex="0">
           <div class="energy-field"></div>
           <div class="glyphRow">
@@ -502,16 +512,6 @@
           </div>
           <h2>The Laboratory</h2>
           <p>Phenomena made visible. Controls, fields, waves, particles - run the experiments.</p>
-        </div>
-
-        <div class="choice magic" id="goMagic" role="link" tabindex="0">
-          <div class="energy-field"></div>
-          <div class="glyphRow">
-            <div class="glyph">📜</div>
-            <div class="whisper">The Archive</div>
-          </div>
-          <h2>The Sanctum Arcanum</h2>
-          <p>Notes, misconceptions, worked examples, and guidance - where understanding is forged.</p>
         </div>
       </div>
     </div>
@@ -602,7 +602,7 @@
   addEventListener("resize", placeOrb);
 
   // Keyboard: Enter or Space works on the orb and on both cards.
-  for (const el of [orb, goPhysics, goMagic]) el.addEventListener("keydown", (e) => {
+  for (const el of [orb, goMagic, goPhysics]) el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
   });
 
