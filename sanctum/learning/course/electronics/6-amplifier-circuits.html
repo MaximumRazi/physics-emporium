@@ -99,6 +99,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -173,7 +176,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="source">
-<p class="eyebrow">The non-inverting amplifier</p><h2 style="margin-bottom:22px;">Which is kinder to the signal?</h2><div class="row" style="gap:36px; align-items:flex-start;"><div class="col grow" style=" gap:14px;"><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">Builds on: Electricity (internal resistance)</h3><p class="small" style="font-size:26px;">A weak sensor has a high internal resistance. <b>Suppose</b> it is 100&nbsp;kΩ. If the amplifier draws a current, some of the signal is lost inside the sensor.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">An inverting amplifier with R<sub>in</sub> = 10&nbsp;kΩ</h3><p class="small" style="font-size:26px;">The far end of R<sub>in</sub> is at 0&nbsp;V. So the sensor sees only 10&nbsp;kΩ. The amplifier gets 10/(100 + 10) of the signal: <b>only 9%</b>.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">A non-inverting amplifier</h3><p class="small" style="font-size:26px;">The sensor is connected straight to the + input, which takes almost no current. So nearly <b>100%</b> of the signal arrives.</p></div></div><div class="col grow" style=" gap:14px;"><div class="learn" style="padding:18px 28px;"><p class="learn-tag" style="margin-bottom:6px;">Learn this</p><p class="small" style="font-size:26px;">A <b>non-inverting</b> amplifier draws almost no current from the signal source. An <b>inverting</b> amplifier has an input resistance of only <b>R<sub>in</sub></b>.</p></div><div class="fragment"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">Then why use an inverting one at all?</h3><p class="small" style="font-size:26px;">Because its virtual earth is so useful. It lets you <b>add</b> signals, as you are about to see. And if the source can supply the current easily, there is no loss.</p></div></div></div></div>
+<p class="eyebrow">The non-inverting amplifier</p><h2 style="margin-bottom:22px;">Which is kinder to the signal?</h2><div class="row" style="gap:36px; align-items:flex-start;"><div class="col grow" style=" gap:14px;"><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">Builds on: <a class="back" href="../electricity/5-emf-and-internal-resistance.html#at=practical-cell">Electricity (internal resistance)</a></h3><p class="small" style="font-size:26px;">A weak sensor has a high internal resistance. <b>Suppose</b> it is 100&nbsp;kΩ. If the amplifier draws a current, some of the signal is lost inside the sensor.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">An inverting amplifier with R<sub>in</sub> = 10&nbsp;kΩ</h3><p class="small" style="font-size:26px;">The far end of R<sub>in</sub> is at 0&nbsp;V. So the sensor sees only 10&nbsp;kΩ. The amplifier gets 10/(100 + 10) of the signal: <b>only 9%</b>.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">A non-inverting amplifier</h3><p class="small" style="font-size:26px;">The sensor is connected straight to the + input, which takes almost no current. So nearly <b>100%</b> of the signal arrives.</p></div></div><div class="col grow" style=" gap:14px;"><div class="learn" style="padding:18px 28px;"><p class="learn-tag" style="margin-bottom:6px;">Learn this</p><p class="small" style="font-size:26px;">A <b>non-inverting</b> amplifier draws almost no current from the signal source. An <b>inverting</b> amplifier has an input resistance of only <b>R<sub>in</sub></b>.</p></div><div class="fragment"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">Then why use an inverting one at all?</h3><p class="small" style="font-size:26px;">Because its virtual earth is so useful. It lets you <b>add</b> signals, as you are about to see. And if the source can supply the current easily, there is no loss.</p></div></div></div></div>
 
 </section>
 
@@ -475,6 +478,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>

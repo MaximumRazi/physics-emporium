@@ -88,6 +88,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -174,7 +177,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="fields">
-<p class="eyebrow">Radiation<span class="prior">Builds on: Magnetic fields, deck 3 (F = BQv and circular paths)</span></p>
+<p class="eyebrow">Radiation<span class="prior">Builds on: <a class="back" href="../magnetic-fields/3-charges-moving-in-magnetic-fields.html#at=radius">Magnetic fields, deck 3 (F = BQv and circular paths)</a></span></p>
 <h2 style="margin-bottom:32px;">Deflection in a magnetic field</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="plot" style="width:760px; height:480px; flex:none;">
@@ -340,7 +343,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="inverse">
-<p class="eyebrow">Gamma radiation<span class="prior">Builds on: Waves, deck 1 (intensity ∝ 1/r²)</span></p>
+<p class="eyebrow">Gamma radiation<span class="prior">Builds on: <a class="back" href="../waves/1-introduction-to-waves.html#at=inverse">Waves, deck 1 (intensity ∝ 1/r²)</a></span></p>
 <h2 style="margin-bottom:32px;">The inverse-square law</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="plot" style="width:560px; height:480px; flex:none;">
@@ -368,7 +371,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="rp12">
-<p class="eyebrow">Required practical 12<span class="prior">Builds on: Getting started, deck 6 (an intercept with a story)</span></p>
+<p class="eyebrow">Required practical 12<span class="prior">Builds on: <a class="back" href="../getting-started/6-graphs-and-good-experiments.html#at=later">Getting started, deck 6 (an intercept with a story)</a></span></p>
 <h2 style="margin-bottom:32px;">Testing the inverse-square law</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="col" style="flex:1; gap:24px;">
@@ -491,7 +494,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="uses-gamma">
-<p class="eyebrow">Uses<span class="prior">Builds on: Particles, deck 1 (annihilation); Magnetic fields, deck 4 (the hospital cyclotron)</span></p>
+<p class="eyebrow">Uses<span class="prior">Builds on: <a class="back" href="../particles/1-particles-and-antiparticles.html#at=annihilate">Particles, deck 1 (annihilation)</a>; <a class="back" href="../magnetic-fields/4-putting-the-force-to-work.html#at=dev-cyclotron">Magnetic fields, deck 4 (the hospital cyclotron)</a></span></p>
 <h2 style="margin-bottom:32px;">Gamma: sterilising and PET scans</h2>
 <div class="row" style="gap:40px; align-items:stretch;">
 <div class="card in" style="--i:0; width:900px; flex:none;">
@@ -725,6 +728,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>

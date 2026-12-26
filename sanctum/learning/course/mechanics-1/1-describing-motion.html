@@ -99,6 +99,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -143,7 +146,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="convert">
-<p class="eyebrow">Units<span class="prior">Builds on: Getting started, deck 2 (converting units)</span></p><h2 style="margin-bottom:28px;">Converting m s⁻¹, km h⁻¹ and mph</h2><div class="row" style="gap:40px; align-items:flex-start;"><div class="col" style="width:820px; flex:none; gap:16px;"><div class="card"><h3>km h⁻¹ to m s⁻¹</h3><p class="small">You found this in Getting started: 1000 m ÷ 3600 s, so <b>divide by 3.6</b>.</p><p class="small" style="margin-top:10px;">72 km h<sup>−1</sup> = 72 ÷ 3.6 = <b>20 m s<sup>−1</sup></b>. Back again: × 3.6.</p></div><div class="card"><h3>mph to m s⁻¹</h3><p class="small">1 mile = 1609 m, so 1 mph = 1609 ÷ 3600 = <b>0.447 m s<sup>−1</sup></b>.</p></div></div><div class="col grow" style="gap:18px;"><table class="wtable" style="font-size:28px;"><tr><th></th><th>m s⁻¹</th></tr><tr><td>30 mph (town)</td><td>13.4</td></tr><tr><td>70 mph (motorway)</td><td>31.3</td></tr><tr><td>100 km h⁻¹</td><td>27.8</td></tr><tr><td>18 km h⁻¹ (a gentle cycle)</td><td>5.0</td></tr></table><div class="fragment"><div class="card"><h3>Sense check</h3><p class="small">A brisk walk is about 1.5 m s<sup>−1</sup>. If you convert a car’s speed and get 0.2 m s<sup>−1</sup>, you divided the wrong way.</p></div></div></div></div>
+<p class="eyebrow">Units<span class="prior">Builds on: <a class="back" href="../getting-started/2-numbers-and-units.html#at=worked-convert">Getting started, deck 2 (converting units)</a></span></p><h2 style="margin-bottom:28px;">Converting m s⁻¹, km h⁻¹ and mph</h2><div class="row" style="gap:40px; align-items:flex-start;"><div class="col" style="width:820px; flex:none; gap:16px;"><div class="card"><h3>km h⁻¹ to m s⁻¹</h3><p class="small">You found this in Getting started: 1000 m ÷ 3600 s, so <b>divide by 3.6</b>.</p><p class="small" style="margin-top:10px;">72 km h<sup>−1</sup> = 72 ÷ 3.6 = <b>20 m s<sup>−1</sup></b>. Back again: × 3.6.</p></div><div class="card"><h3>mph to m s⁻¹</h3><p class="small">1 mile = 1609 m, so 1 mph = 1609 ÷ 3600 = <b>0.447 m s<sup>−1</sup></b>.</p></div></div><div class="col grow" style="gap:18px;"><table class="wtable" style="font-size:28px;"><tr><th></th><th>m s⁻¹</th></tr><tr><td>30 mph (town)</td><td>13.4</td></tr><tr><td>70 mph (motorway)</td><td>31.3</td></tr><tr><td>100 km h⁻¹</td><td>27.8</td></tr><tr><td>18 km h⁻¹ (a gentle cycle)</td><td>5.0</td></tr></table><div class="fragment"><div class="card"><h3>Sense check</h3><p class="small">A brisk walk is about 1.5 m s<sup>−1</sup>. If you convert a car’s speed and get 0.2 m s<sup>−1</sup>, you divided the wrong way.</p></div></div></div></div>
 
 </section>
 
@@ -405,6 +408,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>

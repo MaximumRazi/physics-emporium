@@ -88,6 +88,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -273,7 +276,7 @@ reset();requestAnimationFrame(frame);
 </section>
 
 <section id="sim-noise">
-<p class="eyebrow">How big is the sample?<span class="prior">Builds on: Getting started, deck 4 (percentage uncertainty)</span></p>
+<p class="eyebrow">How big is the sample?<span class="prior">Builds on: <a class="back" href="../getting-started/4-measuring-things.html#at=percent">Getting started, deck 4 (percentage uncertainty)</a></span></p>
 <h2>Big samples are predictable</h2>
 <div class="sim" style="position:absolute; left:128px; top:300px; width:1664px; height:480px;"><template><!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#FDFCF8;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head><body><canvas id="c" width="1664" height="480"></canvas><script>
 // 1. Set-up: three runs of 20 nuclei and three runs of 2000 nuclei, time in half-lives
@@ -321,7 +324,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="act-cap">
-<p class="eyebrow">Activate prior learning<span class="prior">From: Capacitance, deck 3</span></p>
+<p class="eyebrow">Activate prior learning<span class="prior">From: <a class="back" href="../capacitance/3-charging-and-discharging.html#at=halftime">Capacitance, deck 3</a></span></p>
 <h2 style="margin-bottom:24px;">You have met this curve before</h2>
 <p style="margin-bottom:32px; width:1500px;">A discharging capacitor follows Q = Q<sub>0</sub>e<sup>−t/RC</sup>. Radioactive decay follows the same mathematics.</p>
 <div class="col" style="gap:16px;">
@@ -333,7 +336,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="equations">
-<p class="eyebrow">From a probability to equations<span class="prior" style="display:inline-block; margin:0 0 0 24px;">Builds on: Capacitance, deck 3 (Q = Q₀e<sup>−t/RC</sup>)</span></p>
+<p class="eyebrow">From a probability to equations<span class="prior" style="display:inline-block; margin:0 0 0 24px;">Builds on: <a class="back" href="../capacitance/3-charging-and-discharging.html#at=discharging">Capacitance, deck 3 (Q = Q₀e<sup>−t/RC</sup>)</a></span></p>
 <h2>The decay equations</h2>
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
 <div class="card in" style="--i:0; padding:18px 30px;">
@@ -362,7 +365,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="halflife">
-<p class="eyebrow">Half-life<span class="prior">Builds on: Capacitance, deck 3 (the halving time, 0.69RC)</span></p>
+<p class="eyebrow">Half-life<span class="prior">Builds on: <a class="back" href="../capacitance/3-charging-and-discharging.html#at=halftime">Capacitance, deck 3 (the halving time, 0.69RC)</a></span></p>
 <h2>The same time to halve, every time</h2>
 <div class="row" style="align-items:flex-start;">
 <div class="col grow">
@@ -424,7 +427,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="loggraph">
-<p class="eyebrow">Graph skills<span class="prior">Builds on: Capacitance, deck 3 (ln graphs)</span></p>
+<p class="eyebrow">Graph skills<span class="prior">Builds on: <a class="back" href="../capacitance/3-charging-and-discharging.html#at=lnv">Capacitance, deck 3 (ln graphs)</a></span></p>
 <h2>Turning the curve into a straight line</h2>
 <div class="row" style="align-items:flex-start;">
 <div class="col grow">
@@ -468,7 +471,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="worked">
-<p class="eyebrow">Worked example<span class="prior">Builds on: Thermal physics, deck 5 (the mole and N<sub>A</sub>)</span></p>
+<p class="eyebrow">Worked example<span class="prior">Builds on: <a class="back" href="../thermal-physics/5-the-ideal-gas-equation.html#at=mole">Thermal physics, deck 5 (the mole and N<sub>A</sub>)</a></span></p>
 <h2>Activity from a mass</h2>
 <div class="row" style="align-items:flex-start;">
 <div class="col" style="width:620px;">
@@ -517,7 +520,7 @@ gen();requestAnimationFrame(frame);
 </section>
 
 <section id="daughter">
-<p class="eyebrow">Parent and daughter<span class="prior">Builds on: Capacitance, deck 3 (charging: 1 − e<sup>−t/RC</sup>)</span></p>
+<p class="eyebrow">Parent and daughter<span class="prior">Builds on: <a class="back" href="../capacitance/3-charging-and-discharging.html#at=charging">Capacitance, deck 3 (charging: 1 − e<sup>−t/RC</sup>)</a></span></p>
 <h2>One falls, the other grows</h2>
 <div class="row" style="align-items:flex-start;">
 <div class="plot" style="width:760px; height:520px;">
@@ -901,6 +904,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>
