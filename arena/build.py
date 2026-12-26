@@ -43,6 +43,13 @@ def make_html(client,demo):
     return page
 def main():
     if not (ROOT/'arena-bank.mjs').is_file():raise FileNotFoundError('arena-bank.mjs')
+    # Two-player Top Trumps: the deck comes from the solo game's cards-data.js.
+    import subprocess
+    cards=json.loads(subprocess.run(['node','-e','const window={};'+(ROOT.parent/'sanctum/frippery/top-trumps/cards-data.js').read_text(encoding='utf8')+';process.stdout.write(JSON.stringify(window.ALL_CARDS))'],capture_output=True,text=True,check=True).stdout)
+    keep=['name','role','era','img','wiki','blurb','facts','theory','experiment','maths','influence','weirdness']
+    cards=[{k:c[k] for k in keep if k in c} for c in cards]
+    if len(cards)<40 or any(not isinstance(c.get(k),int) for c in cards for k in keep[-5:]): raise ValueError('Top Trumps cards incomplete')
+    write('trumps-cards.js','// Written by build.py from ../sanctum/frippery/top-trumps/cards-data.js. Do not edit.\nconst TT_CARDS='+json.dumps(cards,ensure_ascii=False)+';\n')
     server=fragments(read('server-core.mjs'))
     core=fragments(read('client-core.js'))
     live=fill(core,'@DEMO@','false')
@@ -57,5 +64,8 @@ def main():
     # Pictures travel inside the Worker as base64 and are served from /art/.
     art={p.name:base64.b64encode(p.read_bytes()).decode() for p in sorted((ROOT/'art').glob('*.webp'))}
     write('arena-art.mjs','export default '+json.dumps(art)+';\n')
-    write('arena-beta-worker.mjs',server+'const HTML='+json.dumps(html,ensure_ascii=False)+';\nconst PREVIEW='+json.dumps(preview,ensure_ascii=False)+';\nconst DUEL_HTML='+json.dumps(duel,ensure_ascii=False)+';\n')
+    trumps=fill(fill(read('trumps-shell.html'),'@TRUMPS_CSS@',read('trumps.css')),'@TRUMPS_CLIENT@',read('trumps-client.js'))
+    parser=IDs();parser.feed(trumps)
+    if '@TRUMPS' in trumps or '\ufffd' in trumps: raise ValueError('Top Trumps page incomplete')
+    write('arena-beta-worker.mjs',server+'const TRUMPS_HTML='+json.dumps(trumps,ensure_ascii=False)+';\n'+'const HTML='+json.dumps(html,ensure_ascii=False)+';\nconst PREVIEW='+json.dumps(preview,ensure_ascii=False)+';\nconst DUEL_HTML='+json.dumps(duel,ensure_ascii=False)+';\n')
 if __name__=='__main__': main()
