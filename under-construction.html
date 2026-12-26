@@ -364,13 +364,18 @@
       thermal: "The Department of Thermal Physics is closed until it reaches equilibrium.",
       electricity: "The Department of Electricity will open once somebody completes the circuit.",
       "electric-fields": "The Department of Electric Fields has potential. This has been noted in its file.",
-      electromagnetism: "The Department of Electromagnetism was asked to open, and has opposed the change."
+      electromagnetism: "The Department of Electromagnetism was asked to open, and has opposed the change.",
+      "chemistry-liaison": "The Department of Chemistry Liaison is open. Nobody remembers approving it."
+    };
+    // Departments that are not physics topics get their own second line.
+    const NOTICE_TEXT = {
+      "chemistry-liaison": "Everything else in the Emporium is still physics. The slides and knowledge guides are this way."
     };
     function showNotice(){
       const key = location.hash.slice(1);
       if (!Object.hasOwn(NOTICES, key)) return;
       document.getElementById("noticeTitle").textContent = NOTICES[key];
-      document.getElementById("noticeText").textContent =
+      document.getElementById("noticeText").textContent = NOTICE_TEXT[key] ||
         "The simulations for this topic aren't ready yet. The slides and the knowledge guide are.";
       if (!document.getElementById("toSlides")){
         const a = document.createElement("a");

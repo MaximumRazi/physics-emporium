@@ -466,6 +466,8 @@
       text-decoration: underline;
     }
 
+    .footerLinks a.hiveMark{ color:rgba(230,237,247,0.16); margin-left:4px; text-decoration:none; }
+    .footerLinks a.hiveMark:hover, .footerLinks a.hiveMark:focus-visible{ color:rgba(243,210,122,0.75); }
     .footerLinks span{
       opacity:0.35;
     }
@@ -510,7 +512,7 @@
           <div class="energy-field"></div>
           <div class="glyphRow">
             <div class="glyph">⚗️</div>
-            <div class="whisper">The Laboratory</div>
+            <div class="whisper" data-hive="front-laboratory" data-hive-text="Chemistry">The Laboratory</div>
           </div>
           <h2>The Laboratory</h2>
           <p>Simulations of waves, fields and particles. Nothing in here can be broken. This has been tested.</p>
@@ -529,6 +531,8 @@
       <a href="https://ko-fi.com/physicsemporium" target="_blank" rel="noopener">
         Ko-fi
       </a>
+      <!-- The Hive's mark: deliberately almost invisible -->
+      <a class="hiveMark" href="under-construction.html#chemistry-liaison" title="We were here." aria-label="We were here.">&#x2B21;</a>
     </nav>
   </footer>
 
@@ -650,5 +654,6 @@
     src="//gc.zgo.at/count.js">
   </script>
 
+  <script src="/assets/hive.js" defer></script>
 </body>
 </html>
