@@ -8,7 +8,7 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <style>
     /* ============================================================
@@ -117,7 +117,7 @@
 
     h1{
       margin: 10px 0 8px;
-      font-family: Cinzel, serif;
+      font-family:var(--font-display);
       font-size: clamp(22px, 2.9vw, 38px);
       text-shadow: 0 0 28px rgba(125,211,252,0.25);
     }
@@ -258,6 +258,7 @@
     }
   </style>
 <link rel="stylesheet" href="/assets/hub.css">
+  <link rel="stylesheet" href="/assets/fonts.css">
 </head>
 
 <body>
@@ -269,7 +270,7 @@
 
       <section class="header">
         <div class="kicker">Simulation Deck • Quantum</div>
-        <h1>The Quantum Cabinet</h1>
+        <h1 class="gold">The Quantum Cabinet</h1>
         <p class="sub">
           States evolve smoothly - until they don’t.  
           Interaction is everything. Measurement is irreversible.
