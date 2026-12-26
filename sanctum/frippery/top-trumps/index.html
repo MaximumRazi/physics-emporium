@@ -371,16 +371,6 @@
       border:1px solid rgba(255,255,255,0.10);
     }
 
-    /* ===== Navigation ===== */
-    .back-pill{
-      display:inline-block; margin-bottom:6px;
-      font-size:0.78rem; font-weight:800; letter-spacing:0.04em;
-      color:var(--muted); text-decoration:none;
-      padding:4px 12px; border-radius:999px;
-      border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.04);
-    }
-    .back-pill:hover{ color:#fff; background:rgba(255,255,255,0.09); }
-
     /* ===== Round effects ===== */
     .board{ perspective: 1400px; }
 
@@ -540,7 +530,6 @@
       body{ align-items:flex-start; }
       .game{ padding:12px 12px 92px; border-radius:0; gap:10px; }
       .header h1{ font-size:1.15rem; }
-      .back-pill{ margin-bottom:4px; }
       .controls{ gap:6px; width:100%; }
       .controls select{ flex:1 1 46%; min-width:0; font-size:0.75rem; padding:6px 8px; }
       #roundLabel{ display:none; }
@@ -581,13 +570,16 @@
       #bigBanner{ top:74%; }
     }
   </style>
+<link rel="stylesheet" href="/assets/way-back.css">
+<style>/* Its own picture, dimmed so that the cards stay easy to read */ body{ background:linear-gradient(rgba(5,8,22,0.15), rgba(5,8,22,0.40)), url("assets/top-trumps-bg.webp") center top / cover no-repeat fixed #070A12; } .game{ background:rgba(9,13,28,0.90); }</style>
+<style>h1{ font-family:Cinzel, Georgia, serif !important; color:#D4AF6A !important; }</style>
 </head>
 
 <body>
 <div class="game" id="game">
+  <div class="way-back-line"><a class="way-back" href="../">← Frippery</a></div>
   <div class="header">
     <div>
-      <a class="back-pill" href="../index.html">‹ Back to Frippery</a>
       <h1>Mr Hassan's Physicist Top Trumps</h1>
     </div>
     <div class="controls">
