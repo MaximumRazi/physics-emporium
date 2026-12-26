@@ -269,6 +269,32 @@
     .row.selected{ background: rgba(28,136,255,0.45); }
     .row.cpu-highlight{ outline:1px solid rgba(255,255,255,0.35); }
 
+    /* The CPU choosing: a red highlight runs through the categories, slows, and stops */
+    .row.cpu-scan, .row.cpu-picked{ position:relative; }
+    .row.cpu-scan{
+      opacity:1 !important;
+      background: rgba(255,107,138,0.24) !important;
+      border-color: rgba(255,107,138,0.75) !important;
+      box-shadow: 0 0 14px rgba(255,107,138,0.35);
+    }
+    .row.cpu-scan::after{
+      content:"CPU?"; position:absolute; right:58px; top:50%; transform:translateY(-50%); font-size:0.68rem; font-weight:900; letter-spacing:0.08em;
+      color:#ff9fb3; align-self:center;
+    }
+    @keyframes cpuPicked{ 0%{ transform:scale(1); } 40%{ transform:scale(1.04); } 100%{ transform:scale(1); } }
+    .row.cpu-picked{
+      opacity:1 !important;
+      background: linear-gradient(90deg, rgba(255,107,138,0.45), rgba(255,210,125,0.35)) !important;
+      border-color: #ffd27d !important;
+      box-shadow: 0 0 18px rgba(255,210,125,0.55);
+      animation: cpuPicked 0.35s ease-out;
+    }
+    .row.cpu-picked::after{
+      content:"CPU PICKS"; position:absolute; right:58px; top:50%; transform:translateY(-50%); font-size:0.68rem; font-weight:900; letter-spacing:0.08em;
+      color:#ffd27d; align-self:center;
+    }
+    @media (prefers-reduced-motion: reduce){ .row.cpu-picked{ animation:none; } }
+
     .row.disabled{ cursor:default; opacity:0.55; transform:none !important; }
 
     /* Next round: pops up in gold once the round's celebration has finished */
@@ -793,7 +819,7 @@
   const GAME_SIZE = 32;                 // the most cards any mode deals
 
   // Slower, more readable pacing (Emporium mode)
-  const CPU_THINK_MS     = 3200;  // CPU "thinking" pause
+  const CPU_THINK_MS     = 3200;  // (kept for reference) the CPU's visible choosing now takes about 3 s
   const AFTER_ROUND_MS   = 5200;  // auto-play read-time after a win/loss
   const DRAW_TENSION_MS  = 6800;  // longer pause on draws (tension!)
   const TIEBREAK_AUTO_MS = 1200;  // small beat before a tie-break resolves itself
@@ -1697,7 +1723,7 @@
       el("statusDetail").textContent = "CPU is choosing a category…";
       el("pHint").textContent = "CPU choosing…";
       el("cHint").textContent = "CPU choosing…";
-      later(cpuPickAndResolve, CPU_THINK_MS);
+      later(cpuPickAndResolve, 500);
     }
   }
 
@@ -1707,12 +1733,51 @@
     revealBoth(key, "player", () => resolve(key, "player"));
   }
 
+  // The CPU decides first, then shows its "thinking": a highlight runs down the
+  // categories on your card (and on its own when that is visible), slows like a
+  // wheel of fortune, and stops on the category it chose.
   function cpuPickAndResolve(){
     if (gameOver || chooser !== "cpu" || tieKey !== null || awaitingAdvance) return;
     const mode = el("difficulty").value;
     const key = (STRATEGY[mode] || STRATEGY.medium)(cCard);
-    log(`CPU picks: ${catLabel(key)}`);
-    revealBoth(key, "cpu", () => resolve(key, "cpu"));
+    const keys = CATS.map(c => c.key);
+    const rowsFor = k => [el("pCats"), el("cCats")]
+      .map(box => box.querySelector(`[data-key="${k}"]`)).filter(Boolean);
+    const clear = cls => document.querySelectorAll("." + cls).forEach(r => r.classList.remove(cls));
+
+    const land = () => {
+      clear("cpu-scan");
+      rowsFor(key).forEach(r => r.classList.add("cpu-picked"));
+      el("statusDetail").textContent = `CPU picks ${catLabel(key)}!`;
+      el("pHint").textContent = `CPU picks ${catLabel(key)}`;
+      Sound.tone(330, 0.12, "square", 0.08); Sound.tone(494, 0.22, "square", 0.08, 0.1);
+      log(`CPU picks: ${catLabel(key)}`);
+      later(() => {
+        clear("cpu-picked");
+        revealBoth(key, "cpu", () => resolve(key, "cpu"));
+      }, 900);
+    };
+    if (REDUCED_MOTION){ land(); return; }
+
+    // Gaps between steps grow from 70 ms to about 420 ms; the number of steps is
+    // chosen so that the highlight finishes on the chosen category.
+    const gaps = [];
+    for (let g = 70; g < 420; g *= 1.17) gaps.push(g);
+    const start = Math.floor(Math.random() * keys.length);
+    let steps = gaps.length;
+    while ((start + steps) % keys.length !== keys.indexOf(key)) steps++;
+    while (gaps.length < steps) gaps.unshift(60);   // extra steps go at the fast start
+
+    let i = 0;
+    (function step(){
+      clear("cpu-scan");
+      const k = keys[(start + i) % keys.length];
+      rowsFor(k).forEach(r => r.classList.add("cpu-scan"));
+      Sound.tick(i * 2, false);
+      if (i >= steps){ later(land, 250); return; }
+      later(step, gaps[i]);
+      i++;
+    })();
   }
 
   function resolve(key, pickedBy){
