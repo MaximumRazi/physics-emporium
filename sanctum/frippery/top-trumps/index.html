@@ -131,6 +131,8 @@
     .btn:hover{ transform: translateY(-1px); box-shadow:0 6px 16px rgba(28,136,255,0.6); background:#3b9bff; }
     .btn:disabled{ opacity:0.35; cursor:default; box-shadow:none; transform:none; }
 
+    /* Link to the two-player game on the Arena */
+    .btn-friend{ display:inline-flex; align-items:center; text-decoration:none; background:linear-gradient(180deg,#ffe08a,#f5b62f); color:#2a1a00; border-color:#ffd27d; }
     .btn-ghost{
       background: rgba(255,255,255,0.06);
       box-shadow:none;
@@ -664,6 +666,7 @@
 
       <button id="soundBtn" class="btn btn-ghost sound-btn" aria-pressed="false">🔇 Sound off</button>
       <button id="newGame" class="btn">New Game</button>
+      <a id="playFriend" class="btn btn-friend" href="https://esat-superstars-arena-beta.physics-emporium-arena.workers.dev/trumps">Play a friend</a>
     </div>
   </div>
 

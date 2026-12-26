@@ -1,0 +1,69 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Physicist Top Trumps · Play a friend</title><style>@TRUMPS_CSS@</style></head><body>
+<main>
+<header class="top"><a href="https://physicsemporium.com/sanctum/frippery/top-trumps/">← Play the computer</a><span class="tag">Two players</span></header>
+<h1>Mr Hassan's Physicist Top Trumps</h1>
+<p class="sub" id="sub">Play a friend on another device. One of you starts a game and shares the code.</p>
+<p id="notice" role="status"></p>
+
+<!-- 1. Start or join -->
+<section id="home" class="panel home">
+  <div class="box">
+    <h2>Your name</h2>
+    <input id="name" maxlength="16" autocomplete="off" placeholder="First name (optional)" aria-label="Your name">
+  </div>
+  <div class="box">
+    <h2>Start a game</h2>
+    <label class="field">Length
+      <select id="len"><option value="quick" selected>Quick (10 cards each, 20 rounds)</option><option value="classic">Classic (16 cards each, to the end)</option></select>
+    </label>
+    <button id="create" class="btn gold">Start a game</button>
+  </div>
+  <form id="join" class="box">
+    <h2>Join a friend's game</h2>
+    <input id="joinCode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Six-character code" aria-label="Game code">
+    <button class="btn">Join</button>
+  </form>
+</section>
+
+<!-- 2. The game -->
+<section id="game" hidden>
+  <div class="scorebar">
+    <div class="side you"><span id="youName">You</span><strong id="youCount">0</strong></div>
+    <div class="mid"><span id="roundLabel">Waiting</span><span id="potLabel"></span></div>
+    <div class="side them"><span id="themName">Rival</span><strong id="themCount">0</strong></div>
+  </div>
+  <div class="tug" aria-hidden="true"><div id="tugYou"></div></div>
+
+  <div id="lobby" class="panel lobby" hidden>
+    <p class="small">GAME CODE</p>
+    <div class="code" id="code">······</div>
+    <button id="copy" class="btn ghost">Copy code</button>
+    <p id="lobbyText">Share the code with your friend.</p>
+    <ul id="seats"></ul>
+    <button id="ready" class="btn gold" hidden>I'm ready</button>
+  </div>
+
+  <div id="board" class="board" hidden>
+    <div class="slot"><div class="who">You</div><div id="myCard" class="tcard"></div></div>
+    <div class="centre">
+      <div class="status"><strong id="headline">…</strong><span id="detail"></span></div>
+      <button id="next" class="btn ghost" disabled>Next round</button>
+      <p id="auto" class="small"></p>
+      <div id="history" class="history"></div>
+    </div>
+    <div class="slot rival"><div class="who" id="rivalWho">Rival</div><div id="theirCard" class="tcard back"></div></div>
+  </div>
+
+  <div id="end" class="panel end" hidden>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <button id="rematch" class="btn gold">Play again</button>
+  </div>
+  <p id="away" class="away" role="status" hidden></p>
+  <button id="leave" class="btn ghost leave">Leave the game</button>
+</section>
+</main>
+<div id="banner" class="banner" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>@TRUMPS_CLIENT@</script>
+</body></html>

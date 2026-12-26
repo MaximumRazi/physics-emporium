@@ -13,6 +13,10 @@ Merging a change to `main` deploys the Arena automatically (Cloudflare Workers B
 
 Two-player match play at `/duel`, linked from the Arena menu by `build.py`. The hall pictures are in `art/`; `build.py` packs them into `arena-art.mjs`. Sources: `duel-core.js` (rules), `duel-client.js`, `duel-shell.html`, `duel.css`. Its rooms share the Arena's storage class but use the prefix `duel:`, so the two never mix. Withdrawing forfeits; a lost connection forfeits after 60 seconds; a rematch needs both players.
 
+## Physicist Top Trumps · two players
+
+At `/trumps`, linked from the Top Trumps page ("Play a friend"). Sources: `trumps-core.js` (rules), `trumps-client.js`, `trumps-shell.html`, `trumps.css`. `build.py` writes `trumps-cards.js` from `../sanctum/frippery/top-trumps/cards-data.js`, so after changing the solo deck, rebuild and merge here too. Rooms use the prefix `tt:`. The server deals and keeps each hand hidden; the round's winner chooses next; ties go to a pot; a round moves on when both press Next, or after 15 s. Quick is 10 cards each and 20 rounds; Classic is 16 each, to an empty hand (capped at 120 rounds). Leaving or being away 60 s forfeits, as in the Duel, whose presence functions it reuses. Portraits load from physicsemporium.com. No XP or awards. Test: `test-trumps.cjs`.
+
 ## XP and awards
 
 One private record per browser, shared by the race and the Duel (`honours.js`, `prestige.js`).
