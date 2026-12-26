@@ -1,0 +1,2 @@
+Cinzel, Inter and Libre Baskerville are licensed under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org). Files from the Fontsource packages (Latin subsets).

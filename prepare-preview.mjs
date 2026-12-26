@@ -23,12 +23,16 @@ function walk(dir) {
     const path = join(dir,entry.name);
     if (entry.isDirectory()) walk(path);
     else if (entry.isFile() && /\.(html|css|js|webmanifest|ico|svg|png|jpe?g|webp|gif|woff2?|mp4|pdf|csv|txt|md)$/i.test(path)) include(path);
+    else if (entry.isFile() && /^sanctum\/learning\/revisio-perpetua\/.*\.json$/.test(path.replaceAll('\\','/'))) include(path); // its question bank and cards
   }
 }
 for (const dir of ['assets','sanctum','simulations']) walk(dir);
 for (const file of ['index.html','about.html','archive.html','contact.html','laboratory.html','thanks.html','under-construction.html','_redirects']) include(file);
 for (const file of ['index.html','sw.js','manifest.webmanifest']) {
   for (const app of ['esat-superstars','physics-superstars']) if (!existsSync(join(output,'sanctum/learning',app,file))) throw Error('Missing ' + app + '/' + file);
+}
+for (const file of ['index.html','app.js','app.css','emporium-ui.css','sw.js','manifest.webmanifest','version.json','data/bank.json','data/cards.json']) {
+  if (!existsSync(join(output,'sanctum/learning/revisio-perpetua',file))) throw Error('Missing revisio-perpetua/' + file);
 }
 // Cloudflare minds capital letters in file names (Netlify did not), so stop the build if a page
 // asks for a script or stylesheet that is not there under exactly that name.
@@ -44,5 +48,6 @@ function checkRefs(dir) {
   }
 }
 checkRefs(output);
-writeFileSync(join(output,'_headers'),'https://physics-emporium-preview.physics-emporium-arena.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n');
+writeFileSync(join(output,'_headers'),'https://physics-emporium-preview.physics-emporium-arena.workers.dev/*\n  X-Robots-Tag: noindex, nofollow\n' +
+  "/sanctum/learning/revisio-perpetua/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n");
 console.log('Cloudflare build:',files,'site files plus _headers');
