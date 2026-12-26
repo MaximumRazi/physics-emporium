@@ -321,8 +321,8 @@
 
     /* ===== Deck graph ===== */
     #deckGraph{
-      display:flex;
-      height:12px;
+      display:flex; position:relative;
+      height:20px;
       margin:10px auto 0 auto;
       width:88%;
       background: rgba(255,255,255,0.06);
@@ -331,14 +331,29 @@
       border: 1px solid rgba(255,255,255,0.10);
       box-shadow: inset 0 0 10px rgba(0,0,0,0.35);
     }
+    /* Tug of war: the bar lurches with an overshoot each time cards change hands */
     #playerDeckBar{
-      background: linear-gradient(90deg, rgba(103,183,255,0.95), rgba(124,255,178,0.85));
-      transition: width 0.7s ease;
+      background: linear-gradient(90deg, rgba(103,183,255,0.95), rgba(124,255,178,0.95));
+      transition: width 0.9s cubic-bezier(.3,1.6,.45,1);
+      box-shadow: 0 0 12px rgba(124,255,178,0.45);
     }
     #cpuDeckBar{
-      background: linear-gradient(90deg, rgba(255,107,138,0.85), rgba(255,210,125,0.55));
-      transition: width 0.7s ease;
+      background: linear-gradient(90deg, rgba(255,107,138,0.9), rgba(255,210,125,0.6));
+      transition: width 0.9s cubic-bezier(.3,1.6,.45,1);
     }
+    @keyframes tugFlash{ 0%{ filter:brightness(2.2); } 100%{ filter:none; } }
+    #deckGraph.flash-p #playerDeckBar, #deckGraph.flash-c #cpuDeckBar{ animation: tugFlash 0.8s ease-out; }
+    .tug-labels{ display:flex; justify-content:space-between; width:88%; margin:4px auto 0; font-size:0.72rem; font-weight:800; opacity:0.8; }
+
+    /* Suspense: the opponent's number counts up, turning red once it passes yours */
+    .val.counting{ color:#fff; text-shadow:0 0 10px rgba(255,255,255,0.6); font-variant-numeric: tabular-nums; }
+    .val.counting.over{ color: var(--danger); text-shadow:0 0 12px rgba(255,107,138,0.8); }
+    .val.counting.level{ color: var(--gold); }
+    @keyframes slam{ 0%{ transform:scale(2.2); } 60%{ transform:scale(0.9); } 100%{ transform:scale(1); } }
+    .val.slam{ display:inline-block; animation: slam 0.28s cubic-bezier(.2,.9,.3,1.3); }
+
+    .sound-btn[aria-pressed="true"]{ border-color: rgba(124,255,178,0.6); color:#fff; }
+    .round-of{ opacity:0.7; font-weight:600; }
 
     .toast{
       border-radius:16px; padding:10px 12px;
@@ -502,6 +517,7 @@
       -webkit-background-clip:text; background-clip:text; color:transparent;
       filter: drop-shadow(0 0 18px rgba(103,183,255,0.75));
     }
+    #bigBanner .b3{ font-size: clamp(0.8rem, 2.2vw, 1rem); font-style:italic; margin-top:8px; opacity:0.9; white-space:normal; max-width:80vw; }
     #bigBanner .b2{ font-size: clamp(0.95rem, 2.6vw, 1.35rem); font-weight:900; margin-top:4px; text-shadow:0 2px 10px #000; }
     #bigBanner.cpu .b1{ background: linear-gradient(90deg,#ff6b8a,#ffd27d,#ff6b8a); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 14px rgba(255,107,138,0.6)); }
     #bigBanner.tie .b1{ background: linear-gradient(90deg,#ffd27d,#fff,#ffd27d); -webkit-background-clip:text; background-clip:text; filter: drop-shadow(0 0 14px rgba(255,210,125,0.7)); }
@@ -567,6 +583,10 @@
       #mbYou{ color: var(--accent2); } #mbCpu{ color: var(--danger); }
       #mbStatus{ flex:1; font-size:0.82rem; font-weight:800; line-height:1.2; opacity:0.9; }
       #mbNext{ padding:10px 16px; }
+      /* The tug of war runs along the top edge of the bottom bar */
+      #mbTug{ position:absolute; left:0; right:0; top:0; height:5px; background: rgba(255,107,138,0.75); }
+      #mbTugP{ display:block; height:100%; width:50%; background: linear-gradient(90deg,#67b7ff,#7CFFB2);
+               transition: width 0.9s cubic-bezier(.3,1.6,.45,1); box-shadow:0 0 10px rgba(124,255,178,0.7); }
       #bigBanner{ top:74%; }
     }
   </style>
@@ -592,12 +612,18 @@
         <option value="expert">Expert (CPU picks its rarest stat)</option>
       </select>
 
+      <select id="gameLength" aria-label="Game length">
+        <option value="quick" selected>Quick (10 cards each, 20 rounds)</option>
+        <option value="classic">Classic (16 cards each, to the end)</option>
+      </select>
+
       <select id="oppVis">
         <option value="hidden" selected>Opponent: Hidden (classic)</option>
         <option value="partial">Opponent: Partial (image only)</option>
         <option value="full">Opponent: Full (training)</option>
       </select>
 
+      <button id="soundBtn" class="btn btn-ghost sound-btn" aria-pressed="false">🔇 Sound off</button>
       <button id="newGame" class="btn">New Game</button>
     </div>
   </div>
@@ -662,6 +688,7 @@
           <div id="playerDeckBar" style="width:50%"></div>
           <div id="cpuDeckBar" style="width:50%"></div>
         </div>
+        <div class="tug-labels"><span>You</span><span>CPU</span></div>
       </div>
 
       <div class="pace">
@@ -726,6 +753,7 @@
 
 <!-- Phone only: counts, status and Next round, always within thumb reach -->
 <div id="phoneBar">
+  <div id="mbTug"><span id="mbTugP"></span></div>
   <div class="counts"><span id="mbYou">You 16</span><span id="mbCpu">CPU 16</span></div>
   <div id="mbStatus">Choose a category</div>
   <button id="mbNext" class="btn" disabled>Next</button>
@@ -733,7 +761,7 @@
 
 <!-- Effects layer: particles, flying cards, banner -->
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="bigBanner" aria-hidden="true"><div class="b1"></div><div class="b2"></div></div>
+<div id="bigBanner" aria-hidden="true"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div>
 
 <!-- Data file FIRST -->
 <script src="cards-data.js"></script>
@@ -742,7 +770,14 @@
   // =====================================================================
   // 1. CONFIG
   // =====================================================================
-  const GAME_SIZE = 32;
+  // Game length. Quick: 20 cards dealt (10 each), at most 20 rounds; the
+  // player holding more cards then wins. Classic: 32 cards, play to the end.
+  const LENGTHS = {
+    quick:   { size: 20, cap: 20 },
+    classic: { size: 32, cap: Infinity }
+  };
+  const lengthMode = () => LENGTHS[el("gameLength").value] || LENGTHS.quick;
+  const GAME_SIZE = 32;                 // the most cards any mode deals
 
   // Slower, more readable pacing (Emporium mode)
   const CPU_THINK_MS     = 3200;  // CPU "thinking" pause
@@ -818,10 +853,12 @@
   const highestKey = card => CATS.reduce((b, c) => (card[c.key] > card[b] ? c.key : b), CATS[0].key);
   const rarestKey  = card => CATS.reduce((b, c) => (percentile(card, c.key) > percentile(card, b) ? c.key : b), CATS[0].key);
 
-  // Simulated win rates (10,000 games each, 93-card deck) for a player who
+  // Simulated win rates (20,000 games each, 93-card deck) for a player who
   // usually, but not always, picks their biggest number:
-  //   Easy ~99%, Medium ~74%, Hard ~19%, Expert ~9%.
-  // A player who picks their rarest stat wins ~100%, 98%, 70%, 52%.
+  //   Classic: Easy ~99%, Medium ~75%, Hard ~17%, Expert ~9%.
+  //   Quick:   Easy ~74%, Medium ~56%, Hard ~36%, Expert ~29% (about 9% drawn).
+  // A player who picks their rarest stat wins (Classic) ~100%, 98%, 70%, 52%;
+  // (Quick) ~90%, 78%, 60%, 53%. Short games let luck in, by design.
   const STRATEGY = {
     easy:   card => randomKey(),
     medium: card => (Math.random() < 0.5 ? highestKey(card) : randomKey()),
@@ -857,6 +894,7 @@
     const pPct = total ? (pDeck.length / total) * 100 : 50;
     el("playerDeckBar").style.width = `${pPct}%`;
     el("cpuDeckBar").style.width = `${100 - pPct}%`;
+    el("mbTugP").style.width = `${pPct}%`;
   }
 
   function updateStreakUI(){
@@ -880,7 +918,8 @@
     el("potCount").textContent = `Pot: ${pot.length}`;
     el("mbYou").textContent = `You ${pDeck.length}`;
     el("mbCpu").textContent = `CPU ${cDeck.length}` + (pot.length ? ` · pot ${pot.length}` : "");
-    el("roundLabel").textContent = `Round ${round}`;
+    const cap = lengthMode().cap;
+    el("roundLabel").innerHTML = isFinite(cap) ? `Round ${round} <span class="round-of">/ ${cap}</span>` : `Round ${round}`;
     el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
     updateDeckGraph();
     updateStreakUI();
@@ -1043,10 +1082,76 @@
     const wasParked = isPhone() && !document.body.classList.contains("cpu-out");
     renderCard("player", pCard, pickedBy === "player" ? key : null, pickedBy === "player" ? null : key, true);
     renderCard("cpu", cCard, null, key, true);
+    const hold = el("cCats").querySelector(`[data-key="${key}"] .val`);
+    if (hold && !REDUCED_MOTION) hold.textContent = "?";
     if (!wasFaceDown){ done && done(); return; }
     cpuEl.classList.add("show-back");              // keep it face down until it turns
     if (wasParked && !REDUCED_MOTION) later(() => flipToFront(cpuEl, done), 380);
     else flipToFront(cpuEl, done);
+  }
+
+  // =====================================================================
+  // 5b. SOUND (off by default) AND VIBRATION
+  // =====================================================================
+  // Every sound is synthesised with the Web Audio API: no files to load.
+  const Sound = {
+    on: false,
+    ac: null,
+    // Browsers only allow audio after a tap or click, so this runs on the first one
+    wake(){
+      if (!this.ac){
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ac = new AC();
+      }
+      if (this.ac && this.ac.state === "suspended") this.ac.resume();
+    },
+    // One note: frequency f (Hz), optionally sliding to f2, for d seconds
+    tone(f, d, type = "sine", vol = 0.12, delay = 0, f2 = null){
+      if (!this.on || !this.ac) return;
+      const t = this.ac.currentTime + delay;
+      const o = this.ac.createOscillator(), g = this.ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(this.ac.destination);
+      o.start(t); o.stop(t + d + 0.02);
+    },
+    // A burst of filtered noise: the crack of the lightning
+    crack(d = 0.25, vol = 0.2, delay = 0){
+      if (!this.on || !this.ac) return;
+      const t = this.ac.currentTime + delay;
+      const buf = this.ac.createBuffer(1, Math.floor(this.ac.sampleRate * d), this.ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+      const src = this.ac.createBufferSource(), hp = this.ac.createBiquadFilter(), g = this.ac.createGain();
+      src.buffer = buf; hp.type = "highpass"; hp.frequency.value = 900; g.gain.value = vol;
+      src.connect(hp).connect(g).connect(this.ac.destination);
+      src.start(t);
+    },
+    tick(v, level){ this.tone(260 + v * 7, 0.035, "square", level ? 0.05 : 0.035); },
+    slam(){ this.tone(90, 0.18, "sine", 0.25, 0, 45); },
+    // The zap climbs higher with every win in a streak
+    win(streak, big){
+      const top = 520 + Math.min(streak, 8) * 110;
+      this.crack(big ? 0.35 : 0.22, big ? 0.28 : 0.18);
+      this.tone(220, 0.35, "sawtooth", 0.07, 0.02, top);
+      [0, 4, 7].forEach((st, i) => this.tone(top * Math.pow(2, st / 12), 0.22, "triangle", 0.08, 0.18 + i * 0.07));
+      if (big) this.tone(top * 2, 0.4, "triangle", 0.07, 0.42);
+    },
+    lose(){ this.tone(200, 0.45, "sine", 0.18, 0, 55); this.tone(150, 0.35, "triangle", 0.06, 0.05, 70); },
+    tie(){ this.tone(440, 0.18, "triangle", 0.1); this.tone(466, 0.3, "triangle", 0.1, 0.16); },
+    land(i){ this.tone(880 + i * 90, 0.06, "sine", 0.06); },
+    fanfare(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i === 5 ? 0.7 : 0.16, "triangle", 0.11, i * 0.13)); },
+    defeat(){ [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.32, "sine", 0.1, i * 0.22)); }
+  };
+  try { Sound.on = localStorage.getItem("ttSound") === "on"; } catch(e){}
+
+  // Phones that support it buzz on wins; iPhone browsers ignore this
+  function buzz(pattern){
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch(e){}
   }
 
   // =====================================================================
@@ -1087,6 +1192,23 @@
         life: 1, decay: 0.012 + Math.random() * 0.018,
         size: 1.2 + Math.random() * 2.2,
         col: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+    startFx();
+  }
+
+  // 6a'. Hexagon shards: the Hive's honeycomb cracking apart
+  function hexShatter(x, y, n){
+    const pal = ["#ffb347", "#ffd27d", "#9be15d", "#7CFFB2", "#f6e27a"];
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9;
+      particles.push({
+        x, y, px: x, py: y, hex: true,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4,
+        rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.3,
+        life: 1, decay: 0.006 + Math.random() * 0.006,
+        size: 6 + Math.random() * 12,
+        col: pal[Math.floor(Math.random() * pal.length)]
       });
     }
     startFx();
@@ -1177,6 +1299,23 @@
       p.life -= p.decay;
       if (p.life <= 0) return false;
       ctx.globalAlpha = Math.min(1, p.life * 1.4);
+      if (p.hex){
+        p.rot += p.spin;
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++){
+          const t = k * Math.PI / 3;
+          ctx[k ? "lineTo" : "moveTo"](Math.cos(t) * p.size, Math.sin(t) * p.size);
+        }
+        ctx.closePath();
+        ctx.fillStyle = p.col + "33";
+        ctx.strokeStyle = p.col;
+        ctx.lineWidth = 2;
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        return true;
+      }
       ctx.strokeStyle = p.col;
       ctx.lineWidth = p.size;
       ctx.lineCap = "round";
@@ -1255,16 +1394,64 @@
   }
 
   // 6f. Big centre banner
-  function banner(line1, line2, cls){
+  function banner(line1, line2, cls, line3){
     const b = el("bigBanner");
     b.className = "";
     b.querySelector(".b1").textContent = line1;
     b.querySelector(".b2").textContent = line2 || "";
+    b.querySelector(".b3").textContent = line3 || "";
     if (cls) b.classList.add(cls);
     void b.offsetWidth;
     b.classList.add(cls === "final" || cls === "final-cpu" ? "stay" : "show");
   }
   function hideBanner(){ el("bigBanner").className = ""; }
+
+  // 6f'. Suspense. The opponent's number in the chosen category counts up from
+  // zero, turning red once it passes yours, then slams to a stop. Close calls
+  // count more slowly at the end. Calls done() when it lands.
+  function suspense(key, done){
+    const cRow = el("cCats").querySelector(`[data-key="${key}"]`);
+    const valEl = cRow && cRow.querySelector(".val");
+    if (!valEl || REDUCED_MOTION){ done(); return; }
+    const target = cCard[key], mine = pCard[key];
+    const close = Math.abs(target - mine) <= 3;
+    const ms = close ? 1800 : 1100;
+    const t0 = performance.now();
+    const token = gameToken;
+    let shown = -1;
+    valEl.classList.add("counting");
+    (function step(){
+      if (token !== gameToken) return;
+      const t = Math.min(1, (performance.now() - t0) / ms);
+      const eased = 1 - Math.pow(1 - t, close ? 5 : 3);      // fast at first, then crawling
+      const v = Math.round(target * eased);
+      if (v !== shown){
+        shown = v;
+        valEl.textContent = v;
+        valEl.classList.toggle("over", v > mine);
+        valEl.classList.toggle("level", v === mine);
+        Sound.tick(v, v === mine);
+      }
+      if (t < 1){ requestAnimationFrame(step); return; }
+      valEl.classList.remove("counting", "over", "level");
+      restartAnim(valEl, "slam");
+      Sound.slam();
+      later(done, 180);
+    })();
+  }
+
+  // Which wins deserve a bigger celebration than the streak alone
+  function specialWin(outcome, key, captured, shareBefore){
+    if (outcome !== "player") return null;
+    const total = c => CATS.reduce((s, x) => s + c[x.key], 0);
+    if (captured.length >= 6)                    return { line: "JACKPOT!",        note: `the pot of ${captured.length}` };
+    if (total(pCard) + 25 <= total(cCard))       return { line: "UPSET!",          note: "the weaker card wins" };
+    if (shareBefore <= 0.3)                      return { line: "COMEBACK!",       note: "fighting back" };
+    const diff = pCard[key] - cCard[key];
+    if (diff === 1)                              return { line: "BY ONE POINT!",   note: "" };
+    if (diff <= 3)                               return { line: "BY A WHISKER!",   note: "" };
+    return null;
+  }
 
   // 6g. The full round sequence: highlight the chosen row on both cards,
   // fire the effects, then fly the captured cards across
@@ -1281,13 +1468,16 @@
     return { pRow, cRow };
   }
 
-  function playRound(key, outcome, captured){
+  function playRound(key, outcome, captured, special){
     const { pRow, cRow } = markRows(key, outcome);
     const pEl = el("playerCard"), cEl = el("cpuCard");
+    updateStreakUI();                       // the streak shows at once, not when cards land
 
     if (outcome === "tie"){
       banner("TIE!", `${pot.length} cards in the pot`, "tie");
       if (pRow && cRow) lightning(centreOf(pRow), centreOf(cRow), "#ffd27d", 2);
+      Sound.tie();
+      buzz(40);
       updateStrip();
       return;
     }
@@ -1299,8 +1489,8 @@
     const loseEl = playerWon ? cEl : pEl;
     (playerWon ? cEl : pEl).classList.add("lost");
 
-    // Effects grow with the streak and the size of the haul
-    const big = streak >= 3 || captured.length >= 4;
+    // Effects grow with the streak, the size of the haul and special wins
+    const big = streak >= 3 || captured.length >= 4 || !!special;
     if (playerWon){
       const pal = streak >= 6 ? ["#b79cff","#ffffff","#7CFFB2","#67b7ff"]
                 : streak >= 4 ? ["#ffd27d","#fff3c4","#ffffff","#ffb347"]
@@ -1312,15 +1502,22 @@
         ring(hit.x, hit.y, pal[0], big ? 260 : 170);
         if (big && !REDUCED_MOTION) restartAnim(el("game"), "shake");
       }, 140);
-      const cls = streak >= 6 ? "violet" : streak >= 4 ? "gold" : "";
-      const line1 = streak >= 6 ? "UNSTOPPABLE!" : streak >= 4 ? "ON FIRE!" : streak >= 2 ? "AGAIN!" : "YOU WIN!";
+      const cls = streak >= 6 ? "violet" : (streak >= 4 || special) ? "gold" : "";
+      const line1 = special ? special.line
+                  : streak >= 6 ? "UNSTOPPABLE!" : streak >= 4 ? "ON FIRE!" : streak >= 2 ? "AGAIN!" : "YOU WIN!";
       const line2 = `+${captured.length} cards` + (streak >= 2 ? `  ·  streak ×${streak}` : "");
       banner(line1, line2, cls);
+      Sound.win(streak, big);
+      buzz(big ? [40, 30, 40, 30, 140] : [35, 40, 70]);
+      flashTug("p");
     } else {
       const hit = centreOf(loseRow || loseEl.querySelector(".portrait"));
       if (winRow) lightning(centreOf(winRow), hit, "#ff6b8a", 2);
       setTimeout(() => burst(hit.x, hit.y, 40, ["#ff6b8a","#ffd27d"], 6), 140);
       banner("CPU WINS", `CPU takes ${captured.length} cards`, "cpu");
+      Sound.lose();
+      buzz(90);
+      flashTug("c");
     }
 
     // Fly every captured card except the winner's own one
@@ -1329,6 +1526,7 @@
     let landed = 0;
     const onLand = () => {
       landed += 1;
+      Sound.land(landed);
       updateStrip();
       restartAnim(targetChip, playerWon ? "bump" : "bump-cpu");
       if (playerWon && !REDUCED_MOTION){
@@ -1340,6 +1538,14 @@
       later(() => flyCard(card, loseEl.querySelector(".portrait"), targetChip, outcome, onLand), 380 + i * 110);
     });
     if (!flyers.length) updateStrip();
+  }
+
+  // The tug-of-war bar flashes towards whoever just won
+  function flashTug(who){
+    const g = el("deckGraph");
+    g.classList.remove("flash-p", "flash-c");
+    void g.offsetWidth;
+    g.classList.add(who === "p" ? "flash-p" : "flash-c");
   }
 
   function clearRoundFx(){
@@ -1398,7 +1604,7 @@
     gameToken += 1;                  // cancels every timer from the last game
     clearAdvanceTimer();
 
-    const inPlay = shuffle(ALL).slice(0, GAME_SIZE);
+    const inPlay = shuffle(ALL).slice(0, lengthMode().size);
     inPlaySize = inPlay.length;
     const deck = shuffle(inPlay);
     const half = Math.floor(deck.length / 2);
@@ -1452,7 +1658,7 @@
     }
 
     if (tieKey !== null){
-      el("statusMain").textContent = "Tie-break in progress";
+      el("statusMain").textContent = `Round ${round}: tie-break`;
       el("statusDetail").textContent = `Same category again: ${catLabel(tieKey)}.`;
       el("pHint").textContent = "Tie-break: automatic";
       el("cHint").textContent = "Tie-break round";
@@ -1465,7 +1671,7 @@
     }
 
     hideToast();
-    el("statusMain").textContent = `Round ${round}`;
+    el("statusMain").textContent = isFinite(lengthMode().cap) ? `Round ${round} of ${lengthMode().cap}` : `Round ${round}`;
     if (chooser === "player"){
       el("statusDetail").textContent = "Choose a category on your card.";
       el("pHint").textContent = "Choose a category";
@@ -1497,6 +1703,11 @@
     const cv = cCard[key];
     const base = `${pCard.name} (${pv}) vs ${cCard.name} (${cv}) in ${catLabel(key)}.`;
     let outcome, won = [];
+    // Your share of the cards before this round, for spotting comebacks
+    const shareBefore = (pDeck.length + 1) / (pDeck.length + cDeck.length + pot.length + 2);
+    // The verdict appears only when the opponent's number has finished counting
+    const say = [];
+    const show = (id, text) => say.push(() => { el(id).textContent = text; });
 
     if (pv > cv){
       outcome = "player";
@@ -1508,13 +1719,13 @@
       pStreak += 1;
       cStreak = 0;
 
-      el("statusMain").textContent = "You win the round!";
-      el("statusDetail").textContent = `You collect ${won.length} cards. You choose next.`;
-      el("pHint").textContent = "You choose next";
-      el("cHint").textContent = "Lost this round";
-      log(`YOU WIN: ${base} (+${won.length} cards)`);
+      show("statusMain", "You win the round!");
+      show("statusDetail", `You collect ${won.length} cards. You choose next.`);
+      show("pHint", "You choose next");
+      show("cHint", "Lost this round");
+      say.push(() => log(`YOU WIN: ${base} (+${won.length} cards)`));
       const fact = randomFact(pCard);
-      if (fact) showToast(`Did you know? (${pCard.name})`, fact);
+      if (fact) say.push(() => showToast(`Did you know? (${pCard.name})`, fact));
       lastAdvanceDelay = AFTER_ROUND_MS;
 
     } else if (cv > pv){
@@ -1527,13 +1738,13 @@
       cStreak += 1;
       pStreak = 0;
 
-      el("statusMain").textContent = "CPU wins the round.";
-      el("statusDetail").textContent = `CPU collects ${won.length} cards. CPU chooses next.`;
-      el("pHint").textContent = "CPU chooses next";
-      el("cHint").textContent = "CPU chooses next";
-      log(`CPU WINS: ${base} (+${won.length} cards)`);
+      show("statusMain", "CPU wins the round.");
+      show("statusDetail", `CPU collects ${won.length} cards. CPU chooses next.`);
+      show("pHint", "CPU chooses next");
+      show("cHint", "CPU chooses next");
+      say.push(() => log(`CPU WINS: ${base} (+${won.length} cards)`));
       const fact = randomFact(cCard);
-      if (fact) showToast(`Did you know? (${cCard.name})`, fact);
+      if (fact) say.push(() => showToast(`Did you know? (${cCard.name})`, fact));
       lastAdvanceDelay = AFTER_ROUND_MS;
 
     } else {
@@ -1541,30 +1752,36 @@
       pot.push(pCard, cCard);
       tieKey = key;
       // Draws do not break streaks (tension!)
-      el("statusMain").textContent = "Tie!";
-      el("statusDetail").textContent = `Both cards go to the pot (${pot.length}). Same category next round.`;
-      el("pHint").textContent = "Tie-break incoming";
-      el("cHint").textContent = "Tie-break incoming";
-      log(`TIE: ${base} (Pot now ${pot.length})`);
+      show("statusMain", "Tie!");
+      show("statusDetail", `Both cards go to the pot (${pot.length}). Same category next round.`);
+      show("pHint", "Tie-break incoming");
+      show("cHint", "Tie-break incoming");
+      const potNow = pot.length;
+      say.push(() => log(`TIE: ${base} (Pot now ${potNow})`));
       const who = Math.random() < 0.5 ? pCard : cCard;
       const fact = randomFact(who);
-      if (fact) showToast(`Did you know? (${who.name})`, fact);
+      if (fact) say.push(() => showToast(`Did you know? (${who.name})`, fact));
       lastAdvanceDelay = DRAW_TENSION_MS;
     }
 
-    // Counters update as the captured cards land (see playRound)
-    el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
-    playRound(key, outcome, won);
+    const special = specialWin(outcome, key, won, shareBefore);
+    const finished = pDeck.length === 0 || cDeck.length === 0 || round >= lengthMode().cap;
 
-    if (pDeck.length === 0 || cDeck.length === 0){
-      // Let the last capture land before the finale
-      setAwaitingAdvance(false);
-      later(endGame, REDUCED_MOTION ? 0 : 1500);
-      return;
-    }
+    // Count the opponent's number up, then reveal the verdict and celebrate
+    suspense(key, () => {
+      say.forEach(f => f());
+      el("turnLabel").textContent = `Turn: ${chooser === "player" ? "You" : "CPU"}`;
+      playRound(key, outcome, won, special);     // counters update as the cards land
 
-    setAwaitingAdvance(true);
-    scheduleAdvance();
+      if (finished){
+        // Let the last capture land before the finale
+        setAwaitingAdvance(false);
+        later(endGame, REDUCED_MOTION ? 0 : 1600);
+        return;
+      }
+      setAwaitingAdvance(true);
+      scheduleAdvance();
+    });
   }
 
   function nextRound(){
@@ -1582,6 +1799,8 @@
 
     // A tie can empty a deck with cards still in the pot. They go to the
     // player who still holds cards: in Top Trumps you win by taking them all.
+    // If the quick game simply ran out of rounds, the pot stays undecided.
+    const undecided = (pDeck.length && cDeck.length) ? pot.length : 0;
     if (pot.length){
       if (pDeck.length && !cDeck.length) pDeck.push(...pot);
       else if (cDeck.length && !pDeck.length) cDeck.push(...pot);
@@ -1590,23 +1809,43 @@
 
     const p = pDeck.length;
     const c = cDeck.length;
+    const capped = p > 0 && c > 0;          // the quick game ran out of rounds
+    const HIVE = [
+      "The Hive has no queen. It has a technician, and is afraid of her.",
+      "The Hive has balanced the equation. It was not asked to.",
+      "The Hive has drawn the electrons as dots. It believes this settles the matter.",
+      "The Hive proposes a merger. It has already labelled the fridge.",
+      "The Hive and the Department share an office. Talks continue.",
+      "The Hive was correct. This will not be mentioned again."
+    ];
 
     if (p > c){
       el("statusMain").textContent = "Game over: you win!";
       el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}. Difficulty: ${el("difficulty").selectedOptions[0].text.split(" (")[0]}.`;
       log(`GAME OVER: You win (${p}–${c}).`);
-      banner("VICTORY", `You took all ${p} cards in ${round} rounds`, "final");
+      banner("VICTORY",
+             capped ? `You lead ${p}–${c} after ${round} rounds` : `You took all ${p} cards in ${round} rounds`,
+             "final", "The Hive's honeycomb cracks.");
       fireworks(4.5);
+      later(() => { const b = centreOf(el("bigBanner")); hexShatter(b.x, b.y, 70); }, 500);
+      Sound.fanfare();
+      buzz([60, 40, 60, 40, 60, 40, 300]);
     } else if (c > p){
       el("statusMain").textContent = "Game over: CPU wins.";
       el("statusDetail").textContent = `Final count: You ${p}, CPU ${c}.`;
       log(`GAME OVER: CPU wins (${c}–${p}).`);
-      banner("DEFEATED", "Press New Game for a rematch", "final-cpu");
+      banner("DEFEATED",
+             capped ? `CPU leads ${c}–${p} after ${round} rounds` : "Press New Game for a rematch",
+             "final-cpu", HIVE[Math.floor(Math.random() * HIVE.length)]);
+      Sound.defeat();
+      buzz(250);
     } else {
       el("statusMain").textContent = "Game over: draw.";
       el("statusDetail").textContent = `Final count: ${p}–${c}.`;
       log(`GAME OVER: Draw (${p}–${c}).`);
+      banner("DRAW", `${p}–${c} after ${round} rounds`, "final", "Even the Hive cannot split this.");
     }
+    if (undecided) log(`The pot of ${undecided} was still undecided when time ran out.`);
     // The final banner stays until the next click
     later(() => document.addEventListener("pointerdown", hideBanner, { once: true }), 600);
     updateStrip();
@@ -1616,6 +1855,24 @@
   // 8. WIRING
   // =====================================================================
   el("newGame").addEventListener("click", newGame);
+
+  // Sound: off by default; the choice is remembered on this device
+  function paintSound(){
+    el("soundBtn").textContent = Sound.on ? "🔊 Sound on" : "🔇 Sound off";
+    el("soundBtn").setAttribute("aria-pressed", String(Sound.on));
+  }
+  el("soundBtn").addEventListener("click", () => {
+    Sound.on = !Sound.on;
+    Sound.wake();
+    try { localStorage.setItem("ttSound", Sound.on ? "on" : "off"); } catch(e){}
+    paintSound();
+    if (Sound.on) Sound.land(3);
+  });
+  paintSound();
+  document.addEventListener("pointerdown", () => Sound.wake(), { once: true });
+
+  // Changing the length starts a fresh game of that length
+  el("gameLength").addEventListener("change", newGame);
   el("nextRound").addEventListener("click", nextRound);
   el("mbNext").addEventListener("click", nextRound);
 
