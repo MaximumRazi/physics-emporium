@@ -311,8 +311,8 @@
 
       <section class="header">
         <div class="kicker">Mr Hassan’s Physics Emporium</div>
-        <h1>Under construction</h1>
-        <p class="sub">
+        <h1 id="noticeTitle">Under construction</h1>
+        <p class="sub" id="noticeText">
           This section is being tuned, calibrated, and made student-proof.
           You’ll be able to access it soon - without the “mystery meat” bugs.
         </p>
@@ -325,7 +325,7 @@
           <div class="statusText">Physics upgrades in progress</div>
         </div>
 
-        <div class="btnRow" aria-label="Navigation">
+        <div class="btnRow" id="btnRow" aria-label="Navigation">
           <a class="btn physics" href="/simulations/index.html">
             ← Back to Simulation Deck
           </a>
@@ -352,5 +352,36 @@
       </section>
     </main>
   </div>
+
+  <!-- ========================================================================================
+       DEPARTMENT NOTICES
+       - A link such as /under-construction.html#thermal shows that department's own notice.
+       - With no # (or one not listed here) the ordinary message above stays.
+       - House style: deadpan, no exclamation marks, one joke a screen, and always a useful link.
+       ======================================================================================== -->
+  <script>
+    const NOTICES = {
+      thermal: "The Department of Thermal Physics is closed until it reaches equilibrium.",
+      electricity: "The Department of Electricity will open once somebody completes the circuit.",
+      "electric-fields": "The Department of Electric Fields has potential. This has been noted in its file.",
+      electromagnetism: "The Department of Electromagnetism was asked to open, and has opposed the change."
+    };
+    function showNotice(){
+      const key = location.hash.slice(1);
+      if (!Object.hasOwn(NOTICES, key)) return;
+      document.getElementById("noticeTitle").textContent = NOTICES[key];
+      document.getElementById("noticeText").textContent =
+        "The simulations for this topic aren't ready yet. The slides and the knowledge guide are.";
+      if (!document.getElementById("toSlides")){
+        const a = document.createElement("a");
+        a.className = "btn magic"; a.id = "toSlides";
+        a.href = "/sanctum/learning/course/index.html";
+        a.textContent = "Go to the slide decks and guides \u2192";
+        document.getElementById("btnRow").prepend(a);
+      }
+    }
+    showNotice();
+    addEventListener("hashchange", showNotice);
+  </script>
 </body>
 </html>
