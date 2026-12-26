@@ -88,6 +88,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -274,7 +277,7 @@ requestAnimationFrame(frame);
 </section>
 
 <section id="chain">
-<p class="eyebrow">Chain reactions<span class="prior" style="display:inline-block; margin:0 0 0 24px;">Builds on: Thermal physics, deck 6 (energy of order kT)</span></p>
+<p class="eyebrow">Chain reactions<span class="prior" style="display:inline-block; margin:0 0 0 24px;">Builds on: <a class="back" href="../thermal-physics/6-kinetic-theory.html#at=ke-temp">Thermal physics, deck 6 (energy of order kT)</a></span></p>
 <h2 style="margin-bottom:32px;">One neutron in, one fission out</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="col" style="flex:1; gap:24px;">
@@ -338,7 +341,7 @@ requestAnimationFrame(frame);
 </section>
 
 <section id="moderator">
-<p class="eyebrow">The moderator<span class="prior">Builds on: Mechanics 2, deck 8 (elastic collisions)</span></p>
+<p class="eyebrow">The moderator<span class="prior">Builds on: <a class="back" href="../mechanics-2/8-collisions-and-conservation-of-momentum.html#at=elastic">Mechanics 2, deck 8 (elastic collisions)</a></span></p>
 <h2 style="margin-bottom:32px;">Slowing neutrons with elastic collisions</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="col" style="flex:1; gap:24px;">
@@ -363,7 +366,7 @@ requestAnimationFrame(frame);
 </section>
 
 <section id="control">
-<p class="eyebrow">Control and cooling<span class="prior">Builds on: Thermal physics, deck 2 (continuous flow)</span></p>
+<p class="eyebrow">Control and cooling<span class="prior">Builds on: <a class="back" href="../thermal-physics/2-specific-heat-capacity-and-calorimetry.html#at=flow">Thermal physics, deck 2 (continuous flow)</a></span></p>
 <h2 style="margin-bottom:32px;">Control rods and coolant</h2>
 <div class="row" style="gap:40px; align-items:stretch;">
 <div class="learn grow in" style="--i:0;">
@@ -418,7 +421,7 @@ requestAnimationFrame(frame);
 </section>
 
 <section id="safety">
-<p class="eyebrow">Safety<span class="prior">Builds on: deck 2 (shielding and distance)</span></p>
+<p class="eyebrow">Safety<span class="prior">Builds on: <a class="back" href="2-radioactivity.html#at=safety">deck 2 (shielding and distance)</a></span></p>
 <h2 style="margin-bottom:32px;">Keeping a reactor safe</h2>
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
 <div class="card grow in" style="--i:0;">
@@ -562,7 +565,7 @@ requestAnimationFrame(frame);
 
 <section class="ext" id="rtg">
 <p class="beyond">Beyond the specification</p>
-<p class="eyebrow">Real-world physics<span class="prior">Builds on: deck 3 (the power from a source, P = λNE)</span></p>
+<p class="eyebrow">Real-world physics<span class="prior">Builds on: <a class="back" href="3-radioactive-decay.html#at=daughter">deck 3 (the power from a source, P = λNE)</a></span></p>
 <h2 style="margin-bottom:32px;">Power from decay: Voyager</h2>
 <div class="row" style="gap:40px; align-items:flex-start;">
 <div class="col" style="width:640px; flex:none; gap:16px;">
@@ -707,6 +710,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>

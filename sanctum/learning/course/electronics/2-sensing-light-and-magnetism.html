@@ -99,6 +99,9 @@ body{position:fixed;inset:0;width:100%}
 .fragment.by-point,.fragment.by-line{opacity:1}
 .fragment.by-point>li,.fragment.by-line>li{opacity:0;transition:opacity .35s}
 .fragment.by-point>li.visible,.fragment.by-line>li.visible{opacity:1}
+/* links back to earlier learning: the words keep their colour; the dotted line says they can be tapped */
+a.back{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:.22em;padding:14px 5px;margin:-14px -5px;cursor:pointer}
+a.back:hover,a.back:focus-visible{text-decoration-style:solid;outline:none}
 .sim>template{display:none}.sim iframe{border:0;width:100%;height:100%;display:block}
 .xshape{box-sizing:border-box}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -153,7 +156,7 @@ body.plain #beads,body.plain #cue{display:none}
 </section>
 
 <section id="how">
-<p class="eyebrow">The photodiode</p><h2 style="margin-bottom:22px;">What does the light do?</h2><div class="row" style="gap:36px; align-items:flex-start;"><div class="col grow" style=" gap:14px;"><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">In the dark</h3><p class="small" style="font-size:26px;">A reverse-biased diode has almost no free charge at its junction, so almost no current flows.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">When light arrives</h3><p class="small" style="font-size:26px;">Each photon with enough energy can free an electron. That makes a pair of charge carriers, and the reverse voltage sweeps them apart. This is the photocurrent.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">More light</h3><p class="small" style="font-size:26px;">Twice as many photons per second free about twice as many electrons per second. So the current follows the light.</p></div></div><div class="col grow" style=" gap:14px;"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">Builds on: Quantum (photons)</h3><p class="small" style="font-size:26px;">A photon’s energy is E = hf. Light with too low a frequency cannot free the electrons, however bright it is. That is why each photodiode works only for some wavelengths.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">Do not mix this up with the photoelectric effect</h3><p class="small" style="font-size:26px;">There, electrons <b>leave</b> a metal surface. Here they stay <b>inside</b> the semiconductor and become free to move.</p></div><div class="fragment"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">How much of this do you need?</h3><p class="small" style="font-size:26px;">You will not be asked how the junction works. But the picture helps you to remember that <b>reverse current grows with light</b>.</p></div></div></div></div>
+<p class="eyebrow">The photodiode</p><h2 style="margin-bottom:22px;">What does the light do?</h2><div class="row" style="gap:36px; align-items:flex-start;"><div class="col grow" style=" gap:14px;"><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">In the dark</h3><p class="small" style="font-size:26px;">A reverse-biased diode has almost no free charge at its junction, so almost no current flows.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">When light arrives</h3><p class="small" style="font-size:26px;">Each photon with enough energy can free an electron. That makes a pair of charge carriers, and the reverse voltage sweeps them apart. This is the photocurrent.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">More light</h3><p class="small" style="font-size:26px;">Twice as many photons per second free about twice as many electrons per second. So the current follows the light.</p></div></div><div class="col grow" style=" gap:14px;"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">Builds on: <a class="back" href="../quantum-phenomena/1-photons-and-the-photoelectric-effect.html#at=photon">Quantum (photons)</a></h3><p class="small" style="font-size:26px;">A photon’s energy is E = hf. Light with too low a frequency cannot free the electrons, however bright it is. That is why each photodiode works only for some wavelengths.</p></div><div class="card" style="padding:20px 28px;"><h3 style="margin-bottom:8px;">Do not mix this up with the photoelectric effect</h3><p class="small" style="font-size:26px;">There, electrons <b>leave</b> a metal surface. Here they stay <b>inside</b> the semiconductor and become free to move.</p></div><div class="fragment"><div class="def" style="padding:18px 30px;"><h3 style="margin-bottom:8px;">How much of this do you need?</h3><p class="small" style="font-size:26px;">You will not be asked how the junction works. But the picture helps you to remember that <b>reverse current grows with light</b>.</p></div></div></div></div>
 
 </section>
 
@@ -469,6 +472,8 @@ let tm;function wake(){bar.classList.remove('hide');clearTimeout(tm);tm=setTimeo
 addEventListener('mousemove',wake);wake();
 // links in slides open in a new tab
 stage.querySelectorAll('section a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
-go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+// a link back (#at=slide-id) opens that slide with everything on it already showing
+const from=/^#at=(.+)$/.exec(location.hash),land=from?S.findIndex(s=>s.id===decodeURIComponent(from[1])):-1;
+if(land>=0)go(land,'all');else go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
 }
 </script></body></html>
