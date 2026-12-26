@@ -4,11 +4,11 @@
  * "Update ready" on its home screen, between sessions (app.js section 11).
  * It shares the Emporium's address with the Superstars apps, so it touches only its own folder and
  * only caches whose names start with "perpetua-". */
-const PREFIX = 'perpetua-', CACHE = PREFIX + 'v4';
+const PREFIX = 'perpetua-', CACHE = PREFIX + 'v5';
 const SHELL = ['./', 'emporium-ui.css', 'app.css', 'app.js',
   'fonts/cinzel-latin-wght-normal.woff2', 'fonts/inter-latin-wght-normal.woff2',
   'fonts/libre-baskerville-latin-400-normal.woff2', 'fonts/libre-baskerville-latin-700-normal.woff2', 'data/bank.json', 'data/cards.json', 'version.json',
-  'manifest.webmanifest', 'icons/icon-192.png'];
+  'manifest.webmanifest', 'icons/icon-192.png', 'background.webp', 'background-phone.webp'];
 // Cloudflare redirects index.html to the folder address, and a browser refuses to open a page from a
 // saved redirected response, so always save a clean copy.
 const clean = async r => r.redirected ? new Response(await r.blob(), { status: 200, headers: { 'Content-Type': r.headers.get('Content-Type') || 'text/html; charset=utf-8' } }) : r;
