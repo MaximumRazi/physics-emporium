@@ -642,8 +642,11 @@
     // 18b) Make the pill-styled "Send message" submit the form
     // (So the button matches your Ko-fi pill styling)
     // ============================================================
+    //     The form now has an ordinary submit button, so this only runs if a
+    //     "sendBtn" pill is ever put back. Without the check, the missing button
+    //     stopped the script here and the motes below never appeared.
     const sendBtn = document.getElementById("sendBtn");
-    sendBtn.addEventListener("click", (e) => {
+    if (sendBtn) sendBtn.addEventListener("click", (e) => {
       e.preventDefault();
       const form = sendBtn.closest("form");
       if(form) form.requestSubmit();
