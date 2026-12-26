@@ -19,30 +19,30 @@
   </g>
   <g fill="#FF5A3C"><circle cx="300" cy="180" r="5"/><circle cx="286.1" cy="103" r="5"/><circle cx="286.1" cy="257" r="5"/><circle cx="237.2" cy="26" r="5"/><circle cx="237.2" cy="334" r="5"/></g>
   <g fill="#EAF0FF" font-size="13" font-family="Inter, sans-serif">
-    <text x="310" y="184">n = 0 (straight through)</text>
-    <text x="296" y="100">n = 1</text><text x="296" y="264">n = −1</text>
-    <text x="247" y="24">n = 2</text><text x="247" y="342">n = −2</text>
+    <text x="310" y="184"><tspan class="sym">n</tspan> = 0 (straight through)</text>
+    <text x="296" y="100"><tspan class="sym">n</tspan> = 1</text><text x="296" y="264"><tspan class="sym">n</tspan> = −1</text>
+    <text x="247" y="24"><tspan class="sym">n</tspan> = 2</text><text x="247" y="342"><tspan class="sym">n</tspan> = −2</text>
   </g>
   <path d="M150 180 A70 70 0 0 0 145.6 155.5" fill="none" stroke="#D4AF6A" stroke-width="1.5"/>
-  <text x="156" y="164" fill="#D4AF6A" font-size="15" font-style="italic" font-family="Georgia, serif">θ₁</text>
+  <text x="156" y="164" fill="#D4AF6A" font-size="15"><tspan class="sym">θ</tspan>₁</text>
 </svg>
-<figcaption>Each order is a direction in which the waves from <i>every</i> slit arrive in step. The angle grows with the order number n.</figcaption>
+<figcaption>Each order is a direction in which the waves from <i>every</i> slit arrive in step. The angle grows with the order number <var>n</var>.</figcaption>
 </figure>
-<p>Neighbouring slits are a distance d apart, so (just as for two slits) their waves arrive in step when the path difference d sin θ is a whole number of wavelengths:</p>
+<p>Neighbouring slits are a distance <var>d</var> apart, so (just as for two slits) their waves arrive in step when the path difference <var>d</var> sin <var>θ</var> is a whole number of wavelengths:</p>
 <p style="text-align:center">\( d\sin\theta = n\lambda \qquad n = 0, 1, 2, \ldots \)</p>
-<p>The grating is usually described by its number of lines per millimetre. To find d, take one over the number of lines per <b>metre</b>. For example, 600 lines per mm is 600 000 lines per metre, so \( d = 1/600\,000 = 1.67 \times 10^{-6} \) m.</p>
-<p>Don’t use \( w = \lambda D/s \) for a grating: the angles are large, so the small-angle shortcut doesn’t hold. Always use d sin θ = nλ.</p>
+<p>The grating is usually described by its number of lines per millimetre. To find <var>d</var>, take one over the number of lines per <b>metre</b>. For example, 600 lines per mm is 600 000 lines per metre, so \( d = 1/600\,000 = 1.67 \times 10^{-6} \) m.</p>
+<p>Don’t use \( w = \lambda D/s \) for a grating: the angles are large, so the small-angle shortcut doesn’t hold. Always use <var>d</var> sin <var>θ</var> = <var>nλ</var>.</p>
 
 <h3>Why the orders are so sharp</h3>
 <p>With two slits, the waves add up at the right angle but still partly add up at nearby angles, so the fringes are broad. With thousands of slits, a tiny change of angle puts some slits out of step with others, and their waves cancel. So the light only survives in very narrow directions: <b>sharp, bright orders</b> with darkness between. That sharpness is why gratings are used to measure wavelengths accurately.</p>
 
 <h3>How many orders can you see?</h3>
-<p>sin θ can never be bigger than 1, so \( n\lambda \le d \), which means</p>
+<p>sin <var>θ</var> can never be bigger than 1, so \( n\lambda \le d \), which means</p>
 <p style="text-align:center">\( n \le \dfrac{d}{\lambda}. \)</p>
-<p>Work out d/λ and <b>round down</b>. With 600 lines per mm and sodium light (589 nm), d/λ = 2.83, so the highest order is n = 2 (on each side), and you see 5 dots in total.</p>
+<p>Work out <var>d</var>/<var>λ</var> and <b>round down</b>. With 600 lines per mm and sodium light (589 nm), <var>d</var>/<var>λ</var> = 2.83, so the highest order is <var>n</var> = 2 (on each side), and you see 5 dots in total.</p>
 
 <h3>White light: a spectrum in every order</h3>
-<p>White light contains every wavelength from violet (about 400 nm) to red (about 700 nm). The zero order goes straight through for all of them, so it stays <b>white</b>. In every other order, sin θ = nλ/d, so a longer wavelength goes to a bigger angle: each order is a <b>spectrum</b>, with <b>violet nearest the centre and red furthest out</b>.</p>
+<p>White light contains every wavelength from violet (about 400 nm) to red (about 700 nm). The zero order goes straight through for all of them, so it stays <b>white</b>. In every other order, sin <var>θ</var> = <var>nλ</var>/<var>d</var>, so a longer wavelength goes to a bigger angle: each order is a <b>spectrum</b>, with <b>violet nearest the centre and red furthest out</b>.</p>
 <figure>
 <svg viewBox="0 0 560 210" role="img" aria-label="Positions of first, second and third order spectra for a 300 lines per mm grating, showing the second and third orders overlapping">
   <defs>
@@ -54,12 +54,12 @@
   <line x1="40" y1="170" x2="520" y2="170" stroke="rgba(255,255,255,0.35)"/>
   <g fill="#AAB7DF" font-size="11" font-family="Inter, sans-serif" text-anchor="middle">
     <text x="40" y="186">0</text><text x="160" y="186">0.25</text><text x="280" y="186">0.50</text><text x="400" y="186">0.75</text><text x="520" y="186">1</text>
-    <text x="280" y="204">sin θ</text>
+    <text x="280" y="204">sin <tspan class="sym">θ</tspan></text>
   </g>
-  <circle cx="40" cy="40" r="6" fill="#fff"/><text x="52" y="44" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif">n = 0: white</text>
-  <rect x="97.6" y="64" width="43.2" height="18" fill="url(#spec)"/><text x="92" y="78" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif">n = 1</text>
-  <rect x="155.2" y="98" width="86.4" height="18" fill="url(#spec)"/><text x="150" y="112" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif">n = 2</text>
-  <rect x="212.8" y="132" width="129.6" height="18" fill="url(#spec)"/><text x="207" y="146" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif">n = 3</text>
+  <circle cx="40" cy="40" r="6" fill="#fff"/><text x="52" y="44" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif"><tspan class="sym">n</tspan> = 0: white</text>
+  <rect x="97.6" y="64" width="43.2" height="18" fill="url(#spec)"/><text x="92" y="78" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif"><tspan class="sym">n</tspan> = 1</text>
+  <rect x="155.2" y="98" width="86.4" height="18" fill="url(#spec)"/><text x="150" y="112" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif"><tspan class="sym">n</tspan> = 2</text>
+  <rect x="212.8" y="132" width="129.6" height="18" fill="url(#spec)"/><text x="207" y="146" text-anchor="end" fill="#EAF0FF" font-size="12" font-family="Inter, sans-serif"><tspan class="sym">n</tspan> = 3</text>
   <rect x="212.8" y="92" width="28.8" height="62" fill="none" stroke="#FFCC66" stroke-dasharray="4 3"/>
   <text x="400" y="104" fill="#FFCC66" font-size="12" font-family="Inter, sans-serif">2nd and 3rd orders overlap</text>
   <line x1="398" y1="100" x2="246" y2="104" stroke="#FFCC66" stroke-width="1"/>
@@ -68,13 +68,13 @@
 </figure>
 <p>Notice that red is diffracted <b>most</b>. That is the opposite of a prism, where violet is bent most. It’s a good way to tell from a photograph whether a spectrum came from a grating or a prism.</p>
 
-<div class="try"><b>Try it.</b> Click <i>Sodium lamp grating</i> and count the orders. Raise the lines per mm until the first order vanishes: that happens when d becomes smaller than λ. Then click <i>White light grating</i> and find where the 2nd and 3rd orders overlap.</div>
+<div class="try"><b>Try it.</b> Click <i>Sodium lamp grating</i> and count the orders. Raise the lines per mm until the first order vanishes: that happens when <var>d</var> becomes smaller than <var>λ</var>. Then click <i>White light grating</i> and find where the 2nd and 3rd orders overlap.</div>
 
 <div class="further">
 <b>Going further: two neat results</b>
-<p><b>The 2nd and 3rd orders always overlap, whatever the grating.</b> The red end of the 2nd order is at sin θ = 2 × 700 nm / d = 1400 nm / d. The violet end of the 3rd order is at 3 × 400 nm / d = 1200 nm / d. Since 1200 &lt; 1400, they overlap for every value of d. <b>Challenge:</b> do the 1st and 2nd orders ever overlap?</p>
-<p><b>How many slits do you need to separate two close wavelengths?</b> Sodium light is really two lines, 589.0 nm and 589.6 nm. A grating can just separate two wavelengths λ and λ + Δλ in order n if</p>
+<p><b>The 2nd and 3rd orders always overlap, whatever the grating.</b> The red end of the 2nd order is at sin <var>θ</var> = 2 × 700 nm / <var>d</var> = 1400 nm / <var>d</var>. The violet end of the 3rd order is at 3 × 400 nm / <var>d</var> = 1200 nm / <var>d</var>. Since 1200 &lt; 1400, they overlap for every value of <var>d</var>. <b>Challenge:</b> do the 1st and 2nd orders ever overlap?</p>
+<p><b>How many slits do you need to separate two close wavelengths?</b> Sodium light is really two lines, 589.0 nm and 589.6 nm. A grating can just separate two wavelengths <var>λ</var> and <var>λ</var> + <var>Δλ</var> in order <var>n</var> if</p>
 <p style="text-align:center">\( nN \ge \dfrac{\lambda}{\Delta\lambda}, \)</p>
-<p>where N is the number of slits the beam actually lights up. For sodium, λ/Δλ ≈ 590/0.6 ≈ 1000, so in the first order the beam must cover about 1000 slits. With 600 lines per mm, the beam must be at least about 1.7 mm wide. This is why spectrometers spread the beam across as much of the grating as they can.</p>
+<p>where <var>N</var> is the number of slits the beam actually lights up. For sodium, <var>λ</var>/<var>Δλ</var> ≈ 590/0.6 ≈ 1000, so in the first order the beam must cover about 1000 slits. With 600 lines per mm, the beam must be at least about 1.7 mm wide. This is why spectrometers spread the beam across as much of the grating as they can.</p>
 </div>
 </div>

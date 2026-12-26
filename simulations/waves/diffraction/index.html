@@ -62,6 +62,8 @@
 
 <!-- Shared house style: fonts, palette, panels, buttons -->
 <link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="/assets/fonts.css" />
+<style>.topbar h1{ font-size:clamp(1.35rem, 1vw + 1rem, 1.9rem) !important } .content h2{ font-size:1.6rem } .content h3{ font-size:1.35rem } .content h3.plain{ font-size:1.08rem; line-height:1.4 } .content i{ font-style:normal; font-weight:600 } @media (max-width:600px){ .content p, .info td{ overflow-x:auto; overflow-y:hidden } }</style>
 
 <style>
   /* 1a. Page frame: a compact header so the simulation gets the height */
@@ -87,7 +89,7 @@
             color:var(--muted); line-height:1.5; pointer-events:none; font-variant-numeric:tabular-nums; }
   .readout .item + .item::before{ content:"·"; color:var(--faint); margin:0 9px; }
   .readout .val{ color:var(--ink); }
-  .readout .sym{ font-family:var(--font-body), Georgia, serif; font-style:italic; color:var(--ink); }
+  .readout .sym{ color:var(--ink); }
   .readout .warn{ color:var(--warn); }
   .graphKey{ position:absolute; right:10px; top:8px; font-family:var(--font-ui); font-size:0.75rem;
              color:var(--muted); background:rgba(4,6,12,0.72); border-radius:8px; padding:4px 8px; pointer-events:none; }
@@ -173,7 +175,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="sim">Simulation</button>
     <button class="tab" data-tab="single">Single slit: what’s going on?</button>
-    <button class="tab" data-tab="why">Why N slits sit inside the envelope</button>
+    <button class="tab" data-tab="why">Why <var>N</var> slits sit inside the envelope</button>
     <button class="tab" data-tab="grating">Diffraction grating: orders &amp; spectra</button>
     <button class="tab" data-tab="misconceptions">Misconceptions</button>
     <button class="tab" data-tab="exam">Exam-style questions</button>
@@ -211,17 +213,17 @@
 
       <!-- The four headline sliders (grating mode swaps N and a for lines/mm and open fraction) -->
       <div class="sliders">
-        <div class="slider" id="sLambda"><label>Wavelength λ <output id="oLambda"></output></label>
+        <div class="slider" id="sLambda"><label><span>Wavelength <var>λ</var></span> <output id="oLambda"></output></label>
           <input type="range" id="lambda" min="380" max="700" step="1"></div>
-        <div class="slider" id="sN"><label>Number of slits N <output id="oN"></output></label>
+        <div class="slider" id="sN"><label><span>Number of slits <var>N</var></span> <output id="oN"></output></label>
           <input type="range" id="N" min="1" max="6" step="1"></div>
-        <div class="slider" id="sD"><label>Slit separation s <output id="oD"></output></label>
+        <div class="slider" id="sD"><label><span>Slit separation <var>s</var></span> <output id="oD"></output></label>
           <input type="range" id="d" min="10" max="800" step="1"></div>
-        <div class="slider" id="sA"><label>Slit width a <output id="oA"></output></label>
+        <div class="slider" id="sA"><label><span>Slit width <var>a</var></span> <output id="oA"></output></label>
           <input type="range" id="a" min="5" max="200" step="1"></div>
         <div class="slider hidden" id="sLines"><label>Lines per mm <output id="oLines"></output></label>
           <input type="range" id="lines" min="100" max="1200" step="10"></div>
-        <div class="slider hidden" id="sOpen"><label>Open fraction a/d <output id="oOpen"></output></label>
+        <div class="slider hidden" id="sOpen"><label><span>Open fraction <var>a</var>/<var>d</var></span> <output id="oOpen"></output></label>
           <input type="range" id="open" min="0.10" max="0.90" step="0.01"></div>
       </div>
 
@@ -232,7 +234,7 @@
       <details class="drawer">
         <summary>More settings</summary>
         <div class="sliders">
-          <div class="slider"><label>Screen distance D <output id="oL"></output></label>
+          <div class="slider"><label><span>Screen distance <var>D</var></span> <output id="oL"></output></label>
             <input type="range" id="L" min="0.5" max="5" step="0.05"></div>
           <div class="slider"><label>Source bandwidth <output id="oBand"></output></label>
             <input type="range" id="band" min="0" max="20" step="0.5"></div>
@@ -242,7 +244,7 @@
             <input type="range" id="spot" min="0.5" max="8" step="0.1"></div>
         </div>
         <div class="switchRow">
-          <label class="check"><input type="checkbox" id="fixedView"> Freeze the screen width (so changing s or a visibly moves the fringes)</label>
+          <label class="check"><input type="checkbox" id="fixedView"> <span>Freeze the screen width (so changing <var>s</var> or <var>a</var> visibly moves the fringes)</span></label>
           <label class="check"><input type="checkbox" id="predict"> Hide the pattern until revealed (predict first)</label>
         </div>
       </details>
@@ -252,7 +254,7 @@
         <div class="info">
           <table>
             <tr><td>Single-slit envelope</td><td>\( \left(\dfrac{\sin\alpha}{\alpha}\right)^2,\quad \alpha=\dfrac{\pi a\sin\theta}{\lambda} \)</td></tr>
-            <tr><td>N-slit fringes</td><td>\( \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2,\quad \beta=\dfrac{\pi s\sin\theta}{\lambda} \)</td></tr>
+            <tr><td><var>N</var>-slit fringes</td><td>\( \left(\dfrac{\sin N\beta}{N\sin\beta}\right)^2,\quad \beta=\dfrac{\pi s\sin\theta}{\lambda} \)</td></tr>
             <tr><td>Screen position</td><td>\( x = D\tan\theta \)</td></tr>
             <tr><td>Grating maxima</td><td>\( d\sin\theta = n\lambda \)</td></tr>
             <tr><td>Fringe spacing (small angles)</td><td>\( w = \dfrac{\lambda D}{s} \)</td></tr>
@@ -288,7 +290,7 @@ const SPECTRUM_MIN = 380, SPECTRUM_MAX = 700;
 const PRESETS = [
   { name:"Young’s double slit", s:{ mode:"slits", light:"mono", lambda:633, N:2, d:250, a:40, L:2.0 } },
   { name:"Single slit",         s:{ mode:"slits", light:"mono", lambda:532, N:1, d:100, a:50, L:2.0 } },
-  { name:"Missing orders (s = 2a)", s:{ mode:"slits", light:"mono", lambda:600, N:4, d:100, a:50, L:2.0 } },
+  { name:"Missing orders (<var>s</var> = 2<var>a</var>)", s:{ mode:"slits", light:"mono", lambda:600, N:4, d:100, a:50, L:2.0 } },
   { name:"Wide slit",           s:{ mode:"slits", light:"mono", lambda:500, N:1, d:500, a:200, L:3.0 } },
   { name:"White light, double slit", s:{ mode:"slits", light:"white", lambda:550, N:2, d:200, a:40, L:2.0 } },
   { name:"Sodium lamp grating", s:{ mode:"grating", light:"mono", lambda:589, lines:600, open:0.45, L:2.0 } },
@@ -578,13 +580,16 @@ function drawGraph(p){
   // Axis label
   gctx.fillStyle = "rgba(170,183,223,0.8)"; gctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`;
   gctx.textAlign = "left"; gctx.fillText("Intensity (relative)", 8 * dpr, padT - 10 * dpr);
-  gctx.textAlign = "center"; gctx.fillText("Position on screen x", W / 2, H - 8 * dpr);
+  gctx.textAlign = "center"; gctx.fillText("Position on screen", W / 2, H - 8 * dpr);
+  const half = gctx.measureText("Position on screen").width / 2;      // then x, in the maths font
+  gctx.font = `italic ${13 * dpr}px "STIX Two Text", Georgia, serif`; gctx.textAlign = "left";
+  gctx.fillText("x", W / 2 + half + 4 * dpr, H - 8 * dpr); gctx.font = `${11 * dpr}px Inter, system-ui, sans-serif`;
   if (clipped){ gctx.fillStyle = "rgba(255,204,102,0.9)"; gctx.textAlign = "left"; gctx.fillText("← zero order: off the scale", W / 2 + 10 * dpr, padT + 8 * dpr); }
 
   $("graphKey").innerHTML = showParts
     ? `<i style="background:#EAF0FF"></i>Total` +
       `<i style="background:#7CFFB2"></i>Single-slit envelope` +
-      (S.N > 1 ? `<i style="background:#D4AF6A"></i>N-slit fringes` : "")
+      (S.N > 1 ? `<i style="background:#D4AF6A"></i><var>N</var>-slit fringes` : "")
     : `<i style="background:#EAF0FF"></i>Total intensity`;
 }
 
@@ -596,7 +601,7 @@ function fmtLen(m){
   return (m * 1000).toFixed(m >= 0.001 ? 2 : 3) + " mm";
 }
 function updateReadout(){
-  // One line of items separated by dots; symbols in italic serif.
+  // One line of items separated by dots; symbols in the maths font.
   const sym = t => `<span class="sym">${t}</span>`;
   const items = [];
   const add = (html, cls = "") => items.push(`<span class="item ${cls}">${html}</span>`);
@@ -691,7 +696,7 @@ $("revealBtn").addEventListener("click", () => { S.revealed = true; requestRende
 /* 9e. Preset chips */
 PRESETS.forEach(pr => {
   const b = document.createElement("button");
-  b.className = "chip"; b.textContent = pr.name;
+  b.className = "chip"; b.innerHTML = pr.name;   // our own fixed text, with <var> round symbols
   b.addEventListener("click", () => {
     Object.assign(S, pr.s);
     S.revealed = !S.predict;                        // a new scenario is hidden again in predict mode
@@ -702,6 +707,7 @@ PRESETS.forEach(pr => {
 });
 
 window.addEventListener("resize", requestRender);
+if (document.fonts) document.fonts.load('italic 13px "STIX Two Text"', "x").then(requestRender);   // redraw the graph label once the font is in
 
 /* ============================================================================
    10. EXPLAINER TABS
