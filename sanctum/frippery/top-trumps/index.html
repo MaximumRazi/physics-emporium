@@ -1440,6 +1440,12 @@
   }
 
   // 6f. Big centre banner
+  // Beating the Hive on Hard or Expert takes back one of the labels it stuck over the Emporium (assets/hive.js)
+  function restoreLabel(){
+    if (!["hard", "expert"].includes(el("difficulty").value)) return false;
+    try { return !!window.HiveLabels?.restoreOne(); } catch { return false; }
+  }
+
   function banner(line1, line2, cls, line3){
     const b = el("bigBanner");
     b.className = "";
@@ -1922,7 +1928,7 @@
       log(`GAME OVER: You win (${p}–${c}).`);
       banner("VICTORY",
              capped ? `You lead ${p}–${c} after ${round} rounds` : `You took all ${p} cards in ${round} rounds`,
-             "final", "The Hive's honeycomb cracks.");
+             "final", "The Hive's honeycomb cracks." + (restoreLabel() ? " A label in the Emporium has been restored." : ""));
       fireworks(4.5);
       later(() => { const b = centreOf(el("bigBanner")); hexShatter(b.x, b.y, 70); }, 500);
       Sound.fanfare();
@@ -2006,5 +2012,6 @@
   // =====================================================================
   newGame();
 </script>
+  <script src="/assets/hive.js" defer></script>
 </body>
 </html>
