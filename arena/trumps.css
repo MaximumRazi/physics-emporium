@@ -7,7 +7,7 @@ body{
   font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   background:#0b1020 url("https://physicsemporium.com/sanctum/frippery/top-trumps/assets/top-trumps-bg.webp") center top / cover fixed;
 }
-main{ max-width:1180px; margin:0 auto; padding:16px; }
+main{ max-width:1180px; margin:24px auto; padding:16px 20px 22px; background:rgba(8,12,24,0.72); border:1px solid var(--line); border-radius:22px; backdrop-filter:blur(4px); }
 .top{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .top a{ color:#dfe6ff; text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:6px 12px; background:rgba(0,0,0,0.35); }
 .tag{ font-size:0.75rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold); }
@@ -111,7 +111,7 @@ button.row{ cursor:pointer; }
 
 /* Phones: your card in full; the rival's card shows only its portrait, name and the chosen number */
 @media (max-width: 760px){
-  main{ padding:10px; }
+  main{ padding:10px; margin:8px; }
   .home{ grid-template-columns:1fr; }
   .board{ grid-template-columns:1fr; gap:10px; }
   .centre{ order:-2; }
