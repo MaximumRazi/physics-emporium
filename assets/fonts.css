@@ -31,7 +31,7 @@ h2.plain, h3.plain{ font-family:var(--font-body); letter-spacing:0; }
    gold at the foot. It repeats on every line of a long title. The plain colour comes first, for
    anything too old to paint text, and for people who use high-contrast mode or print the page. */
 :root{ --gold-plain:#E9C46A; --gold:linear-gradient(180deg, #FFF3C4 8%, #E9C46A 45%, #C08A2E 92%); }
-.gold, .topbar h1{ color:var(--gold-plain) !important; }
+.gold, .topbar h1{ color:var(--gold-plain) !important; text-shadow:none !important; }
 .content h2{ color:var(--ink, #EAF0FF) !important; }
 @supports ((-webkit-background-clip:text) or (background-clip:text)) and (height:1lh){
   @media screen and (forced-colors:none){

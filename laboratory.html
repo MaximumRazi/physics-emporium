@@ -30,14 +30,14 @@
     ==========================================================================================
     FONTS
     ------------------------------------------------------------------------------------------
-    - Cinzel: "mystical institution" vibe (titles)
+    - Almendra, in soft gold: titles (see assets/fonts.css)
     - Inter: clean modern readability (body)
     - JetBrains Mono: subtle lab/console flavour (kicker labels)
     ==========================================================================================
   -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <style>
     /* ========================================================================================
@@ -164,7 +164,7 @@
 
     h1{
       margin: 10px 0 8px;
-      font-family: Cinzel, serif;
+      font-family:var(--font-display);
       font-size: clamp(24px, 3.1vw, 40px);
       line-height:1.05;
       letter-spacing: 0.02em;
@@ -325,6 +325,7 @@
       .note{ max-width: 100%; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/fonts.css">
 </head>
 
 <body>
@@ -348,7 +349,7 @@
 
       <section class="header">
         <div class="kicker">Mr Hassan’s Physics Emporium</div>
-        <h1>The Laboratory</h1>
+        <h1 class="gold">The Laboratory</h1>
         <p class="sub">
           Interactive simulations - built to make the invisible visible.
           Anything unfinished is marked as under construction rather than leading you into a dead end.

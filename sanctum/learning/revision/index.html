@@ -10,7 +10,7 @@
        ============================================================================= -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
   <style>
     /* =============================================================================
@@ -140,7 +140,7 @@
 
     h1{
       margin: 10px 0 6px;
-      font-family: Cinzel, serif;
+      font-family:var(--font-display);
       font-size: clamp(22px, 2.9vw, 40px);
       line-height:1.05;
       letter-spacing: 0.02em;
@@ -330,7 +330,7 @@
 .jumps a{ color:#e6edf7; text-decoration:none; font-size:14px; font-weight:600; padding:9px 12px; min-height:40px; border-radius:999px; border:1px solid rgba(255,255,255,0.16); background:rgba(0,0,0,0.28); }
 .jumps a:hover{ background:rgba(167,139,250,0.22); }
 .jumps b{ flex:1 0 100%; font:500 12px "JetBrains Mono",ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:rgba(230,237,247,0.7); margin-top:6px; }
-h2.part{ font-family:Cinzel,serif; font-size:clamp(20px,2.4vw,28px); margin:30px 0 6px; color:#f4dfae; }
+h2.part{ font-family:var(--font-display); font-size:clamp(20px,2.4vw,28px); margin:30px 0 6px; color:#f4dfae; }
 .partnote{ margin:0 0 8px; color:rgba(230,237,247,0.78); font-size:14.5px; line-height:1.5; }
 .topic{ border-top:1px solid rgba(255,255,255,0.14); padding:18px 0 20px; scroll-margin-top:12px; }
 .thead{ display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:12px; }
@@ -346,6 +346,7 @@ h2.part{ font-family:Cinzel,serif; font-size:clamp(20px,2.4vw,28px); margin:30px
 [hidden]{ display:none !important; }
 @media (max-width:620px){ .guide{ margin-left:0; } }
 </style>
+  <link rel="stylesheet" href="/assets/fonts.css">
 </head>
 
 <body>
@@ -357,7 +358,7 @@ h2.part{ font-family:Cinzel,serif; font-size:clamp(20px,2.4vw,28px); margin:30px
     <main class="panel" aria-label="Revision">
       <section class="header">
         <div class="kicker">Learning Resources • Revision</div>
-        <h1>Revision</h1>
+        <h1 class="gold">Revision</h1>
         <p class="sub">Knowledge guides for the whole A-level. Every card starts covered: explain the idea from its title, then tap to check. Each guide also has the definitions to learn word for word, and the mistakes examiners see most often.</p>
       </section>
       <section class="toolbar" aria-label="Navigation">
