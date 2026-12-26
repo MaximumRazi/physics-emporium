@@ -271,6 +271,19 @@
 
     .row.disabled{ cursor:default; opacity:0.55; transform:none !important; }
 
+    /* Next round: pops up in gold once the round's celebration has finished */
+    @keyframes readyPop{ 0%{ transform:scale(0.85); } 60%{ transform:scale(1.12); } 100%{ transform:scale(1); } }
+    @keyframes readyPulse{
+      0%,100%{ box-shadow: 0 0 0 0 rgba(255,210,125,0.55), 0 6px 18px rgba(255,180,60,0.35); }
+      50%    { box-shadow: 0 0 0 8px rgba(255,210,125,0),  0 6px 22px rgba(255,180,60,0.55); }
+    }
+    .btn.ready{
+      background: linear-gradient(180deg, #ffe08a, #f5b62f);
+      color:#2a1a00; border-color:#ffd27d; font-weight:900;
+      animation: readyPop 0.35s ease-out, readyPulse 1.6s ease-in-out 0.35s infinite;
+    }
+    @media (prefers-reduced-motion: reduce){ .btn.ready{ animation:none; } }
+
     .row.player:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
 
     /* Opponent visibility modes. Partial = portrait only, everything else hidden */
@@ -1577,6 +1590,10 @@
     awaitingAdvance = on;
     el("nextRound").disabled = !on;
     el("mbNext").disabled = !on;
+    if (!on){
+      el("nextRound").classList.remove("ready");
+      el("mbNext").classList.remove("ready");
+    }
   }
 
   function scheduleAdvance(){
@@ -1781,6 +1798,14 @@
       }
       setAwaitingAdvance(true);
       scheduleAdvance();
+      // The buttons work at once; they turn gold when the celebration is over
+      const flyers = outcome === "tie" ? 0 : Math.min(6, Math.max(0, won.length - 1));
+      const settle = REDUCED_MOTION ? 0 : (outcome === "tie" ? 900 : 380 + flyers * 110 + FLIGHT_MS + 250);
+      later(() => {
+        if (!awaitingAdvance || gameOver) return;
+        el("nextRound").classList.add("ready");
+        el("mbNext").classList.add("ready");
+      }, settle);
     });
   }
 
