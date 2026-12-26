@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mr Hassan’s Rubber Band Laboratory</title>
+
+<!-- ============================================================================
+  Mr Hassan’s Physics Emporium: Rubber Band Laboratory (v1, December 2026)
+
+  WHAT IT SHOWS
+    A rubber strip is stretched and allowed to shrink back. Three views move
+    together: the strip, its molecular chains, and the force-extension graph.
+    The unloading curve lies below the loading curve, and the loop between them
+    is the energy that warms the rubber.
+
+  THE MODEL (all in section 4, separate from the drawing)
+    λ = 1 + x/L0 is the stretch, and I = λ² + 2/λ − 3.
+    Loading force      F(x) = A G (λ − 1/λ²) J/(J − I)          (the Gent model of rubber)
+    Work done          W(x) = −A L0 (G J/2) ln(1 − I/J)         (its exact integral)
+    Unloading force    F(x) × [1 − c tanh(k(1 − w))],  w = W(x)/W(x max)
+    That factor makes the area of the loop exactly the chosen fraction of the
+    work done: fraction = c ln(cosh k)/k. The curve returns to the origin.
+    Warming            ΔT = energy left in the rubber ÷ (mass × specific heat capacity)
+
+  THE CHAINS
+    Every chain is made of segments of fixed length, so a chain can straighten but
+    never stretch. The strip keeps its volume: longer by λ, thinner by 1/√λ.
+
+  FILE LAYOUT
+    1. Styles                     5. State
+    2. Page structure (HTML)      6. Drawing: the graph
+    3. Constants and presets      7. Drawing: the strip, its chains and the energy bar
+    4. Physics model              8. Readout, controls, animation, tabs, start-up
+============================================================================ -->
+
+<link rel="stylesheet" href="/assets/emporium-ui.css" />
+<link rel="stylesheet" href="/assets/fonts.css" />
+
+<!-- 1. STYLES ================================================================= -->
+<style>
+  /* Gold Cinzel title; every other heading in the plain font (Razi, 26 December 2026). */
+  :root{ --font-display:var(--font-body); --load:#67B7FF; --unload:#FFB45C; --back:#7CFFB2; --heat:#FF7A5C; }
+  *{ box-sizing:border-box; min-width:0; }
+  body{ margin:0; overflow-x:clip; }
+  .page{ max-width:1400px; margin:0 auto; padding:10px 16px 28px; font-family:var(--font-ui); }
+  .topbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .topbar h1{ margin:0; font-size:clamp(1.35rem, 1vw + 1rem, 1.9rem) !important; }
+  button:focus-visible, input:focus-visible, summary:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  [hidden]{ display:none !important; }
+
+  .tabs{ display:flex; gap:6px; margin:8px 0 10px; overflow-x:auto; scrollbar-width:none; }
+  .tab, .chip, .btn, .seg button{ font-family:var(--font-ui); cursor:pointer; color:var(--ink); }
+  .tab{ flex:none; font-size:.88rem; padding:8px 14px; border-radius:999px; white-space:nowrap; border:1px solid var(--border); background:rgba(255,255,255,.03); color:var(--muted); }
+  .tab.active{ color:var(--ink); border-color:var(--border2); background:rgba(103,183,255,.12); }
+  .tabPanel{ display:none; } .tabPanel.active{ display:block; }
+
+  /* The stage: graph on the left, strip and chains on the right */
+  .stage{ display:grid; grid-template-columns:56fr 44fr; gap:8px; height:max(400px, calc(100vh - 262px)); }
+  .panel{ position:relative; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; overflow:hidden; }
+  canvas{ display:block; position:absolute; inset:0; width:100%; height:100%; }
+  #graph.sketching{ cursor:crosshair; touch-action:none; }
+  .readout{ position:absolute; left:12px; right:12px; top:8px; font-size:.86rem; line-height:1.5; color:var(--muted); pointer-events:none; font-variant-numeric:tabular-nums; }
+  .readout b{ font-weight:600; color:var(--ink); } .readout span + span{ margin-left:14px; }
+  .say{ margin:8px 2px 0; min-height:3em; font-size:.95rem; line-height:1.5; color:var(--ink); }
+
+  /* Controls */
+  .controls{ display:grid; gap:10px; margin-top:4px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .btn{ font-size:.92rem; font-weight:600; min-height:44px; padding:8px 18px; border-radius:999px; border:1px solid var(--border); background:rgba(255,255,255,.05); }
+  .btn:hover, .chip:hover{ border-color:var(--accent); }
+  .btn.main{ background:linear-gradient(180deg,#e3c283,var(--brass)); color:#1a1305; border-color:var(--brass); min-width:11.5em; }
+  .btn:disabled{ opacity:.4; cursor:default; }
+  .btn[aria-pressed=true]{ background:rgba(103,183,255,.2); border-color:var(--accent); }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .seg button{ font-size:.86rem; min-height:42px; border:0; background:transparent; color:var(--muted); padding:6px 13px; }
+  .seg button[aria-pressed=true]{ background:rgba(103,183,255,.2); color:var(--ink); }
+  .label{ font-size:.86rem; color:var(--muted); }
+  .sliders{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 18px; }
+  .slider label{ display:flex; justify-content:space-between; gap:8px; font-size:.86rem; color:var(--muted); }
+  .slider output{ color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .slider input{ width:100%; min-height:28px; accent-color:var(--accent); }
+  .chip{ font-size:.84rem; min-height:38px; padding:6px 13px; border-radius:999px; border:1px solid var(--border); background:rgba(255,255,255,.03); }
+  .chip[aria-pressed=true]{ border-color:var(--brass); background:rgba(212,175,106,.14); }
+  .check{ display:flex; gap:8px; align-items:center; min-height:38px; font-size:.88rem; color:var(--muted); cursor:pointer; }
+  .check input{ width:18px; height:18px; accent-color:var(--accent); }
+  details.drawer{ border:1px solid var(--border); border-radius:var(--radius-m); padding:8px 14px; background:rgba(255,255,255,.02); font-size:.92rem; line-height:1.6; }
+  details.drawer summary{ cursor:pointer; color:var(--muted); font-size:.88rem; }
+  details.drawer .sliders{ margin:10px 0; }
+
+  /* Explainer tabs */
+  .content{ max-width:860px; line-height:1.7; padding-bottom:40px; font-size:1rem; }
+  .content h2{ font-size:1.55rem; margin:.5em 0 .3em; } .content h3{ font-size:1.13rem; line-height:1.4; margin:1.6em 0 .3em; color:var(--ink); }
+  .content p{ margin:.6em 0; } .content b{ font-weight:600; }
+  .content figure{ margin:14px 0; padding:12px; border:1px solid var(--border); border-radius:var(--radius-m); background:#04060c; }
+  .content figure svg{ display:block; width:100%; height:auto; max-width:660px; margin:0 auto; }
+  .content figcaption{ font-size:.88rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .content .try{ border-left:3px solid var(--accent2); padding:8px 14px; background:rgba(124,255,178,.06); border-radius:6px; }
+  .content .try b:first-child{ color:var(--accent2); }
+  .content .further{ border:1px solid rgba(212,175,106,.45); padding:4px 16px 10px; background:rgba(212,175,106,.06); border-radius:var(--radius-m); margin:22px 0; }
+  .content .tag{ color:var(--brass); font-size:.86rem; font-weight:600; }
+  .content details{ margin:8px 0 18px; } .content details summary{ cursor:pointer; color:var(--accent); min-height:36px; }
+  .content .marks{ color:var(--faint); font-size:.88rem; font-weight:400; }
+  .content li{ margin:5px 0; }
+
+  @media (max-width:820px){
+    .stage{ grid-template-columns:1fr; grid-template-rows:max(280px,37vh) 236px; height:auto; }
+    .sliders{ grid-template-columns:1fr; gap:6px; }
+    .readout{ font-size:.76rem; } .readout span + span{ margin-left:9px; }
+    .btn.main{ flex:1 1 100%; } .say{ min-height:4.5em; } .seg button{ padding:6px 9px; white-space:nowrap; }
+  }
+</style>
+<link rel="stylesheet" href="/assets/way-back.css">
+</head>
+
+<body data-room="laboratory">
+<!-- 2. PAGE STRUCTURE ========================================================= -->
+<div class="page">
+  <div class="topbar">
+    <a class="way-back" href="../">← Mechanics</a>
+    <h1>Mr Hassan’s Rubber Band Laboratory</h1>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Pages">
+    <button class="tab active" data-tab="sim">Simulation</button>
+    <button class="tab" data-tab="how">How it works</button>
+    <button class="tab" data-tab="misconceptions">Misconceptions</button>
+    <button class="tab" data-tab="exam">Exam-style questions</button>
+  </nav>
+
+  <section class="tabPanel active" id="tab-sim">
+    <div class="stage">
+      <div class="panel" id="graphPanel">
+        <canvas id="graph" role="img" aria-label="Graph of force against extension for the rubber strip"></canvas>
+        <div class="readout" id="readout"></div>
+      </div>
+      <div class="panel" id="stripPanel">
+        <canvas id="strip" role="img" aria-label="The rubber strip, its molecular chains, and where the energy is"></canvas>
+      </div>
+    </div>
+    <p class="say" id="say" role="status"></p>
+
+    <div class="controls">
+      <div class="row">
+        <button class="btn main" id="go"></button>
+        <button class="btn" id="ten">Ten quick loops</button>
+        <button class="btn" id="sketch" aria-pressed="false">Sketch a prediction</button>
+        <button class="btn" id="reset">Start again</button>
+      </div>
+      <div class="sliders">
+        <div class="slider"><label for="p">Go round the loop by hand <output id="oP"></output></label>
+          <input type="range" id="p" min="0" max="2" step="0.01"></div>
+        <div class="slider"><label for="xm">Stretch as far as <output id="oXm"></output></label>
+          <input type="range" id="xm" min="0.10" max="0.40" step="0.01"></div>
+        <div class="slider"><label for="h">Energy not given back <output id="oH"></output></label>
+          <input type="range" id="h" min="0" max="0.60" step="0.01"></div>
+      </div>
+      <div class="row">
+        <span class="label">Shade</span>
+        <div class="seg" id="shade">
+          <button data-v="none">Nothing</button><button data-v="work">Work done</button><button data-v="back">Given back</button><button data-v="loop">The loop</button>
+        </div>
+        <label class="check"><input type="checkbox" id="squares"> Count the squares</label>
+        <label class="check"><input type="checkbox" id="tangent"> Show the gradient</label>
+      </div>
+      <div class="row" id="presets"><span class="label">Try</span></div>
+
+      <details class="drawer">
+        <summary>More settings</summary>
+        <div class="sliders">
+          <div class="slider"><label for="wd">Width of the strip <output id="oWd"></output></label>
+            <input type="range" id="wd" min="3" max="10" step="0.5"></div>
+        </div>
+      </details>
+      <details class="drawer">
+        <summary>The model, and its limits</summary>
+        <p>The strip is 100 mm long and 1.0 mm thick before it is stretched, and its width is 6.0 mm unless you change it. The loading curve comes from a standard model of rubber (the Gent model), with a stiffness typical of a soft rubber band.</p>
+        <p>The unloading curve is drawn so that the loop has exactly the area you choose. Its shape is realistic, but it is not measured data, and the percentages on the buttons are typical values: real rubbers vary a lot.</p>
+        <p>The temperature assumes that none of the energy escapes to the surroundings, so a real strip would warm by less. The chains are a cartoon: real ones are far longer, thinner and more tangled. Three things are left out: a real strip stays very slightly longer after its first few stretches, its loop changes with speed, and quick stretching warms it for a second reason (see “How it works”).</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="tabPanel" id="tab-how"></section>
+  <section class="tabPanel" id="tab-misconceptions"></section>
+  <section class="tabPanel" id="tab-exam"></section>
+</div>
+
+<script>
+'use strict';
+/* ============================================================================
+   3. CONSTANTS AND PRESETS
+============================================================================ */
+const L0 = 0.100;            // unstretched length / m
+const THICK = 1.0e-3;        // unstretched thickness / m
+const G = 0.40e6;            // shear modulus / Pa: a soft rubber band
+const J = 40;                // Gent limit: the chains would be straight at a stretch of about 6.5
+const LOCK = 5.6;            // stretch at which a chain in the cartoon is completely straight (a little early, so that it shows)
+const K = 3;                 // how quickly the force drops just after the turn
+const LOSS_PER_C = Math.log(Math.cosh(K)) / K;
+const DENSITY = 930;         // kg m⁻³
+const SHC = 1900;            // specific heat capacity / J kg⁻¹ K⁻¹
+const PRESETS = [
+  { name: "Rubber band",         h: 0.35 },
+  { name: "Bouncy ball rubber",  h: 0.10 },
+  { name: "Shock-absorbing rubber", h: 0.60 },
+  { name: "Impossible rubber: gives it all back", h: 0 },
+];
+const COL = { load: "#67B7FF", unload: "#FFB45C", back: "#7CFFB2", heat: "#FF7A5C", ink: "#EAF0FF", muted: "#AAB7DF", brass: "#D4AF6A" };
+
+/* ============================================================================
+   4. PHYSICS MODEL (pure functions: no drawing here)
+============================================================================ */
+const area = w => w * 1e-3 * THICK;                                              // cross-section / m²
+const strain2 = l => l * l + 2 / l - 3;
+function loadForce(x, A){ const l = 1 + x / L0; return A * G * (l - 1 / (l * l)) * J / (J - strain2(l)); }
+function loadWork(x, A){ return -A * L0 * G * J / 2 * Math.log(1 - strain2(1 + x / L0) / J); }
+function unloadForce(x, A, xm, h){
+  const w = loadWork(x, A) / loadWork(xm, A);
+  return loadForce(x, A) * (1 - h / LOSS_PER_C * Math.tanh(K * (1 - w)));
+}
+/** Work the rubber does as it shrinks from xm to x (exact integral of unloadForce). */
+function workBack(x, A, xm, h){
+  const Wm = loadWork(xm, A), u = 1 - loadWork(x, A) / Wm;
+  return Wm * (u - h / LOSS_PER_C * Math.log(Math.cosh(K * u)) / K);
+}
+function warming(energy, A){ return energy / (DENSITY * A * L0 * SHC); }
+
+/* ============================================================================
+   5. STATE
+============================================================================ */
+const $ = id => document.getElementById(id);
+const S = { p: 0, xm: 0.40, h: 0.35, wd: 6, shade: "loop", squares: false, tangent: false,
+            loops: 0, playing: null, sketching: false, sketch: [] };
+/* p goes 0 to 1 while stretching and 1 to 2 while shrinking back */
+function now(){
+  const A = area(S.wd), back = S.p > 1, x = S.xm * (back ? 2 - S.p : S.p);
+  const Wm = loadWork(S.xm, A);
+  const work = back ? Wm : loadWork(x, A), given = back ? workBack(x, A, S.xm, S.h) : 0;
+  const lost = S.h * Wm;                                  // each complete loop
+  const heat = S.loops * lost + (S.p >= 2 ? lost : 0);     // left in the rubber by completed loops
+  return { A, back, x, Wm, F0: loadForce(S.xm, A), work, given, lost, heat, done: S.p >= 2,
+           F: back ? unloadForce(x, A, S.xm, S.h) : loadForce(x, A), dT: warming(heat, A) };
+}
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ============================================================================
+   6. DRAWING: THE GRAPH
+============================================================================ */
+function fit(canvas){
+  const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5);
+  const w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+  const c = canvas.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, r.width, r.height);
+  return [c, r.width, r.height];
+}
+const X_MAX = 0.40, X_STEP = 0.05;
+function fAxis(){ const f = loadForce(S.xm, area(S.wd)); const step = f > 32 ? 10 : f > 12 ? 5 : f > 6 ? 2 : 1; return { step, max: Math.ceil(f * 1.04 / step) * step }; }
+let view = null;                                          // kept so that a sketch can turn pixels into values
+function drawGraph(){
+  const [c, W, H] = fit($("graph")), phone = W < 520, n = now(), ax = fAxis();
+  const m = { l: 52, r: 16, t: phone ? 52 : 40, b: 46 }, w = W - m.l - m.r, h = H - m.t - m.b;
+  const X = x => m.l + x / X_MAX * w, Y = f => m.t + h - f / ax.max * h;
+  view = { m, w, h, fmax: ax.max };
+  c.font = "13px Inter, system-ui, sans-serif"; c.lineJoin = "round";
+
+  // Squares and axes: every square is one X_STEP by one force step
+  c.lineWidth = 1; c.strokeStyle = S.squares ? "rgba(170,183,223,.42)" : "rgba(170,183,223,.14)";
+  c.beginPath();
+  for (let i = 0; i <= Math.round(X_MAX / X_STEP); i++){ c.moveTo(X(i * X_STEP), Y(0)); c.lineTo(X(i * X_STEP), Y(ax.max)); }
+  for (let f = 0; f <= ax.max + 1e-9; f += ax.step){ c.moveTo(X(0), Y(f)); c.lineTo(X(X_MAX), Y(f)); }
+  c.stroke();
+  c.fillStyle = COL.muted; c.textAlign = "center"; c.textBaseline = "top";
+  for (let i = 0; i <= 4; i++) c.fillText((i / 10).toFixed(1), X(i / 10), Y(0) + 7);
+  c.fillText("extension / m", m.l + w / 2, H - 20);
+  c.textAlign = "right"; c.textBaseline = "middle";
+  for (let f = 0; f <= ax.max + 1e-9; f += ax.step) c.fillText(String(f), m.l - 8, Y(f));
+  c.save(); c.translate(14, m.t + h / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText("force / N", 0, 0); c.restore();
+
+  // Curves as lists of points
+  const N = 90, curve = (f, a, b) => Array.from({ length: N + 1 }, (_, i) => { const x = a + (b - a) * i / N; return [X(x), Y(f(x))]; });
+  const up = x => loadForce(x, n.A), down = x => unloadForce(x, n.A, S.xm, S.h);
+  const trace = (pts, start) => pts.forEach(([a, b], i) => (i || !start) ? c.lineTo(a, b) : c.moveTo(a, b));
+  const xUp = n.back ? S.xm : n.x;
+  const shade = (pts, colour) => { c.beginPath(); trace(pts, true); c.closePath(); c.fillStyle = colour; c.fill(); };
+
+  if (S.shade === "work" && S.p > 0) shade([...curve(up, 0, xUp), [X(xUp), Y(0)], [X(0), Y(0)]], "rgba(103,183,255,.26)");
+  if (n.back && S.shade === "back") shade([...curve(down, S.xm, n.x), [X(n.x), Y(0)], [X(S.xm), Y(0)]], "rgba(124,255,178,.24)");
+  if (n.back && S.shade === "loop") shade([...curve(up, n.x, S.xm), ...curve(down, S.xm, n.x)], "rgba(255,122,92,.32)");
+
+  const line = (pts, colour, dash) => { c.beginPath(); trace(pts, true); c.setLineDash(dash || []); c.strokeStyle = colour; c.lineWidth = 3; c.stroke(); c.setLineDash([]); };
+  if (S.p > 0) line(curve(up, 0, xUp), COL.load);
+  if (n.back) line(curve(down, S.xm, n.x), COL.unload);
+  if (S.sketch.length > 1) line(S.sketch.map(([x, f]) => [X(x), Y(f)]), "#FFFFFF", [3, 6]);
+
+  // Labels on the curves once there is room for them
+  const tag = (text, x, f, dx, dy, colour, align) => { c.fillStyle = colour; c.textAlign = align; c.textBaseline = "middle"; c.font = "600 13px Inter, system-ui, sans-serif"; c.fillText(text, X(x) + dx, Y(f) + dy); };
+  if (xUp > 0.14) tag("stretching →", xUp * .62, up(xUp * .62), -10, -14, COL.load, "right");
+  if (n.back && n.x < S.xm * .55 && S.h > 0.04) tag("← shrinking back", S.xm * .62, down(S.xm * .62), 14, 26, COL.unload, "center");
+  if (w > 420 && n.done && S.shade === "loop" && S.h >= .2 && S.xm > .25) {
+    // Halfway between the curves at two fifths of the greatest force, where the loop is widest
+    const f = .4 * n.F0, at = g => { let a = 0, b = S.xm; for (let i = 0; i < 30; i++){ const q = (a + b) / 2; g(q) < f ? a = q : b = q; } return a; };
+    tag("warms the rubber", (at(up) + at(down)) / 2, f, 0, 0, "#FFD9CF", "center");
+  }
+
+  // Gradient at the moving point: the stiffness there
+  if (S.tangent && S.p > 0 && S.p < 2){
+    const f = n.back ? down : up, e = 1e-4, a = Math.max(n.x - e, 0), b = Math.min(n.x + e, S.xm), g = (f(b) - f(a)) / (b - a), s = .055;
+    let x1 = n.x - s, x2 = n.x + s; const y1 = n.F - g * s, y2 = n.F + g * s;
+    c.save(); c.beginPath(); c.rect(m.l, m.t, w, h); c.clip();
+    c.beginPath(); c.moveTo(X(x1), Y(y1)); c.lineTo(X(x2), Y(y2)); c.strokeStyle = COL.brass; c.lineWidth = 2.5; c.stroke(); c.restore();
+    c.font = "600 13px Inter, system-ui, sans-serif"; c.fillStyle = COL.brass; c.textAlign = "left"; c.textBaseline = "top";
+    c.fillText(`gradient here: ${g < 99.5 ? g.toFixed(0) : (g / 10).toFixed(0) * 10} N m⁻¹`, m.l + 12, m.t + (S.squares ? 34 : 10));
+  }
+  if (S.squares){
+    const t = `one square: ${ax.step} N × 0.05 m = ${+(ax.step * X_STEP).toFixed(3)} J`;
+    c.font = "600 13px Inter, system-ui, sans-serif"; const tw = c.measureText(t).width;
+    c.fillStyle = "rgba(4,6,12,.85)"; c.fillRect(m.l + 6, m.t + 5, tw + 12, 24);
+    c.fillStyle = COL.ink; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(t, m.l + 12, m.t + 10);
+  }
+  c.beginPath(); c.arc(X(n.x), Y(n.F), 6.5, 0, 7); c.fillStyle = "#fff"; c.fill();
+  c.lineWidth = 3; c.strokeStyle = n.back ? COL.unload : COL.load; c.stroke();
+}
+
+/* ============================================================================
+   7. DRAWING: THE STRIP, ITS CHAINS AND THE ENERGY BAR
+============================================================================ */
+/* 7a. A repeatable random number, so that the tangle is the same on every visit */
+let seed = 20261226;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+/* 7b. The network. Joins sit on a grid; chains run between neighbouring joins. */
+const COLS = 4, ROWS = 4, SEG = 40, chains = [];
+const joinJitter = Array.from({ length: (COLS + 1) * ROWS }, () => [(rnd() - .5) * .3, (rnd() - .5) * .3]);
+for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++){
+  chains.push({ a: [q, r], b: [q + 1, r] });
+  if (r < ROWS - 1 && (q + r) % 2 === 0) chains.push({ a: [q, r], b: [q + 1, r + 1] });
+  if (r > 0 && (q + r) % 2 === 1) chains.push({ a: [q, r], b: [q + 1, r - 1] });
+}
+chains.forEach(ch => { ch.w = [1, 2, 3, 5].map(k => ({ k, a: (.6 + .8 * rnd()) / Math.sqrt(k), f: rnd() * 6.283, s: (rnd() - .5) * 1.6 })); });
+// The gold chain: the one along a row, away from the ends, whose joins are furthest apart, so that it straightens most clearly
+const reach = ch => ch.a[1] === ch.b[1] && ch.a[0] > 0 && ch.b[0] < COLS ? 1 + joinJitter[ch.b[1] * (COLS + 1) + ch.b[0]][0] - joinJitter[ch.a[1] * (COLS + 1) + ch.a[0]][0] : 0;
+const GOLD = chains.reduce((best, ch, i) => reach(ch) > reach(chains[best]) ? i : best, 0);
+
+/* 7c. One chain: SEG links of equal, fixed length. Their directions wander by an amount
+       chosen so that the two ends are exactly the required distance apart. */
+function chainPoints(ch, p0, p1, len, t){
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], want = Math.min(Math.hypot(dx, dy) / len, .995);
+  const bend = [];
+  for (let i = 0; i < SEG; i++){ const u = (i + .5) / SEG; bend.push(ch.w.reduce((s, o) => s + o.a * Math.sin(6.2832 * o.k * u + o.f + o.s * t), 0)); }
+  const span = s => { let x = 0, y = 0; for (const b of bend){ x += Math.cos(s * b); y += Math.sin(s * b); } return Math.hypot(x, y) / SEG; };
+  let lo = 0, hi = .1; while (span(hi) > want && hi < 8){ lo = hi; hi += .1; }
+  for (let i = 0; i < 14; i++){ const mid = (lo + hi) / 2; span(mid) > want ? lo = mid : hi = mid; }
+  const s = (lo + hi) / 2, pts = [[0, 0]]; let x = 0, y = 0;
+  for (const b of bend){ x += Math.cos(s * b); y += Math.sin(s * b); pts.push([x, y]); }
+  const turn = Math.atan2(dy, dx) - Math.atan2(y, x), size = Math.hypot(dx, dy) / Math.hypot(x, y), co = Math.cos(turn) * size, si = Math.sin(turn) * size;
+  return pts.map(([a, b]) => [p0[0] + a * co - b * si, p0[1] + a * si + b * co]);
+}
+
+function warmColour(dT){ const k = Math.min(dT / 14, 1); return `rgb(${Math.round(196 + 50 * k)},${Math.round(150 - 42 * k)},${Math.round(104 - 30 * k)})`; }
+
+function drawStrip(t){
+  const [c, W, H] = fit($("strip")), n = now(), l = 1 + n.x / L0;
+  const left = 34, room = W - left - 74, unit = room / 5;          // unit: pixels for the unstretched 100 mm
+  const len = unit * l, end = left + len;
+  c.font = "600 13px Inter, system-ui, sans-serif"; c.textBaseline = "alphabetic";
+
+  // The strip, its clamp and the pull
+  const y0 = 56, thick = 26 / Math.sqrt(l);
+  c.fillStyle = COL.muted; c.textAlign = "left"; c.fillText("The strip", 12, 22);
+  c.textAlign = "right"; c.fillText(`${Math.round(1000 * (L0 + n.x))} mm long`, W - 12, 22);
+  c.fillStyle = "#5b6687"; c.fillRect(left - 14, y0 - 24, 14, 48);
+  c.fillStyle = warmColour(n.dT); c.fillRect(left, y0 - thick / 2, len, thick);
+  c.fillStyle = "#8892B0"; c.fillRect(end, y0 - 15, 7, 30);
+  const arrow = 6 + 46 * n.F / fAxis().max;
+  if (n.F > .05){ c.strokeStyle = c.fillStyle = n.back ? COL.unload : COL.load; c.lineWidth = 4; c.beginPath(); c.moveTo(end + 9, y0); c.lineTo(end + 9 + arrow, y0); c.stroke();
+    c.beginPath(); c.moveTo(end + 17 + arrow, y0); c.lineTo(end + 7 + arrow, y0 - 7); c.lineTo(end + 7 + arrow, y0 + 7); c.fill(); }
+
+  // The chains, stretched by the same amount
+  const top = 108, barTop = H - 62, tall = barTop - top - 26, mid = top + tall / 2 + 2, rowGap = tall / ROWS;
+  c.fillStyle = COL.muted; c.textAlign = "left"; c.fillText("Inside it: long chains, joined here and there", 12, top - 6);
+  const sq = 1 / Math.sqrt(l), cell = unit / COLS;
+  const join = ([q, r]) => { const jt = joinJitter[r * (COLS + 1) + q]; return [left + (q + (q > 0 && q < COLS ? jt[0] : 0)) * cell * l, mid + (r - (ROWS - 1) / 2 + jt[1]) * rowGap * sq]; };
+  const full = cell * LOCK * 1.02, wob = calm.matches ? 0 : t / 1000 * (1 + n.dT / 12);
+  c.lineCap = c.lineJoin = "round";
+  chains.forEach((ch, i) => { if (i !== GOLD) chain(ch, "rgba(103,183,255,.62)", 1.7); });
+  chain(chains[GOLD], COL.brass, 3.6);
+  function chain(ch, colour, width){
+    const pts = chainPoints(ch, join(ch.a), join(ch.b), full, wob);
+    c.beginPath(); pts.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.strokeStyle = colour; c.lineWidth = width; c.stroke();
+  }
+  for (let r = 0; r < ROWS; r++) for (let q = 0; q <= COLS; q++){ const [a, b] = join([q, r]); c.beginPath(); c.arc(a, b, 3.6, 0, 7); c.fillStyle = "#EAF0FF"; c.fill(); }
+
+  // Where the energy is. Full width = the work done in stretching to the chosen extension.
+  const bw = W - 24, px = e => bw * e / n.Wm; let bx = 12;
+  const block = (e, colour) => { if (e > 0){ c.fillStyle = colour; c.fillRect(bx, barTop + 22, px(e), 16); bx += px(e); } };
+  c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(12, barTop + 22, bw, 16);
+  c.fillStyle = COL.muted; c.textAlign = "left"; c.font = "600 13px Inter, system-ui, sans-serif";
+  c.fillText("This loop’s energy", 12, barTop + 13);
+  const key = (parts) => { c.font = "12.5px Inter, system-ui, sans-serif"; let kx = 12; for (const [txt, col] of parts){ c.fillStyle = col; c.fillRect(kx, barTop + 46, 9, 9); c.fillStyle = COL.ink; c.fillText(txt, kx + 13, barTop + 55); kx += c.measureText(txt).width + 27; } };
+  if (!n.back){ block(n.work, COL.load); key([[`work done on it ${n.work.toFixed(2)} J`, COL.load]]); }
+  else if (!n.done){ block(n.given, COL.back); block(n.Wm - n.given, COL.load); key([[`given back ${n.given.toFixed(2)} J`, COL.back], [`not given back yet ${(n.Wm - n.given).toFixed(2)} J`, COL.load]]); }
+  else { block(n.given, COL.back); block(n.lost, COL.heat); key([[`given back ${n.given.toFixed(2)} J`, COL.back], [`warmed the rubber ${n.lost.toFixed(2)} J`, COL.heat]]); }
+}
+
+/* ============================================================================
+   8. READOUT, CONTROLS, ANIMATION, TABS, START-UP
+============================================================================ */
+/* 8a. The words */
+function sentence(n){
+  if (S.sketching) return "Draw on the graph the line you expect as the strip shrinks back, starting from the top right. Then press “Let it back”.";
+  if (S.playing === "ten") return "Round and round. Every loop leaves a little more energy in the rubber.";
+  if (S.p === 0) return S.loops ? `Back at the start, ${n.dT.toFixed(1)} K warmer.` : "The chains are curled up. Watch the gold one as you stretch the strip.";
+  if (!n.back){
+    if (S.p === 1) return "Will it pull just as hard on the way back? Decide before you let it go, or sketch the line you expect.";
+    if (n.x < .05) return "It starts stiff: at first the tangled chains resist being pulled out of place.";
+    if (n.x < .27) return "Now the chains are uncurling, so a little more force gives a lot more extension. The graph is less steep.";
+    return "The chains are nearly straight. There is little left to uncurl, so the strip gets much stiffer.";
+  }
+  if (!n.done) return S.h < .005 ? "It pulls exactly as hard on the way back. No real rubber does this." : "At every extension it now pulls less than it did on the way out, so it does less work than you did.";
+  if (S.h < .005) return "No loop: all the energy came back. A real strip always keeps some.";
+  return `The strip is back to its original length, so it is elastic. But ${n.lost.toFixed(2)} J stayed behind as internal energy. The strip is ${n.dT.toFixed(1)} K warmer${S.loops ? ` after ${S.loops + 1} loops` : ""}, if none has escaped.`;
+}
+function refresh(){
+  const n = now();
+  $("readout").innerHTML = `<span>extension <b>${n.x.toFixed(2)} m</b></span><span>force <b>${n.F.toFixed(1)} N</b></span><span>work done <b>${n.work.toFixed(2)} J</b></span>` +
+    (n.back ? `<span>given back <b>${n.given.toFixed(2)} J</b></span>` : "") + (n.done ? `<span>stays in the rubber <b>${n.lost.toFixed(2)} J</b></span>` : "");
+  const s = sentence(n); if ($("say").textContent !== s) $("say").textContent = s;
+  $("go").textContent = S.playing === "one" ? "Pause" : S.p < 1 ? "Stretch it" : S.p < 2 ? "Let it back" : "Go round again";
+  $("go").disabled = $("sketch").disabled = S.playing === "ten"; $("ten").disabled = !!S.playing;
+  $("sketch").setAttribute("aria-pressed", S.sketching); $("graph").classList.toggle("sketching", S.sketching);
+  for (const id of ["p", "xm", "h", "wd"]) if (+$(id).value !== S[id]) $(id).value = S[id];
+  $("oP").textContent = S.p < 1 ? "stretching" : S.p === 1 ? "fully stretched" : S.p < 2 ? "shrinking back" : "loop complete";
+  $("oXm").textContent = S.xm.toFixed(2) + " m"; $("oH").textContent = Math.round(S.h * 100) + "%"; $("oWd").textContent = S.wd.toFixed(1) + " mm";
+  document.querySelectorAll("#shade button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.shade));
+  document.querySelectorAll("#presets .chip").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === S.h));
+  drawGraph();
+}
+
+/* 8b. Buttons */
+function stop(){ S.playing = null; }
+/** On a phone the graph may be off the top of the screen when a button is pressed: bring it back. */
+function showGraph(){ if ($("graphPanel").getBoundingClientRect().top < 0) $("graphPanel").scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" }); }
+function startOver(){ stop(); S.p = 0; S.loops = 0; S.sketch = []; S.sketching = false; }
+$("go").addEventListener("click", () => {
+  if (S.playing === "one"){ stop(); refresh(); return; }
+  S.sketching = false;
+  if (S.p >= 2){ S.loops++; S.p = 0; S.sketch = []; }
+  S.playing = "one"; refresh(); showGraph();
+});
+$("ten").addEventListener("click", () => { startOver(); S.playing = "ten"; refresh(); });
+$("reset").addEventListener("click", () => { startOver(); refresh(); });
+$("sketch").addEventListener("click", () => {
+  stop(); S.sketching = !S.sketching;
+  if (S.sketching){ if (S.p >= 2) S.loops++; S.p = 1; S.sketch = []; showGraph(); }
+  refresh();
+});
+
+/* 8c. Sliders, shading, tick-boxes and presets. Changing the strip starts afresh: it is a new experiment. */
+$("p").addEventListener("input", e => { stop(); S.sketching = false; S.p = +e.target.value; refresh(); });
+for (const id of ["xm", "h", "wd"]) $(id).addEventListener("input", e => { const p = S.p; startOver(); S.p = p; S[id] = +e.target.value; refresh(); });
+document.querySelectorAll("#shade button").forEach(b => b.addEventListener("click", () => { S.shade = b.dataset.v; refresh(); }));
+for (const id of ["squares", "tangent"]) $(id).addEventListener("change", e => { S[id] = e.target.checked; refresh(); });
+PRESETS.forEach(pr => {
+  const b = document.createElement("button"); b.className = "chip"; b.dataset.h = pr.h; b.textContent = pr.name;
+  b.addEventListener("click", () => { const p = S.p; startOver(); S.p = p; S.h = pr.h; refresh(); });
+  $("presets").append(b);
+});
+
+/* 8d. Sketching a prediction */
+function sketchPoint(e){
+  const r = $("graph").getBoundingClientRect(), { m, w, h, fmax } = view;
+  const x = (e.clientX - r.left - m.l) / w * X_MAX, f = (1 - (e.clientY - r.top - m.t) / h) * fmax;
+  S.sketch.push([Math.min(Math.max(x, 0), X_MAX), Math.min(Math.max(f, 0), fmax)]); drawGraph();
+}
+$("graph").addEventListener("pointerdown", e => { if (!S.sketching) return; $("graph").setPointerCapture(e.pointerId); S.sketch = []; sketchPoint(e); });
+$("graph").addEventListener("pointermove", e => { if (S.sketching && e.buttons) sketchPoint(e); });
+
+/* 8e. Animation: the loop moves only when asked to; the chains always jiggle, unless the visitor prefers stillness */
+let last = 0;
+function frame(t){
+  const dt = Math.min((t - last) / 1000, .05); last = t;
+  if (S.playing){
+    const before = S.p; S.p += dt * (S.playing === "ten" ? 3.2 : .28);
+    if (S.playing === "one"){
+      if (before < 1 && S.p >= 1){ S.p = 1; stop(); }          // wait at full stretch: time to predict
+      if (S.p >= 2){ S.p = 2; stop(); }
+    } else if (S.p >= 2){ if (S.loops >= 9){ S.p = 2; stop(); } else { S.loops++; S.p -= 2; } }
+    refresh();
+  }
+  if ($("tab-sim").classList.contains("active")) drawStrip(t);
+  requestAnimationFrame(frame);
+}
+
+/* 8f. Explainer tabs, loaded when first opened */
+const FILES = { how: "content/how-it-works.html", misconceptions: "content/misconceptions.html", exam: "content/exam-questions.html" }, loaded = {};
+document.querySelectorAll("#tabs .tab").forEach(tab => tab.addEventListener("click", async () => {
+  const key = tab.dataset.tab;
+  document.querySelectorAll("#tabs .tab").forEach(x => x.classList.toggle("active", x === tab));
+  document.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tab-" + key));
+  if (key === "sim") refresh();
+  else if (!loaded[key]){
+    try { const r = await fetch(FILES[key]); if (!r.ok) throw 0; $("tab-" + key).innerHTML = await r.text(); loaded[key] = true; }
+    catch (e){ $("tab-" + key).textContent = "This page could not be loaded. Check your connection and try again."; }
+  }
+}));
+
+addEventListener("resize", refresh);
+if (document.fonts) document.fonts.ready.then(refresh);
+refresh();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
