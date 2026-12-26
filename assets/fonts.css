@@ -25,3 +25,18 @@
 var, .sym{ font-family:var(--font-symbol); font-style:italic; font-size:1.1em; line-height:1; letter-spacing:0; }
 h1, h2, h3{ font-weight:700; letter-spacing:0.01em; }
 h2.plain, h3.plain{ font-family:var(--font-body); letter-spacing:0; }
+
+/* GOLD, for the page's own title only (Razi, 26 December 2026): headings within a page are white,
+   because too much gold looks cheap. Light falls from above: pale at the top of each letter, deep
+   gold at the foot. It repeats on every line of a long title. The plain colour comes first, for
+   anything too old to paint text, and for people who use high-contrast mode or print the page. */
+:root{ --gold-plain:#E9C46A; --gold:linear-gradient(180deg, #FFF3C4 8%, #E9C46A 45%, #C08A2E 92%); }
+.gold, .topbar h1{ color:var(--gold-plain) !important; }
+.content h2{ color:var(--ink, #EAF0FF) !important; }
+@supports ((-webkit-background-clip:text) or (background-clip:text)) and (height:1lh){
+  @media screen and (forced-colors:none){
+    .gold, .topbar h1{
+      background:var(--gold) 0 0 / 100% 1lh; -webkit-background-clip:text; background-clip:text;
+      -webkit-text-fill-color:transparent; filter:drop-shadow(0 1px 0 rgba(70,40,0,.9)); }
+  }
+}
