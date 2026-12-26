@@ -19,6 +19,17 @@ body {
   background: radial-gradient(120% 60% at 50% 0%, var(--bg3) 0%, var(--bg2) 38%, var(--bg) 100%) fixed var(--bg);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+/* The library, behind everything. Two shades: clearer on the first screen and home, darker wherever there
+   is physics to read. It is taller than the screen so that the wizard sits below the home buttons, and measured in lvh so that
+   it doesn't jump when a phone's address bar slides away. */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 122vh; height: 122lvh; z-index: -1; pointer-events: none; mix-blend-mode: normal;
+  --shade-top: .80; --shade-foot: .84; --picture: url("background.webp");
+  background: linear-gradient(rgba(5,8,18,var(--shade-top)), rgba(5,8,18,var(--shade-foot))), var(--picture) 60% center / cover no-repeat;
+}
+body:has(main .brand):has(main > h1):not(:has(main > .list))::before { --shade-top: .60; --shade-foot: .15; }
+@media (max-aspect-ratio: 1/1) { body::before { --picture: url("background-phone.webp"); background-position: center; } }
+@media print { body::before { display: none; } }
 main { position: relative; max-width: 40rem; margin: 0 auto; padding: var(--sp-4) var(--sp-4) 3rem; min-height: 100dvh; display: flex; flex-direction: column; gap: var(--sp-4); }
 h1 { font-size: var(--fs-hero); margin: var(--sp-2) 0 0; color: var(--ink); text-shadow: var(--glow-brass); }
 h2 { margin: var(--sp-1) 0 0; }
@@ -51,7 +62,7 @@ p { margin: 0; }
   background: linear-gradient(180deg, #e3c283, var(--brass)); box-shadow: var(--shadow-s), var(--glow-brass);
 }
 .btn.primary:hover { background: linear-gradient(180deg, #ecd09a, #dcb878); }
-.btn.quiet { background: none; box-shadow: none; }
+.btn.quiet { background: rgba(7,10,18,0.62); box-shadow: none; }
 .btn.small { width: auto; min-height: 2.5rem; padding: .4rem .9rem; display: inline-block; }
 .btn[disabled] { opacity: .4; cursor: default; }
 .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: var(--shadow-s), var(--glow-blue); }
