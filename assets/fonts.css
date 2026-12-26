@@ -4,11 +4,12 @@
 
    HOUSE RULES
    1. Headings: Almendra. Short ones only, about 21 px or larger. It has no Greek letters.
+      Its figure 1 looks like a capital I, so numbers are left out of it below and fall to Inter.
    2. Text, buttons, numbers and units: Inter. Headings that are whole sentences too (class "plain").
    3. Physics symbols, in text and in headings: <var>λ</var>. In an SVG: <tspan class="sym">λ</tspan>.
       The maths font keeps I and l apart, and v and V. Units (m, V, A) are never symbols.
    4. Italics are for symbols only, never for words. */
-@font-face{ font-family:"Almendra"; font-weight:700; font-display:swap; src:url("/assets/fonts/almendra-latin-700-normal.woff2") format("woff2"); }
+@font-face{ font-family:"Almendra"; font-weight:700; font-display:swap; src:url("/assets/fonts/almendra-latin-700-normal.woff2") format("woff2"); unicode-range:U+0020-002F, U+003A-00FF, U+2013-2014, U+2018-201D, U+2026; }
 @font-face{ font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
 @font-face{ font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("/assets/fonts/inter-greek-wght-normal.woff2") format("woff2"); unicode-range:U+0370-03FF; }
 @font-face{ font-family:"STIX Two Text"; font-style:italic; font-weight:400; font-display:swap; src:url("/assets/fonts/stix-two-text-latin-400-italic.woff2") format("woff2"); }
@@ -16,7 +17,7 @@
 @font-face{ font-family:"STIX Two Text"; font-style:italic; font-weight:400; font-display:swap; src:url("/assets/fonts/stix-two-text-greek-400-italic.woff2") format("woff2"); unicode-range:U+0370-03FF; }
 @font-face{ font-family:"STIX Two Text"; font-style:italic; font-weight:700; font-display:swap; src:url("/assets/fonts/stix-two-text-greek-700-italic.woff2") format("woff2"); unicode-range:U+0370-03FF; }
 :root{
-  --font-display:"Almendra", Georgia, serif;
+  --font-display:"Almendra", "Inter", system-ui, Arial, sans-serif;
   --font-body:"Inter", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --font-ui:var(--font-body);
   --font-symbol:"STIX Two Text", "Cambria Math", Cambria, Georgia, serif;
